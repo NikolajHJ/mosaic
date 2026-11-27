@@ -13,6 +13,8 @@ The two-arm budget includes 256,000 Hessian probes, 1,000 center evaluations, at
 
 ## Stability readouts
 
+Job 30414167 started on one L40S at 09:49:15 CET. The first newly constructed 256×256 matrix and accepted FP32 latent matched the saved pilot arrays element for element. Construction took 225.205 s. The Hessian arm accepted its third trial and lowered relaxed loss by 0.029558. The gradient control accepted its second trial and lowered relaxed loss by 0.011828. One-hot hard contact moved from −0.181850 to −0.199722 for the Hessian and to −0.177738 for the control. This is a first-iteration comparison.
+
 The acceptance rule enforces improvement relative to each scored center. To compare methods, count uphill or invalid first proposals, rejected trials, stalls, accepted moves and distinct hard molecules. Measure the 95th percentile of absolute first-proposal loss changes and the largest uphill change. Compare net relaxed and hard loss changes and final fresh scores. Each arm receives 500 iteration attempts, with very different scoring costs. These data will describe one starting molecule.
 
 The runner commits each step with an atomic JSON write and saves every raw matrix, probe gradient, probe loss, direction and endpoint before committing its Hessian step. A reconciled successor can resume after the last completed step of each arm. The launcher uses an exclusive writer lock. See [trajectory implementation](trajectory.py), [LSF worker](run500.sh) and [comparison reader](summarize_trajectory.py).
