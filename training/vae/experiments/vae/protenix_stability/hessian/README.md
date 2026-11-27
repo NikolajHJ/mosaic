@@ -74,3 +74,11 @@ bsub -J vae-full-hessian -q gpul40s -W 00:25 -n 4 \
 ```
 
 The maximum budget is 1 center + 512 probes + 9 trials + 2 distinct hard graphs, or 524 native calls. Input validation, hard decoding and eigensolving take no additional native calls. The archive's native worker blocks until the loss and VJP reach the CPU. Wall-clock measurements therefore include the native work and process boundary. The first center includes JIT compilation. The worker also records a wall clock around the full setup and Python command.
+
+## Interactive trajectory report
+
+The [report builder](../../../../../../visualizations/scripts/latent_progress/report.py) compares the [200 matched iterations](equal200.md) and [500 independent iterations](trajectory500.md) on relaxed contact loss. From the Mosaic root, run `py visualizations/scripts/latent_progress/report.py refresh`. It retrieves the new committed step records through the DTU connector and checks the recorded displacements and scorer counts. Each comparison ends at the latest iteration recorded for both arms.
+
+The default output is `~/mosaic-artifacts/latent-optimization-report/`. Open `index.html` directly or double-click `Open live report.cmd` for a local viewer with a **Refresh from DTU** button. `Refresh report.cmd` also rebuilds the files directly. Use the builder's `offline` action to regenerate all outputs from the cached records. The `DTU_HPC` environment variable can point to an alternate installation of the documented connector. Plot exports use Matplotlib.
+
+The Export section provides the LaTeX figure and caption, a self-contained HTML report bundle for embedding, a results paragraph, step and trial CSVs, same-center measurements, and a timestamped source receipt. Snapshot-specific links keep the downloads aligned with the open page. The latest LaTeX and HTML bundles also have stable filenames in the output folder.

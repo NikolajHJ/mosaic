@@ -81,6 +81,8 @@ Do not delete actual experiments while testing run management. Use temporary lib
 
 ## Verify changes
 
+For the seed-17 latent BRD4 full-Hessian trajectories, run `py visualizations/scripts/latent_progress/report.py refresh` from the repository root. This report consumes committed native gradient and trial records. Its [experiment note](../training/vae/experiments/vae/protenix_stability/hessian/README.md#interactive-trajectory-report) documents local refresh, offline rebuild and figure insertion.
+
 ```sh
 .venv-visualizations/bin/python -m unittest discover -s visualizations/tests -v
 node --check visualizations/assets/viewer.js

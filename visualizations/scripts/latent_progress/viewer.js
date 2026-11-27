@@ -1,0 +1,507 @@
+"use strict";
+const data = JSON.parse(document.getElementById("payload").textContent);
+const $ = (id) => document.getElementById(id);
+const arms = ["hessian", "gradient"];
+const armNames = { hessian: "Hessian", gradient: "Gradient" };
+const colors = { hessian: "#006e63", gradient: "#b14a29" };
+let study = "matched",
+  iteration = data.runs.matched.n,
+  plotted = [];
+const fmt = (n, d = 4) => (n == null ? "—" : n.toFixed(d).replace("-", "−"));
+const num = (n) => (n == null ? "—" : n.toLocaleString("en-GB"));
+const small = (n) =>
+  n == null
+    ? "—"
+    : n === 0
+      ? "0"
+      : Math.abs(n) < 0.0001
+        ? n.toExponential(2)
+        : fmt(n, Math.abs(n) < 0.01 ? 6 : 4);
+const signed = (n) => (n == null ? "—" : (n > 0 ? "+" : "") + small(n));
+const escapeHtml = (v) =>
+  String(v).replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const table = (headers, rows) =>
+  "<thead><tr>" +
+  headers.map((h) => "<th scope='col'>" + h + "</th>").join("") +
+  "</tr></thead><tbody>" +
+  rows.map((row) => "<tr>" + row.map((s) => "<td>" + s + "</td>").join("") + "</tr>").join("") +
+  "</tbody>";
+const current = () => data.runs[study];
+const parisTime = (date) =>
+  new Intl.DateTimeFormat("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Europe/Paris",
+  }).format(date);
+function cards() {
+  $("cards").innerHTML = Object.entries(data.runs)
+    .map(([key, r]) => {
+      const state =
+        r.n === r.target
+          ? "Complete"
+          : { RUN: "Running", PEND: "Pending", DONE: "Ended", EXIT: "Exited" }[r.scheduler] ||
+            "Status unconfirmed";
+      return (
+        "<button class='card' data-run='" +
+        key +
+        "' aria-pressed='" +
+        (key === study) +
+        "'><span class='cardTop'><span class='cardTitle'>" +
+        r.title +
+        "</span><span class='meta'>" +
+        state +
+        " · " +
+        escapeHtml(r.hardware) +
+        "</span></span><span class='cardBottom'><span class='numbers'>" +
+        arms
+          .map((a) => "<span><strong>" + fmt(r.stats[a].loss) + "</strong>" + armNames[a] + "</span>")
+          .join("") +
+        "</span><span class='meta'>" +
+        r.n +
+        " / " +
+        r.target +
+        " iterations</span></span><span class='track'><i style='width:" +
+        (100 * r.n) / r.target +
+        "%'></i></span></button>"
+      );
+    })
+    .join("");
+  $("cards")
+    .querySelectorAll("button")
+    .forEach(
+      (b) =>
+        (b.onclick = () => {
+          study = b.dataset.run;
+          iteration = current().n;
+          render();
+        }),
+    );
+}
+const curvature = new Set([
+  "asymmetry_frobenius_ratio",
+  "negative_eigenvalues",
+  "diagonal_shift",
+  "shifted_condition",
+  "cosine_negative_gradient",
+]);
+const explanations = {
+  loss: "Committed states include the founder at iteration 0. A stalled iteration retains its latent.",
+  change:
+    "Relaxed loss at the committed endpoint minus the rescored center. A stalled iteration has zero change.",
+  first:
+    "Relaxed loss at the first proposed endpoint minus its center. Positive values are uphill, including proposals later rejected.",
+  move: "Actual latent L2 distance between successive committed states. Zero indicates a stall.",
+  path: "Sum of realized latent L2 displacements since the founder.",
+  calls: "Per-arm center, finite-difference probe and trial calls for this iteration.",
+  radius: "Trust radius before backtracking. The accepted step can be much shorter.",
+  build: "Measured wall time for the 512 native gradient probes.",
+  asymmetry_frobenius_ratio:
+    "Relative Frobenius asymmetry of the raw finite-difference matrix before symmetrization.",
+  negative_eigenvalues:
+    "Number of negative eigenvalues in the symmetrized 256 × 256 Hessian before shifting.",
+  diagonal_shift: "Scalar added to the diagonal for the safeguarded Newton solve.",
+  shifted_condition: "Ratio of largest to smallest eigenvalue after the diagonal shift.",
+  cosine_negative_gradient:
+    "Cosine of the safeguarded Hessian direction with the negative gradient at that same Hessian center.",
+};
+function chart() {
+  const r = current(),
+    metric = $("measure").value,
+    axis = $("axis").value;
+  const visible = curvature.has(metric) || metric === "build" ? ["hessian"] : arms;
+  $("legend").innerHTML = visible
+    .map((a) => "<span class='" + a[0] + "'>" + armNames[a] + "</span>")
+    .join("");
+  const w = Math.max($("plot").clientWidth, 260),
+    h = $("plot").clientHeight,
+    L = w < 480 ? 50 : 70,
+    R = 15,
+    T = 14,
+    B = 43;
+  const plotW = w - L - R,
+    plotH = h - T - B;
+  const series = {};
+  const windowSize = Number($("windowSize").value);
+  const start = windowSize ? Math.max(1, r.n - windowSize + 1) : 0;
+  for (const a of visible) {
+    series[a] = r.rows[a]
+      .filter((row) => row.step >= start)
+      .map((row) => ({
+        i: row.step,
+        x: row[axis],
+        y: curvature.has(metric) ? row.curvature[metric] : row[metric],
+      }));
+    if (!start && ["loss", "move", "path"].includes(metric))
+      series[a].unshift({ i: 0, x: 0, y: metric === "loss" ? r.founder : 0 });
+  }
+  const all = Object.values(series)
+    .flat()
+    .filter((p) => Number.isFinite(p.y));
+  if (!all.length) {
+    $("plot").textContent = "No measured values yet.";
+    plotted = [];
+    return;
+  }
+  const xMin = start ? Math.min(...all.map((p) => p.x)) : 0;
+  const xMax = Math.max(...all.map((p) => p.x), xMin + 1e-9);
+  const ys = all.map((p) => p.y);
+  let lo = Math.min(...ys),
+    hi = Math.max(...ys);
+  const padding = (hi - lo) * 0.08 || Math.max(0.001, Math.abs(hi) * 0.05);
+  lo -= padding;
+  hi += padding;
+  if (ys.every((y) => y >= 0)) lo = Math.max(0, lo);
+  const X = (x) => L + ((x - xMin) / (xMax - xMin)) * plotW,
+    Y = (y) => T + ((hi - y) / (hi - lo)) * plotH;
+  function tick(n, span) {
+    if (Math.abs(n) >= 10000 && span > 1000) return (n / 1000).toFixed(1) + "k";
+    const digits = Math.max(0, Math.min(8, 1 - Math.floor(Math.log10(span))));
+    return String(Number(n.toFixed(digits)));
+  }
+  let s =
+    "<svg role='img' aria-label='" +
+    escapeHtml($("measure").selectedOptions[0].text + " by " + $("axis").selectedOptions[0].text) +
+    "' viewBox='0 0 " +
+    w +
+    " " +
+    h +
+    "'>";
+  const line = (x1, y1, x2, y2, color, dash = "") =>
+    "<line x1='" +
+    x1 +
+    "' y1='" +
+    y1 +
+    "' x2='" +
+    x2 +
+    "' y2='" +
+    y2 +
+    "' stroke='" +
+    color +
+    "' stroke-dasharray='" +
+    dash +
+    "'/>";
+  for (let j = 0; j <= 4; j++) {
+    const v = lo + ((hi - lo) * j) / 4,
+      y = Y(v);
+    s +=
+      line(L, y, w - R, y, "#dce5df") +
+      "<text x='" +
+      (L - 7) +
+      "' y='" +
+      (y + 4) +
+      "' text-anchor='end'>" +
+      tick(v, (hi - lo) / 4) +
+      "</text>";
+  }
+  const ticks = w < 500 ? 3 : 5;
+  for (let j = 0; j <= ticks; j++) {
+    const raw = xMin + ((xMax - xMin) * j) / ticks,
+      v = axis === "step" ? Math.round(raw) : raw;
+    s +=
+      "<text x='" +
+      X(v) +
+      "' y='" +
+      (h - 24) +
+      "' text-anchor='middle'>" +
+      tick(v, (xMax - xMin) / ticks) +
+      "</text>";
+  }
+  s +=
+    "<text x='" +
+    (L + plotW / 2) +
+    "' y='" +
+    (h - 4) +
+    "' text-anchor='middle'>" +
+    escapeHtml($("axis").selectedOptions[0].text) +
+    "</text>";
+  if (lo < 0 && hi > 0) s += line(L, Y(0), w - R, Y(0), "#8d9f98", "3 4");
+  plotted = [];
+  for (const a of visible) {
+    let points = "",
+      pen = false;
+    for (const p of series[a]) {
+      if (!Number.isFinite(p.y)) {
+        pen = false;
+        continue;
+      }
+      points += (pen ? "L" : "M") + X(p.x).toFixed(2) + "," + Y(p.y).toFixed(2) + " ";
+      pen = true;
+      plotted.push({ x: X(p.x), y: Y(p.y), arm: a, ...{ step: p.i, value: p.y } });
+    }
+    s +=
+      "<path d='" +
+      points +
+      "' fill='none' stroke='" +
+      colors[a] +
+      "' stroke-width='2.5' stroke-linejoin='round' " +
+      (a === "gradient" ? "stroke-dasharray='6 3'" : "") +
+      "/>";
+    const selected = series[a].find((p) => p.i === iteration);
+    if (selected && Number.isFinite(selected.y))
+      s +=
+        "<circle cx='" +
+        X(selected.x) +
+        "' cy='" +
+        Y(selected.y) +
+        "' r='4' fill='" +
+        colors[a] +
+        "' stroke='white' stroke-width='1.5'/>";
+  }
+  $("plot").innerHTML = s + "</svg>";
+  $("plotnote").textContent =
+    explanations[metric] + " Select a point or use the iteration control to inspect its trial ladder.";
+}
+function nearest(e) {
+  const box = $("plot").getBoundingClientRect(),
+    x = e.clientX - box.left,
+    y = e.clientY - box.top;
+  return plotted.reduce((best, p) => {
+    const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+    return !best || d < best.d ? { d, p } : best;
+  }, null)?.p;
+}
+$("plot").onpointermove = (e) => {
+  const p = nearest(e);
+  if (p) $("plot").title = armNames[p.arm] + " · Iteration " + p.step + " · " + small(p.value);
+};
+$("plot").onclick = (e) => {
+  const p = nearest(e);
+  if (p && p.step > 0) setIteration(p.step);
+};
+function metrics() {
+  const r = current(),
+    s = r.stats;
+  const gap = s.gradient.loss - s.hessian.loss;
+  $("takeaway").textContent =
+    "At iteration " +
+    r.n +
+    ", " +
+    (gap === 0
+      ? "the two arms have equal relaxed loss."
+      : (gap > 0 ? "Hessian" : "Gradient") + " leads by " + fmt(Math.abs(gap), 5) + " in relaxed loss.") +
+    " Cumulative latent L2 distance is " +
+    fmt(s.hessian.path, 4) +
+    " for Hessian and " +
+    fmt(s.gradient.path, 4) +
+    " for gradient.";
+  const metrics = [
+    ["Relaxed contact loss", (a) => fmt(s[a].loss, 6)],
+    ["Change from founder", (a) => signed(s[a].loss - r.founder)],
+    ["Accepted / stalled iterations", (a) => s[a].accepted + " / " + (r.n - s[a].accepted)],
+    ["Median accepted L2 step", (a) => small(s[a].medianMove)],
+    ["Cumulative latent L2 distance", (a) => fmt(s[a].path, 7)],
+    ["Uphill first proposals / scored first proposals", (a) => s[a].uphill + " / " + s[a].scoredFirst],
+    ["First proposals with relaxed loss rise > 0.01", (a) => num(s[a].spikes)],
+    ["Rejected scored proposals", (a) => num(s[a].rejected)],
+    ["Largest rejected relaxed loss rise", (a) => signed(s[a].maxRejected)],
+    ["Optimizer scorer calls", (a) => num(s[a].calls)],
+  ];
+  if (study === "matched") metrics.push(["Trials where only this arm qualified", (a) => num(r.oneSided[a])]);
+  $("metrics").innerHTML = table(
+    ["Metric", "Hessian", "Gradient"],
+    metrics.map(([name, fn]) => [name, ...arms.map(fn)]),
+  );
+  $("budget").textContent =
+    "Optimizer calls include centers, all 512 probes per Hessian, and all scored trials. Setup and hard readouts are excluded. Recorded optimization time totals " +
+    fmt(r.elapsed / 3600, 2) +
+    " h, including " +
+    fmt(r.construction / 3600, 2) +
+    " h for Hessian construction." +
+    (study === "matched" && r.maxGap != null
+      ? " Maximum realized length mismatch across accepted pairs was " +
+        fmt(100 * r.maxGap, 4) +
+        "% (limit 0.5%)."
+      : "");
+  if (r.eta && r.scheduler === "RUN")
+    $("budget").textContent +=
+      " The last " +
+      Math.min(r.n - 1, 20) +
+      " intervals averaged " +
+      fmt(r.seconds_per_iteration / 60, 1) +
+      " min. At that pace the final optimizer iteration is due around " +
+      parisTime(new Date(r.eta * 1000)) +
+      " (Paris).";
+}
+function detail() {
+  const r = current(),
+    rows = arms.map((a) => r.rows[a][iteration - 1]);
+  $("inspectTitle").textContent = "Trial ladder · iteration " + iteration;
+  if (!rows[0]) {
+    $("ladder").innerHTML = "";
+    $("localInfo").textContent = "No committed iteration yet.";
+    return;
+  }
+  $("localInfo").textContent = arms
+    .map(
+      (a, j) =>
+        armNames[a] +
+        " center " +
+        fmt(rows[j].center, 6) +
+        ", committed " +
+        fmt(rows[j].loss, 6) +
+        ", realized L2 " +
+        small(rows[j].move),
+    )
+    .join("   ·   ");
+  const records = [];
+  for (let k = 0; k < Math.max(...rows.map((row) => row.trials.length)); k++) {
+    for (const [j, a] of arms.entries()) {
+      const t = rows[j].trials[k];
+      if (!t) continue;
+      const reason =
+        t.delta == null
+          ? "Length unresolved"
+          : t.accepted
+            ? "Committed"
+            : t.eligible && study === "matched"
+              ? "Partner rejected"
+              : t.valid === false
+                ? "Invalid endpoint"
+                : t.delta >= -1e-7
+                  ? "Insufficient descent"
+                  : study === "original" && t.predicted >= 0
+                    ? "Prediction uphill"
+                    : "Rejected";
+      records.push([
+        k + 1,
+        "<span class='" + a[0] + "text'>" + armNames[a] + "</span>",
+        small(t.scale),
+        small(t.length),
+        signed(t.predicted),
+        signed(t.delta),
+        reason,
+      ]);
+    }
+  }
+  $("ladder").innerHTML = table(
+    ["Trial", "Arm", "Scale", "Actual L2", "Predicted Δ", "Relaxed Δ", "Decision"],
+    records,
+  );
+  $("decisionNote").textContent =
+    "Negative Δ means improvement relative to the rescored center. Hessian uses a quadratic prediction and gradient uses a linear prediction.";
+}
+function panel() {
+  const radius = +$("panelRadius").value;
+  let hWins = 0,
+    gWins = 0,
+    maxCharge = 0;
+  const rows = data.panel.centers.map((c) => {
+    const s = c.slices.find((x) => x.radius === radius),
+      f = s.features,
+      d = s.contact_delta;
+    hWins += Number(d.hessian < d.gradient);
+    gWins += Number(d.gradient < d.hessian);
+    maxCharge = Math.max(maxCharge, f.expected_charge.hessian_norm, f.expected_charge.gradient_norm);
+    return [
+      c.step,
+      fmt(s.latent.cosine, 3),
+      ...["element", "expected_charge", "bond_presence", "combined"].map((k) => fmt(f[k].cosine, 3)),
+      small(f.combined.hessian_norm) + " / " + small(f.combined.gradient_norm),
+      signed(d.hessian),
+      signed(d.gradient),
+    ];
+  });
+  $("cosines").innerHTML = table(
+    [
+      "Iteration",
+      "Latent cos",
+      "Element cos",
+      "Charge cos",
+      "Bond cos",
+      "Combined cos",
+      "Feature L2 · H / G",
+      "Hessian relaxed Δ",
+      "Gradient relaxed Δ",
+    ],
+    rows,
+  );
+  $("panelNote").textContent =
+    "At L2 " +
+    radius +
+    ", Hessian reached lower loss at " +
+    hWins +
+    " of " +
+    rows.length +
+    " centers and gradient at " +
+    gWins +
+    ". Combined feature L2 uses the native units of element, expected charge and bond presence. The largest charge-change norm was " +
+    small(maxCharge) +
+    ". The two radii and five centers used " +
+    data.panel.native_calls +
+    " dedicated scorer calls.";
+}
+function setIteration(i) {
+  if (!Number.isFinite(i)) return;
+  iteration = Math.max(1, Math.min(current().n, Math.round(i)));
+  const windowSize = Number($("windowSize").value);
+  if (windowSize && iteration < current().n - windowSize + 1) $("windowSize").value = "0";
+  $("step").value = iteration;
+  $("stepNumber").value = iteration;
+  chart();
+  detail();
+}
+function render() {
+  cards();
+  const r = current();
+  $("selectedTitle").textContent = r.title;
+  $("auditStudy").textContent = r.title;
+  for (const id of ["step", "stepNumber"]) $(id).max = r.n;
+  metrics();
+  setIteration(iteration);
+}
+$("axis").onchange = chart;
+$("measure").onchange = chart;
+$("windowSize").onchange = () =>
+  setIteration(
+    Math.max(iteration, Number($("windowSize").value) ? current().n - Number($("windowSize").value) + 1 : 1),
+  );
+$("step").oninput = (e) => setIteration(+e.target.value);
+$("stepNumber").onchange = (e) => setIteration(e.target.valueAsNumber);
+$("panelRadius").onchange = panel;
+new ResizeObserver(() => chart()).observe($("plot"));
+$("asof").textContent = "Snapshot · " + parisTime(new Date(data.captured)) + " (Paris)";
+$("receipt").textContent =
+  Object.values(data.runs)
+    .map((r) => r.title + " · job " + r.job + " · " + r.hardware + "\n" + r.source)
+    .join("\n\n") +
+  "\n\nEvidence SHA-256  " +
+  data.sourceSha256;
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(data.paragraph);
+    $("copy").textContent = "Copied results";
+  } catch {
+    window.prompt("Copy this results paragraph", data.paragraph);
+  }
+};
+const live =
+  !data.portable &&
+  location.protocol === "http:" &&
+  location.hostname === "127.0.0.1" &&
+  location.port === "8796";
+if (live) {
+  $("refresh").onclick = async () => {
+    $("refresh").disabled = true;
+    $("syncmsg").textContent = "Reading committed DTU records…";
+    try {
+      const resp = await fetch("/refresh", { method: "POST", headers: { "X-Mosaic-Refresh": "1" } });
+      if (!resp.ok) throw new Error(await resp.text());
+      location.reload();
+    } catch (e) {
+      $("syncmsg").textContent = "Refresh failed. " + e.message;
+      $("refresh").disabled = false;
+    }
+  };
+} else {
+  $("refresh").textContent = "How to refresh";
+  $("refresh").onclick = () => {
+    $("syncmsg").textContent = data.portable
+      ? "Refresh the original Mosaic report and export a new snapshot."
+      : "Double-click Refresh report.cmd in the report folder, then reload this page.";
+  };
+}
+render();
+panel();

@@ -1,0 +1,77 @@
+"""Read-only DTU collector, also runnable by streaming this file to the login shell."""
+
+import base64
+from datetime import datetime, timezone
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+import zipfile
+
+
+RUNS = {
+    "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
+    "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
+}
+
+
+def main():
+    cursors = list(map(int, sys.argv[1:]))
+    if len(cursors) != 2 or min(cursors) < 0:
+        raise ValueError("Expected the two cached prefix lengths")
+    base = Path("/work3/s234818/mosaic/runs")
+    raw = io.BytesIO()
+    meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
+    with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
+
+        def include(label, root, path):
+            bundle.writestr(label + "/" + path.relative_to(root).as_posix(), path.read_bytes())
+
+        for (label, (folder, target, job, streams)), cursor in zip(RUNS.items(), cursors):
+            root = base / folder
+            histories = {}
+            for stream in streams:
+                files = sorted((root / stream).glob("step-*.json"))
+                if [x.name for x in files] != [f"step-{i:04d}.json" for i in range(1, len(files) + 1)]:
+                    raise ValueError("Gap in " + str(root / stream))
+                histories[stream] = files
+            n = min(map(len, histories.values()))
+            if n < cursor or max(map(len, histories.values())) > target:
+                raise ValueError("Recorded prefix regressed or exceeded the planned run")
+            for name in ["contract.json", "founder.json"] + (
+                ["same-center.json"] if label == "matched" else []
+            ):
+                include(label, root, root / name)
+            for fs in histories.values():
+                for p in fs[max(0, cursor - 1) : n]:
+                    include(label, root, p)
+            hws = sorted((root / "segments").glob("*/hardware.json"))
+            for p in hws:
+                include(label, root, p)
+            recent = list(histories.values())[-1][:n]
+            ticks = [p.stat().st_mtime for p in recent[-21:]]
+            seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
+            status = subprocess.run(
+                ["bjobs", "-a", "-noheader", "-o", "stat", hws[-1].parent.name if hws else job],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            meta["runs"][label] = dict(
+                n=n,
+                target=target,
+                job=hws[-1].parent.name if hws else job,
+                source=str(root),
+                observed={k: len(v) for k, v in histories.items()},
+                scheduler=status.stdout.strip() if status.returncode == 0 else "UNKNOWN",
+                last=ticks[-1] if ticks else None,
+                seconds_per_iteration=seconds,
+                eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,
+            )
+        bundle.writestr("capture.json", json.dumps(meta))
+    sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,216 @@
+"""Derive relaxed-optimization series from the original, immutable FP32 step records."""
+
+import hashlib
+import math
+from statistics import median
+
+from source import read
+
+ARMS = ("hessian", "gradient")
+NAMES = {"matched": "Matched step lengths", "original": "Independent step lengths"}
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def trials_for(pair, record, arm, center):
+    result = []
+    for trial in (pair or record)["trials"]:
+        if pair:
+            scored = trial.get("arms", {}).get(arm, {})
+            length = trial["lengths"][arm]
+        else:
+            scored = trial
+            length = trial["step_norm"]
+        delta = scored.get("contact")
+        result.append(
+            dict(
+                scale=trial["scale"],
+                length=length,
+                accepted=trial["accepted"],
+                eligible=scored.get("individually_acceptable", scored.get("accepted")),
+                valid=scored.get("valid"),
+                predicted=scored.get("predicted"),
+                delta=delta - center if delta is not None else None,
+            )
+        )
+    return result
+
+
+def load_report(cache):
+    capture = read(cache / "capture.json")
+    runs = {}
+    identity = None
+    digest = hashlib.sha256()
+    for key, title in NAMES.items():
+        root = cache / key
+
+        def evidence(path):
+            data = read(path)
+            digest.update(digest_file(path, cache))
+            return data
+
+        info = capture["runs"][key]
+        contract = evidence(root / "contract.json")
+        founder = evidence(root / "founder.json")
+        fingerprint = [
+            contract["checkpoint"],
+            contract["vae"],
+            contract["native"]["model_digest"],
+            contract["native"]["pocket_sha256"],
+            contract["native"]["context_digest"],
+            contract["design"],
+            founder["latent"],
+        ]
+        require(identity is None or fingerprint == identity, "Founder or protocol differs across runs")
+        identity = fingerprint
+        require(
+            len(founder["latent"]) == 256 and contract["updates"] == info["target"], "Run contract differs"
+        )
+        hardware = evidence(root / "segments" / str(info["job"]) / "hardware.json")
+        prev = dict.fromkeys(ARMS, founder)
+        rows = {a: [] for a in ARMS}
+        path = dict.fromkeys(ARMS, 0.0)
+        cost = dict.fromkeys(ARMS, 0)
+        one_sided = dict.fromkeys(ARMS, 0)
+        gaps = []
+        elapsed = construction = 0.0
+        for i in range(1, info["n"] + 1):
+            name = f"step-{i:04d}.json"
+            pair = evidence(root / "pairs" / name) if key == "matched" else None
+            if pair:
+                require(pair["step"] == i, "Paired iteration mismatch")
+                elapsed += pair["seconds"]
+                construction += pair["construction_seconds"]
+                for trial in pair["trials"]:
+                    ok = [a for a, t in trial.get("arms", {}).items() if t["individually_acceptable"]]
+                    if len(ok) == 1:
+                        one_sided[ok[0]] += 1
+            for a in ARMS:
+                r = pair["arms"][a] if pair else evidence(root / a / name)
+                before = prev[a]
+                acc = r["accepted"]
+                require(
+                    r["step"] == i and r["arm"] == a and len(r["latent"]) == 256,
+                    "Iteration identity mismatch",
+                )
+                require(
+                    r["chemistry"] == before["chemistry"] == 0,
+                    "Center total no longer equals relaxed contact",
+                )
+                distance = math.dist(r["latent"], before["latent"])
+                ts = trials_for(pair, r, a, r["center_loss"])
+                require(
+                    acc == bool(distance)
+                    and sum(t["accepted"] for t in ts) == int(acc)
+                    and r["accepted_updates"] == before["accepted_updates"] + int(acc),
+                    "Commit mismatch",
+                )
+                if acc:
+                    require(
+                        ts[-1]["accepted"] and math.isclose(ts[-1]["length"], distance, rel_tol=1e-9),
+                        "Scored length differs from actual displacement",
+                    )
+                if pair:
+                    require(
+                        acc == pair["accepted"] and math.isclose(r["displacement"], distance, rel_tol=1e-9),
+                        "Mismatch in joint decision",
+                    )
+                counts = r["calls"]
+                probes = counts.get("probes", 0)
+                require(probes == (512 if a == "hessian" else 0), "Probe count differs")
+                calls = sum(counts.get(k, 0) for k in ("center", "probes", "trial"))
+                path[a] += distance
+                cost[a] += calls
+                curv = pair["curvature"] if pair else r["diagnostics"]
+                timing = {} if pair else r["seconds"]
+                if not pair:
+                    elapsed += timing["total"]
+                    if a == "hessian":
+                        construction += timing["construction"]
+                row = dict(
+                    step=i,
+                    loss=r["contact"],
+                    move=distance,
+                    path=path[a],
+                    accepted=acc,
+                    acceptedCount=r["accepted_updates"],
+                    center=r["center_loss"],
+                    radius=(pair or r)["radius"],
+                    trials=ts,
+                    calls=calls,
+                    cumCalls=cost[a],
+                    callSplit=counts,
+                    first=ts[0]["delta"] if ts else None,
+                    change=r["contact"] - r["center_loss"],
+                    timing=timing,
+                    nominal=pair["proposed_norms"][a] if pair else r["nominal_step_norm"],
+                    build=(pair["construction_seconds"] if pair else timing["construction"])
+                    if a == "hessian"
+                    else None,
+                    pairSeconds=pair["seconds"] if pair else None,
+                    curvature=curv if a == "hessian" else {},
+                )
+                rows[a].append(row)
+                prev[a] = r
+            if pair and pair["accepted"]:
+                h, g = [rows[a][-1]["move"] for a in ARMS]
+                gap = abs(h - g) / min(h, g)
+                require(
+                    gap <= contract["relative_length_tolerance"],
+                    "Accepted displacements violate the contract",
+                )
+                gaps.append(gap)
+        stats = {}
+        for a, history in rows.items():
+            moves = [r["move"] for r in history if r["accepted"]]
+            rejected = [
+                t["delta"]
+                for r in history
+                for t in r["trials"]
+                if not t["accepted"] and t["delta"] is not None
+            ]
+            scored_firsts = [r["first"] for r in history if r["first"] is not None]
+            stats[a] = dict(
+                loss=prev[a]["contact"],
+                accepted=len(moves),
+                path=path[a],
+                calls=cost[a],
+                medianMove=median(moves) if moves else None,
+                uphill=sum(v > 0 for v in scored_firsts),
+                spikes=sum(v > 0.01 for v in scored_firsts),
+                scoredFirst=len(scored_firsts),
+                rejected=len(rejected),
+                maxRejected=max((v for v in rejected if v > 0), default=None),
+            )
+        runs[key] = dict(
+            **info,
+            title=title,
+            hardware=hardware["devices"][0]["kind"],
+            rows=rows,
+            founder=founder["contact"],
+            stats=stats,
+            oneSided=one_sided,
+            maxGap=max(gaps, default=None),
+            elapsed=elapsed,
+            construction=construction,
+        )
+    panel = read(cache / "matched/same-center.json")
+    digest.update(digest_file(cache / "matched/same-center.json", cache))
+    return dict(
+        captured=capture["captured"],
+        runs=runs,
+        panel=panel,
+        sourceSha256=digest.hexdigest(),
+        checkpoint=identity[0],
+        model=identity[2],
+        pocket=identity[3],
+    )
+
+
+def digest_file(path, cache):
+    return (
+        path.relative_to(cache).as_posix() + "\t" + hashlib.sha256(path.read_bytes()).hexdigest() + "\n"
+    ).encode()

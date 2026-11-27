@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BRD4 latent optimization</title>
+    <style>
+      __CSS__
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
+        <nav aria-label="Sections">
+          <a href="#trajectory">Trajectory</a><a href="#audit">Diagnostics</a
+          ><a href="#directions">Directions</a><a href="#exports">Export</a>
+        </nav>
+      </div>
+    </header>
+    <main id="overview">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">BRD4 &nbsp; / &nbsp; Seed 17 &nbsp; / &nbsp; Checkpoint 633116</p>
+          <h1>Latent optimization</h1>
+          <p class="deck">
+            Full Hessian and gradient descent from the same molecule. Lower relaxed contact loss is better.
+          </p>
+        </div>
+        <div class="sync">
+          <span id="asof"></span><button id="refresh">Refresh from DTU</button
+          ><small id="syncmsg" role="status"></small>
+        </div>
+      </section>
+      <section class="cards" id="cards" aria-label="Select a study"></section>
+      <section id="trajectory" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow" id="selectedTitle"></p>
+            <h2>Trajectory</h2>
+          </div>
+          <div class="controls">
+            <label
+              >Measure<select id="measure">
+                <option value="loss">Relaxed contact loss</option>
+                <option value="change">Committed loss change</option>
+                <option value="first">First-proposal loss change</option>
+                <option value="move">Realized step length</option>
+                <option value="path">Cumulative path length</option>
+                <option value="calls">Scorer calls per iteration</option>
+                <option value="radius">Trust radius</option>
+                <option value="cosine_negative_gradient">Direction cosine at Hessian center</option>
+                <option value="asymmetry_frobenius_ratio">Raw Hessian asymmetry</option>
+                <option value="negative_eigenvalues">Negative eigenvalue count</option>
+                <option value="diagonal_shift">Diagonal shift</option>
+                <option value="shifted_condition">Shifted condition number</option>
+                <option value="build">Hessian construction time (s)</option>
+              </select></label
+            >
+            <label
+              >Horizontal axis<select id="axis">
+                <option value="step">Iteration</option>
+                <option value="path">Cumulative latent L2</option>
+                <option value="cumCalls">Cumulative scorer calls</option>
+              </select></label
+            ><label
+              >Window<select id="windowSize">
+                <option value="0">Full history</option>
+                <option value="25">Last 25 iterations</option>
+                <option value="10">Last 10 iterations</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div id="legend" class="legend"></div>
+        <div class="plot" id="plot"></div>
+        <p class="plotnote" id="plotnote"></p>
+        <div class="scrub">
+          <label for="step">Inspect iteration</label><input id="step" type="range" min="1" value="1" /><input
+            type="number"
+            id="stepNumber"
+            min="1"
+            value="1"
+            aria-label="Iteration number"
+          />
+        </div>
+      </section>
+      <section id="audit" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow" id="auditStudy"></p>
+            <h2>Optimization diagnostics</h2>
+          </div>
+        </div>
+        <p class="interpret" id="takeaway"></p>
+        <div class="tablescroll"><table id="metrics"></table></div>
+        <p class="note" id="budget"></p>
+        <details open>
+          <summary id="inspectTitle">Iteration details</summary>
+          <div id="localInfo" class="note"></div>
+          <div class="tablescroll"><table id="ladder"></table></div>
+          <p class="note" id="decisionNote"></p>
+        </details>
+      </section>
+      <section id="directions" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow">Five original Hessian centers</p>
+            <h2>Same-center directions</h2>
+          </div>
+          <div class="controls">
+            <label
+              >Latent L2 length<select id="panelRadius">
+                <option value="0.01">0.01</option>
+                <option value="0.001">0.001</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <p class="bodycopy">
+          At each saved center, both directions start from the same latent and travel the selected distance.
+          Cosine 1 means parallel, 0 means orthogonal and −1 means opposite.
+        </p>
+        <div class="tablescroll"><table id="cosines"></table></div>
+        <p id="panelNote" class="note"></p>
+      </section>
+      <section id="exports" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow">Figure and source data</p>
+            <h2>Use this snapshot</h2>
+          </div>
+        </div>
+        <div class="exports">
+          <a class="primary" href="__ASSETS__/thesis-insert.zip" download>Download LaTeX insert</a
+          ><a href="__ASSETS__/hessian-relaxed-loss.svg" download>Vector figure</a
+          ><a href="__ASSETS__/hessian-relaxed-loss.png" download>PNG figure</a
+          ><a href="__ASSETS__/steps.csv" download>Step data</a
+          ><a href="__ASSETS__/trials.csv" download>Trial data</a
+          ><button id="copy">Copy results paragraph</button>
+        </div>
+        <p class="note">
+          Unpack the LaTeX bundle beside your main document, load <code>graphicx</code> and insert
+          <code>\input{hessian-progress}</code>. Replacing the bundle files updates the figure and caption.
+        </p>
+        <details>
+          <summary>Embed the interactive report in HTML</summary>
+          <p class="bodycopy">
+            Extract the __PORTABLE_LINK__ into a folder named <code>latent-optimization</code> beside the host
+            page. Replace that folder with a later snapshot to update the embed.
+          </p>
+          <code
+            >&lt;iframe src="latent-optimization/index.html" title="BRD4 latent optimization" width="100%"
+            height="850"&gt;&lt;/iframe&gt;</code
+          >
+        </details>
+        <details>
+          <summary>Protocol and source receipt</summary>
+          <p class="bodycopy">
+            Each run optimizes the entire 256-dimensional latent with the decoder and Protenix-Tiny frozen.
+            The contact objective uses 25 occupied ligand slots and the fixed BRD4 pocket. The Hessian arm
+            builds a fresh 256 × 256 central difference of native gradients (coordinate perturbation ±0.0025),
+            symmetrizes the matrix, and shifts its spectrum before solving within a trust radius. The gradient
+            arm uses base learning rate 4.64159 and the same 0.5 radius cap. The comparison uses one founder.
+          </p>
+          <p class="bodycopy">
+            Both searches require a measured decrease greater than 10⁻⁷ and a valid endpoint. Each can halve a
+            proposal eight times. The independent search also requires a descending model prediction. The
+            matched search commits both arms together when their realized lengths agree within 0.5% and both
+            individually qualify. Either partner can limit progress. Relaxed contact loss measures the
+            scorer’s fixed-pocket objective.
+          </p>
+          <pre id="receipt"></pre>
+          <a href="__ASSETS__/receipt.json" download>Source receipt</a> ·
+          <a href="__ASSETS__/directions.json" download>Same-center measurements</a>
+        </details>
+      </section>
+    </main>
+    <footer>Mosaic &nbsp;/&nbsp; Latent optimization</footer>
+    <script type="application/json" id="payload">
+      __DATA__
+    </script>
+    <script>
+      __JS__
+    </script>
+  </body>
+</html>
