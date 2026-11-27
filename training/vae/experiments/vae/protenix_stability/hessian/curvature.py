@@ -7,7 +7,7 @@ import numpy as np
 PROPORTIONAL_EIGEN_FLOOR = 0.5
 
 
-def dense_hessian(point, gradient_and_loss, step, progress=None):
+def dense_hessian(point, gradient_and_loss, step, progress=None, *, evaluate_many=None):
     """Probe both sides of each FP32 coordinate, differencing in FP64."""
     point = np.asarray(point)
     if point.ndim != 1 or point.dtype != np.float32 or not np.isfinite(point).all():
@@ -18,18 +18,24 @@ def dense_hessian(point, gradient_and_loss, step, progress=None):
     gradients = np.empty((n, 2, n), dtype=np.float32)
     losses = np.empty((n, 2))
     offsets = np.empty((n, 2))
-    for i in range(n):
-        for j, sign in enumerate((-1, 1)):
-            probe = point.copy()
-            probe[i] += sign * step
-            offsets[i, j] = float(probe[i]) - float(point[i])
-            if sign * offsets[i, j] <= 0:
-                raise ValueError("Coordinate perturbation rounded away")
-            grad, loss = gradient_and_loss(probe)
-            if grad.shape != (n,) or not np.isfinite(grad).all() or not np.isfinite(loss):
-                raise ValueError(f"Invalid probe on coordinate {i}")
-            gradients[i, j], losses[i, j] = grad, loss
-        if progress is not None:
+    def probes():
+        for i in range(n):
+            for j, sign in enumerate((-1, 1)):
+                probe = point.copy()
+                probe[i] += sign * step
+                offsets[i, j] = float(probe[i]) - float(point[i])
+                if sign * offsets[i, j] <= 0:
+                    raise ValueError("Coordinate perturbation rounded away")
+                yield probe
+
+    responses = (map(gradient_and_loss, probes()) if evaluate_many is None
+                 else evaluate_many(probes()))
+    for index, (grad, loss) in zip(range(2 * n), responses, strict=True):
+        i, j = divmod(index, 2)
+        if grad.shape != (n,) or not np.isfinite(grad).all() or not np.isfinite(loss):
+            raise ValueError(f"Invalid probe on coordinate {i}")
+        gradients[i, j], losses[i, j] = grad, loss
+        if j == 1 and progress is not None:
             progress(i + 1)
     widths = offsets[:, 1] - offsets[:, 0]
     raw = ((gradients[:, 1].astype(np.float64) - gradients[:, 0]) / widths[:, None]).T

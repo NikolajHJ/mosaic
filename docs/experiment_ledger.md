@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Screened cheaper latent curvature directions
+
+On DTU CPU job 30433571, a rank-8 Krylov solve had median cosine 0.999996 against the full damped Hessian direction across 47 saved centers. Its minimum was 0.9190. The screen applied archived symmetric matrices. The companion A100 job 30433570 tests fresh directional finite differences, equal-length relaxed-loss changes and serial versus batched construction. [Benchmark and evidence](../training/vae/experiments/vae/protenix_stability/hessian/parallel-benchmark.md)
+
 ### 2026-11-27 — Stopped the two backtracked BRD4 runs
 
 At the user's request, both jobs ended at 21:00 CET. LSF recorded `TERM_OWNER` for each. The [independent run](../training/vae/experiments/vae/protenix_stability/hessian/trajectory500.md), job 30414167 on L40S, saved 188/500 paired iterations. Final relaxed contact loss was −0.488911 for the Hessian and −0.239112 for SGD. The [matched-length run](../training/vae/experiments/vae/protenix_stability/hessian/equal200.md), job 30416735 on V100, saved 109/200 paired iterations with final losses of −0.259184 and −0.252796. Over the final 20 iterations, each arm in both studies improved by less than 0.00044. All eight uncapped pairs were queued at the stop check.
