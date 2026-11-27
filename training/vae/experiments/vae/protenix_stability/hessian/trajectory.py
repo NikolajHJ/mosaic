@@ -1,0 +1,239 @@
+"""A fresh full Hessian at each iteration and a paired backtracked SGD control."""
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import time
+
+import numpy as np
+import torch
+
+from latentmol.design.latent_protenix import LatentDesignConfig, _model_identity, evaluate_point, hard_from_graph
+from latentmol.evaluation.evaluate import load_model
+from latentmol.experiments import file_sha256, write_json
+from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
+from experiments.vae.protenix_stability.replay import _observe
+from .one_update import BLOCK_SHA, FOUNDER, SCALES, STEP, losses
+from .curvature import dense_hessian, newton_direction
+
+
+ARMS = ("hessian", "gradient")
+UPDATES = 500
+
+
+def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial):
+    trials = []
+    for scale in SCALES:
+        point = (z + scale * direction).astype(np.float32)
+        delta = point.astype(np.float64) - z
+        if not np.any(delta):
+            break
+        candidate, obs, terms = evaluate_trial(point)
+        change = terms["total"] - center_loss
+        linear = float(gradient @ delta)
+        prediction = linear if symmetric is None else float(linear + .5 * delta @ symmetric @ delta)
+        accepted = change < -1e-7 and obs["valid"] and prediction < 0.
+        trials.append(dict(scale=scale, step_norm=float(np.linalg.norm(delta)), actual=change,
+                           linear=linear, predicted=prediction, accepted=accepted, **terms, **obs))
+        if accepted:
+            return trials, point, candidate
+    return trials, z, None
+
+
+def read_state(path):
+    return json.loads(path.read_bytes())
+
+
+def initial_state(model, design, scorer, z, active, saved_labels, indices):
+    evaluation = evaluate_point(model, scorer, torch.from_numpy(z).reshape(1, 256), active, design, 0)
+    hard = hard_from_graph(evaluation["graph"])
+    reconstructed = (hard.atoms[0].numpy(), hard.charges[0].numpy(), hard.bonds[0].numpy()[indices])
+    if not all(np.array_equal(a, b) for a, b in zip(reconstructed, saved_labels)):
+        raise ValueError("Replayed founder labels differ")
+    obs = _observe(evaluation["graph"], None, active, model.spec)
+    if not obs["valid"] or obs["smiles"] != FOUNDER or losses(evaluation)["chemistry"] != 0.:
+        raise ValueError("Invalid or changed founder")
+    with torch.no_grad():
+        hard_loss = float(scorer(hard.to_relaxed(model.spec))[0])
+    return dict(step=0, **losses(evaluation), **obs, hard_contact=hard_loss, latent=z.tolist(),
+                next_radius=design.max_step_norm, accepted_updates=0)
+
+
+def check_model(model, expected):
+    if _model_identity(model) != expected or any(p.grad is not None or p.requires_grad for p in model.parameters()):
+        raise RuntimeError("Frozen VAE changed")
+
+
+def one_iteration(name, previous, step, model, scorer, active, design, segment):
+    t0 = time.monotonic()
+    calls = Counter()
+    z = np.asarray(previous["latent"], dtype=np.float32)
+    radius = previous["next_radius"]
+
+    def evaluate(point, phase, target=None):
+        calls[phase] += 1
+        return evaluate_point(model, scorer, torch.from_numpy(point).reshape(1, 256), active,
+                              design, step - 1, target_bundle=target)
+
+    center = evaluate(z, "center")
+    target = center["target_bundle"]
+    if target[0] is not None or center["repair"]["status"] != "already_valid":
+        raise ValueError("A committed state lost hard validity")
+    center_loss = losses(center)["total"]
+    gradient = center["gradient"].flatten().numpy().astype(np.float64)
+    norm = float(np.linalg.norm(gradient))
+    build_start = time.monotonic()
+    matrix = None
+    diagnostics = {}
+    if name == "hessian":
+        def probe(point):
+            value = evaluate(point, "probes", target)
+            return value["gradient"].flatten().numpy(), losses(value)["total"]
+
+        def progress(n):
+            if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
+                print(f"step {step}, Hessian columns {n}/256", flush=True)
+
+        raw, probes = dense_hessian(z, probe, STEP, progress)
+        solve_start = time.monotonic()
+        direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
+        widths = np.diff(probes["offsets"], axis=1).ravel()
+        fd_grad = np.diff(probes["probe_losses"], axis=1).ravel() / widths
+        diagnostics["coordinate_loss_fd_relative_gradient_error"] = (
+            float(np.linalg.norm(fd_grad - gradient) / norm) if norm else None)
+    else:
+        solve_start = time.monotonic()
+        direction = -gradient * min(design.learning_rate, radius / norm) if norm else np.zeros_like(gradient)
+    trial_start = time.monotonic()
+
+    def evaluate_trial(point):
+        value = evaluate(point, "trial", target)
+        return value, _observe(value["graph"], center["graph"], active, model.spec), losses(value)
+
+    trials, point, selected = trial_ladder(z, direction, gradient, matrix, center_loss, evaluate_trial)
+    trial_end = time.monotonic()
+    value = center if selected is None else selected
+    obs = _observe(value["graph"], center["graph"], active, model.spec)
+    hard_score = previous["hard_contact"]
+    if any(obs["hard_changes_from_previous"].values()):
+        with torch.no_grad():
+            calls["hard"] += 1
+            hard_score = float(scorer(hard_from_graph(value["graph"]).to_relaxed(model.spec))[0])
+    # Both arms shorten the next solve after a fully rejected ladder. This can change
+    # the Newton direction as well as its length. Successful moves regrow the radius.
+    accepted = selected is not None
+    next_radius = min(design.max_step_norm, 2 * radius) if accepted else max(1e-6, radius / 4)
+    record = dict(arm=name, step=step, job=os.environ["LSB_JOBID"], accepted=accepted,
+                  accepted_updates=previous["accepted_updates"] + int(accepted),
+                  center_loss=center_loss, center_replay_delta=center_loss - previous["total"],
+                  **losses(value), **obs, hard_contact=hard_score, latent=point.tolist(),
+                  gradient_norm=norm, nominal_step_norm=float(np.linalg.norm(direction)),
+                  radius=radius, next_radius=next_radius, trials=trials, calls=dict(calls),
+                  diagnostics=diagnostics)
+    if name == "hessian":
+        if calls["probes"] != 512:
+            raise RuntimeError("Incomplete dense Hessian")
+        path = segment / f"hessian-{step:04d}.npz"
+        with path.open("xb") as output:
+            np.savez_compressed(output, z=z, hessian_raw=raw, eigenvalues=spectrum,
+                                direction=direction, gradient=gradient, endpoint=point, **probes)
+        record["matrix_file"] = str(path.relative_to(segment.parent.parent))
+        record["matrix_sha256"] = file_sha256(path)
+    record["seconds"] = dict(center=build_start-t0, construction=solve_start-build_start,
+                             solve=trial_start-solve_start, trials=trial_end-trial_start,
+                             total=time.monotonic()-t0)
+    return record
+
+
+def run(args):
+    out = args.output
+    job = os.environ["LSB_JOBID"]
+    if (not job.isdigit() or file_sha256(args.block) != BLOCK_SHA or file_sha256(args.plan) != args.plan_sha256):
+        raise ValueError("Unexpected job, plan or saved latent block")
+    plan = read_state(args.plan)
+    if file_sha256(args.checkpoint) != plan["checkpoint_sha256"]:
+        raise ValueError("Unexpected checkpoint")
+    torch.set_num_threads(4)
+    model, checkpoint = load_model(args.checkpoint, "cpu")
+    model.eval().requires_grad_(False)
+    if checkpoint["continuation"]["updates"] != 633116 or model.config.latent != 256:
+        raise ValueError("Unexpected model or latent shape")
+    before = _model_identity(model)
+    design = LatentDesignConfig(**read_state(args.design)["design"])
+    with np.load(args.block, allow_pickle=False) as data:
+        z = data["latent"][0].copy()
+        saved = [data[k][0].copy() for k in ("atoms", "charges", "bonds_upper")]
+        indices = (data["upper_left"].copy(), data["upper_right"].copy())
+        if data["steps"][0] != 0 or z.shape != (256,) or z.dtype != np.float32:
+            raise ValueError("Unexpected saved state")
+    active = torch.from_numpy(saved[0] != 0)
+    if int(active.sum()) != 25:
+        raise ValueError("Unexpected occupied slot count")
+    segment = out / "segments" / job
+    segment.mkdir(parents=True, exist_ok=False)
+    for arm in ARMS:
+        (out / arm).mkdir(exist_ok=True)
+    with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m",
+            "latentmol.guidance.mosaic_protenix_worker"], config=read_state(args.native),
+            stderr_path=segment / "native.log", startup_timeout=480, timeout=300) as scorer:
+        identity = dict(archive="3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc",
+                        source=args.source_sha256, block=BLOCK_SHA, plan=args.plan_sha256,
+                        checkpoint=plan["checkpoint_sha256"], vae=before, native=scorer.identity,
+                        design=read_state(args.design)["design"], method="fresh-centered-fd-with-valid-backtracking",
+                        coordinate_step=STEP, scales=SCALES, updates=UPDATES)
+        contract = out / "contract.json"
+        if contract.exists() and read_state(contract) != identity:
+            raise ValueError("Run inputs differ from saved contract")
+        if not contract.exists():
+            write_json(contract, identity)
+        gpu = subprocess.check_output(["nvidia-smi","--query-gpu=name,uuid,memory.total,compute_mode",
+                                       "--format=csv,noheader"], text=True).splitlines()
+        write_json(segment / "hardware.json", dict(host=socket.gethostname(), devices=scorer.devices, gpu=gpu))
+        state = initial_state(model, design, scorer, z, active, saved, indices)
+        write_json(segment / "founder.json", dict(state, native_calls=2))
+        if not (out / "founder.json").exists():
+            write_json(out / "founder.json", state)
+        current = {}
+        for arm in ARMS:
+            records = sorted((out / arm).glob("step-*.json"))
+            if [p.name for p in records] != [f"step-{i:04d}.json" for i in range(1, len(records)+1)]:
+                raise ValueError("Gap in committed history")
+            current[arm] = read_state(records[-1]) if records else state
+        for step in range(min(row["step"] for row in current.values()) + 1, UPDATES + 1):
+            for arm in ARMS:
+                if current[arm]["step"] >= step:
+                    continue
+                row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment)
+                path = out / arm / f"step-{step:04d}.json"
+                if path.exists():
+                    raise FileExistsError(path)
+                write_json(path, row)
+                current[arm] = row
+                print(f"{arm} {step}/{UPDATES}, moved={row['accepted']}, "
+                      f"moves={row['accepted_updates']}, loss={row['total']:.8f}, "
+                      f"hard={row['hard_contact']:.8f}, sec={row['seconds']['total']:.1f}", flush=True)
+            if step % 50 == 0:
+                check_model(model, before)
+        check_model(model, before)
+    write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
+               updates={k:v["step"] for k,v in current.items()}))
+    candidates = []
+    for arm in ARMS:
+        rows = [read_state(path) for path in sorted((out / arm).glob("step-*.json"))]
+        best = min([state, *rows], key=lambda r: r["hard_contact"])
+        for role, row in (("initial", state), ("endpoint", rows[-1]), ("best_hard", best)):
+            candidates.append(dict(start="seed17", arm=arm, role=role, smiles=row["smiles"], step=row["step"]))
+    write_json(segment / "fresh-candidates.json", dict(candidates=candidates))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("plan", "block", "checkpoint", "native", "design", "output"):
+        parser.add_argument("--" + name, type=Path, required=True)
+    parser.add_argument("--plan-sha256", required=True)
+    parser.add_argument("--source-sha256", required=True)
+    run(parser.parse_args())
