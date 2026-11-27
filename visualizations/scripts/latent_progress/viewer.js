@@ -542,6 +542,7 @@ function learningRateSweep() {
         armNames[arm],
         n,
         fmt(meanLength, 6),
+        fmt(records.at(-1)?.step_length_cv, 2),
         fmt(records.at(-1)?.loss, 6),
         n ? changes.filter((d) => d > 0.01).length : "—",
         signed(largestRise),
@@ -556,6 +557,7 @@ function learningRateSweep() {
       "Arm",
       "Steps shown",
       "Mean realized L2",
+      "Step-length CV",
       "Relaxed loss",
       "Spikes",
       "Largest rise",
@@ -582,3 +584,32 @@ function learningRateSweep() {
 }
 $("fixedPrefix").onchange = learningRateSweep;
 learningRateSweep();
+
+function renderVariation() {
+  const run = data.rateSweep[$("variationRate").selectedIndex];
+  if (!run || !data.calibrationVariation) {
+    $("variationFinding").textContent = "Refresh from DTU to load the calibrated rate pairs.";
+    return;
+  }
+  const group = data.calibrationVariation[$("variationStudy").value];
+  const cv = (stats) => stats.sd / stats.mean;
+  const difference = 100 * (cv(group.hessian) / cv(group.gradient) - 1);
+  $("variationFinding").textContent = "Across " + group.centers + " saved-state observations, the Hessian’s " +
+    "relative step-length variation was " + Math.abs(difference).toFixed(1) + "% " +
+    (difference >= 0 ? "higher" : "lower") + " than SGD’s.";
+  $("variationTable").innerHTML = table(
+    ["Method", "Learning rate", "Projected mean L2", "Standard deviation", "CV", "Largest projected step"],
+    ["gradient", "hessian"].map((arm) => {
+      const stats = group[arm], rate = run.rates[arm];
+      return [armNames[arm], small(rate), small(rate * stats.mean), small(rate * stats.sd),
+        fmt(cv(stats), 2), small(rate * stats.maximum)];
+    }),
+  );
+}
+for (const run of data.rateSweep) {
+  $("variationRate").add(new Option(String(run.rates.gradient)));
+}
+if (data.rateSweep.some((run) => run.rates.gradient === 60)) $("variationRate").value = "60";
+$("variationStudy").onchange = renderVariation;
+$("variationRate").onchange = renderVariation;
+renderVariation();

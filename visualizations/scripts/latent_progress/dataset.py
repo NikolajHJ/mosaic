@@ -1,18 +1,51 @@
 """Derive relaxed-optimization series from the original, immutable FP32 step records."""
 
+import csv
 import hashlib
 import math
-from statistics import median
+from pathlib import Path
+from statistics import fmean, median, pvariance
 
 from source import read
 
 ARMS = ("hessian", "gradient")
 NAMES = {"matched": "Matched step lengths", "original": "Independent step lengths"}
+REPO = Path(__file__).resolve().parents[3]
+CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def calibration_variation(plan):
+    """Summarize unit-rate proposals at the same saved centers for each method."""
+    with CALIBRATION_NORMS.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    groups = {}
+    for study, profile in plan["profiles"].items():
+        selected = [row for row in rows if row["study"] == study]
+        count = len(selected)
+        require(count == profile["centers"] == len({row["step"] for row in selected}),
+                "Calibration centers differ from the rate plan")
+        group = groups[study] = {"centers": count}
+        for arm, field in (("gradient", "gradient"), ("hessian", "newton")):
+            values = [float(row[field + "_norm"]) for row in selected]
+            mean = fmean(values)
+            require(all(math.isfinite(v) and v > 0 for v in values)
+                    and math.isclose(mean, profile[field]["mean"], rel_tol=1e-12),
+                    "Calibration direction norms differ from the rate plan")
+            group[arm] = dict(mean=mean, sd=math.sqrt(pvariance(values)), maximum=max(values))
+    require(sum(g["centers"] for g in groups.values()) == len(rows), "Unknown calibration study")
+    balanced = {"centers": len(rows)}
+    for arm in ARMS:
+        parts = [g[arm] for g in groups.values()]
+        mean = fmean(p["mean"] for p in parts)
+        # Each trajectory has equal total weight, including its between-trajectory mean shift.
+        variance = fmean(p["sd"] ** 2 + (p["mean"] - mean) ** 2 for p in parts)
+        balanced[arm] = dict(mean=mean, sd=math.sqrt(variance), maximum=max(p["maximum"] for p in parts))
+    return {"balanced": balanced, **groups}
 
 
 def trials_for(pair, record, arm, center):
@@ -221,11 +254,15 @@ def load_report(cache):
         require(info["rates"] == plan["rates"][int(key[4:]) - 1] and info["target"] == plan["updates"],
                 "Collected rates or update count differ from launch plan")
         sweep.append(rate_series(cache, key, info, identity, digest, plan_sha))
+    variation = calibration_variation(calibration) if calibration else None
+    if variation:
+        digest.update(digest_file(CALIBRATION_NORMS, REPO))
     return dict(
         captured=capture["captured"],
         runs=runs,
         rateSweep=sweep,
         calibration=calibration,
+        calibrationVariation=variation,
         panel=panel,
         sourceSha256=digest.hexdigest(),
         checkpoint=identity[0],
@@ -261,6 +298,8 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
             "Learning-rate protocol or founder differs",
         )
     last = dict.fromkeys(ARMS, founder)
+    mean_length = dict.fromkeys(ARMS, 0.)
+    squared_deviations = dict.fromkeys(ARMS, 0.)
     for step in range(1, info["n"] + 1):
         pair = record(root / "pairs" / f"step-{step:04d}.json")
         require(pair["step"] == step and pair["length"] is None, "Sweep mode or iteration differs")
@@ -277,6 +316,11 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
                 and r["calls"]["probes"] == (512 if arm == "hessian" else 0),
                 "Variable-step receipt differs from measured displacement, rate, loss or probe count",
             )
+            deviation = distance - mean_length[arm]
+            mean_length[arm] += deviation / step
+            squared_deviations[arm] += deviation * (distance - mean_length[arm])
+            cv = (math.sqrt(squared_deviations[arm] / step) / mean_length[arm]
+                  if step >= 2 and mean_length[arm] > 0 else None)
             rows.append(
                 dict(
                     step=step,
@@ -284,6 +328,7 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
                     loss=r["contact"],
                     change=change,
                     length=distance,
+                    step_length_cv=cv,
                     predicted=r["predicted"],
                     path=r["path"],
                     calls=sum(r["calls"].values()),

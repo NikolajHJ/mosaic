@@ -14,7 +14,7 @@
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#audit">Diagnostics</a
-          ><a href="#rate-sweep">Rate sweep</a><a href="#directions">Directions</a
+          ><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
       </div>
@@ -122,12 +122,37 @@
         </div>
         <p class="bodycopy">
           Each arm multiplies its current direction by its own learning rate and keeps finite uphill moves.
-          A spike is a one-step increase greater than 0.01 in relaxed contact loss. Mean realized L2 shows
-          how far each arm actually moved. The earlier fixed-length array was canceled before its first update.
+          A spike is a one-step increase greater than 0.01 in relaxed contact loss. Step-length CV is the
+          population standard deviation of realized step lengths divided by their mean. It appears after
+          two updates when the mean is positive.
         </p>
         <div class="tablescroll"><table id="fixedTable"></table></div>
         <p id="fixedNote" class="note"></p>
         <a href="__ASSETS__/proportional-steps.csv" download>Download learning-rate sweep steps</a>
+      </section>
+      <section id="step-variation" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow">Saved calibration states</p>
+            <h2>Uncapped step-length variation</h2>
+          </div>
+          <div class="controls">
+            <label>Saved states<select id="variationStudy">
+              <option value="balanced">Both studies, equal weight</option>
+              <option value="independent">Independent-step study</option>
+              <option value="matched">Matched-step study</option>
+            </select></label>
+            <label>SGD learning rate<select id="variationRate"></select></label>
+          </div>
+        </div>
+        <p class="interpret" id="variationFinding"></p>
+        <div class="tablescroll"><table id="variationTable"></table></div>
+        <p class="bodycopy">Both directions were evaluated at each saved Hessian center from the earlier
+          backtracked runs. Distances are projected at the selected learning rates. Changing the rate
+          scales the mean and standard deviation equally, so the coefficient of variation (CV) stays the same.
+          The <a href="#rate-sweep">rate sweep</a> measures realized steps on each arm’s own trajectory.</p>
+        <a href="__ASSETS__/projected-step-variation.csv" download>Download variation by rate</a> ·
+        <a href="__ASSETS__/calibration-norms.csv" download>Download per-state norms</a>
         <details open><summary>Direction norms used to calibrate the rates</summary>
           <p class="bodycopy" id="calibrationNote"></p>
           <div class="tablescroll"><table id="calibrationTable"></table></div>

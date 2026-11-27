@@ -447,6 +447,11 @@ code {
   }
   .bar nav {
     gap: 11px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .bar nav a {
+    white-space: nowrap;
   }
   .cardTop {
     display: block;

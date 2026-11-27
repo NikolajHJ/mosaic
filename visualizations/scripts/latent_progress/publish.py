@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from dataset import ARMS
+from dataset import ARMS, CALIBRATION_NORMS
 
 HERE = Path(__file__).resolve().parent
 COLORS = {"hessian": "#006e63", "gradient": "#b14a29"}
@@ -103,9 +103,21 @@ def exports(data, out):
     write_csv(out / "proportional-steps.csv", rate_rows)
     if not rate_rows:
         (out / "proportional-steps.csv").write_text(
-            "job,step,arm,loss,change,length,predicted,path,calls,gradient_norm,direction_norm,learning_rate,pair_seconds\n",
+            "job,step,arm,loss,change,length,step_length_cv,predicted,path,calls,gradient_norm,direction_norm,learning_rate,pair_seconds\n",
             encoding="utf-8",
         )
+    (out / "calibration-norms.csv").write_bytes(CALIBRATION_NORMS.read_bytes())
+    variation_rows = []
+    for run in data["rateSweep"]:
+        for study, group in data["calibrationVariation"].items():
+            for arm in ARMS:
+                rate, stats = run["rates"][arm], group[arm]
+                variation_rows.append(dict(
+                    source_study=study, centers=group["centers"], arm=arm, learning_rate=rate,
+                    projected_mean=rate * stats["mean"], projected_sd=rate * stats["sd"],
+                    cv=stats["sd"] / stats["mean"], projected_max=rate * stats["maximum"],
+                ))
+    write_csv(out / "projected-step-variation.csv", variation_rows)
     (out / "directions.json").write_text(json.dumps(data["panel"], indent=2), encoding="utf-8")
     receipt = {k: v for k, v in data.items() if k not in ("runs", "panel", "rateSweep")}
     receipt["rate_levels"] = [{k: v for k, v in r.items() if k != "rows"} for r in data["rateSweep"]]
