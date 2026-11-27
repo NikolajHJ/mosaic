@@ -23,6 +23,11 @@ tar -xzf "$study/source.tar.gz" -C "$stage"
 cd "$stage"
 mkdir -p "$package"
 cp "$root/one_update.py" "$root/curvature.py" "$root/trajectory.py" "$package/"
+options=()
+if [[ $# == 4 ]]; then
+    cp "$root/paired.py" "$root/paired_search.py" "$root/direction_panel.py" "$package/"
+    options=(--equal-length-panel "$root/panel.json" --panel-matrices "$4")
+fi
 plan_sha=89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b
 wrapper=scripts/hpc/protenix_latent_run.sh
 py=/work3/s234818/latentmol/env/boltz311/bin/python
@@ -30,7 +35,7 @@ bash "$wrapper" "$py" -m experiments.vae.protenix_stability.hessian.trajectory \
     --plan "$study/plan.json" --plan-sha256 "$plan_sha" --source-sha256 "$source_sha" \
     --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz" \
     --checkpoint "$sweep/checkpoint-000633116.pt" --design experiments/vae/protenix_stability/config.json \
-    --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output"
+    --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output" "${options[@]}"
 
 mkdir "$stage/fresh-source"
 tar -xzf "$seven/source.tar.gz" -C "$stage/fresh-source"

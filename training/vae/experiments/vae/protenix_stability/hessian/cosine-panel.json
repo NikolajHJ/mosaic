@@ -1,0 +1,72 @@
+{
+  "source_job": 30414167,
+  "checkpoint_sha256": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+  "active": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "radii": [
+    0.001,
+    0.01
+  ],
+  "centers": [
+    {
+      "step": 1,
+      "matrix": "hessian-0001.npz",
+      "sha256": "2b44b46fe36277401b21919e0d8e4072a52970ce6472e3dfffc3bb8c1591132a",
+      "radius": 0.5,
+      "center_contact": -0.18913646042346954
+    },
+    {
+      "step": 5,
+      "matrix": "hessian-0005.npz",
+      "sha256": "6e5771a4418602064782fd4bc928b886e6dd76f1eccd908501148be6157417b7",
+      "radius": 0.5,
+      "center_contact": -0.22769077122211456
+    },
+    {
+      "step": 10,
+      "matrix": "hessian-0010.npz",
+      "sha256": "34c366265ade5acf7cef8be0475c6544fee2991c83b8134b8464276918e278dd",
+      "radius": 0.5,
+      "center_contact": -0.36158695816993713
+    },
+    {
+      "step": 20,
+      "matrix": "hessian-0020.npz",
+      "sha256": "130907e8d16ff177d228e90bcf55c7da97134ac15bcba2a151b2d78409c594ba",
+      "radius": 0.5,
+      "center_contact": -0.4349620044231415
+    },
+    {
+      "step": 30,
+      "matrix": "hessian-0030.npz",
+      "sha256": "f980dafc4e7a5e7107aa81178ad648e1957da77e5f9475df6141fb3523fc05ba",
+      "radius": 0.5,
+      "center_contact": -0.45406073331832886
+    }
+  ]
+}

@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Matching step length in latent BRD4 optimization
+
+DTU job 30416735 started a separate 200-iteration comparison with coupled backtracking. At the first matched length of 0.125, the gradient direction lowered relaxed loss by 0.033316 and the Hessian direction by 0.029559. Both decoded to the same hard molecule. Five same-center direction probes showed that at distance 0.001 the gradient gave the larger decrease at four centers, while at 0.01 the Hessian gave the larger decrease at three. The full trajectory was still running at this observation. [Protocol, cosine measurements and evidence](../training/vae/experiments/vae/protenix_stability/hessian/equal200.md)
+
 ### 2026-11-27 — One full latent Hessian update on BRD4
 
 DTU job 30405025 formed all 256 × 256 central-difference entries from 512 native gradient probes at the saved checkpoint-633116 seed-17 founder. One L40S took 225.215 s for construction, 248.560 s for the scored update, and 271.463 s for the worker. Two uphill trials preceded acceptance at L2 0.125. The relaxed loss fell by 0.029558 versus a predicted decrease of 0.063698. The valid hard graph changed one atom and one bond. Both fixed-slot and archived freshly featurized contact scores improved. The raw Hessian asymmetry ratio was 0.195. The job made 518 native calls including two hard evaluations. [Configuration, trial table and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/README.md)

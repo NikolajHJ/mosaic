@@ -149,6 +149,33 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment):
     return record
 
 
+def independent_steps(out, state, model, scorer, active, design, segment, before):
+    current = {}
+    for arm in ARMS:
+        directory = out / arm
+        directory.mkdir(exist_ok=True)
+        records = sorted(directory.glob("step-*.json"))
+        if [p.name for p in records] != [f"step-{i:04d}.json" for i in range(1, len(records)+1)]:
+            raise ValueError("Gap in committed history")
+        current[arm] = read_state(records[-1]) if records else state
+    for step in range(min(row["step"] for row in current.values()) + 1, UPDATES + 1):
+        for arm in ARMS:
+            if current[arm]["step"] >= step:
+                continue
+            row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment)
+            path = out / arm / f"step-{step:04d}.json"
+            if path.exists():
+                raise FileExistsError(path)
+            write_json(path, row)
+            current[arm] = row
+            print(f"{arm} {step}/{UPDATES}, moved={row['accepted']}, "
+                  f"moves={row['accepted_updates']}, loss={row['total']:.8f}, "
+                  f"hard={row['hard_contact']:.8f}, sec={row['seconds']['total']:.1f}", flush=True)
+        if step % 50 == 0:
+            check_model(model, before)
+    return current
+
+
 def run(args):
     out = args.output
     job = os.environ["LSB_JOBID"]
@@ -175,8 +202,9 @@ def run(args):
         raise ValueError("Unexpected occupied slot count")
     segment = out / "segments" / job
     segment.mkdir(parents=True, exist_ok=False)
-    for arm in ARMS:
-        (out / arm).mkdir(exist_ok=True)
+    matched = args.equal_length_panel is not None
+    if matched != (args.panel_matrices is not None):
+        raise ValueError("Specify both the paired study panel and its saved matrix directory")
     with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m",
             "latentmol.guidance.mosaic_protenix_worker"], config=read_state(args.native),
             stderr_path=segment / "native.log", startup_timeout=480, timeout=300) as scorer:
@@ -185,6 +213,11 @@ def run(args):
                         checkpoint=plan["checkpoint_sha256"], vae=before, native=scorer.identity,
                         design=read_state(args.design)["design"], method="fresh-centered-fd-with-valid-backtracking",
                         coordinate_step=STEP, scales=SCALES, updates=UPDATES)
+        if matched:
+            from . import paired
+            identity.update(method="joint-equal-displacement-backtracking", updates=paired.UPDATES,
+                            relative_length_tolerance=paired.REL_TOL,
+                            panel=file_sha256(args.equal_length_panel))
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -197,33 +230,19 @@ def run(args):
         write_json(segment / "founder.json", dict(state, native_calls=2))
         if not (out / "founder.json").exists():
             write_json(out / "founder.json", state)
-        current = {}
-        for arm in ARMS:
-            records = sorted((out / arm).glob("step-*.json"))
-            if [p.name for p in records] != [f"step-{i:04d}.json" for i in range(1, len(records)+1)]:
-                raise ValueError("Gap in committed history")
-            current[arm] = read_state(records[-1]) if records else state
-        for step in range(min(row["step"] for row in current.values()) + 1, UPDATES + 1):
-            for arm in ARMS:
-                if current[arm]["step"] >= step:
-                    continue
-                row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment)
-                path = out / arm / f"step-{step:04d}.json"
-                if path.exists():
-                    raise FileExistsError(path)
-                write_json(path, row)
-                current[arm] = row
-                print(f"{arm} {step}/{UPDATES}, moved={row['accepted']}, "
-                      f"moves={row['accepted_updates']}, loss={row['total']:.8f}, "
-                      f"hard={row['hard_contact']:.8f}, sec={row['seconds']['total']:.1f}", flush=True)
-            if step % 50 == 0:
-                check_model(model, before)
+        if matched:
+            current = paired.run_pairs(args, state, model, scorer, active, design, segment,
+                                       lambda: check_model(model, before))
+        else:
+            current = independent_steps(out, state, model, scorer, active, design, segment, before)
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
     candidates = []
+    paired_rows = [read_state(p)["arms"] for p in sorted((out / "pairs").glob("step-*.json"))] if matched else []
     for arm in ARMS:
-        rows = [read_state(path) for path in sorted((out / arm).glob("step-*.json"))]
+        rows = ([row[arm] for row in paired_rows] if matched else
+                [read_state(path) for path in sorted((out / arm).glob("step-*.json"))])
         best = min([state, *rows], key=lambda r: r["hard_contact"])
         for role, row in (("initial", state), ("endpoint", rows[-1]), ("best_hard", best)):
             candidates.append(dict(start="seed17", arm=arm, role=role, smiles=row["smiles"], step=row["step"]))
@@ -236,4 +255,6 @@ if __name__ == "__main__":
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--source-sha256", required=True)
+    parser.add_argument("--equal-length-panel", type=Path)
+    parser.add_argument("--panel-matrices", type=Path)
     run(parser.parse_args())
