@@ -555,7 +555,7 @@ function learningRateSweep() {
     lines,
   );
   $("fixedNote").textContent =
-    "All five pairs share " +
+    "All " + levels.length + " pairs share " +
     common +
     " completed iterations. Each Hessian uses 512 fresh finite-difference probes. Seed 17 is the sole founder.";
   const cal = data.calibration;

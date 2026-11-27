@@ -10,7 +10,7 @@ import numpy as np
 
 from .curvature import newton_direction, PROPORTIONAL_EIGEN_FLOOR
 
-SGD_RATES = (0.01, 0.0774264, 0.599484, 4.64159, 12.9155)
+SGD_RATES = (0.01, 0.0774264, 0.599484, 4.64159, 12.9155, 50., 100.)
 
 
 def distribution(values):

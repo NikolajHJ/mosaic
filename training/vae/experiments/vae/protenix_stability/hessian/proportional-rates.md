@@ -1,6 +1,6 @@
 # Calibrated proportional learning rates on BRD4
 
-DTU array `30423040[1–5]` tests five pairs of constant learning rates for 200 iterations on the seed-17 founder with frozen VAE checkpoint 633116 and frozen Protenix-Tiny. Both methods minimize relaxed BRD4 contact loss on the original 25 occupied slots. The five fixed-length jobs exited before completing an iteration. The two longer backtracked runs continue independently of this sweep.
+DTU arrays `30423040[1–5]` and `30423153[6–7]` test seven pairs of constant learning rates for 200 iterations on the seed-17 founder with frozen VAE checkpoint 633116 and frozen Protenix-Tiny. Both methods minimize relaxed BRD4 contact loss on the original 25 occupied slots. The five fixed-length jobs exited before completing an iteration. The two longer backtracked runs continue independently of this sweep.
 
 ## Direction-norm calibration
 
@@ -24,8 +24,10 @@ The trajectory-balanced means were 0.533624 for the gradient and 0.097473 for da
 | 3 | 0.599484 | 3.281916 | 0.31990 |
 | 4 | 4.64159 | 25.410702 | 2.47686 |
 | 5 | 12.9155 | 70.706790 | 6.89202 |
+| 6 | 50 | 273.728426 | 26.68119 |
+| 7 | 100 | 547.456851 | 53.36237 |
 
-The SGD rates are levels from the historical sweep. Each gradient update multiplies the current negative gradient by its SGD rate. Each Hessian update multiplies the current damped Newton direction by its Hessian rate. Both arms commit finite endpoints including uphill moves. The experiment disables direction normalization, step clipping, backtracking, hard validity gates, and detached chemistry repair. The runner measures actual FP32 displacement and scores relaxed contact loss at each endpoint. Zero gradients naturally give zero displacement. The full 256 × 256 matrix is rebuilt with 512 native gradient probes per update at offsets ±0.0025. Each pair iteration uses 516 native calls.
+The first five SGD rates are levels from the historical sweep. The extension adds SGD 50 and 100 using its own launch manifest with the same calibrated multiplier. Each gradient update multiplies the current negative gradient by its SGD rate. Each Hessian update multiplies the current damped Newton direction by its Hessian rate. Both arms commit finite endpoints including uphill moves. The experiment disables direction normalization, step clipping, backtracking, hard validity gates, and detached chemistry repair. The runner measures actual FP32 displacement and scores relaxed contact loss at each endpoint. Zero gradients naturally give zero displacement. The full 256 × 256 matrix is rebuilt with 512 native gradient probes per update at offsets ±0.0025. Each pair iteration uses 516 native calls.
 
 The replaced array was `30422511[1–5]`. Both longer jobs use variable step sizes. Job `30414167` backtracks the arms independently. Job `30416735` uses a shared length per iteration and jointly backtracks when either arm fails. The new array requests one exclusive V100 per pair for up to 22 hours. The [report](http://127.0.0.1:8796/#rate-sweep) shows each arm’s mean realized distance, spike count (relaxed loss increases greater than 0.01), largest rise, mean absolute loss change and current relaxed loss.
 
@@ -33,4 +35,5 @@ The replaced array was `30422511[1–5]`. Both longer jobs use variable step siz
 
 - DTU run outputs in `/work3/s234818/mosaic/runs/20261127-vae-proplr-01/level-{1..5}/`. One atomic pair record and one matrix file are written per iteration.
 - DTU source, capacity and launch receipt in `~/dbmol-control/protenix-vae-proplr-20261127a/`.
+- The two high-rate outputs are in `/work3/s234818/mosaic/runs/20261127-vae-proplr-high-01/level-{6,7}/`. Their sealed launch files and receipt are in `~/dbmol-control/protenix-vae-proplr-high-20261127a/` on DTU and `C:/Users/nikol/mosaic-artifacts/protenix-vae-proplr-high-20261127a/` locally.
 - Local launch receipt, calibrated rates, per-center norm distributions, verified compact matrix inputs and source overlay in `C:/Users/nikol/mosaic-artifacts/protenix-vae-proplr-20261127a/`. To replay the calibration, set `PYTHONPATH=training/vae` and run `python -m experiments.vae.protenix_stability.hessian.calibrate_rates INPUT_ZIP OUTPUT_DIR` against the archived inputs.

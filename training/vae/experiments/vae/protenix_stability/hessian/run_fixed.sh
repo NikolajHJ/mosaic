@@ -6,12 +6,13 @@ root=$1
 results=$2
 manifest=$3
 lengths=(0.001 0.01 0.05 0.20 0.75)
-[[ "$LSB_JOBINDEX" =~ ^[1-5]$ ]]
-length=${lengths[LSB_JOBINDEX-1]}
-options=(--fixed-length "$length")
+[[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
 if [[ $# == 4 ]]; then
     [[ "$4" == "proportional" ]]
     options=(--rate-plan "$root/rate-plan.json")
+else
+    [[ $# == 3 && "$LSB_JOBINDEX" -le ${#lengths[@]} ]]
+    options=(--fixed-length "${lengths[LSB_JOBINDEX-1]}")
 fi
 output=$results/level-$LSB_JOBINDEX
 study=$HOME/dbmol-control/protenix-vae-stability-20261126a

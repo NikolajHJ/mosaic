@@ -199,17 +199,27 @@ def load_report(cache):
         )
     panel = read(cache / "matched/same-center.json")
     digest.update(digest_file(cache / "matched/same-center.json", cache))
-    calibration_path = cache / "rate1/rate-plan.json"
-    calibration = read(calibration_path) if calibration_path.exists() else None
-    calibration_sha = None
-    if calibration:
-        calibration_sha = hashlib.sha256(calibration_path.read_bytes()).hexdigest()
-        digest.update(digest_file(calibration_path, cache))
-    sweep = [
-        rate_series(cache, key, info, identity, digest, calibration_sha)
-        for key, info in capture["runs"].items()
-        if key.startswith("rate")
-    ]
+    calibration = None
+    sweep = []
+    plans = {}
+    for key, info in capture["runs"].items():
+        if not key.startswith("rate"):
+            continue
+        name = info.get("rate_plan", "rate1/rate-plan.json")
+        if name not in plans:
+            path = cache / name
+            plan = read(path)
+            plans[name] = (plan, hashlib.sha256(path.read_bytes()).hexdigest())
+            digest.update(digest_file(path, cache))
+            if calibration is not None:
+                short, long = sorted((calibration, plan), key=lambda p: len(p["rates"]))
+                require(dict(long, rates=long["rates"][:len(short["rates"])]) == short,
+                        "Sweep extension differs from the original calibration")
+            if calibration is None or len(plan["rates"]) > len(calibration["rates"]):
+                calibration = plan
+        plan, plan_sha = plans[name]
+        require(info["rates"] == plan["rates"][int(key[4:]) - 1], "Collected rates differ from launch plan")
+        sweep.append(rate_series(cache, key, info, identity, digest, plan_sha))
     return dict(
         captured=capture["captured"],
         runs=runs,

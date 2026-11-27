@@ -14,13 +14,13 @@ RUNS = {
     "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
 }
-for index in range(1, 6):
-    RUNS[f"rate{index}"] = (
-        f"20261127-vae-proplr-01/level-{index}",
-        200,
-        f"30423040[{index}]",
-        ("pairs",),
-    )
+RATE_ARRAYS = (
+    (range(1, 6), "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
+    (range(6, 8), "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
+)
+for indices, job, folder, _ in RATE_ARRAYS:
+    for index in indices:
+        RUNS[f"rate{index}"] = (f"{folder}/level-{index}", 200, f"{job}[{index}]", ("pairs",))
 
 
 def main():
@@ -31,9 +31,14 @@ def main():
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
-        plan_bytes = (Path.home() / "dbmol-control/protenix-vae-proplr-20261127a/rate-plan.json").read_bytes()
-        plan = json.loads(plan_bytes)
-        bundle.writestr("rate1/rate-plan.json", plan_bytes)
+        rate_metadata = {}
+        for indices, _, _, control in RATE_ARRAYS:
+            plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
+            plan = json.loads(plan_bytes)
+            path = f"rate{indices.start}/rate-plan.json"
+            bundle.writestr(path, plan_bytes)
+            for index in indices:
+                rate_metadata[f"rate{index}"] = dict(rates=plan["rates"][index - 1], rate_plan=path)
 
         def include(label, root, path):
             bundle.writestr(label + "/" + path.relative_to(root).as_posix(), path.read_bytes())
@@ -83,7 +88,7 @@ def main():
                 eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,
             )
             if sweep:
-                meta["runs"][label]["rates"] = plan["rates"][int(label[4:]) - 1]
+                meta["runs"][label].update(rate_metadata[label])
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

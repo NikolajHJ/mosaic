@@ -213,7 +213,7 @@ def run(args):
     if rate_plan_path:
         rate_plan = read_state(rate_plan_path)
         index = int(os.environ["LSB_JOBINDEX"])
-        if (index not in range(1, 6) or len(rate_plan["rates"]) != 5 or rate_plan["updates"] != fixed_length.UPDATES
+        if (not 1 <= index <= len(rate_plan["rates"]) or rate_plan["updates"] != fixed_length.UPDATES
                 or rate_plan["fd_step"] != STEP or rate_plan["trust_radius"] is not None
                 or rate_plan["minimum_eigenvalue"] != fixed_length.PROPORTIONAL_EIGEN_FLOOR):
             raise ValueError("Learning-rate calibration differs from worker configuration")

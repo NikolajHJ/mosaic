@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Extend the proportional sweep to SGD 50 and 100
+
+Submitted two more 200-update pairs as `30423153[6–7]`. The original direction-norm calibration gives Hessian rates of 273.728426 and 547.456851. The existing five levels retain their original jobs and manifest. [Rate table, method and artifact locations](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
+
 ### 2026-11-27 — Five proportional learning-rate pairs for BRD4
 
 All five fixed-length array elements exited in the queue with zero committed steps. The independent 500-iteration job and coupled 200-iteration job continued. Fresh same-center calculations on saved Hessians from both trajectories gave trajectory-balanced means of 0.533624 for the raw gradient norm and 0.097473 for the unconstrained damped Newton norm. Array `30423040[1–5]` uses 5.47457 times the SGD learning rate in the Hessian arm, and preserves variable realized lengths and uphill relaxed-loss changes. [Calibration distributions, rate pairs and evidence](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
