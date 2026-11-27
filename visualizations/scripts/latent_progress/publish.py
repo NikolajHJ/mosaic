@@ -99,8 +99,18 @@ def exports(data, out):
                     trials.append(dict(run=key, arm=a, step=row["step"], trial=j, **t))
     write_csv(out / "steps.csv", steps)
     write_csv(out / "trials.csv", trials)
+    fixed_rows = [
+        dict(job=r["job"], target_length=r["length"], **row) for r in data["fixed"] for row in r["rows"]
+    ]
+    write_csv(out / "fixed-length-steps.csv", fixed_rows)
+    if not fixed_rows:
+        (out / "fixed-length-steps.csv").write_text(
+            "job,target_length,step,arm,loss,change,length,predicted,path,calls,gradient_norm,pair_seconds\n",
+            encoding="utf-8",
+        )
     (out / "directions.json").write_text(json.dumps(data["panel"], indent=2), encoding="utf-8")
-    receipt = {k: v for k, v in data.items() if k not in ("runs", "panel")}
+    receipt = {k: v for k, v in data.items() if k not in ("runs", "panel", "fixed")}
+    receipt["fixed_levels"] = [{k: v for k, v in r.items() if k != "rows"} for r in data["fixed"]]
     receipt["runs"] = {k: {f: v for f, v in r.items() if f != "rows"} for k, r in data["runs"].items()}
     receipt["optimization_calls"] = ["center", "probes", "trial"]
     receipt["digest_definition"] = (

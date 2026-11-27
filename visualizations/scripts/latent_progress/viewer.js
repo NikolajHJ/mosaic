@@ -505,3 +505,59 @@ if (live) {
 }
 render();
 panel();
+
+function fixedSweep() {
+  const levels = data.fixed;
+  if (!levels.length) {
+    $("fixedNote").textContent = "Refresh from DTU to collect the fixed-length sweep.";
+    return;
+  }
+  const common = Math.min(...levels.map((r) => r.n));
+  const shared = $("fixedPrefix").value === "common";
+  const lines = [];
+  for (const run of levels) {
+    const n = shared ? common : run.n;
+    const status =
+      run.n === run.target
+        ? "Complete"
+        : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Unconfirmed";
+    for (const arm of arms) {
+      const records = run.rows.filter((row) => row.arm === arm && row.step <= n);
+      const changes = records.map((row) => row.change);
+      const meanLength = n ? records.reduce((v, row) => v + row.length, 0) / n : null;
+      const meanAbsolute = n ? changes.reduce((v, d) => v + Math.abs(d), 0) / n : null;
+      const largestRise = n ? Math.max(0, ...changes) : null;
+      lines.push([
+        run.length,
+        status + " · " + run.n + "/" + run.target,
+        armNames[arm],
+        n,
+        fmt(meanLength, 6),
+        fmt(records.at(-1)?.loss, 6),
+        n ? changes.filter((d) => d > 0.01).length : "—",
+        signed(largestRise),
+        small(meanAbsolute),
+      ]);
+    }
+  }
+  $("fixedTable").innerHTML = table(
+    [
+      "Target L2",
+      "Run progress",
+      "Arm",
+      "Steps shown",
+      "Mean realized L2",
+      "Relaxed loss",
+      "Spikes",
+      "Largest rise",
+      "Mean |Δloss|",
+    ],
+    lines,
+  );
+  $("fixedNote").textContent =
+    "All five pairs share " +
+    common +
+    " completed iterations. Each Hessian uses 512 fresh finite-difference probes. Both directions are normalized to the stated L2 length. Seed 17 is the sole founder.";
+}
+$("fixedPrefix").onchange = fixedSweep;
+fixedSweep();

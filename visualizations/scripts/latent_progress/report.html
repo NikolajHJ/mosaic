@@ -14,7 +14,8 @@
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#audit">Diagnostics</a
-          ><a href="#directions">Directions</a><a href="#exports">Export</a>
+          ><a href="#fixed-sweep">Step sweep</a><a href="#directions">Directions</a
+          ><a href="#exports">Export</a>
         </nav>
       </div>
     </header>
@@ -101,6 +102,30 @@
           <div class="tablescroll"><table id="ladder"></table></div>
           <p class="note" id="decisionNote"></p>
         </details>
+      </section>
+      <section id="fixed-sweep" class="panel">
+        <div class="sectionHead">
+          <div>
+            <p class="eyebrow">Five fixed latent L2 lengths</p>
+            <h2>Step-size stability</h2>
+          </div>
+          <div class="controls">
+            <label
+              >Compare through
+              <select id="fixedPrefix">
+                <option value="latest">Latest pair at each length</option>
+                <option value="common">Same iteration across all five</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <p class="bodycopy">
+          Both arms take the requested distance from their own center at every update. Finite uphill moves
+          stay in the trajectory. A spike is a one-step increase greater than 0.01 in relaxed contact loss.
+        </p>
+        <div class="tablescroll"><table id="fixedTable"></table></div>
+        <p id="fixedNote" class="note"></p>
+        <a href="__ASSETS__/fixed-length-steps.csv" download>Download fixed-length steps</a>
       </section>
       <section id="directions" class="panel">
         <div class="sectionHead">

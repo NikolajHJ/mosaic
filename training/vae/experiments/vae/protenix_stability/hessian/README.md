@@ -6,6 +6,8 @@ The [500-iteration follow-up](trajectory500.md) compares a fresh full Hessian at
 
 The [200-iteration equal-length comparison](equal200.md) matches realized latent step sizes and measures same-center direction cosines and contact changes.
 
+The [five-level step-size sweep](fixed-lengths.md) holds realized distances fixed and follows uphill moves to measure relaxed-loss stability.
+
 ## Measured result on November 27, 2026
 
 DTU job 30405025 accepted one update at L2 displacement **0.125**. Relaxed contact loss fell from **−0.18913646 to −0.21869461**. The saved founder had loss −0.18913639 in the original sweep. Both the frozen VAE digest and native model/context checks survived the run. Native shutdown was graceful.

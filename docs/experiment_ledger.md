@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Five fixed latent step lengths on BRD4
+
+Submitted DTU array `30422511[1–5]` for 200 paired updates at each of 0.001, 0.01, 0.05, 0.20 and 0.75 latent L2. The gradient and fresh full-Hessian arms keep uphill moves and take matched distances under the same frozen relaxed contact objective. The existing progress report tracks each element and compares spike counts and magnitudes. [Study design and evidence](../training/vae/experiments/vae/protenix_stability/hessian/fixed-lengths.md)
+
 ### 2026-11-27 — Matching step length in latent BRD4 optimization
 
 DTU job 30416735 started a separate 200-iteration comparison with coupled backtracking. At the first matched length of 0.125, the gradient direction lowered relaxed loss by 0.033316 and the Hessian direction by 0.029559. Both decoded to the same hard molecule. Five same-center direction probes showed that at distance 0.001 the gradient gave the larger decrease at four centers, while at 0.01 the Hessian gave the larger decrease at three. The full trajectory was still running at this observation. [Protocol, cosine measurements and evidence](../training/vae/experiments/vae/protenix_stability/hessian/equal200.md)

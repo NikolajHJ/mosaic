@@ -14,12 +14,20 @@ RUNS = {
     "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
 }
+FIXED_LENGTHS = (0.001, 0.01, 0.05, 0.20, 0.75)
+for index, length in enumerate(FIXED_LENGTHS, 1):
+    RUNS[f"fixed{index}"] = (
+        f"20261127-vae-fixedl2-01/level-{index}",
+        200,
+        f"30422511[{index}]",
+        ("pairs",),
+    )
 
 
 def main():
     cursors = list(map(int, sys.argv[1:]))
-    if len(cursors) != 2 or min(cursors) < 0:
-        raise ValueError("Expected the two cached prefix lengths")
+    if len(cursors) != len(RUNS) or min(cursors) < 0:
+        raise ValueError("Expected one cached prefix length per run")
     base = Path("/work3/s234818/mosaic/runs")
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
@@ -30,6 +38,7 @@ def main():
 
         for (label, (folder, target, job, streams)), cursor in zip(RUNS.items(), cursors):
             root = base / folder
+            fixed = label.startswith("fixed")
             histories = {}
             for stream in streams:
                 files = sorted((root / stream).glob("step-*.json"))
@@ -39,10 +48,11 @@ def main():
             n = min(map(len, histories.values()))
             if n < cursor or max(map(len, histories.values())) > target:
                 raise ValueError("Recorded prefix regressed or exceeded the planned run")
-            for name in ["contract.json", "founder.json"] + (
-                ["same-center.json"] if label == "matched" else []
-            ):
-                include(label, root, root / name)
+            if not fixed or n or (root / "founder.json").is_file():
+                for name in ["contract.json", "founder.json"] + (
+                    ["same-center.json"] if label == "matched" else []
+                ):
+                    include(label, root, root / name)
             for fs in histories.values():
                 for p in fs[max(0, cursor - 1) : n]:
                     include(label, root, p)
@@ -52,8 +62,9 @@ def main():
             recent = list(histories.values())[-1][:n]
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
+            scheduler_id = hws[-1].parent.name if hws and not fixed else job
             status = subprocess.run(
-                ["bjobs", "-a", "-noheader", "-o", "stat", hws[-1].parent.name if hws else job],
+                ["bjobs", "-a", "-noheader", "-o", "stat", scheduler_id],
                 capture_output=True,
                 text=True,
                 timeout=15,
@@ -61,7 +72,7 @@ def main():
             meta["runs"][label] = dict(
                 n=n,
                 target=target,
-                job=hws[-1].parent.name if hws else job,
+                job=scheduler_id,
                 source=str(root),
                 observed={k: len(v) for k, v in histories.items()},
                 scheduler=status.stdout.strip() if status.returncode == 0 else "UNKNOWN",
@@ -69,6 +80,8 @@ def main():
                 seconds_per_iteration=seconds,
                 eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,
             )
+            if fixed:
+                meta["runs"][label]["length"] = FIXED_LENGTHS[int(label[5:]) - 1]
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

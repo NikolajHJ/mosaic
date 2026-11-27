@@ -203,6 +203,11 @@ def run(args):
     segment = out / "segments" / job
     segment.mkdir(parents=True, exist_ok=False)
     matched = args.equal_length_panel is not None
+    fixed = getattr(args, "fixed_length", None) is not None
+    if fixed:
+        from . import fixed_length
+        if matched or args.fixed_length not in fixed_length.LENGTHS:
+            raise ValueError("Unexpected fixed-length sweep configuration")
     if matched != (args.panel_matrices is not None):
         raise ValueError("Specify both the paired study panel and its saved matrix directory")
     with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m",
@@ -218,6 +223,11 @@ def run(args):
             identity.update(method="joint-equal-displacement-backtracking", updates=paired.UPDATES,
                             relative_length_tolerance=paired.REL_TOL,
                             panel=file_sha256(args.equal_length_panel))
+        if fixed:
+            identity.update(method="fixed-length-relaxed-contact", updates=fixed_length.UPDATES,
+                            requested_length=args.fixed_length, direction_solve_radius=design.max_step_norm,
+                            relative_length_tolerance=fixed_length.REL_TOL, objective="relaxed_contact_only",
+                            scales=[1.], backtracking=False, validity_gate=False, repair_target=False)
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -230,7 +240,10 @@ def run(args):
         write_json(segment / "founder.json", dict(state, native_calls=2))
         if not (out / "founder.json").exists():
             write_json(out / "founder.json", state)
-        if matched:
+        if fixed:
+            current = fixed_length.run_fixed(args, state, model, scorer, active, design, segment,
+                                             lambda: check_model(model, before))
+        elif matched:
             current = paired.run_pairs(args, state, model, scorer, active, design, segment,
                                        lambda: check_model(model, before))
         else:
@@ -238,6 +251,8 @@ def run(args):
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
+    if fixed:
+        return
     candidates = []
     paired_rows = [read_state(p)["arms"] for p in sorted((out / "pairs").glob("step-*.json"))] if matched else []
     for arm in ARMS:
@@ -257,4 +272,5 @@ if __name__ == "__main__":
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--equal-length-panel", type=Path)
     parser.add_argument("--panel-matrices", type=Path)
+    parser.add_argument("--fixed-length", type=float)
     run(parser.parse_args())

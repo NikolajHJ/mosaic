@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import zipfile
 
+from collect import RUNS
+
 
 def atomic(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -28,9 +30,9 @@ def read(path):
 def fetch(cache):
     receipt = cache / "capture.json"
     previous = read(receipt)["runs"] if receipt.exists() else {}
-    cursor = [previous.get(k, {}).get("n", 0) for k in ("original", "matched")]
+    cursor = [previous.get(k, {}).get("n", 0) for k in RUNS]
     connector = os.environ.get("DTU_HPC", str(Path.home() / "DTU-HPC/helper-v1/dtu-hpc.exe"))
-    command = "bash -lc 'python3 - %d %d'" % tuple(cursor)
+    command = "bash -lc 'python3 - " + " ".join(str(int(n)) for n in cursor) + "'"
     result = subprocess.run(
         [connector, "exec", "--timeout", "120", command],
         input=Path(__file__).with_name("collect.py").read_bytes(),
@@ -47,7 +49,7 @@ def fetch(cache):
             parts = PurePosixPath(name).parts
             if name == "capture.json":
                 continue
-            if not parts or parts[0] not in ("matched", "original") or ".." in parts or "\\" in name:
+            if not parts or parts[0] not in RUNS or ".." in parts or "\\" in name:
                 raise ValueError("Unexpected receipt path")
             path = cache.joinpath(*parts)
             data = bundle.read(name)
