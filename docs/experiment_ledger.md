@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Stopped the two backtracked BRD4 runs
+
+At the user's request, both jobs ended at 21:00 CET. LSF recorded `TERM_OWNER` for each. The [independent run](../training/vae/experiments/vae/protenix_stability/hessian/trajectory500.md), job 30414167 on L40S, saved 188/500 paired iterations. Final relaxed contact loss was −0.488911 for the Hessian and −0.239112 for SGD. The [matched-length run](../training/vae/experiments/vae/protenix_stability/hessian/equal200.md), job 30416735 on V100, saved 109/200 paired iterations with final losses of −0.259184 and −0.252796. Over the final 20 iterations, each arm in both studies improved by less than 0.00044. All eight uncapped pairs were queued at the stop check.
+
 ### 2026-11-27 — 500 proportional updates at SGD learning rate 60
 
 DTU accepted job `30423636[8]` for 500 paired updates at SGD LR 60 and Hessian LR 328.47411083182004. Both methods keep finite uphill steps under the same relaxed BRD4 loss with clipping and backtracking disabled. The job was pending on the exclusive L40S queue at submission. [Configuration, budget and outputs](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
