@@ -33,6 +33,10 @@ The replaced array was `30422511[1–5]`. Both longer jobs use variable step siz
 
 ## Evidence
 
+On November 27, 2026, DTU accepted a separate 500-update pair as `30423636[8]` on one exclusive L40S with a 42-hour wall limit. It tests whether the SGD and damped-Newton trajectories remain stable over a longer horizon at SGD LR 60 and Hessian LR 328.47411083182004. It uses the same founder and calibration as the seven 200-update pairs. The runner commits each finite proposal, including uphill relaxed loss, with one endpoint score per arm and no clipping or backtracking. At the saved founder the calibrated norms imply first step lengths of about 21.43 and 164.30 respectively. The 500 paired updates budget 258,000 native calls plus two for founder setup. The V100 queue's 24-hour limit falls below the earlier L40S estimate of about 31 hours for 500 Hessian builds. The confirmed submission state was pending.
+
+The sealed launch used `run_fixed.sh` in proportional mode with rate-plan index 8 and `updates=500`. The local plan and receipt are in `C:/Users/nikol/mosaic-artifacts/protenix-vae-proplr60-20261127a/`. The DTU source is in `~/dbmol-control/protenix-vae-proplr60-20261127a/` and step records are in `/work3/s234818/mosaic/runs/20261127-vae-proplr60-01/level-8/pairs/`. The [interactive report](http://127.0.0.1:8796/#rate-sweep) collects this pair with the other seven.
+
 - DTU run outputs in `/work3/s234818/mosaic/runs/20261127-vae-proplr-01/level-{1..5}/`. One atomic pair record and one matrix file are written per iteration.
 - DTU source, capacity and launch receipt in `~/dbmol-control/protenix-vae-proplr-20261127a/`.
 - The two high-rate outputs are in `/work3/s234818/mosaic/runs/20261127-vae-proplr-high-01/level-{6,7}/`. Their sealed launch files and receipt are in `~/dbmol-control/protenix-vae-proplr-high-20261127a/` on DTU and `C:/Users/nikol/mosaic-artifacts/protenix-vae-proplr-high-20261127a/` locally.

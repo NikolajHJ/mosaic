@@ -213,12 +213,13 @@ def load_report(cache):
             digest.update(digest_file(path, cache))
             if calibration is not None:
                 short, long = sorted((calibration, plan), key=lambda p: len(p["rates"]))
-                require(dict(long, rates=long["rates"][:len(short["rates"])]) == short,
+                require(dict(long, rates=long["rates"][:len(short["rates"])], updates=short["updates"]) == short,
                         "Sweep extension differs from the original calibration")
             if calibration is None or len(plan["rates"]) > len(calibration["rates"]):
                 calibration = plan
         plan, plan_sha = plans[name]
-        require(info["rates"] == plan["rates"][int(key[4:]) - 1], "Collected rates differ from launch plan")
+        require(info["rates"] == plan["rates"][int(key[4:]) - 1] and info["target"] == plan["updates"],
+                "Collected rates or update count differ from launch plan")
         sweep.append(rate_series(cache, key, info, identity, digest, plan_sha))
     return dict(
         captured=capture["captured"],
@@ -249,6 +250,7 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
             contract["learning_rates"] == info["rates"]
             and contract["calibration_sha256"] == calibration_sha
             and contract["method"] == "proportional-damped-newton-v1"
+            and contract["updates"] == info["target"]
             and contract["checkpoint"] == identity[0]
             and contract["vae"] == identity[1]
             and contract["native"]["model_digest"] == identity[2]

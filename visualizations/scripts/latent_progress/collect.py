@@ -15,12 +15,13 @@ RUNS = {
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
 }
 RATE_ARRAYS = (
-    (range(1, 6), "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
-    (range(6, 8), "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
+    (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
+    (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
+    (range(8, 9), 500, "30423636", "20261127-vae-proplr60-01", "protenix-vae-proplr60-20261127a"),
 )
-for indices, job, folder, _ in RATE_ARRAYS:
+for indices, target, job, folder, _ in RATE_ARRAYS:
     for index in indices:
-        RUNS[f"rate{index}"] = (f"{folder}/level-{index}", 200, f"{job}[{index}]", ("pairs",))
+        RUNS[f"rate{index}"] = (f"{folder}/level-{index}", target, f"{job}[{index}]", ("pairs",))
 
 
 def main():
@@ -32,7 +33,7 @@ def main():
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         rate_metadata = {}
-        for indices, _, _, control in RATE_ARRAYS:
+        for indices, _, _, _, control in RATE_ARRAYS:
             plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
             plan = json.loads(plan_bytes)
             path = f"rate{indices.start}/rate-plan.json"

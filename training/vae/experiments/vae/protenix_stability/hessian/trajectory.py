@@ -213,7 +213,8 @@ def run(args):
     if rate_plan_path:
         rate_plan = read_state(rate_plan_path)
         index = int(os.environ["LSB_JOBINDEX"])
-        if (not 1 <= index <= len(rate_plan["rates"]) or rate_plan["updates"] != fixed_length.UPDATES
+        if (not 1 <= index <= len(rate_plan["rates"]) or type(rate_plan["updates"]) is not int
+                or rate_plan["updates"] <= 0
                 or rate_plan["fd_step"] != STEP or rate_plan["trust_radius"] is not None
                 or rate_plan["minimum_eigenvalue"] != fixed_length.PROPORTIONAL_EIGEN_FLOOR):
             raise ValueError("Learning-rate calibration differs from worker configuration")
@@ -241,7 +242,7 @@ def run(args):
                             relative_length_tolerance=fixed_length.REL_TOL, objective="relaxed_contact_only",
                             scales=[1.], backtracking=False, validity_gate=False, repair_target=False)
         if rates:
-            identity.update(method=rate_plan["method"], updates=fixed_length.UPDATES, learning_rates=rates,
+            identity.update(method=rate_plan["method"], updates=rate_plan["updates"], learning_rates=rates,
                             calibration_sha256=file_sha256(rate_plan_path), objective="relaxed_contact_only",
                             minimum_eigenvalue=rate_plan["minimum_eigenvalue"], trust_radius=None, scales=[1.],
                             backtracking=False, validity_gate=False, repair_target=False)
@@ -259,7 +260,7 @@ def run(args):
             write_json(out / "founder.json", state)
         if fixed or rates:
             current = fixed_length.run_fixed(args, state, model, scorer, active, design, segment,
-                                             lambda: check_model(model, before), rates=rates)
+                                             lambda: check_model(model, before), rates=rates, updates=identity["updates"])
         elif matched:
             current = paired.run_pairs(args, state, model, scorer, active, design, segment,
                                        lambda: check_model(model, before))

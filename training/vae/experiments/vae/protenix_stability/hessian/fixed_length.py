@@ -47,7 +47,11 @@ def one_pair(previous, step, length, model, scorer, active, design, segment, *, 
     def score(point):
         value = evaluate_point(model, scorer, torch.from_numpy(point[None]), active, design, step-1,
                                target_bundle=NO_REPAIR)
-        return float(value["binding"]), value["binding_gradient"].numpy().ravel().astype(float)
+        loss = float(value["binding"])
+        gradient = value["binding_gradient"].numpy().ravel().astype(float)
+        if not np.isfinite(loss) or not np.isfinite(gradient).all():
+            raise FloatingPointError(f"Nonfinite relaxed contact loss or gradient at update {step}")
+        return loss, gradient
 
     centers = {a: score(z[a]) for a in ARMS}
     if step == 1:
@@ -102,18 +106,18 @@ def one_pair(previous, step, length, model, scorer, active, design, segment, *, 
                 seconds=dict(construction=t1-t0, solve=t2-t1, total=time.monotonic()-start))
 
 
-def run_fixed(args, founder, model, scorer, active, design, segment, check_frozen, *, rates=None):
+def run_fixed(args, founder, model, scorer, active, design, segment, check_frozen, *, rates=None, updates=UPDATES):
     pairs = args.output / "pairs"
     pairs.mkdir(exist_ok=True)
     files = sorted(pairs.glob("step-*.json"))
-    if len(files)>UPDATES or [p.name for p in files] != [f"step-{i:04d}.json" for i in range(1,len(files)+1)]:
+    if len(files)>updates or [p.name for p in files] != [f"step-{i:04d}.json" for i in range(1,len(files)+1)]:
         raise ValueError("Noncontiguous fixed-length history")
     previous = read_state(files[-1])["arms"] if files else dict.fromkeys(ARMS, founder)
-    for i in range(len(files)+1, UPDATES+1):
+    for i in range(len(files)+1, updates+1):
         pair = one_pair(previous, i, args.fixed_length, model, scorer, active, design, segment, rates=rates)
         write_json(pairs / f"step-{i:04d}.json", pair)
         previous = pair["arms"]
-        print(f"paired step {i}/{UPDATES} · L2 {previous['hessian']['displacement']:.7g}/"
+        print(f"paired step {i}/{updates} · L2 {previous['hessian']['displacement']:.7g}/"
               f"{previous['gradient']['displacement']:.7g} · relaxed loss "
               f"{previous['hessian']['contact']:.7f}/{previous['gradient']['contact']:.7f}", flush=True)
         if i % 50 == 0:

@@ -1,4 +1,8 @@
 
+### 2026-11-27 — 500 proportional updates at SGD learning rate 60
+
+DTU accepted job `30423636[8]` for 500 paired updates at SGD LR 60 and Hessian LR 328.47411083182004. Both methods keep finite uphill steps under the same relaxed BRD4 loss with clipping and backtracking disabled. The job was pending on the exclusive L40S queue at submission. [Configuration, budget and outputs](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
+
 ### 2026-11-27 — Extend the proportional sweep to SGD 50 and 100
 
 Submitted two more 200-update pairs as `30423153[6–7]`. The original direction-norm calibration gives Hessian rates of 273.728426 and 547.456851. The existing five levels retain their original jobs and manifest. [Rate table, method and artifact locations](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)

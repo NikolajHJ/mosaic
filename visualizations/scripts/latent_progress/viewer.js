@@ -481,7 +481,7 @@ const live =
   !data.portable &&
   location.protocol === "http:" &&
   location.hostname === "127.0.0.1" &&
-  location.port === "8796";
+  ["8796", "8797"].includes(location.port);
 if (live) {
   $("refresh").onclick = async () => {
     $("refresh").disabled = true;
@@ -491,7 +491,16 @@ if (live) {
       if (!resp.ok) throw new Error(await resp.text());
       location.reload();
     } catch (e) {
-      $("syncmsg").textContent = "Refresh failed. " + e.message;
+      if (location.port === "8796" && e.message.includes("Expected one cached prefix length per run")) {
+        const next = new URL(location.href);
+        next.port = "8797";
+        const link = document.createElement("a");
+        link.href = next.href;
+        link.textContent = "Open the updated live report to refresh all runs.";
+        $("syncmsg").replaceChildren(link);
+      } else {
+        $("syncmsg").textContent = "Refresh failed. " + e.message;
+      }
       $("refresh").disabled = false;
     }
   };

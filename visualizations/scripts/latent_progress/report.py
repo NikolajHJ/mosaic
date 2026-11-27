@@ -10,6 +10,8 @@ import mimetypes
 import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 import tempfile
 import webbrowser
 import urllib.request
@@ -98,7 +100,22 @@ def build(out, online):
 
 
 def serve(out, open_browser=False):
-    origin = f"http://127.0.0.1:{PORT}"
+    # A previous viewer can keep serving its snapshot while a newer one takes over refreshes.
+    for port in (PORT, PORT + 1):
+        origin = f"http://127.0.0.1:{port}"
+        try:
+            with urllib.request.urlopen(origin, timeout=5) as existing:
+                if existing.headers.get("X-Mosaic-Refresh-Worker") == "subprocess":
+                    if open_browser:
+                        webbrowser.open(origin)
+                    return
+        except ConnectionError:
+            break
+        except urllib.error.URLError as error:
+            if isinstance(error.reason, ConnectionRefusedError):
+                break
+    else:
+        raise RuntimeError("Both report ports are occupied")
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -123,6 +140,7 @@ def serve(out, open_browser=False):
                 return self.send_error(404)
             with file.open("rb") as stream:
                 self.send_response(200)
+                self.send_header("X-Mosaic-Refresh-Worker", "subprocess")
                 self.send_header(
                     "Content-Type", mimetypes.guess_type(file.name)[0] or "application/octet-stream"
                 )
@@ -141,7 +159,14 @@ def serve(out, open_browser=False):
             ):
                 return self.send_error(403)
             try:
-                body = build(out, True)
+                # Pick up newly registered runs when this viewer stays open between launches.
+                refresh = subprocess.run(
+                    [sys.executable, str(HERE / "report.py"), "refresh", "--output", str(out)],
+                    capture_output=True, text=True, timeout=210,
+                )
+                if refresh.returncode:
+                    raise RuntimeError(refresh.stderr.strip() or "Report refresh failed")
+                body = refresh.stdout.strip()
                 status = HTTPStatus.OK
             except Exception as error:
                 body = str(error)
@@ -153,15 +178,7 @@ def serve(out, open_browser=False):
             self.end_headers()
             self.wfile.write(raw)
 
-    if open_browser:
-        try:
-            with urllib.request.urlopen(origin, timeout=2) as existing:
-                if b"<title>BRD4 latent optimization</title>" in existing.read(1024):
-                    webbrowser.open(origin)
-                    return
-        except OSError:
-            pass
-    with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print("Report available at " + origin, flush=True)
         if open_browser:
             webbrowser.open(origin)
