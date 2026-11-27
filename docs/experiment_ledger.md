@@ -1,4 +1,8 @@
 
+### 2026-11-27 — One full latent Hessian update on BRD4
+
+DTU job 30405025 formed all 256 × 256 central-difference entries from 512 native gradient probes at the saved checkpoint-633116 seed-17 founder. One L40S took 225.215 s for construction, 248.560 s for the scored update, and 271.463 s for the worker. Two uphill trials preceded acceptance at L2 0.125. The relaxed loss fell by 0.029558 versus a predicted decrease of 0.063698. The valid hard graph changed one atom and one bond. Both fixed-slot and archived freshly featurized contact scores improved. The raw Hessian asymmetry ratio was 0.195. The job made 518 native calls including two hard evaluations. [Configuration, trial table and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/README.md)
+
 ### 2026-11-19 — DeFoG guidance with and without graph projection
 
 The [two-page group brief](defog_status_2026-11-19/group_brief.pdf) explains how the frozen DeFoG teacher guides Protenix optimization and what projection contributes. The [agent reference](defog_status_2026-11-19/agent_reference.md) records the loss, experiments, run locations and follow-up questions. At the 11:14 CET cutoff, structural repair alone and DeFoG with connected projection had each earned the higher best valid contact on one of two completed seeds. Seed 42 was queued.

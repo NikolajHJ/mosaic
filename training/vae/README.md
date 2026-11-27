@@ -2,6 +2,8 @@
 
 This separately installable project brings the DBMol graph VAE trainer into Mosaic. It preserves the `latentmol` import paths and PyTorch/RDKit environment. Mosaic's existing VAE inference provider and published model remain in their existing locations.
 
+The [full-Hessian benchmark](experiments/vae/protenix_stability/hessian/README.md) measures one update to all 256 latent coordinates with the VAE and BRD4 Protenix scorer frozen.
+
 From this directory, in the VAE training environment:
 
 ```sh

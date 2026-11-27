@@ -2,6 +2,44 @@
 
 How long does one dense curvature estimate take, and does its proposed update lower the frozen Protenix-Tiny objective?
 
+## Measured result on November 27, 2026
+
+DTU job 30405025 accepted one update at L2 displacement **0.125**. Relaxed contact loss fell from **−0.18913646 to −0.21869461**. The saved founder had loss −0.18913639 in the original sweep. Both the frozen VAE digest and native model/context checks survived the run. Native shutdown was graceful.
+
+| Trial scale | Latent L2 | Predicted change from center | Measured change from center | Decision |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 0.500 | −0.626935 | +0.016318 | Reject |
+| 1/2 | 0.250 | −0.189420 | +0.008363 | Reject |
+| 1/4 | 0.125 | −0.063698 | −0.029558 | Accept |
+
+All three trial graphs passed the validity check. The selected displacement realized 46.4% of the predicted decrease. The first-order prediction for that displacement was −0.032686 and was closer to the observed change. For context, the recorded capped SGD update from this founder in job 30404839 (seed 17, fixed arm, calls 1–2) raised loss by 0.032240 at L2 0.5. Its acceptance policy differs.
+
+| Wall-clock component | Seconds |
+| --- | ---: |
+| Python imports, input checks, VAE and scorer setup | 16.957 |
+| Center score and gradient, including first JIT compile | 21.647 |
+| Full Hessian construction, 512 probes | 225.215 |
+| CPU eigensolve, damping and diagnostics | 0.020 |
+| Three trial scores and acceptance | 1.679 |
+| **Optimizer update including center** | **248.560** |
+| Two distinct one-hot hard readouts | 0.338 |
+| **Worker end to end, including staging, teardown and output** | **271.463** |
+
+The update consumed **516 native calls** (1 center, 512 probes, 3 trials). Including hard readouts, the job consumed **518**. LSF reported 273 seconds running and 713 seconds from submission to completion, including 440 seconds queued. The allocated GPU was an exclusive NVIDIA L40S with 46,068 MiB on `n-62-13-18`, with four host cores for the Torch decoder and CPU work. The native runtime logged one CPU affinity warning during setup.
+
+**Curvature.** The raw Frobenius ratio `||H−Hᵀ||/||H||` was 0.1950. The symmetrized matrix had eigenvalues from −3.9923 to +9.5462. Of 144 negative eigenvalues, 28 were below −0.00955. The diagonal shift of 4.4925 gave a condition number of 28.07 and a direction with cosine 0.7322 to the negative gradient. Across the 256 axes, centered scalar-loss slopes differed from the center gradient by 0.242% in relative L2. That first-derivative check does not measure Hessian accuracy. The raw asymmetry and two uphill trials limit the predictive use of this single-scale quadratic approximation.
+
+**Hard readout.** The accepted molecule changed one atom label and one undirected bond, with zero charge-label edits. Both canonical SMILES were valid. Each appeared in the previously completed freshly featurized panel, allowing direct reuse of its fixed geometry-seed 1201 results from job 30392368. Lower is better within each column.
+
+| State | Canonical SMILES | New fixed-slot one-hot loss | Archived fresh native FILE loss |
+| --- | --- | ---: | ---: |
+| Center | `FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1` | −0.181850 | 2.670531 |
+| Accepted | `FCCNCCCCCCCCC1CC2ON2N2CC3NC13C21CC1` | −0.199722 | 2.627116 |
+
+The fresh column uses negative mean log pocket-contact probability under independent featurization. No additional fresh call was needed. These scores measure model-predicted contact for one founder and one update. Binding affinity and performance on other starts are unmeasured.
+
+**Evidence.** DTU outputs are in `~/dbmol-control/protenix-vae-full-hessian-20261127a/run/`. Local copies are in `C:/Users/nikol/mosaic-artifacts/protenix-vae-full-hessian-20261127a/`. The `summary.json` records the model, objective, trials and timings. The `update.npz` contains the raw/symmetric Hessians, probe losses and gradients, eigenvalues, center, full proposal of norm 0.5 (`direction`), and accepted endpoint. SHA-256 digests are `cfb1b635e7f304a661272aef00f66bc8a4d0ed0f398c9bf7574590775f9e5bef` and `c7947875d149cca7118602d3d7689485ccd58f37f02f9139e2c74cb34821f571`, respectively. The copied `archived-fresh.json` is the prior panel's `hard-scoring/fresh/summary.json`. Offline reconstruction reproduced all matrix entries from the saved probes and reproduced the accepted step and quadratic prediction.
+
 ## Objective and update
 
 The starting point is step 0 of the seed-17 sweep, saved in arm 07's first raw block. It is the common founder across learning rates, selected independently of its Hessian. The VAE from checkpoint 633116 decodes all 256 FP32 coordinates. Protenix-Tiny scores the relaxed graph at its original 25 occupied slots, with 19 pocket residues, model key 17, temperature 1 and zero noise. The stability configuration gives the repair loss weight 1. The founder is already valid, so its fixed repair bundle contributes zero throughout the update. The runner verifies the saved atom, charge and bond labels.
