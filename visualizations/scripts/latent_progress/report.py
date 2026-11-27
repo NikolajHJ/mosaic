@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 import zipfile
 
 from dataset import load_report
+from molecules import molecule_view
 from publish import exports, html, paragraph
 from source import atomic, fetch
 
@@ -55,6 +56,7 @@ def build(out, online):
         if online:
             fetch(cache)
         data = load_report(cache)
+        data["moleculeView"], drawings = molecule_view(cache, data)
         data["paragraph"] = paragraph(data)
         stamp = datetime.fromisoformat(data["captured"]).strftime("%Y%m%dT%H%M%S%fZ")
         code = hashlib.sha256()
@@ -70,6 +72,8 @@ def build(out, online):
                 stage = Path(temporary) / "snapshot"
                 stage.mkdir()
                 exports(data, stage)
+                for name, svg in drawings.items():
+                    (stage / name).write_text(svg, encoding="utf-8")
                 portable = html(data, "assets", portable=True)
                 files = list(stage.iterdir())
                 with zipfile.ZipFile(stage / "interactive-report.zip", "w", zipfile.ZIP_DEFLATED) as bundle:

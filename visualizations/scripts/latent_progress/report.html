@@ -13,7 +13,7 @@
       <div class="bar">
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
-          <a href="#trajectory">Trajectory</a><a href="#audit">Diagnostics</a
+          <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
           ><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
@@ -84,6 +84,34 @@
             value="1"
             aria-label="Iteration number"
           />
+        </div>
+      </section>
+      <section id="molecules" class="panel" data-assets="__ASSETS__">
+        <div class="sectionHead">
+          <h2>Decoded molecules</h2>
+          <div class="controls">
+            <label>Run<select id="moleculeStudy"></select></label>
+            <label>Show<select id="moleculeMode">
+              <option value="all">All iterations</option>
+              <option value="changes">Structure changes only</option>
+            </select></label>
+          </div>
+        </div>
+        <div id="moleculeScrub" class="scrub">
+          <label for="moleculeStep">Iteration</label>
+          <input id="moleculeStep" type="range" min="0" value="0" />
+          <output id="moleculeIndex" for="moleculeStep"></output>
+        </div>
+        <p id="moleculeNote" class="note"></p>
+        <div class="moleculePair" id="moleculePair">
+          <article data-arm="gradient"><h3>Gradient descent (SGD)</h3>
+            <img alt="Decoded SGD molecule" /><p class="moleculeCaption"></p>
+            <details><summary>Molecular identity</summary><code></code></details>
+          </article>
+          <article data-arm="hessian"><h3>Full Hessian</h3>
+            <img alt="Decoded Hessian molecule" /><p class="moleculeCaption"></p>
+            <details><summary>Molecular identity</summary><code></code></details>
+          </article>
         </div>
       </section>
       <section id="audit" class="panel">

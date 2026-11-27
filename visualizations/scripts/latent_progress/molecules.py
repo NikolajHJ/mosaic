@@ -1,0 +1,146 @@
+"""Depict recorded hard molecules and replay the frozen VAE for latent-only records."""
+
+from contextlib import ExitStack, contextmanager
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tarfile
+import tempfile
+
+import numpy as np
+from rdkit import Chem
+from rdkit.Chem import rdDepictor
+from rdkit.Chem.Draw import rdMolDraw2D
+
+from source import atomic, read
+
+
+@contextmanager
+def frozen_decoder(contract, founder):
+    """Use the same checkpoint, graph policy and 25-slot mask as the queued worker."""
+    import torch
+
+    artifacts = Path.home() / "mosaic-artifacts"
+    sweep = artifacts / "protenix-vae-lr-sweep-20261126a"
+    source = artifacts / "protenix-vae-stability-20261126a/source.tar.gz"
+    checkpoint = sweep / "checkpoint-000633116.pt"
+    block = sweep / "saved-trajectory/arm-07/arms/latent/raw-blocks/states-000000-000099.npz"
+    for path, field in ((source, "archive"), (checkpoint, "checkpoint"), (block, "block")):
+        with path.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != contract[field]:
+                raise ValueError(f"Molecule replay input differs from the run: {path}")
+    with tempfile.TemporaryDirectory() as temp, tarfile.open(source) as archive:
+        package = [m for m in archive if m.isfile() and m.name.startswith("src/latentmol/") and m.name.endswith(".py")]
+        archive.extractall(temp, members=package, filter="data")
+        sys.path.insert(0, str(Path(temp) / "src"))
+        try:
+            from latentmol.chemistry import inspect_graph, _label_molecule
+            from latentmol.evaluation.evaluate import load_model
+            from latentmol.graph_policy import graph_from_decoder
+
+            torch.set_num_threads(4)
+            model, _ = load_model(checkpoint, "cpu")
+            model.eval().requires_grad_(False)
+            design = contract["design"]
+            if design["temperature_initial"] != 1 or design["temperature_final"] != 1:
+                raise ValueError("Unexpected temperature for molecule replay")
+            with np.load(block, allow_pickle=False) as saved:
+                active = torch.from_numpy(saved["atoms"][0] != 0)
+                if active.sum().item() != 25 or not np.array_equal(saved["latent"][0], founder["latent"]):
+                    raise ValueError("Unexpected molecule replay founder or occupied slots")
+            slots = active.nonzero().flatten().tolist()
+
+            @torch.inference_mode()
+            def decode(z):
+                point = torch.tensor(z, dtype=torch.float32).reshape(1, 256)
+                graph = graph_from_decoder(model.decode(point), model.spec, temperature=1., fixed_active=active)
+                atoms, charges, bonds = (v[0].argmax(-1).numpy() for v in (graph.atoms, graph.charges, graph.bonds))
+                result = inspect_graph(atoms, charges, bonds, model.spec)
+                if result.smiles:
+                    return {"smiles": result.smiles}
+                mol = _label_molecule(atoms, charges, bonds[np.ix_(slots, slots)], model.spec, slots)
+                mol.UpdatePropertyCache(strict=False)
+                rdDepictor.Compute2DCoords(mol)
+                return {"reason": result.failure_reason, "molblock": Chem.MolToMolBlock(mol, kekulize=False)}
+
+            if decode(founder["latent"]).get("smiles") != founder["smiles"]:
+                raise ValueError("Replayed founder differs from its recorded molecule")
+            yield decode
+        finally:
+            sys.path.pop(0)
+
+
+def structure_svg(record):
+    if "smiles" in record:
+        mol = Chem.MolFromSmiles(record["smiles"])
+    else:
+        mol = Chem.MolFromMolBlock(record["molblock"], sanitize=False, removeHs=False)
+    if mol is None:
+        raise ValueError("Cannot depict a saved molecular graph")
+    mol.UpdatePropertyCache(strict=False)
+    rdDepictor.Compute2DCoords(mol)
+    drawer = rdMolDraw2D.MolDraw2DSVG(440, 250)
+    if "molblock" in record:
+        drawer.drawOptions().prepareMolsBeforeDrawing = False
+    drawer.DrawMolecule(mol)
+    drawer.FinishDrawing()
+    return drawer.GetDrawingText()
+
+
+def molecule_view(cache, data):
+    """Share one depiction per structure and save latent replays across refreshes."""
+    structures, images = {}, {}
+
+    def frame(record, loss):
+        identity = record.get("smiles") or record["molblock"]
+        key = hashlib.sha256(identity.encode()).hexdigest()
+        if key not in structures:
+            filename = f"molecule-{key}.svg"
+            images[filename] = structure_svg(record)
+            structures[key] = dict(image=filename, smiles=record.get("smiles"), reason=record.get("reason"))
+        return [key, loss]
+
+    studies = {}
+    for key, run in data["runs"].items():
+        start = frame({"smiles": run["founderSmiles"]}, run["founder"])
+        trajectories = {arm: [start] + [frame({"smiles": r["smiles"]}, r["loss"]) for r in rows]
+                        for arm, rows in run["rows"].items()}
+        studies[key] = dict(title=run["title"], arms=trajectories)
+
+    replay_cache = cache.parent / "molecule-replay.json"
+    contract = read(cache / "original/contract.json")
+    protocol = {k: contract[k] for k in ("archive", "checkpoint", "block")}
+    prior = read(replay_cache) if replay_cache.exists() else {}
+    decoded = prior["states"] if prior.get("protocol") == protocol else {}
+    previous_count = len(decoded)
+    with ExitStack() as stack:
+        decode = None
+        for run in data["rateSweep"]:
+            root = cache / run["key"]
+            arms = {"hessian": [], "gradient": []}
+            studies[run["key"]] = dict(title=f"Uncapped · SGD {run['rates']['gradient']:g} / Hessian {run['rates']['hessian']:.5g}",
+                                       arms=arms, replayed=True)
+            if run["founder"] is None:
+                continue
+            arm_contract = read(root / "contract.json")
+            if any(arm_contract[k] != contract[k] for k in (*protocol, "design")):
+                raise ValueError("Latent replay inputs differ between trajectories")
+            founder = read(root / "founder.json")
+            start = frame({"smiles": founder["smiles"]}, founder["contact"])
+            for frames in arms.values():
+                frames.append(start)
+            for step in range(1, run["n"] + 1):
+                pair = read(root / "pairs" / f"step-{step:04d}.json")
+                for arm, frames in arms.items():
+                    row = pair["arms"][arm]
+                    z = row["latent"]
+                    key = hashlib.sha256(np.asarray(z, dtype="<f4").tobytes()).hexdigest()
+                    if key not in decoded:
+                        if decode is None:
+                            decode = stack.enter_context(frozen_decoder(contract, founder))
+                        decoded[key] = decode(z)
+                    frames.append(frame(decoded[key], row["contact"]))
+    if len(decoded) != previous_count:
+        atomic(replay_cache, json.dumps(dict(protocol=protocol, states=decoded), allow_nan=False).encode())
+    return dict(studies=studies, structures=structures), images

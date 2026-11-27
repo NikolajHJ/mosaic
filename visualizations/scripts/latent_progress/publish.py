@@ -119,7 +119,7 @@ def exports(data, out):
                 ))
     write_csv(out / "projected-step-variation.csv", variation_rows)
     (out / "directions.json").write_text(json.dumps(data["panel"], indent=2), encoding="utf-8")
-    receipt = {k: v for k, v in data.items() if k not in ("runs", "panel", "rateSweep")}
+    receipt = {k: v for k, v in data.items() if k not in ("runs", "panel", "rateSweep", "moleculeView")}
     receipt["rate_levels"] = [{k: v for k, v in r.items() if k != "rows"} for r in data["rateSweep"]]
     receipt["runs"] = {k: {f: v for f, v in r.items() if f != "rows"} for k, r in data["runs"].items()}
     receipt["optimization_calls"] = ["center", "probes", "trial"]

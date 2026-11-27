@@ -75,6 +75,7 @@ function cards() {
       (b) =>
         (b.onclick = () => {
           study = b.dataset.run;
+          $("moleculeStudy").value = study;
           iteration = current().n;
           render();
         }),
@@ -442,6 +443,7 @@ function setIteration(i) {
   $("stepNumber").value = iteration;
   chart();
   detail();
+  if ($("moleculeStudy").value === study) setMoleculeSteps(iteration);
 }
 function render() {
   cards();
@@ -613,3 +615,66 @@ if (data.rateSweep.some((run) => run.rates.gradient === 60)) $("variationRate").
 $("variationStudy").onchange = renderVariation;
 $("variationRate").onchange = renderVariation;
 renderVariation();
+
+const moleculeStudies = data.moleculeView.studies;
+const structures = data.moleculeView.structures;
+const moleculeSlider = $("moleculeStep");
+let moleculeSteps = [], moleculeIteration = 0;
+
+function drawMoleculePair() {
+  const study = moleculeStudies[$("moleculeStudy").value];
+  const frames = study.arms;
+  const hasFrames = frames.gradient.length > 0;
+  $("moleculePair").hidden = !hasFrames;
+  $("moleculeScrub").hidden = !hasFrames;
+  $("moleculeMode").disabled = !hasFrames;
+  if (!hasFrames) {
+    $("moleculeNote").textContent = "Waiting for the first saved molecule from this run.";
+    return;
+  }
+  moleculeIteration = moleculeSteps[Number(moleculeSlider.value)];
+  const i = moleculeIteration;
+  $("moleculeIndex").textContent = i + " / " + (frames.gradient.length - 1);
+  moleculeSlider.setAttribute("aria-valuetext", "Iteration " + i);
+  const navigation = $("moleculeMode").value === "changes"
+    ? "The slider includes the starting molecule and each iteration where either decoded structure changes."
+    : "Iteration 0 is the starting molecule. Relaxed loss can change while the decoded structure stays the same.";
+  $("moleculeNote").textContent = navigation + (study.replayed
+    ? " These structures were decoded from saved latents with frozen VAE checkpoint 633116." : "");
+  for (const card of $("moleculePair").querySelectorAll("article")) {
+    const history = frames[card.dataset.arm];
+    const [id, loss] = history[i];
+    const structure = structures[id];
+    const img = card.querySelector("img");
+    const url = $("molecules").dataset.assets + "/" + structure.image;
+    if (img.getAttribute("src") !== url) img.setAttribute("src", url);
+    const change = i === 0 ? "Starting molecule" : id === history[i - 1][0] ? "Same structure" : "Structure changed";
+    card.querySelector(".moleculeCaption").textContent = change + " · Relaxed loss " + fmt(loss, 5)
+      + (structure.reason ? " · Raw graph (" + structure.reason + ")" : "");
+    card.querySelector("code").textContent = structure.smiles || "No valid canonical SMILES. The drawing shows the raw decoded graph.";
+  }
+}
+
+function setMoleculeSteps(requested) {
+  const frames = moleculeStudies[$("moleculeStudy").value].arms;
+  const onlyChanges = $("moleculeMode").value === "changes";
+  moleculeSteps = frames.gradient.map((_, i) => i).filter((i) =>
+    !onlyChanges || i === 0 || arms.some((a) => frames[a][i][0] !== frames[a][i - 1][0]));
+  moleculeSlider.max = Math.max(0, moleculeSteps.length - 1);
+  moleculeSlider.disabled = moleculeSteps.length < 2;
+  moleculeSlider.value = Math.max(0, moleculeSteps.findLastIndex((i) => i <= requested));
+  drawMoleculePair();
+}
+for (const [id, run] of Object.entries(moleculeStudies)) {
+  $("moleculeStudy").add(new Option(run.title, id));
+}
+$("moleculeStudy").value = study;
+$("moleculeStudy").onchange = () => setMoleculeSteps(0);
+$("moleculeMode").onchange = () => setMoleculeSteps(moleculeIteration);
+moleculeSlider.oninput = () => {
+  drawMoleculePair();
+  if ($("moleculeStudy").value === study && moleculeIteration > 0 && moleculeIteration !== iteration) {
+    setIteration(moleculeIteration);
+  }
+};
+setMoleculeSteps(0);

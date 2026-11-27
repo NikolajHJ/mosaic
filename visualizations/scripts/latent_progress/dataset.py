@@ -166,6 +166,7 @@ def load_report(cache):
                 row = dict(
                     step=i,
                     loss=r["contact"],
+                    smiles=r["smiles"],
                     move=distance,
                     path=path[a],
                     accepted=acc,
@@ -224,6 +225,7 @@ def load_report(cache):
             hardware=hardware["devices"][0]["kind"],
             rows=rows,
             founder=founder["contact"],
+            founderSmiles=founder["smiles"],
             stats=stats,
             oneSided=one_sided,
             maxGap=max(gaps, default=None),
@@ -339,7 +341,7 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
                 )
             )
             last[arm] = r
-    return {**info, "founder": founder["contact"] if founder else None, "rows": rows}
+    return {**info, "key": key, "founder": founder["contact"] if founder else None, "rows": rows}
 
 
 def digest_file(path, cache):
