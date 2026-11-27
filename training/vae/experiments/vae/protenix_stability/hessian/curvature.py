@@ -2,6 +2,10 @@
 
 import numpy as np
 
+# The original founder solve left its smallest shifted eigenvalue close to 0.5.
+# This lower bound stabilizes uncapped learning-rate sweeps without fixing their step length.
+PROPORTIONAL_EIGEN_FLOOR = 0.5
+
 
 def dense_hessian(point, gradient_and_loss, step, progress=None):
     """Probe both sides of each FP32 coordinate, differencing in FP64."""
@@ -32,24 +36,25 @@ def dense_hessian(point, gradient_and_loss, step, progress=None):
     return raw, dict(probe_gradients=gradients, probe_losses=losses, offsets=offsets)
 
 
-def newton_direction(raw, gradient, radius):
-    """Symmetrize, shift to positive definite, and bound the step by a trust radius."""
+def newton_direction(raw, gradient, radius, *, minimum_eigenvalue=1e-12):
+    """Symmetrize and shift to positive definite. A supplied radius also bounds the step."""
     gradient = np.asarray(gradient, dtype=np.float64)
     if (raw.shape != (gradient.size, gradient.size) or gradient.ndim != 1
             or not np.isfinite(raw).all() or not np.isfinite(gradient).all()
-            or not np.isfinite(radius) or radius <= 0):
+            or not np.isfinite(minimum_eigenvalue) or minimum_eigenvalue <= 0
+            or (radius is not None and (not np.isfinite(radius) or radius <= 0))):
         raise ValueError("Invalid Hessian, gradient or trust radius")
     symmetric = (raw + raw.T) / 2
     eigenvalues, vectors = np.linalg.eigh(symmetric)
     coefficients = vectors.T @ gradient
     # Keep at least 1e-3 of the spectral radius of positive curvature.
-    floor = max(1e-12, 1e-3 * np.max(np.abs(eigenvalues)))
+    floor = max(minimum_eigenvalue, 1e-3 * np.max(np.abs(eigenvalues)))
     shift = max(0., floor - eigenvalues[0])
 
     def components(mu):
         return -coefficients / (eigenvalues + mu)
 
-    if np.linalg.norm(components(shift)) > radius:
+    if radius is not None and np.linalg.norm(components(shift)) > radius:
         lo, hi = shift, shift + np.linalg.norm(gradient) / radius
         for _ in range(60):
             mid = (lo + hi) / 2

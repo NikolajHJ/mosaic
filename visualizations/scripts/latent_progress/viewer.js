@@ -506,10 +506,10 @@ if (live) {
 render();
 panel();
 
-function fixedSweep() {
-  const levels = data.fixed;
+function learningRateSweep() {
+  const levels = data.rateSweep;
   if (!levels.length) {
-    $("fixedNote").textContent = "Refresh from DTU to collect the fixed-length sweep.";
+    $("fixedNote").textContent = "Refresh from DTU to collect the learning-rate sweep.";
     return;
   }
   const common = Math.min(...levels.map((r) => r.n));
@@ -528,7 +528,7 @@ function fixedSweep() {
       const meanAbsolute = n ? changes.reduce((v, d) => v + Math.abs(d), 0) / n : null;
       const largestRise = n ? Math.max(0, ...changes) : null;
       lines.push([
-        run.length,
+        small(run.rates[arm]),
         status + " · " + run.n + "/" + run.target,
         armNames[arm],
         n,
@@ -542,7 +542,7 @@ function fixedSweep() {
   }
   $("fixedTable").innerHTML = table(
     [
-      "Target L2",
+      "Learning rate",
       "Run progress",
       "Arm",
       "Steps shown",
@@ -557,7 +557,19 @@ function fixedSweep() {
   $("fixedNote").textContent =
     "All five pairs share " +
     common +
-    " completed iterations. Each Hessian uses 512 fresh finite-difference probes. Both directions are normalized to the stated L2 length. Seed 17 is the sole founder.";
+    " completed iterations. Each Hessian uses 512 fresh finite-difference probes. Seed 17 is the sole founder.";
+  const cal = data.calibration;
+  const profiles = [];
+  for (const [study, p] of Object.entries(cal.profiles)) {
+    for (const [key, label] of [["gradient", "Gradient"], ["newton", "Damped Newton"]]) {
+      profiles.push([study, p.centers, label, ...["q10","median","q90","mean"].map(k=>fmt(p[key][k],4))]);
+    }
+  }
+  $("calibrationTable").innerHTML = table(["Source trajectory","Centers","Direction","10th percentile","Median","90th percentile","Mean"],profiles);
+  $("calibrationNote").textContent = "At each saved Hessian center we measured both unscaled direction norms. "
+    + "Weighting the two trajectories equally gave means of "+fmt(cal.gradient_mean,4)+" for the gradient and "
+    +fmt(cal.newton_mean,4)+" for damped Newton. Their ratio sets Hessian LR to "
+    +fmt(cal.hessian_lr_over_sgd_lr,4)+" × SGD LR. Individual step lengths can differ.";
 }
-$("fixedPrefix").onchange = fixedSweep;
-fixedSweep();
+$("fixedPrefix").onchange = learningRateSweep;
+learningRateSweep();

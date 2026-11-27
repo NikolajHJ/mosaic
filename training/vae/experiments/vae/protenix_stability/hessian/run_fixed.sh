@@ -8,6 +8,11 @@ manifest=$3
 lengths=(0.001 0.01 0.05 0.20 0.75)
 [[ "$LSB_JOBINDEX" =~ ^[1-5]$ ]]
 length=${lengths[LSB_JOBINDEX-1]}
+options=(--fixed-length "$length")
+if [[ $# == 4 ]]; then
+    [[ "$4" == "proportional" ]]
+    options=(--rate-plan "$root/rate-plan.json")
+fi
 output=$results/level-$LSB_JOBINDEX
 study=$HOME/dbmol-control/protenix-vae-stability-20261126a
 sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
@@ -26,10 +31,10 @@ mkdir -p "$package"
 cp curvature.py trajectory.py fixed_length.py one_update.py "$package/"
 cd "$stage"
 export PYTHONDONTWRITEBYTECODE=1
-echo "Starting fixed latent L2 $length on $(hostname), job $LSB_JOBID[$LSB_JOBINDEX]"
+echo "Starting ${options[*]} on $(hostname), job $LSB_JOBID[$LSB_JOBINDEX]"
 exec bash scripts/hpc/protenix_latent_run.sh /work3/s234818/latentmol/env/boltz311/bin/python \
     -m experiments.vae.protenix_stability.hessian.trajectory \
     --plan "$study/plan.json" --plan-sha256 89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b \
     --source-sha256 "$manifest" --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz" \
     --checkpoint "$sweep/checkpoint-000633116.pt" --design experiments/vae/protenix_stability/config.json \
-    --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output" --fixed-length "$length"
+    --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output" "${options[@]}"

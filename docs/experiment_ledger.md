@@ -1,4 +1,8 @@
 
+### 2026-11-27 — Five proportional learning-rate pairs for BRD4
+
+All five fixed-length array elements exited in the queue with zero committed steps. The independent 500-iteration job and coupled 200-iteration job continued. Fresh same-center calculations on saved Hessians from both trajectories gave trajectory-balanced means of 0.533624 for the raw gradient norm and 0.097473 for the unconstrained damped Newton norm. Array `30423040[1–5]` uses 5.47457 times the SGD learning rate in the Hessian arm, and preserves variable realized lengths and uphill relaxed-loss changes. [Calibration distributions, rate pairs and evidence](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
+
 ### 2026-11-27 — Five fixed latent step lengths on BRD4
 
 Submitted DTU array `30422511[1–5]` for 200 paired updates at each of 0.001, 0.01, 0.05, 0.20 and 0.75 latent L2. The gradient and fresh full-Hessian arms keep uphill moves and take matched distances under the same frozen relaxed contact objective. The existing progress report tracks each element and compares spike counts and magnitudes. [Study design and evidence](../training/vae/experiments/vae/protenix_stability/hessian/fixed-lengths.md)

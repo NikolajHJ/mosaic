@@ -199,15 +199,22 @@ def load_report(cache):
         )
     panel = read(cache / "matched/same-center.json")
     digest.update(digest_file(cache / "matched/same-center.json", cache))
-    fixed = [
-        fixed_series(cache, key, info, identity, digest)
+    calibration_path = cache / "rate1/rate-plan.json"
+    calibration = read(calibration_path) if calibration_path.exists() else None
+    calibration_sha = None
+    if calibration:
+        calibration_sha = hashlib.sha256(calibration_path.read_bytes()).hexdigest()
+        digest.update(digest_file(calibration_path, cache))
+    sweep = [
+        rate_series(cache, key, info, identity, digest, calibration_sha)
         for key, info in capture["runs"].items()
-        if key.startswith("fixed")
+        if key.startswith("rate")
     ]
     return dict(
         captured=capture["captured"],
         runs=runs,
-        fixed=fixed,
+        rateSweep=sweep,
+        calibration=calibration,
         panel=panel,
         sourceSha256=digest.hexdigest(),
         checkpoint=identity[0],
@@ -216,9 +223,8 @@ def load_report(cache):
     )
 
 
-def fixed_series(cache, key, info, identity, digest):
+def rate_series(cache, key, info, identity, digest, calibration_sha):
     root = cache / key
-    length = info["length"]
     rows = []
     founder = None
 
@@ -230,8 +236,9 @@ def fixed_series(cache, key, info, identity, digest):
         founder = record(root / "founder.json")
         contract = record(root / "contract.json")
         require(
-            contract["requested_length"] == length
-            and contract["method"] == "fixed-length-relaxed-contact"
+            contract["learning_rates"] == info["rates"]
+            and contract["calibration_sha256"] == calibration_sha
+            and contract["method"] == "proportional-damped-newton-v1"
             and contract["checkpoint"] == identity[0]
             and contract["vae"] == identity[1]
             and contract["native"]["model_digest"] == identity[2]
@@ -239,25 +246,25 @@ def fixed_series(cache, key, info, identity, digest):
             and contract["native"]["context_digest"] == identity[4]
             and contract["design"] == identity[5]
             and founder["latent"] == identity[-1],
-            "Fixed-length protocol or founder differs",
+            "Learning-rate protocol or founder differs",
         )
     last = dict.fromkeys(ARMS, founder)
     for step in range(1, info["n"] + 1):
         pair = record(root / "pairs" / f"step-{step:04d}.json")
-        require(pair["step"] == step and pair["length"] == length, "Fixed length or iteration differs")
-        lengths = []
+        require(pair["step"] == step and pair["length"] is None, "Sweep mode or iteration differs")
         for arm in ARMS:
             r = pair["arms"][arm]
             distance = math.dist(r["latent"], last[arm]["latent"])
             change = r["contact"] - last[arm]["contact"]
             require(
                 math.isclose(distance, r["displacement"], rel_tol=1e-9)
-                and math.isclose(distance, length, rel_tol=0.005)
+                and r["learning_rate"] == info["rates"][arm]
+                and abs(distance - r["direction_norm"] * r["learning_rate"])
+                    <= 1.2e-7 * math.hypot(*r["latent"]) + 1e-40
                 and math.isclose(change, r["change"], abs_tol=1e-12)
                 and r["calls"]["probes"] == (512 if arm == "hessian" else 0),
-                "Fixed-step receipt differs from measured displacement, loss or probe count",
+                "Variable-step receipt differs from measured displacement, rate, loss or probe count",
             )
-            lengths.append(distance)
             rows.append(
                 dict(
                     step=step,
@@ -269,13 +276,12 @@ def fixed_series(cache, key, info, identity, digest):
                     path=r["path"],
                     calls=sum(r["calls"].values()),
                     gradient_norm=r["gradient_norm"],
+                    direction_norm=r["direction_norm"],
+                    learning_rate=r["learning_rate"],
                     pair_seconds=pair["seconds"]["total"],
                 )
             )
             last[arm] = r
-        require(
-            abs(lengths[0] - lengths[1]) <= 0.005 * min(lengths), "Fixed displacements differ across arms"
-        )
     return {**info, "founder": founder["contact"] if founder else None, "rows": rows}
 
 

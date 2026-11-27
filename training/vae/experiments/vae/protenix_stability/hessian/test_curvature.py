@@ -6,6 +6,16 @@ from experiments.vae.protenix_stability.hessian.curvature import dense_hessian, 
 
 
 class FullHessianTests(unittest.TestCase):
+    def test_unbounded_damped_direction_scales_with_gradient(self):
+        raw = np.diag([-1.5, 3.])
+        g = np.array([2., -5.])
+        d, _, _, info = newton_direction(raw, g, None, minimum_eigenvalue=.5)
+        np.testing.assert_allclose(d, [-4., 1.])
+        self.assertAlmostEqual(info["diagonal_shift"], 2.)
+        for factor in (0., 0.1, 4.):
+            scaled, _, _, _ = newton_direction(raw, factor*g, None, minimum_eigenvalue=.5)
+            np.testing.assert_allclose(scaled, factor*d)
+
     def test_mixed_partials_and_indefinite_step(self):
         exact = np.array([[1., 2.], [2., -1.]])
         z = np.array([.1, -.5], dtype=np.float32)

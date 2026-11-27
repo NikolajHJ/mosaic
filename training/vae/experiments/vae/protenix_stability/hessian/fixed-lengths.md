@@ -1,5 +1,7 @@
 # Fixed latent step lengths and relaxed-loss stability
 
+All five elements were canceled in the queue with zero committed updates. The [proportional learning-rate sweep](proportional-rates.md) supersedes this design.
+
 DTU array `30422511[1–5]` compares the safeguarded full-Hessian direction with the negative gradient at five fixed latent L2 distances. Each pair starts from the same seed-17 saved 256-dimensional latent with frozen VAE checkpoint 633116, frozen Protenix-Tiny, a fixed BRD4 pocket, 25 occupied ligand slots, temperature 1 and zero noise. Both arms follow their own centers. Each element requests one exclusive V100 with 32 GB for up to 22 hours and performs 200 paired updates.
 
 | Array index | Latent L2 per update | Total path after 200 updates |

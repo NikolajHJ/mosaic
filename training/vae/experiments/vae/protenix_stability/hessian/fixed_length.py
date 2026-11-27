@@ -1,4 +1,4 @@
-"""Fixed realized latent L2 comparisons on the relaxed contact objective."""
+"""Paired relaxed-contact trajectories with fixed lengths or calibrated constant learning rates."""
 import os
 import time
 
@@ -7,7 +7,7 @@ import torch
 
 from latentmol.design.latent_protenix import evaluate_point
 from latentmol.experiments import file_sha256, write_json
-from .curvature import dense_hessian, newton_direction
+from .curvature import dense_hessian, newton_direction, PROPORTIONAL_EIGEN_FLOOR
 from .one_update import STEP
 from .trajectory import ARMS, read_state
 
@@ -30,7 +30,17 @@ def endpoint(point, direction, length):
     return candidate, displacement, actual
 
 
-def one_pair(previous, step, length, model, scorer, active, design, segment):
+def proportional_endpoint(point, direction, rate):
+    if not np.isfinite(rate) or rate <= 0:
+        raise ValueError("Expected a finite positive learning rate")
+    candidate = (point.astype(np.float64) + rate * direction).astype(np.float32)
+    if not np.isfinite(candidate).all():
+        raise FloatingPointError("Nonfinite proportional endpoint")
+    displacement = candidate.astype(np.float64) - point
+    return candidate, displacement, float(np.linalg.norm(displacement))
+
+
+def one_pair(previous, step, length, model, scorer, active, design, segment, *, rates=None):
     start = time.monotonic()
     z = {a: np.asarray(previous[a]["latent"], dtype=np.float32) for a in ARMS}
 
@@ -41,7 +51,7 @@ def one_pair(previous, step, length, model, scorer, active, design, segment):
 
     centers = {a: score(z[a]) for a in ARMS}
     if step == 1:
-        print(f"Both frozen centers scored at L2 {length:g}. Starting 512 Hessian probes.", flush=True)
+        print(f"Both centers scored. Starting 512 Hessian probes. Length={length}, rates={rates}", flush=True)
 
     def probe(p):
         loss, gradient = score(p)
@@ -50,13 +60,20 @@ def one_pair(previous, step, length, model, scorer, active, design, segment):
     t0 = time.monotonic()
     raw, probes = dense_hessian(z["hessian"], probe, STEP)
     t1 = time.monotonic()
-    direction, symmetric, spectrum, info = newton_direction(raw, centers["hessian"][1], design.max_step_norm)
+    if rates is None:
+        direction, symmetric, spectrum, info = newton_direction(raw, centers["hessian"][1], design.max_step_norm)
+    else:
+        direction, symmetric, spectrum, info = newton_direction(
+            raw, centers["hessian"][1], radius=None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
     t2 = time.monotonic()
     directions = {"hessian": direction, "gradient": -centers["gradient"][1]}
     arms = {}
     for a in ARMS:
         center, gradient = centers[a]
-        point, delta, distance = endpoint(z[a], directions[a], length)
+        if rates is None:
+            point, delta, distance = endpoint(z[a], directions[a], length)
+        else:
+            point, delta, distance = proportional_endpoint(z[a], directions[a], rates[a])
         loss, _ = score(point)
         predicted = float(gradient @ delta)
         if a == "hessian":
@@ -67,9 +84,11 @@ def one_pair(previous, step, length, model, scorer, active, design, segment):
                        displacement=distance, path=previous[a].get("path", 0.)+distance,
                        gradient_norm=float(np.linalg.norm(gradient)), predicted=predicted,
                        calls=dict(center=1, probes=512 if a=="hessian" else 0, endpoint=1))
+        if rates is not None:
+            arms[a].update(learning_rate=rates[a], direction_norm=float(np.linalg.norm(directions[a])))
     h, g = (arms[a]["displacement"] for a in ARMS)
-    gap = abs(h-g)/min(h,g)
-    if gap > REL_TOL:
+    gap = abs(h-g)/min(h,g) if min(h,g)>0. else None
+    if rates is None and (gap is None or gap > REL_TOL):
         raise ValueError("Mismatch between the realized arm displacements")
     archive = segment / f"hessian-{step:04d}.npz"
     with archive.open("xb") as f:
@@ -83,7 +102,7 @@ def one_pair(previous, step, length, model, scorer, active, design, segment):
                 seconds=dict(construction=t1-t0, solve=t2-t1, total=time.monotonic()-start))
 
 
-def run_fixed(args, founder, model, scorer, active, design, segment, check_frozen):
+def run_fixed(args, founder, model, scorer, active, design, segment, check_frozen, *, rates=None):
     pairs = args.output / "pairs"
     pairs.mkdir(exist_ok=True)
     files = sorted(pairs.glob("step-*.json"))
@@ -91,10 +110,11 @@ def run_fixed(args, founder, model, scorer, active, design, segment, check_froze
         raise ValueError("Noncontiguous fixed-length history")
     previous = read_state(files[-1])["arms"] if files else dict.fromkeys(ARMS, founder)
     for i in range(len(files)+1, UPDATES+1):
-        pair = one_pair(previous, i, args.fixed_length, model, scorer, active, design, segment)
+        pair = one_pair(previous, i, args.fixed_length, model, scorer, active, design, segment, rates=rates)
         write_json(pairs / f"step-{i:04d}.json", pair)
         previous = pair["arms"]
-        print(f"paired step {i}/{UPDATES} · L2 {args.fixed_length:g} · relaxed loss "
+        print(f"paired step {i}/{UPDATES} · L2 {previous['hessian']['displacement']:.7g}/"
+              f"{previous['gradient']['displacement']:.7g} · relaxed loss "
               f"{previous['hessian']['contact']:.7f}/{previous['gradient']['contact']:.7f}", flush=True)
         if i % 50 == 0:
             check_frozen()

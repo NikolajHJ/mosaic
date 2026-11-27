@@ -6,7 +6,7 @@ The [500-iteration follow-up](trajectory500.md) compares a fresh full Hessian at
 
 The [200-iteration equal-length comparison](equal200.md) matches realized latent step sizes and measures same-center direction cosines and contact changes.
 
-The [five-level step-size sweep](fixed-lengths.md) holds realized distances fixed and follows uphill moves to measure relaxed-loss stability.
+The [five-level learning-rate sweep](proportional-rates.md) calibrates the learning rates on saved direction norms and lets the realized step lengths vary. The earlier [fixed-length array](fixed-lengths.md) was canceled with zero completed updates.
 
 ## Measured result on November 27, 2026
 

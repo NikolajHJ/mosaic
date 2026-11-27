@@ -14,12 +14,11 @@ RUNS = {
     "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
 }
-FIXED_LENGTHS = (0.001, 0.01, 0.05, 0.20, 0.75)
-for index, length in enumerate(FIXED_LENGTHS, 1):
-    RUNS[f"fixed{index}"] = (
-        f"20261127-vae-fixedl2-01/level-{index}",
+for index in range(1, 6):
+    RUNS[f"rate{index}"] = (
+        f"20261127-vae-proplr-01/level-{index}",
         200,
-        f"30422511[{index}]",
+        f"30423040[{index}]",
         ("pairs",),
     )
 
@@ -32,13 +31,16 @@ def main():
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
+        plan_bytes = (Path.home() / "dbmol-control/protenix-vae-proplr-20261127a/rate-plan.json").read_bytes()
+        plan = json.loads(plan_bytes)
+        bundle.writestr("rate1/rate-plan.json", plan_bytes)
 
         def include(label, root, path):
             bundle.writestr(label + "/" + path.relative_to(root).as_posix(), path.read_bytes())
 
         for (label, (folder, target, job, streams)), cursor in zip(RUNS.items(), cursors):
             root = base / folder
-            fixed = label.startswith("fixed")
+            sweep = label.startswith("rate")
             histories = {}
             for stream in streams:
                 files = sorted((root / stream).glob("step-*.json"))
@@ -48,7 +50,7 @@ def main():
             n = min(map(len, histories.values()))
             if n < cursor or max(map(len, histories.values())) > target:
                 raise ValueError("Recorded prefix regressed or exceeded the planned run")
-            if not fixed or n or (root / "founder.json").is_file():
+            if not sweep or n or (root / "founder.json").is_file():
                 for name in ["contract.json", "founder.json"] + (
                     ["same-center.json"] if label == "matched" else []
                 ):
@@ -62,7 +64,7 @@ def main():
             recent = list(histories.values())[-1][:n]
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
-            scheduler_id = hws[-1].parent.name if hws and not fixed else job
+            scheduler_id = hws[-1].parent.name if hws and not sweep else job
             status = subprocess.run(
                 ["bjobs", "-a", "-noheader", "-o", "stat", scheduler_id],
                 capture_output=True,
@@ -80,8 +82,8 @@ def main():
                 seconds_per_iteration=seconds,
                 eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,
             )
-            if fixed:
-                meta["runs"][label]["length"] = FIXED_LENGTHS[int(label[5:]) - 1]
+            if sweep:
+                meta["runs"][label]["rates"] = plan["rates"][int(label[4:]) - 1]
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

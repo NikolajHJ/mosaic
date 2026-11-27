@@ -204,10 +204,22 @@ def run(args):
     segment.mkdir(parents=True, exist_ok=False)
     matched = args.equal_length_panel is not None
     fixed = getattr(args, "fixed_length", None) is not None
-    if fixed:
+    rate_plan_path = getattr(args, "rate_plan", None)
+    rates = None
+    if fixed or rate_plan_path:
         from . import fixed_length
-        if matched or args.fixed_length not in fixed_length.LENGTHS:
+        if matched or (fixed and (rate_plan_path or args.fixed_length not in fixed_length.LENGTHS)):
             raise ValueError("Unexpected fixed-length sweep configuration")
+    if rate_plan_path:
+        rate_plan = read_state(rate_plan_path)
+        index = int(os.environ["LSB_JOBINDEX"])
+        if (index not in range(1, 6) or len(rate_plan["rates"]) != 5 or rate_plan["updates"] != fixed_length.UPDATES
+                or rate_plan["fd_step"] != STEP or rate_plan["trust_radius"] is not None
+                or rate_plan["minimum_eigenvalue"] != fixed_length.PROPORTIONAL_EIGEN_FLOOR):
+            raise ValueError("Learning-rate calibration differs from worker configuration")
+        rates = rate_plan["rates"][index-1]
+        if set(rates) != set(ARMS) or not all(np.isfinite(v) and v>0 for v in rates.values()):
+            raise ValueError("Invalid calibrated pair")
     if matched != (args.panel_matrices is not None):
         raise ValueError("Specify both the paired study panel and its saved matrix directory")
     with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m",
@@ -228,6 +240,11 @@ def run(args):
                             requested_length=args.fixed_length, direction_solve_radius=design.max_step_norm,
                             relative_length_tolerance=fixed_length.REL_TOL, objective="relaxed_contact_only",
                             scales=[1.], backtracking=False, validity_gate=False, repair_target=False)
+        if rates:
+            identity.update(method=rate_plan["method"], updates=fixed_length.UPDATES, learning_rates=rates,
+                            calibration_sha256=file_sha256(rate_plan_path), objective="relaxed_contact_only",
+                            minimum_eigenvalue=rate_plan["minimum_eigenvalue"], trust_radius=None, scales=[1.],
+                            backtracking=False, validity_gate=False, repair_target=False)
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -240,9 +257,9 @@ def run(args):
         write_json(segment / "founder.json", dict(state, native_calls=2))
         if not (out / "founder.json").exists():
             write_json(out / "founder.json", state)
-        if fixed:
+        if fixed or rates:
             current = fixed_length.run_fixed(args, state, model, scorer, active, design, segment,
-                                             lambda: check_model(model, before))
+                                             lambda: check_model(model, before), rates=rates)
         elif matched:
             current = paired.run_pairs(args, state, model, scorer, active, design, segment,
                                        lambda: check_model(model, before))
@@ -251,7 +268,7 @@ def run(args):
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
-    if fixed:
+    if fixed or rates:
         return
     candidates = []
     paired_rows = [read_state(p)["arms"] for p in sorted((out / "pairs").glob("step-*.json"))] if matched else []
@@ -273,4 +290,5 @@ if __name__ == "__main__":
     parser.add_argument("--equal-length-panel", type=Path)
     parser.add_argument("--panel-matrices", type=Path)
     parser.add_argument("--fixed-length", type=float)
+    parser.add_argument("--rate-plan", type=Path)
     run(parser.parse_args())
