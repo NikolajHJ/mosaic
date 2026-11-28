@@ -170,6 +170,10 @@ def load_report(cache):
                     and contract["block"] == case["block_sha256"] and founder["smiles"] == case["smiles"]
                     and contract["method"] == method and contract.get("krylov_rank") == krylov_rank,
                     "Initialization run differs from its founder or protocol")
+            if krylov_rank and info.get("gpu_family") == "A100":
+                require(contract.get("native_gradient_mode") == "batch2-duplicate"
+                        and contract.get("native_batch_width") == 2,
+                        "A100 run differs from its native gradient mode")
         else:
             require(identity is None or fingerprint == identity, "Founder or protocol differs across runs")
             identity = fingerprint
@@ -319,6 +323,7 @@ def load_report(cache):
             **info,
             title=title,
             hardware=hardware["devices"][0]["kind"],
+            nativeBatchWidth=contract.get("native_batch_width"),
             rows=rows,
             founder=founder["contact"],
             founderSmiles=founder["smiles"],

@@ -1,4 +1,6 @@
-"""Benchmark-only native worker with a batched probability VJP request."""
+"""Native worker with a batched probability VJP request."""
+import sys
+
 import numpy as np
 
 from latentmol.guidance import mosaic_protenix_worker as base
@@ -30,15 +32,30 @@ class BatchedServer(base.NativeServer):
         if (not np.allclose(b, b.swapaxes(1,2), atol=1e-6, rtol=0)
                 or not np.allclose(b[:,np.arange(n),np.arange(n),0], 1, atol=1e-6, rtol=0)):
             raise ValueError("Invalid native probe bonds")
-        (loss, (_, finite)), gradients = self._batch(self.model, self.context, self.key,
-                                                     *(jnp.asarray(x) for x in (a,c,b)))
+        (loss, (aux, finite)), gradients = self._batch(self.model, self.context, self.key,
+                                                       *(jnp.asarray(x) for x in (a,c,b)))
         loss = np.asarray(loss)
         gradients = [np.asarray(g) for g in gradients]
         if not np.asarray(finite).all() or not np.isfinite(loss).all() or any(not np.isfinite(g).all() for g in gradients):
             raise FloatingPointError("Nonfinite batched loss, trunk or probability derivative")
-        return dict(losses=loss.tolist(), gradients={k:g.tolist() for k,g in zip(names,gradients)})
+        return dict(losses=loss.tolist(), gradients={k:g.tolist() for k,g in zip(names,gradients)},
+                    aux={name:np.asarray(values).tolist() for name,values in aux.items()})
+
+
+class BatchedScalarServer(BatchedServer):
+    """Use the verified width-two JAX path for the ordinary one-graph RPC."""
+    def evaluate(self, request):
+        if "batch" in request:
+            return super().evaluate(request)
+        duplicated = {name: [values, values] for name, values in request["arrays"].items()}
+        result = super().evaluate({"batch": duplicated})
+        return dict(loss=result["losses"][0],
+                    gradients={name: values[0] for name, values in result["gradients"].items()},
+                    aux={name: values[0] for name, values in result["aux"].items()})
 
 
 if __name__ == "__main__":
-    base.NativeServer = BatchedServer
+    if sys.argv[1:] not in ([], ["--batched-scalar"]):
+        raise ValueError("Unknown native batch mode")
+    base.NativeServer = BatchedScalarServer if sys.argv[1:] else BatchedServer
     base.main()

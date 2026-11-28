@@ -221,8 +221,11 @@ def run(args):
     panel_path = getattr(args, "initialization_panel", None)
     founder_index = getattr(args, "initialization_index", None)
     krylov_rank = getattr(args, "krylov_rank", None)
+    batched_vjp = getattr(args, "batched_vjp", False)
     if krylov_rank is not None and (not panel_path or not 1 <= krylov_rank <= 256):
         raise ValueError("Select a valid Krylov rank for an independent initialization panel")
+    if batched_vjp and krylov_rank is None:
+        raise ValueError("The batched native gradient mode requires a Krylov panel")
     if bool(panel_path) != (founder_index is not None):
         raise ValueError("Select an index from the initialization panel")
     if panel_path:
@@ -292,8 +295,10 @@ def run(args):
             raise ValueError("Invalid calibrated pair")
     if matched != (args.panel_matrices is not None):
         raise ValueError("Specify both the paired study panel and its saved matrix directory")
-    with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m",
-            "latentmol.guidance.mosaic_protenix_worker"], config=read_state(args.native),
+    worker_args = ([__package__ + ".batch_native", "--batched-scalar"] if batched_vjp
+                   else ["latentmol.guidance.mosaic_protenix_worker"])
+    with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m", *worker_args],
+            config=read_state(args.native),
             stderr_path=segment / "native.log", startup_timeout=480, timeout=300) as scorer:
         identity = dict(archive="3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc",
                         source=args.source_sha256, block=block_sha, plan=args.plan_sha256,
@@ -305,6 +310,8 @@ def run(args):
                             initialization_seed=start_seed, initialization_case=founder_index)
         if krylov_rank is not None:
             identity.update(method="fresh-krylov-with-valid-backtracking", krylov_rank=krylov_rank)
+        if batched_vjp:
+            identity.update(native_gradient_mode="batch2-duplicate", native_batch_width=2)
         if matched:
             from . import paired
             identity.update(method="joint-equal-displacement-backtracking", updates=paired.UPDATES,
@@ -378,4 +385,5 @@ if __name__ == "__main__":
     parser.add_argument("--initialization-panel", type=Path)
     parser.add_argument("--initialization-index", type=int)
     parser.add_argument("--krylov-rank", type=int)
+    parser.add_argument("--batched-vjp", action="store_true")
     run(parser.parse_args())

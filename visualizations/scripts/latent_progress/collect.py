@@ -18,11 +18,12 @@ RUNS = {
 MULTISTART_JOB = "30447841"
 MULTISTART_CONTROL = "protenix-vae-hessian-multistart-20261128a"
 INITIALIZATION_ARRAYS = (
-    ("init", "20261128-vae-hessian-multistart-01", MULTISTART_JOB),
-    ("krylov", "20261128-vae-hessian-krylov8-01", "30459703"),
+    ("init", "20261128-vae-hessian-multistart-01", ((MULTISTART_JOB, "L40S"),) * 3),
+    ("krylov", "20261128-vae-hessian-krylov8-01",
+     (("30459703", "V100"), ("30460986", "A100"), ("30460987", "A40"))),
 )
-for prefix, folder, job in INITIALIZATION_ARRAYS:
-    for index in range(1, 4):
+for prefix, folder, allocations in INITIALIZATION_ARRAYS:
+    for index, (job, _) in enumerate(allocations, 1):
         RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", 75, f"{job}[{index}]", ("hessian", "gradient"))
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
@@ -50,7 +51,8 @@ def main():
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)
-        cases = {f"{prefix}{case['index']}": case for prefix, _, _ in INITIALIZATION_ARRAYS
+        cases = {f"{prefix}{case['index']}": {**case, "gpu_family": allocations[case["index"] - 1][1]}
+                 for prefix, _, allocations in INITIALIZATION_ARRAYS
                  for case in json.loads(founders)["cases"]}
         rate_metadata = {}
         for indices, _, _, _, control in RATE_ARRAYS:
@@ -119,6 +121,7 @@ def main():
                 meta["runs"][label].update(rate_metadata[label])
             if initialization:
                 meta["runs"][label]["initialization_seed"] = initialization["seed"]
+                meta["runs"][label]["gpu_family"] = initialization["gpu_family"]
                 if label.startswith("krylov"):
                     meta["runs"][label]["krylov_rank"] = 8
         bundle.writestr("capture.json", json.dumps(meta))

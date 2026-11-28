@@ -344,6 +344,8 @@ function metrics() {
       " min. At that pace the final optimizer iteration is due around " +
       parisTime(new Date(r.eta * 1000)) +
       " (Paris).";
+  if (r.nativeBatchWidth)
+    $("budget").textContent += " Each scorer call uses " + r.nativeBatchWidth + " identical native batch lanes.";
 }
 function detail() {
   const r = current(),
@@ -578,11 +580,12 @@ const repeats = Object.entries(data.runs).filter(([, run]) => run.initialization
 if (repeats.length) {
   $("replication").hidden = false;
   $("replicationTable").innerHTML = table(
-    ["Initialization", "Curvature method", "Progress", "Curvature arm at 41", "SGD at 41",
+    ["Initialization", "Curvature method", "GPU", "Progress", "Curvature arm at 41", "SGD at 41",
       "Curvature arm at 75", "SGD at 75", "Mean build (s)"],
     [["original", data.runs.original], ...repeats].map(([key, run]) => [
       "<a href='?run=" + encodeURIComponent(key) + "#trajectory'>Seed " + (run.initialization_seed ?? 17) + "</a>",
       run.krylov_rank ? "Rank-" + run.krylov_rank + " Krylov" : "Full Hessian",
+      escapeHtml(run.gpu_family ?? run.hardware ?? "—"),
       statusLabel(run) + " · " + run.n + " / " + run.target,
       ...[41, 75].flatMap((step) => arms.map((arm) => fmt(run.rows[arm][step-1]?.loss, 5))),
       run.n ? fmt(run.construction / run.n, 1) : "—",
