@@ -1,7 +1,7 @@
 
 ### 2026-11-28 — Queued rank-8 Krylov comparisons on the same three founders
 
-DTU array 30459659 runs 75 rank-8 Krylov and SGD updates from each of seeds 18, 23 and 29. The three saved founder blocks match full-Hessian array 30447841 byte for byte. Each Krylov update uses up to 16 native gradient probes and retains the original trust radius and independent backtracking. [Settings and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)
+DTU V100 array 30459703 runs 75 rank-8 Krylov and SGD updates from each of seeds 18, 23 and 29. It replaced L40S array 30459659 before any element started. The three saved founder blocks match full-Hessian array 30447841 byte for byte. Each Krylov update uses up to 16 native gradient probes and retains the original trust radius and independent backtracking. [Settings and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)
 
 ### 2026-11-28 — Stopped the uncapped SGD LR 60 comparison
 
