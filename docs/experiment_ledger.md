@@ -1,4 +1,8 @@
 
+### 2026-11-28 — Stopped the uncapped SGD LR 60 comparison
+
+At the user's request, DTU job 30423636[8] ended at 16:57 CET with `TERM_OWNER` after 212 of 500 paired updates. The Hessian ended at relaxed loss −0.19929 and reached −0.25454 at its best. SGD ended at −0.35175 and reached −0.39719 at its best. Relaxed-loss rises greater than 0.01 numbered 53 and 67, respectively. The clipped and backtracked LR 60 job 30447510 was queued at the stop check. [Run design and evidence](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
+
 ### 2026-11-28 — Queued a three-start replication of the independent Hessian run
 
 DTU array 30447841 pairs the original full-Hessian method against SGD at LR 4.64159 for 75 iterations on seeds 18, 23 and 29. The CPU initializer selected the first three new valid distinct starts in seed order before contact scoring. The reference seed-17 Hessian loss was −0.46196 at update 41 and −0.47409 at update 75. [Settings, seeds and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/multistart75.md)
