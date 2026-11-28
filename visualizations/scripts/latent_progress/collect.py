@@ -17,9 +17,13 @@ RUNS = {
 }
 MULTISTART_JOB = "30447841"
 MULTISTART_CONTROL = "protenix-vae-hessian-multistart-20261128a"
-for index in range(1, 4):
-    RUNS[f"init{index}"] = (f"20261128-vae-hessian-multistart-01/initial-{index}", 75,
-                           f"{MULTISTART_JOB}[{index}]", ("hessian", "gradient"))
+INITIALIZATION_ARRAYS = (
+    ("init", "20261128-vae-hessian-multistart-01", MULTISTART_JOB),
+    ("krylov", "20261128-vae-hessian-krylov8-01", "30459659"),
+)
+for prefix, folder, job in INITIALIZATION_ARRAYS:
+    for index in range(1, 4):
+        RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", 75, f"{job}[{index}]", ("hessian", "gradient"))
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
     (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
@@ -46,7 +50,8 @@ def main():
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)
-        cases = {f"init{case['index']}": case for case in json.loads(founders)["cases"]}
+        cases = {f"{prefix}{case['index']}": case for prefix, _, _ in INITIALIZATION_ARRAYS
+                 for case in json.loads(founders)["cases"]}
         rate_metadata = {}
         for indices, _, _, _, control in RATE_ARRAYS:
             plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
@@ -114,6 +119,8 @@ def main():
                 meta["runs"][label].update(rate_metadata[label])
             if initialization:
                 meta["runs"][label]["initialization_seed"] = initialization["seed"]
+                if label.startswith("krylov"):
+                    meta["runs"][label]["krylov_rank"] = 8
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

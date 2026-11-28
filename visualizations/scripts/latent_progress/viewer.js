@@ -38,6 +38,8 @@ for (const pair of data.rateSweep) {
   runs[pair.key] = { ...pair, rows, title: "Uncapped · " + pair.target + " updates · SGD LR " + pair.rates.gradient };
 }
 const current = () => runs[study];
+const armLabel = (arm) => arm === "hessian" && current().krylov_rank
+  ? "Rank-" + current().krylov_rank + " Krylov" : armNames[arm];
 const statusLabel = (run) => run.n === run.target ? "Complete"
   : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Status unconfirmed";
 const parisTime = (date) =>
@@ -51,7 +53,7 @@ function renderOverview(run) {
   const rate = rates ? " · Hessian LR " + small(rates.hessian) : "";
   const terminal = arms.map((arm) => run.rows[arm].at(-1)?.loss ?? run.founder);
   $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
-    + (terminal[0] == null ? "" : " · Hessian " + fmt(terminal[0], 5) + " · SGD " + fmt(terminal[1], 5));
+    + (terminal[0] == null ? "" : " · " + armLabel("hessian") + " " + fmt(terminal[0], 5) + " · SGD " + fmt(terminal[1], 5));
 }
 const curvature = new Set([
   "asymmetry_frobenius_ratio",
@@ -86,7 +88,7 @@ function chart() {
     axis = $("axis").value;
   const visible = curvature.has(metric) || metric === "build" ? ["hessian"] : arms;
   $("legend").innerHTML = visible
-    .map((a) => "<span class='" + a[0] + "'>" + armNames[a] + "</span>")
+    .map((a) => "<span class='" + a[0] + "'>" + armLabel(a) + "</span>")
     .join("");
   const w = Math.max($("plot").clientWidth, 260),
     h = $("plot").clientHeight,
@@ -232,7 +234,13 @@ function chart() {
     move: "Actual latent L2 distance between successive saved states.",
     calls: "Per-arm center, Hessian probe and endpoint scorer calls.",
   }[metric] : null;
-  $("plotnote").textContent = (text ?? explanations[metric])
+  const projected = r.krylov_rank ? {
+    build: "Measured wall time for the directional gradient probes used to build the Krylov model.",
+    asymmetry_frobenius_ratio: "Relative Frobenius asymmetry of the projected matrix before symmetrization.",
+    negative_eigenvalues: "Number of negative eigenvalues in the symmetrized projected matrix before shifting.",
+    diagonal_shift: "Scalar added to the projected Hessian for the safeguarded Newton solve.",
+  }[metric] : null;
+  $("plotnote").textContent = (text ?? projected ?? explanations[metric])
     + " Select a point or use the slider to see the molecules at that iteration.";
 }
 function nearest(e) {
@@ -246,7 +254,7 @@ function nearest(e) {
 }
 $("plot").onpointermove = (e) => {
   const p = nearest(e);
-  if (p) $("plot").title = armNames[p.arm] + " · Iteration " + p.step + " · " + small(p.value);
+  if (p) $("plot").title = armLabel(p.arm) + " · Iteration " + p.step + " · " + small(p.value);
 };
 $("plot").onclick = (e) => {
   const p = nearest(e);
@@ -290,10 +298,10 @@ function metrics() {
     ", " +
     (gap === 0
       ? "the two arms have equal relaxed loss."
-      : (gap > 0 ? "Hessian" : "Gradient") + " leads by " + fmt(Math.abs(gap), 5) + " in relaxed loss.") +
+      : armLabel(gap > 0 ? "hessian" : "gradient") + " leads by " + fmt(Math.abs(gap), 5) + " in relaxed loss.") +
     " Cumulative latent L2 distance is " +
     fmt(s.hessian.path, 4) +
-    " for Hessian and " +
+    " for " + armLabel("hessian") + " and " +
     fmt(s.gradient.path, 4) +
     " for gradient.";
   const metrics = [
@@ -311,15 +319,17 @@ function metrics() {
   if (study === "matched") metrics.push(["Trials where only this arm qualified", (a) => num(r.oneSided[a])]);
   if (r.backtrackedRates) metrics.push(["Clipped proposals", (a) => num(s[a].clipped)]);
   $("metrics").innerHTML = table(
-    ["Metric", "Hessian", "Gradient"],
+    ["Metric", armLabel("hessian"), "Gradient"],
     metrics.map(([name, fn]) => [name, ...arms.map(fn)]),
   );
   $("budget").textContent =
-    "Optimizer calls include centers, all 512 probes per Hessian, and all scored trials. Setup and hard readouts are excluded. Recorded optimization time totals " +
+    "Optimizer calls include centers, " +
+    (r.krylov_rank ? "up to " + (2 * r.krylov_rank) + " probes per Krylov build" : "512 probes per full Hessian") +
+    ", and all scored trials. Setup and hard readouts are excluded. Recorded optimization time totals " +
     fmt(r.elapsed / 3600, 2) +
     " h, including " +
     fmt(r.construction / 3600, 2) +
-    " h for Hessian construction." +
+    " h for curvature construction." +
     (study === "matched" && r.maxGap != null
       ? " Maximum realized length mismatch across accepted pairs was " +
         fmt(100 * r.maxGap, 4) +
@@ -359,7 +369,7 @@ function detail() {
   $("localInfo").textContent = arms
     .map(
       (a, j) =>
-        armNames[a] +
+        armLabel(a) +
         " center " +
         fmt(rows[j].center, 6) +
         ", committed " +
@@ -390,7 +400,7 @@ function detail() {
                     : "Rejected";
       records.push([
         k + 1,
-        "<span class='" + a[0] + "text'>" + armNames[a] + "</span>",
+        "<span class='" + a[0] + "text'>" + armLabel(a) + "</span>",
         small(t.scale),
         small(t.length),
         signed(t.predicted),
@@ -493,6 +503,7 @@ function selectRun(key, recordSelection = true) {
   $("selectedTitle").textContent = r.title;
   $("auditStudy").textContent = r.title;
   $("moleculeTitle").textContent = r.title;
+  $("moleculePair").querySelector("[data-arm='hessian'] h3").textContent = r.krylov_rank ? armLabel("hessian") : "Full Hessian";
   for (const id of ["step", "stepNumber"]) {
     $(id).max = r.n;
     $(id).disabled = r.n === 0;
@@ -562,15 +573,19 @@ if (live) {
 }
 panel();
 
-const repeats = Object.entries(data.runs).filter(([, run]) => run.initialization_seed);
+const repeats = Object.entries(data.runs).filter(([, run]) => run.initialization_seed)
+  .sort(([, a], [, b]) => a.initialization_seed - b.initialization_seed || (a.krylov_rank ?? 0) - (b.krylov_rank ?? 0));
 if (repeats.length) {
   $("replication").hidden = false;
   $("replicationTable").innerHTML = table(
-    ["Initialization", "Progress", "Hessian at 41", "SGD at 41", "Hessian at 75", "SGD at 75"],
+    ["Initialization", "Curvature method", "Progress", "Curvature arm at 41", "SGD at 41",
+      "Curvature arm at 75", "SGD at 75", "Mean build (s)"],
     [["original", data.runs.original], ...repeats].map(([key, run]) => [
       "<a href='?run=" + encodeURIComponent(key) + "#trajectory'>Seed " + (run.initialization_seed ?? 17) + "</a>",
+      run.krylov_rank ? "Rank-" + run.krylov_rank + " Krylov" : "Full Hessian",
       statusLabel(run) + " · " + run.n + " / " + run.target,
       ...[41, 75].flatMap((step) => arms.map((arm) => fmt(run.rows[arm][step-1]?.loss, 5))),
+      run.n ? fmt(run.construction / run.n, 1) : "—",
     ]),
   );
   for (const link of $("replicationTable").querySelectorAll("a")) {

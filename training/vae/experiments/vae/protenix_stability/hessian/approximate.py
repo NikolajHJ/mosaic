@@ -20,12 +20,15 @@ def damped(matrix, gradient):
     return newton_direction(matrix, gradient, None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)[0]
 
 
-def projected(gradient, product, ranks=RANKS):
-    """Build one nested subspace using central finite-difference HVPs or matrix products."""
+def krylov_models(gradient, product, ranks):
+    """Yield orthonormal bases and their projected curvature matrices."""
     n = len(gradient)
     basis = np.empty((n, max(ranks)))
     images = np.empty_like(basis)
-    v = -gradient / np.linalg.norm(gradient)
+    length = np.linalg.norm(gradient)
+    if length == 0:
+        return
+    v = -gradient / length
     for j in range(max(ranks)):
         basis[:, j] = v
         images[:, j] = product(v)
@@ -35,12 +38,44 @@ def projected(gradient, product, ranks=RANKS):
         v -= q @ (q.T @ v)
         norm = np.linalg.norm(v)
         if j+1 in ranks or norm < 1e-10:
-            small = q.T @ images[:, :j+1]
-            direction = q @ damped(small, q.T @ gradient)
-            yield j+1, direction
+            yield q, q.T @ images[:, :j+1]
         if norm < 1e-10:
             break
         v /= norm
+
+
+def projected(gradient, product, ranks=RANKS):
+    """Solve nested projected systems with the benchmark's uncapped damping."""
+    for basis, matrix in krylov_models(gradient, product, ranks):
+        yield basis.shape[1], basis @ damped(matrix, basis.T @ gradient)
+
+
+def finite_difference_subspace(point, gradient, gradient_and_loss, step, rank):
+    """Construct a Krylov model with two native gradient probes per direction."""
+    offsets, losses, gradients = [], [], []
+
+    def product(unit):
+        minus, plus = ((point + sign * step * unit).astype(np.float32) for sign in (-1, 1))
+        low = float((minus.astype(float) - point) @ unit)
+        high = float((plus.astype(float) - point) @ unit)
+        if not low < 0 < high:
+            raise ValueError("Directional perturbation rounded away")
+        points = [gradient_and_loss(p) for p in (minus, plus)]
+        g, f = (np.asarray(values) for values in zip(*points))
+        if g.shape != (2, len(point)) or f.shape != (2,) or not np.isfinite(g).all() or not np.isfinite(f).all():
+            raise ValueError("Nonfinite or incompatible directional probe")
+        offsets.append((low, high))
+        losses.append(f)
+        gradients.append(g)
+        return (g[1].astype(float) - g[0]) / (high - low)
+
+    basis = np.empty((len(point), 0))
+    raw = np.empty((0, 0))
+    for basis, raw in krylov_models(gradient, product, (rank,)):
+        pass
+    return basis, raw, dict(offsets=np.asarray(offsets).reshape(-1, 2),
+                            probe_losses=np.asarray(losses).reshape(-1, 2),
+                            probe_gradients=np.asarray(gradients).reshape(-1, 2, len(point)))
 
 
 def screen(root, output):

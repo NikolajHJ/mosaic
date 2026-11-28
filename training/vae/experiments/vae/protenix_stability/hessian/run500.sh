@@ -13,7 +13,8 @@ export PYTHONDONTWRITEBYTECODE=1
 cd "$root"
 worker=$LSB_JOBID
 lock=$root/writer.lock
-if [[ ${4:-} == "multistart" ]]; then
+mode=${4:-}
+if [[ "$mode" == "multistart" || "$mode" == "krylov8" ]]; then
     : "${LSB_JOBINDEX:?Requires one index per initialization}"
     [[ "$LSB_JOBINDEX" =~ ^[1-3]$ ]]
     output=$output/initial-$LSB_JOBINDEX
@@ -34,9 +35,13 @@ mkdir -p "$package"
 cp "$root/one_update.py" "$root/curvature.py" "$root/trajectory.py" "$package/"
 options=()
 block=$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz
-if [[ ${4:-} == "multistart" ]]; then
+if [[ "$mode" == "multistart" || "$mode" == "krylov8" ]]; then
     block=$root/founders/initial-$LSB_JOBINDEX.npz
     options=(--initialization-panel "$root/founders/founders.json" --initialization-index "$LSB_JOBINDEX")
+    if [[ "$mode" == "krylov8" ]]; then
+        cp "$root/approximate.py" "$package/"
+        options+=(--krylov-rank 8)
+    fi
 elif [[ $# == 4 ]]; then
     cp "$root/paired.py" "$root/paired_search.py" "$root/direction_panel.py" "$package/"
     options=(--equal-length-panel "$root/panel.json" --panel-matrices "$4")

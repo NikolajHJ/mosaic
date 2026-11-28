@@ -68,7 +68,7 @@ def check_model(model, expected):
         raise RuntimeError("Frozen VAE changed")
 
 
-def one_iteration(name, previous, step, model, scorer, active, design, segment, *, rates=None):
+def one_iteration(name, previous, step, model, scorer, active, design, segment, *, rates=None, krylov_rank=None):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -98,17 +98,34 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
             if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
                 print(f"step {step}, Hessian columns {n}/256", flush=True)
 
-        raw, probes = dense_hessian(z, probe, STEP, progress)
-        solve_start = time.monotonic()
-        if rates is None:
-            direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
+        if krylov_rank is not None:
+            from .approximate import finite_difference_subspace
+            basis, raw, probes = finite_difference_subspace(z, gradient, probe, STEP, krylov_rank)
+            solve_start = time.monotonic()
+            subgradient = basis.T @ gradient
+            if basis.shape[1]:
+                step_in_basis, projected, spectrum, diagnostics = newton_direction(raw, subgradient, radius)
+                direction = basis @ step_in_basis
+                matrix = basis @ projected @ basis.T
+            else:
+                direction, spectrum = np.zeros_like(gradient), np.empty(0)
+            diagnostics["krylov_rank"] = basis.shape[1]
+            probes["basis"] = basis
+            derivative = subgradient
+            fd_name = "directional_loss_fd_relative_gradient_error"
         else:
-            direction, matrix, spectrum, diagnostics = newton_direction(
-                raw, gradient, radius=None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
+            raw, probes = dense_hessian(z, probe, STEP, progress)
+            solve_start = time.monotonic()
+            if rates is None:
+                direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
+            else:
+                direction, matrix, spectrum, diagnostics = newton_direction(
+                    raw, gradient, radius=None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
+            derivative = gradient
+            fd_name = "coordinate_loss_fd_relative_gradient_error"
         widths = np.diff(probes["offsets"], axis=1).ravel()
         fd_grad = np.diff(probes["probe_losses"], axis=1).ravel() / widths
-        diagnostics["coordinate_loss_fd_relative_gradient_error"] = (
-            float(np.linalg.norm(fd_grad - gradient) / norm) if norm else None)
+        diagnostics[fd_name] = float(np.linalg.norm(fd_grad - derivative) / norm) if norm else None
     else:
         solve_start = time.monotonic()
         direction = -gradient
@@ -151,11 +168,13 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     if rates is not None:
         record.update(learning_rate=rates[name], unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
     if name == "hessian":
-        if calls["probes"] != 512:
-            raise RuntimeError("Incomplete dense Hessian")
+        expected_probes = 512 if krylov_rank is None else 2 * diagnostics["krylov_rank"]
+        if calls["probes"] != expected_probes:
+            raise RuntimeError("Incomplete Hessian probing")
         path = segment / f"hessian-{step:04d}.npz"
         with path.open("xb") as output:
-            np.savez_compressed(output, z=z, hessian_raw=raw, eigenvalues=spectrum,
+            matrix_key = "hessian_raw" if krylov_rank is None else "projected_hessian_raw"
+            np.savez_compressed(output, z=z, **{matrix_key: raw}, eigenvalues=spectrum,
                                 direction=direction, gradient=gradient, endpoint=point, **probes)
         record["matrix_file"] = str(path.relative_to(segment.parent.parent))
         record["matrix_sha256"] = file_sha256(path)
@@ -165,7 +184,8 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     return record
 
 
-def independent_steps(out, state, model, scorer, active, design, segment, before, *, updates=UPDATES, rates=None):
+def independent_steps(out, state, model, scorer, active, design, segment, before, *,
+                      updates=UPDATES, rates=None, krylov_rank=None):
     current = {}
     for arm in ARMS:
         directory = out / arm
@@ -178,7 +198,8 @@ def independent_steps(out, state, model, scorer, active, design, segment, before
         for arm in ARMS:
             if current[arm]["step"] >= step:
                 continue
-            row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment, rates=rates)
+            row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment,
+                                rates=rates, krylov_rank=krylov_rank)
             path = out / arm / f"step-{step:04d}.json"
             if path.exists():
                 raise FileExistsError(path)
@@ -199,6 +220,9 @@ def run(args):
     block_sha, expected_smiles, start_seed = BLOCK_SHA, FOUNDER, 17
     panel_path = getattr(args, "initialization_panel", None)
     founder_index = getattr(args, "initialization_index", None)
+    krylov_rank = getattr(args, "krylov_rank", None)
+    if krylov_rank is not None and (not panel_path or not 1 <= krylov_rank <= 256):
+        raise ValueError("Select a valid Krylov rank for an independent initialization panel")
     if bool(panel_path) != (founder_index is not None):
         raise ValueError("Select an index from the initialization panel")
     if panel_path:
@@ -279,6 +303,8 @@ def run(args):
         if panel_path:
             identity.update(updates=panel["updates"], initialization_panel_sha256=file_sha256(panel_path),
                             initialization_seed=start_seed, initialization_case=founder_index)
+        if krylov_rank is not None:
+            identity.update(method="fresh-krylov-with-valid-backtracking", krylov_rank=krylov_rank)
         if matched:
             from . import paired
             identity.update(method="joint-equal-displacement-backtracking", updates=paired.UPDATES,
@@ -321,7 +347,7 @@ def run(args):
         else:
             current = independent_steps(
                 out, state, model, scorer, active, design, segment, before, updates=identity["updates"],
-                rates=backtracked["learning_rates"] if backtracked else None)
+                rates=backtracked["learning_rates"] if backtracked else None, krylov_rank=krylov_rank)
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
@@ -351,4 +377,5 @@ if __name__ == "__main__":
     parser.add_argument("--backtracked-rate-plan", type=Path)
     parser.add_argument("--initialization-panel", type=Path)
     parser.add_argument("--initialization-index", type=int)
+    parser.add_argument("--krylov-rank", type=int)
     run(parser.parse_args())

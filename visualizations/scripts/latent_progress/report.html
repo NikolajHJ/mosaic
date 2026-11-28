@@ -143,11 +143,11 @@
         <div class="sectionHead"><h2>Independent starts</h2></div>
         <p class="bodycopy">
           Seed 17 reached its final decoded structure by update 41, then continued lowering relaxed loss.
-          The three follow-up pairs use the same optimization settings. Each pair starts at a different valid
-          molecule selected in seed order before any contact scoring.
+          Seeds 18, 23 and 29 were selected in seed order before contact scoring. For each seed, the
+          full-Hessian and rank-8 Krylov runs share the starting latent and backtracking rules.
         </p>
         <div class="tablescroll"><table id="replicationTable"></table></div>
-        <p class="note">Values are relaxed contact losses at the stated update.</p>
+        <p class="note">Compare relaxed contact loss at the same update and mean curvature-build time per update.</p>
       </section>
       <section id="rate-sweep" class="panel">
         <span id="fixed-sweep"></span>

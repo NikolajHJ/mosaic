@@ -16,6 +16,9 @@ NAMES = {
     "init1": "Independent step lengths · 75 updates",
     "init2": "Independent step lengths · 75 updates",
     "init3": "Independent step lengths · 75 updates",
+    "krylov1": "Rank-8 Krylov · 75 updates",
+    "krylov2": "Rank-8 Krylov · 75 updates",
+    "krylov3": "Rank-8 Krylov · 75 updates",
 }
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
@@ -137,9 +140,11 @@ def load_report(cache):
         if info is None:
             continue
         initialization = info.get("initialization_seed")
+        krylov_rank = info.get("krylov_rank")
         if initialization:
             case = next(case for case in founder_panel["cases"] if case["seed"] == initialization)
-            require(key == f"init{case['index']}" and info["target"] == founder_panel["updates"],
+            kind = "krylov" if krylov_rank else "init"
+            require(key == f"{kind}{case['index']}" and info["target"] == founder_panel["updates"],
                     "Unexpected initialization study registration")
             title += f" · seed {initialization}"
         if key not in ("original", "matched") and not (root / "founder.json").is_file():
@@ -158,11 +163,12 @@ def load_report(cache):
             founder["latent"],
         ]
         if initialization:
+            method = "fresh-krylov-with-valid-backtracking" if krylov_rank else "fresh-centered-fd-with-valid-backtracking"
             require(fingerprint[:-1] == identity[:-1] and fingerprint[-1] != identity[-1]
                     and contract["initialization_seed"] == initialization
                     and contract["initialization_panel_sha256"] == panel_sha
                     and contract["block"] == case["block_sha256"] and founder["smiles"] == case["smiles"]
-                    and contract["method"] == "fresh-centered-fd-with-valid-backtracking",
+                    and contract["method"] == method and contract.get("krylov_rank") == krylov_rank,
                     "Initialization run differs from its founder or protocol")
         else:
             require(identity is None or fingerprint == identity, "Founder or protocol differs across runs")
@@ -232,7 +238,15 @@ def load_report(cache):
                     )
                 counts = r["calls"]
                 probes = counts.get("probes", 0)
-                require(probes == (512 if a == "hessian" else 0), "Probe count differs")
+                expected_probes = 0
+                if a == "hessian":
+                    expected_probes = 512
+                    if krylov_rank:
+                        actual_rank = r["diagnostics"]["krylov_rank"]
+                        require(0 <= actual_rank <= krylov_rank and bool(actual_rank) == bool(r["gradient_norm"]),
+                                "Unexpected Krylov rank")
+                        expected_probes = 2 * actual_rank
+                require(probes == expected_probes, "Probe count differs")
                 calls = sum(counts.get(k, 0) for k in ("center", "probes", "trial"))
                 path[a] += distance
                 cost[a] += calls

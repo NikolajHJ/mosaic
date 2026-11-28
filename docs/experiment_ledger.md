@@ -1,4 +1,8 @@
 
+### 2026-11-28 — Queued rank-8 Krylov comparisons on the same three founders
+
+DTU array 30459659 runs 75 rank-8 Krylov and SGD updates from each of seeds 18, 23 and 29. The three saved founder blocks match full-Hessian array 30447841 byte for byte. Each Krylov update uses up to 16 native gradient probes and retains the original trust radius and independent backtracking. [Settings and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)
+
 ### 2026-11-28 — Stopped the uncapped SGD LR 60 comparison
 
 At the user's request, DTU job 30423636[8] ended at 16:57 CET with `TERM_OWNER` after 212 of 500 paired updates. The Hessian ended at relaxed loss −0.19929 and reached −0.25454 at its best. SGD ended at −0.35175 and reached −0.39719 at its best. Relaxed-loss rises greater than 0.01 numbered 53 and 67, respectively. The clipped and backtracked LR 60 job 30447510 was queued at the stop check. [Run design and evidence](../training/vae/experiments/vae/protenix_stability/hessian/proportional-rates.md)
