@@ -4,9 +4,7 @@ const $ = (id) => document.getElementById(id);
 const arms = ["hessian", "gradient"];
 const armNames = { hessian: "Hessian", gradient: "Gradient" };
 const colors = { hessian: "#006e63", gradient: "#b14a29" };
-let study = "matched",
-  iteration = data.runs.matched.n,
-  plotted = [];
+let study, iteration, plotted = [];
 const fmt = (n, d = 4) => (n == null ? "—" : n.toFixed(d).replace("-", "−"));
 const num = (n) => (n == null ? "—" : n.toLocaleString("en-GB"));
 const small = (n) =>
@@ -29,57 +27,30 @@ const table = (headers, rows) =>
   "</tr></thead><tbody>" +
   rows.map((row) => "<tr>" + row.map((s) => "<td>" + s + "</td>").join("") + "</tr>").join("") +
   "</tbody>";
-const current = () => data.runs[study];
+const runs = { ...data.runs };
+for (const pair of data.rateSweep) {
+  const rows = Object.fromEntries(arms.map((arm) => [arm, []]));
+  for (const row of pair.rows) {
+    const history = rows[row.arm];
+    const cumCalls = (history.at(-1)?.cumCalls ?? 0) + row.calls;
+    history.push({ ...row, move: row.length, cumCalls });
+  }
+  runs[pair.key] = { ...pair, rows, title: "Uncapped · " + pair.target + " updates · SGD LR " + pair.rates.gradient };
+}
+const current = () => runs[study];
+const statusLabel = (run) => run.n === run.target ? "Complete"
+  : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Status unconfirmed";
 const parisTime = (date) =>
   new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Europe/Paris",
   }).format(date);
-function cards() {
-  $("cards").innerHTML = Object.entries(data.runs)
-    .map(([key, r]) => {
-      const state =
-        r.n === r.target
-          ? "Complete"
-          : { RUN: "Running", PEND: "Pending", DONE: "Ended", EXIT: "Exited" }[r.scheduler] ||
-            "Status unconfirmed";
-      return (
-        "<button class='card' data-run='" +
-        key +
-        "' aria-pressed='" +
-        (key === study) +
-        "'><span class='cardTop'><span class='cardTitle'>" +
-        r.title +
-        "</span><span class='meta'>" +
-        state +
-        " · " +
-        escapeHtml(r.hardware) +
-        "</span></span><span class='cardBottom'><span class='numbers'>" +
-        arms
-          .map((a) => "<span><strong>" + fmt(r.stats[a].loss) + "</strong>" + armNames[a] + "</span>")
-          .join("") +
-        "</span><span class='meta'>" +
-        r.n +
-        " / " +
-        r.target +
-        " iterations</span></span><span class='track'><i style='width:" +
-        (100 * r.n) / r.target +
-        "%'></i></span></button>"
-      );
-    })
-    .join("");
-  $("cards")
-    .querySelectorAll("button")
-    .forEach(
-      (b) =>
-        (b.onclick = () => {
-          study = b.dataset.run;
-          $("moleculeStudy").value = study;
-          iteration = current().n;
-          render();
-        }),
-    );
+function renderOverview(run) {
+  const rate = run.rates ? " · Hessian LR " + small(run.rates.hessian) : "";
+  const terminal = arms.map((arm) => run.rows[arm].at(-1)?.loss ?? run.founder);
+  $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
+    + (terminal[0] == null ? "" : " · Hessian " + fmt(terminal[0], 5) + " · SGD " + fmt(terminal[1], 5));
 }
 const curvature = new Set([
   "asymmetry_frobenius_ratio",
@@ -140,14 +111,16 @@ function chart() {
   }
   const all = Object.values(series)
     .flat()
-    .filter((p) => Number.isFinite(p.y));
+    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!all.length) {
-    $("plot").textContent = "No measured values yet.";
+    $("plot").textContent = r.n ? "No measured values for this selection." : "Waiting for saved updates.";
+    $("plot").title = "";
+    $("plotnote").textContent = "";
     plotted = [];
     return;
   }
   const xMin = start ? Math.min(...all.map((p) => p.x)) : 0;
-  const xMax = Math.max(...all.map((p) => p.x), xMin + 1e-9);
+  const xMax = Math.max(...all.map((p) => p.x), xMin + (axis === "step" ? 1 : 1e-9));
   const ys = all.map((p) => p.y);
   let lo = Math.min(...ys),
     hi = Math.max(...ys);
@@ -197,7 +170,7 @@ function chart() {
       tick(v, (hi - lo) / 4) +
       "</text>";
   }
-  const ticks = w < 500 ? 3 : 5;
+  const ticks = Math.min(w < 500 ? 3 : 5, axis === "step" ? xMax - xMin : Infinity);
   for (let j = 0; j <= ticks; j++) {
     const raw = xMin + ((xMax - xMin) * j) / ticks,
       v = axis === "step" ? Math.round(raw) : raw;
@@ -252,8 +225,14 @@ function chart() {
         "' stroke='white' stroke-width='1.5'/>";
   }
   $("plot").innerHTML = s + "</svg>";
-  $("plotnote").textContent =
-    explanations[metric] + " Select a point or use the iteration control to inspect its trial ladder.";
+  const text = r.rates ? {
+    loss: "Relaxed loss after each saved update. Uncapped runs keep uphill moves.",
+    change: "Relaxed loss change from the previous saved point. Positive values are uphill.",
+    move: "Actual latent L2 distance between successive saved states.",
+    calls: "Per-arm center, Hessian probe and endpoint scorer calls.",
+  }[metric] : null;
+  $("plotnote").textContent = (text ?? explanations[metric])
+    + " Select a point or use the slider to see the molecules at that iteration.";
 }
 function nearest(e) {
   const box = $("plot").getBoundingClientRect(),
@@ -270,11 +249,33 @@ $("plot").onpointermove = (e) => {
 };
 $("plot").onclick = (e) => {
   const p = nearest(e);
-  if (p && p.step > 0) setIteration(p.step);
+  if (p) setIteration(p.step);
 };
 function metrics() {
   const r = current(),
     s = r.stats;
+  if (r.rates) {
+    $("takeaway").textContent = r.n
+      ? "Comparing " + r.n + " saved uncapped updates at SGD LR " + r.rates.gradient + " and Hessian LR " + small(r.rates.hessian) + "."
+      : statusLabel(r) + " · Waiting for the first saved update.";
+    const perArm = arms.map((arm) => {
+      const rows = r.rows[arm], last = rows.at(-1);
+      return [
+        fmt(last?.loss, 6),
+        last ? signed(last.loss - r.founder) : "—",
+        last ? small(last.path / r.n) : "—",
+        fmt(last?.path, 6),
+        last ? num(rows.filter((row) => row.change > 0.01).length) : "—",
+        num(last?.cumCalls),
+      ];
+    });
+    const labels = ["Latest relaxed loss", "Change from founder", "Mean latent L2 step",
+      "Cumulative latent L2", "Relaxed loss rises greater than 0.01", "Optimizer scorer calls"];
+    $("metrics").innerHTML = table(["Metric", "Hessian", "Gradient"],
+      labels.map((label, i) => [label, perArm[0][i], perArm[1][i]]));
+    $("budget").textContent = "Each iteration scores one endpoint per arm. The Hessian arm uses 512 additional gradient probes.";
+    return;
+  }
   const gap = s.gradient.loss - s.hessian.loss;
   $("takeaway").textContent =
     "At iteration " +
@@ -329,10 +330,22 @@ function metrics() {
 function detail() {
   const r = current(),
     rows = arms.map((a) => r.rows[a][iteration - 1]);
+  $("decisionNote").textContent = "";
+  if (r.rates && iteration > 0) {
+    $("inspectTitle").textContent = "Scored endpoints · iteration " + iteration;
+    $("localInfo").textContent = "";
+    $("ladder").innerHTML = table(
+      ["Arm", "Relaxed loss", "Loss change from previous point", "Realized L2", "Scorer calls"],
+      rows.map((row, i) => [armNames[arms[i]], fmt(row.loss, 6), signed(row.change), small(row.move), num(row.calls)]),
+    );
+    return;
+  }
   $("inspectTitle").textContent = "Trial ladder · iteration " + iteration;
   if (!rows[0]) {
     $("ladder").innerHTML = "";
-    $("localInfo").textContent = "No committed iteration yet.";
+    $("inspectTitle").textContent = r.founder == null ? "Iteration details" : "Starting molecule · iteration 0";
+    $("localInfo").textContent = r.founder == null
+      ? "Waiting for the first saved state." : "Starting relaxed loss " + fmt(r.founder, 6) + " for both arms.";
     return;
   }
   $("localInfo").textContent = arms
@@ -436,29 +449,51 @@ function panel() {
 }
 function setIteration(i) {
   if (!Number.isFinite(i)) return;
-  iteration = Math.max(1, Math.min(current().n, Math.round(i)));
+  iteration = Math.max(0, Math.min(current().n, Math.round(i)));
+  if ($("moleculeMode").value === "changes" && !moleculeSteps.includes(iteration)) {
+    $("moleculeMode").value = "all";
+    updateMoleculeSteps();
+  }
   const windowSize = Number($("windowSize").value);
   if (windowSize && iteration < current().n - windowSize + 1) $("windowSize").value = "0";
   $("step").value = iteration;
   $("stepNumber").value = iteration;
   chart();
   detail();
-  if ($("moleculeStudy").value === study) setMoleculeSteps(iteration);
+  drawMoleculePair();
 }
-function render() {
-  cards();
+function selectRun(key, recordSelection = true) {
+  study = key;
   const r = current();
+  $("runPicker").value = $("moleculeStudy").value = study;
+  if (recordSelection && !data.portable && location.protocol === "http:") {
+    const url = new URL(location.href);
+    url.searchParams.set("run", key);
+    history.replaceState(null, "", url);
+  }
+  $("measure").value = "loss";
+  $("axis").value = "step";
+  $("windowSize").value = "0";
+  const uncappedMeasures = ["loss", "change", "move", "path", "calls"];
+  for (const option of $("measure").options) option.disabled = !!r.rates && !uncappedMeasures.includes(option.value);
+  $("moleculeMode").value = "all";
+  updateMoleculeSteps();
+  renderOverview(r);
   $("selectedTitle").textContent = r.title;
   $("auditStudy").textContent = r.title;
-  for (const id of ["step", "stepNumber"]) $(id).max = r.n;
+  $("moleculeTitle").textContent = r.title;
+  for (const id of ["step", "stepNumber"]) {
+    $(id).max = r.n;
+    $(id).disabled = r.n === 0;
+  }
   metrics();
-  setIteration(iteration);
+  setIteration(r.n);
 }
 $("axis").onchange = chart;
 $("measure").onchange = chart;
 $("windowSize").onchange = () =>
   setIteration(
-    Math.max(iteration, Number($("windowSize").value) ? current().n - Number($("windowSize").value) + 1 : 1),
+    Math.max(iteration, Number($("windowSize").value) ? current().n - Number($("windowSize").value) + 1 : 0),
   );
 $("step").oninput = (e) => setIteration(+e.target.value);
 $("stepNumber").onchange = (e) => setIteration(e.target.valueAsNumber);
@@ -514,7 +549,6 @@ if (live) {
       : "Double-click Refresh report.cmd in the report folder, then reload this page.";
   };
 }
-render();
 panel();
 
 function learningRateSweep() {
@@ -528,10 +562,7 @@ function learningRateSweep() {
   const lines = [];
   for (const run of levels) {
     const n = shared ? common : run.n;
-    const status =
-      run.n === run.target
-        ? "Complete"
-        : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Unconfirmed";
+    const status = statusLabel(run);
     for (const arm of arms) {
       const records = run.rows.filter((row) => row.arm === arm && row.step <= n);
       const changes = records.map((row) => row.change);
@@ -694,11 +725,10 @@ renderBenchmark();
 const moleculeStudies = data.moleculeView.studies;
 const structures = data.moleculeView.structures;
 const moleculeSlider = $("moleculeStep");
-let moleculeSteps = [], moleculeIteration = 0;
+let moleculeSteps = [];
 
 function drawMoleculePair() {
-  const study = moleculeStudies[$("moleculeStudy").value];
-  const frames = study.arms;
+  const {arms: frames, replayed} = moleculeStudies[study];
   const hasFrames = frames.gradient.length > 0;
   $("moleculePair").hidden = !hasFrames;
   $("moleculeScrub").hidden = !hasFrames;
@@ -707,14 +737,14 @@ function drawMoleculePair() {
     $("moleculeNote").textContent = "Waiting for the first saved molecule from this run.";
     return;
   }
-  moleculeIteration = moleculeSteps[Number(moleculeSlider.value)];
-  const i = moleculeIteration;
+  const i = iteration;
+  moleculeSlider.value = moleculeSteps.indexOf(i);
   $("moleculeIndex").textContent = i + " / " + (frames.gradient.length - 1);
   moleculeSlider.setAttribute("aria-valuetext", "Iteration " + i);
   const navigation = $("moleculeMode").value === "changes"
     ? "The slider includes the starting molecule and each iteration where either decoded structure changes."
     : "Iteration 0 is the starting molecule. Relaxed loss can change while the decoded structure stays the same.";
-  $("moleculeNote").textContent = navigation + (study.replayed
+  $("moleculeNote").textContent = navigation + (replayed
     ? " These structures were decoded from saved latents with frozen VAE checkpoint 633116." : "");
   for (const card of $("moleculePair").querySelectorAll("article")) {
     const history = frames[card.dataset.arm];
@@ -730,26 +760,30 @@ function drawMoleculePair() {
   }
 }
 
-function setMoleculeSteps(requested) {
-  const frames = moleculeStudies[$("moleculeStudy").value].arms;
+function updateMoleculeSteps() {
+  const frames = moleculeStudies[study].arms;
   const onlyChanges = $("moleculeMode").value === "changes";
   moleculeSteps = frames.gradient.map((_, i) => i).filter((i) =>
     !onlyChanges || i === 0 || arms.some((a) => frames[a][i][0] !== frames[a][i - 1][0]));
   moleculeSlider.max = Math.max(0, moleculeSteps.length - 1);
   moleculeSlider.disabled = moleculeSteps.length < 2;
-  moleculeSlider.value = Math.max(0, moleculeSteps.findLastIndex((i) => i <= requested));
-  drawMoleculePair();
 }
-for (const [id, run] of Object.entries(moleculeStudies)) {
-  $("moleculeStudy").add(new Option(run.title, id));
-}
-$("moleculeStudy").value = study;
-$("moleculeStudy").onchange = () => setMoleculeSteps(0);
-$("moleculeMode").onchange = () => setMoleculeSteps(moleculeIteration);
-moleculeSlider.oninput = () => {
-  drawMoleculePair();
-  if ($("moleculeStudy").value === study && moleculeIteration > 0 && moleculeIteration !== iteration) {
-    setIteration(moleculeIteration);
+const uncapped = data.rateSweep.map((pair) => pair.key).sort((a, b) =>
+  runs[b].target - runs[a].target || runs[a].rates.gradient - runs[b].rates.gradient);
+for (const id of ["runPicker", "moleculeStudy"]) {
+  const picker = $(id);
+  for (const [label, keys] of [["Uncapped runs", uncapped], ["Backtracked comparisons", Object.keys(data.runs)]]) {
+    const group = document.createElement("optgroup");
+    group.label = label;
+    for (const key of keys) group.append(new Option(runs[key].title, key));
+    picker.append(group);
   }
+  picker.onchange = () => selectRun(picker.value);
+}
+$("moleculeMode").onchange = () => {
+  updateMoleculeSteps();
+  setIteration(moleculeSteps.findLast((i) => i <= iteration) ?? 0);
 };
-setMoleculeSteps(0);
+moleculeSlider.oninput = () => setIteration(moleculeSteps[Number(moleculeSlider.value)]);
+const linkedRun = new URLSearchParams(location.search).get("run");
+selectRun(Object.hasOwn(runs, linkedRun) ? linkedRun : "matched", false);

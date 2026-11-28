@@ -34,7 +34,11 @@
           ><small id="syncmsg" role="status"></small>
         </div>
       </section>
-      <section class="cards" id="cards" aria-label="Select a study"></section>
+      <section class="runSelection" aria-label="Select an optimization run">
+        <label for="runPicker">Run</label>
+        <select id="runPicker"></select>
+        <div id="runOverview" aria-live="polite"></div>
+      </section>
       <section id="trajectory" class="panel">
         <div class="sectionHead">
           <div>
@@ -78,18 +82,21 @@
         <div class="plot" id="plot"></div>
         <p class="plotnote" id="plotnote"></p>
         <div class="scrub">
-          <label for="step">Inspect iteration</label><input id="step" type="range" min="1" value="1" /><input
+          <label for="step">Inspect iteration</label><input id="step" type="range" min="0" value="0" /><input
             type="number"
             id="stepNumber"
-            min="1"
-            value="1"
+            min="0"
+            value="0"
             aria-label="Iteration number"
           />
         </div>
       </section>
       <section id="molecules" class="panel" data-assets="__ASSETS__">
         <div class="sectionHead">
-          <h2>Decoded molecules</h2>
+          <div>
+            <p class="eyebrow" id="moleculeTitle"></p>
+            <h2>Decoded molecules</h2>
+          </div>
           <div class="controls">
             <label>Run<select id="moleculeStudy"></select></label>
             <label>Show<select id="moleculeMode">
