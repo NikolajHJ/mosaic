@@ -1,4 +1,8 @@
 
+### 2026-11-28 — Measured native probe batching on A100
+
+DTU job 30433570 completed three 512-probe builds at the same founder. Times were 203.70 seconds serial, 157.42 seconds in batches of 2 and 152.27 seconds in batches of 4, with first-batch compilation timed separately. The batched matrices matched the archived L40S Hessian to 0.795% relative error. The scalar A100 path had 50.76% relative error against loss finite differences for the average probe derivative in each perturbed coordinate. The native Krylov comparison used this scalar path and remains inconclusive. [Timings, gradient diagnostics and evidence](../training/vae/experiments/vae/protenix_stability/hessian/parallel-benchmark.md)
+
 ### 2026-11-27 — Screened cheaper latent curvature directions
 
 On DTU CPU job 30433571, a rank-8 Krylov solve had median cosine 0.999996 against the full damped Hessian direction across 47 saved centers. Its minimum was 0.9190. The screen applied archived symmetric matrices. The companion A100 job 30433570 tests fresh directional finite differences, equal-length relaxed-loss changes and serial versus batched construction. [Benchmark and evidence](../training/vae/experiments/vae/protenix_stability/hessian/parallel-benchmark.md)
