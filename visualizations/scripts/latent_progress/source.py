@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import zipfile
 
-from collect import RUNS
+from collect import BENCHMARK_FILES, RUNS
 
 
 def atomic(path, data):
@@ -45,11 +45,13 @@ def fetch(cache):
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(result.stdout.strip(), validate=True))) as bundle:
         capture = json.loads(bundle.read("capture.json"))
         incoming = {}
+        benchmark_paths = {"benchmark/" + item for item in BENCHMARK_FILES}
         for name in bundle.namelist():
             parts = PurePosixPath(name).parts
             if name == "capture.json":
                 continue
-            if not parts or parts[0] not in RUNS or ".." in parts or "\\" in name:
+            if (not parts or (parts[0] not in RUNS and name not in benchmark_paths)
+                    or ".." in parts or "\\" in name):
                 raise ValueError("Unexpected receipt path")
             path = cache.joinpath(*parts)
             data = bundle.read(name)

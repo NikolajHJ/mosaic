@@ -14,7 +14,8 @@
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
-          ><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a><a href="#directions">Directions</a
+          ><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
+          ><a href="#benchmark">Hessian benchmark</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
       </div>
@@ -185,6 +186,44 @@
           <p class="bodycopy" id="calibrationNote"></p>
           <div class="tablescroll"><table id="calibrationTable"></table></div>
         </details>
+      </section>
+      <section id="benchmark" class="panel">
+        <div class="sectionHead">
+          <h2>Parallel probes and cheaper Hessian directions</h2>
+          <a id="benchmarkDownload" href="__ASSETS__/hessian-benchmark.json" download>Download benchmark data</a>
+        </div>
+        <p class="interpret" id="benchmarkHeadline"></p>
+        <div id="benchmarkTables">
+          <details open>
+            <summary>A100 full-Hessian timings and gradient check</summary>
+            <p class="bodycopy">
+              Every build uses 512 gradient probes at the same starting latent. First-batch time includes
+              compilation and is separate from build time. The gradient check compares the mean of the
+              ± probe derivatives along each perturbed coordinate against central differences of the loss.
+              Matrix error and direction cosine use the archived L40S founder as the reference.
+            </p>
+            <div class="tablescroll"><table id="benchmarkBuilds"></table></div>
+            <p class="note" id="benchmarkValidation"></p>
+          </details>
+          <details open>
+            <summary>Direction agreement on archived matrices</summary>
+            <p class="bodycopy">
+              The DTU CPU screen used 47 saved Hessian centers. The Krylov solve uses two gradient probes
+              per direction when run with fresh central differences. Reuse carries a Hessian from four
+              recorded iterations earlier. The screen measures direction agreement with the full damped solve.
+            </p>
+            <div class="tablescroll"><table id="benchmarkScreen"></table></div>
+          </details>
+          <details open>
+            <summary>Fresh probe results at equal step lengths</summary>
+            <p class="bodycopy" id="benchmarkFreshNote"></p>
+            <div class="controls">
+              <label>Saved center before iteration<select id="benchmarkCenter"></select></label>
+              <label>Latent step length<select id="benchmarkLength"></select></label>
+            </div>
+            <div class="tablescroll"><table id="benchmarkFresh"></table></div>
+          </details>
+        </div>
       </section>
       <section id="directions" class="panel">
         <div class="sectionHead">

@@ -12,11 +12,47 @@ ARMS = ("hessian", "gradient")
 NAMES = {"matched": "Matched step lengths", "original": "Independent step lengths"}
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
+BENCHMARK_CHECK = CALIBRATION_NORMS.with_name("archive-comparison.json")
 
 
 def require(ok, message):
     if not ok:
         raise ValueError(message)
+
+
+def benchmark_results(cache, digest):
+    root = cache / "benchmark"
+    if not (root / "screen.json").is_file():
+        return None
+
+    def evidence(name):
+        path = root / name
+        digest.update(digest_file(path, cache))
+        return read(path)
+
+    result = {"screen": evidence("screen.json"), "native": None}
+    if not (root / "native/finished.json").is_file():
+        return result
+    validation = read(BENCHMARK_CHECK)
+    digest.update(digest_file(BENCHMARK_CHECK, REPO))
+    hardware = evidence("native/hardware.json")
+    require(hardware["job"] == validation["job"] == "30433570", "Unexpected native benchmark job")
+    variants = {
+        key: {
+            **evidence(f"native/{name}.json"),
+            **validation["comparison"][key],
+        }
+        for key, name in (("serial", "serial"), ("batch2", "batch-2"), ("batch4", "batch-4"))
+    }
+    require(all(row["probes"] == 512 for row in variants.values()), "Incomplete native Hessian build")
+    result["native"] = dict(
+        job=hardware["job"], device=hardware["devices"][0]["kind"],
+        setup=evidence("native/setup.json"), finished=evidence("native/finished.json"),
+        builds=variants,
+        validation=validation,
+        centers={step: evidence(f"native/center-{step:04d}.json") for step in (1, 8, 80)},
+    )
+    return result
 
 
 def calibration_variation(plan):
@@ -265,6 +301,7 @@ def load_report(cache):
         rateSweep=sweep,
         calibration=calibration,
         calibrationVariation=variation,
+        benchmark=benchmark_results(cache, digest),
         panel=panel,
         sourceSha256=digest.hexdigest(),
         checkpoint=identity[0],

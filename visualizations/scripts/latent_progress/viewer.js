@@ -538,6 +538,7 @@ function learningRateSweep() {
       const meanLength = n ? records.reduce((v, row) => v + row.length, 0) / n : null;
       const meanAbsolute = n ? changes.reduce((v, d) => v + Math.abs(d), 0) / n : null;
       const largestRise = n ? Math.max(0, ...changes) : null;
+      const bestLoss = n ? Math.min(run.founder, ...records.map((row) => row.loss)) : null;
       lines.push([
         small(run.rates[arm]),
         status + " · " + run.n + "/" + run.target,
@@ -546,6 +547,7 @@ function learningRateSweep() {
         fmt(meanLength, 6),
         fmt(records.at(-1)?.step_length_cv, 2),
         fmt(records.at(-1)?.loss, 6),
+        fmt(bestLoss, 6),
         n ? changes.filter((d) => d > 0.01).length : "—",
         signed(largestRise),
         small(meanAbsolute),
@@ -560,8 +562,9 @@ function learningRateSweep() {
       "Steps shown",
       "Mean realized L2",
       "Step-length CV",
-      "Relaxed loss",
-      "Spikes",
+      "Latest relaxed loss",
+      "Best relaxed loss",
+      "Spikes (>0.01)",
       "Largest rise",
       "Mean |Δloss|",
     ],
@@ -615,6 +618,78 @@ if (data.rateSweep.some((run) => run.rates.gradient === 60)) $("variationRate").
 $("variationStudy").onchange = renderVariation;
 $("variationRate").onchange = renderVariation;
 renderVariation();
+
+function renderBenchmark() {
+  const benchmark = data.benchmark;
+  const headline = $("benchmarkHeadline");
+  $("benchmarkTables").hidden = !benchmark;
+  $("benchmarkDownload").hidden = !benchmark;
+  if (!benchmark) {
+    headline.textContent = "Refresh from DTU to collect the benchmark.";
+    return;
+  }
+  const methods = {
+    SGD: ["SGD", 0], sgd: ["SGD", 0], full_saved: ["Full Hessian (archived)", 512],
+    k4: ["Krylov rank 4", 8], k8: ["Krylov rank 8", 16], k16: ["Krylov rank 16", 32],
+    reuse_4: ["Reuse Hessian after four iterations", 0],
+  };
+  $("benchmarkScreen").innerHTML = table(
+    ["Method", "Centers", "Gradient probes for new direction", "Median cosine", "Minimum cosine"],
+    Object.entries(benchmark.screen.summary).map(([method, row]) => [
+      methods[method][0], row.centers, methods[method][1], fmt(row.median_cosine, 6), fmt(row.min_cosine, 3),
+    ]),
+  );
+  const native = benchmark.native;
+  for (const id of ["benchmarkBuilds", "benchmarkFresh"]) $(id).closest("details").hidden = !native;
+  if (!native) {
+    headline.textContent = "The archived-matrix screen is available. The native benchmark is awaiting results.";
+    return;
+  }
+  const {serial, batch2, batch4} = native.builds;
+  const percent = (value, digits = 2) => fmt(value * 100, digits) + "%";
+  headline.textContent = "Batches of four built the Hessian in " + fmt(batch4.seconds, 1) + " s versus "
+    + fmt(serial.seconds, 1) + " s serially on the same A100. The batched matrix differed from the L40S reference by "
+    + percent(batch4.relative_matrix_error_vs_archive, 1) + ".";
+  $("benchmarkBuilds").innerHTML = table(
+    ["A100 path", "Probes", "Build (s)", "First batch (s)", "Throughput vs serial",
+      "Probe gradient error", "Matrix error vs L40S", "Direction cosine vs L40S"],
+    [["Serial", serial], ["Batch of 2", batch2], ["Batch of 4", batch4]].map(([label, row]) => [
+      label, row.probes, fmt(row.seconds, 2), fmt(row.first_batch_seconds, 2),
+      fmt(row.speedup ?? 1, 2) + "×", percent(row.diagonal_probe_vjp_vs_loss_fd_relative_error),
+      percent(row.relative_matrix_error_vs_archive), fmt(row.direction_cosine_vs_archive_same_gradient, 6),
+    ]),
+  );
+  $("benchmarkValidation").textContent = "Every batch was evaluated on a single " + native.device
+    + " (DTU job " + native.job + "). The scalar path produced large gradient errors. "
+    + "Timings describe the tested paths with their observed accuracy.";
+  const rank8 = Object.values(native.centers).flatMap((row) => Object.values(row.comparison.k8.trials));
+  const lowered = rank8.filter((trial) => trial.delta < 0).length;
+  $("benchmarkFreshNote").textContent = "The live Krylov panel used the affected scalar A100 gradients. "
+    + "Rank 8 lowered relaxed loss in " + lowered + " of " + rank8.length
+    + " trials. The approximation’s performance with accurate fresh gradients remains open.";
+  const centers = $("benchmarkCenter");
+  const lengths = $("benchmarkLength");
+  for (const center of Object.keys(native.centers)) centers.add(new Option(center));
+  for (const length of Object.keys(native.centers[centers.value].comparison.sgd.trials).sort((a, b) => a - b)) {
+    lengths.add(new Option(length));
+  }
+  function draw() {
+    const selected = native.centers[centers.value];
+    $("benchmarkFresh").innerHTML = table(
+      ["Method", "Direction cosine vs full", "Fresh gradient probes", "Direction time (s)",
+        "Actual step length", "Relaxed loss change"],
+      ["sgd", "full_saved", "k4", "k8", "k16"].map((method) => {
+        const row = selected.comparison[method];
+        const trial = row.trials[lengths.value];
+        return [methods[method][0], fmt(row.cosine, 3), method === "full_saved" ? "—" : row.probes,
+          method === "sgd" ? "—" : fmt(row.seconds, 2), fmt(trial.displacement, 5), signed(trial.delta)];
+      }),
+    );
+  }
+  centers.onchange = lengths.onchange = draw;
+  draw();
+}
+renderBenchmark();
 
 const moleculeStudies = data.moleculeView.studies;
 const structures = data.moleculeView.structures;

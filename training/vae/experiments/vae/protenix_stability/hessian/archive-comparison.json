@@ -1,0 +1,56 @@
+{
+  "job": "30433570",
+  "archive_job": "30414167",
+  "center": 1,
+  "comparison": {
+    "archive": {
+      "matrix_frobenius_norm": 12.581947085108576,
+      "asymmetry": 0.19502341026229106,
+      "gradient_fd_relative_error": 0.002422164592319131,
+      "diagonal_probe_vjp_vs_loss_fd_relative_error": 0.002547524742213298,
+      "relative_matrix_error_vs_archive": 0.0,
+      "direction_cosine_vs_archive_same_gradient": 0.9999999999999998
+    },
+    "serial": {
+      "matrix_frobenius_norm": 297.7083269912559,
+      "asymmetry": 1.4112070504032868,
+      "gradient_fd_relative_error": 0.0024369405885814677,
+      "diagonal_probe_vjp_vs_loss_fd_relative_error": 0.5075770424758632,
+      "relative_matrix_error_vs_archive": 23.641380556653683,
+      "direction_cosine_vs_archive_same_gradient": 0.5906475520470809
+    },
+    "batch2": {
+      "matrix_frobenius_norm": 12.581232375898168,
+      "asymmetry": 0.1947813532475957,
+      "gradient_fd_relative_error": 0.0025108240039627785,
+      "diagonal_probe_vjp_vs_loss_fd_relative_error": 0.002733326467222845,
+      "relative_matrix_error_vs_archive": 0.007946994695221865,
+      "direction_cosine_vs_archive_same_gradient": 0.9999975443063163
+    },
+    "batch4": {
+      "matrix_frobenius_norm": 12.581327153213518,
+      "asymmetry": 0.19478783240065056,
+      "gradient_fd_relative_error": 0.0025691362924651043,
+      "diagonal_probe_vjp_vs_loss_fd_relative_error": 0.002717018265306496,
+      "relative_matrix_error_vs_archive": 0.007948572779282854,
+      "direction_cosine_vs_archive_same_gradient": 0.9999975527985264
+    },
+    "batch4_vs_batch2_relative_matrix_error": 0.0003672680063750446,
+    "uncapped_first_1": {
+      "gradient_norm": 0.35710640686134304,
+      "relative_matrix_error_vs_archive": 0.007943968669047105
+    },
+    "uncapped_first_2": {
+      "gradient_norm": 0.35710640686134304,
+      "relative_matrix_error_vs_archive": 0.007943968669047105
+    },
+    "uncapped_first_3": {
+      "gradient_norm": 0.35710640686134304,
+      "relative_matrix_error_vs_archive": 0.007943968669047105
+    },
+    "uncapped_first_8": {
+      "gradient_norm": 0.357106341048428,
+      "relative_matrix_error_vs_archive": 0.0
+    }
+  }
+}

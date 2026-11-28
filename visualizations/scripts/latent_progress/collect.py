@@ -19,6 +19,12 @@ RATE_ARRAYS = (
     (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
     (range(8, 9), 500, "30423636", "20261127-vae-proplr60-01", "protenix-vae-proplr60-20261127a"),
 )
+BENCHMARK_FOLDER = "20261127-vae-hessian-benchmark-01"
+BENCHMARK_FILES = (
+    "screen.json", "native/finished.json", "native/hardware.json", "native/setup.json",
+    "native/serial.json", "native/batch-2.json", "native/batch-4.json",
+    "native/center-0001.json", "native/center-0008.json", "native/center-0080.json",
+)
 for indices, target, job, folder, _ in RATE_ARRAYS:
     for index in indices:
         RUNS[f"rate{index}"] = (f"{folder}/level-{index}", target, f"{job}[{index}]", ("pairs",))
@@ -43,6 +49,12 @@ def main():
 
         def include(label, root, path):
             bundle.writestr(label + "/" + path.relative_to(root).as_posix(), path.read_bytes())
+
+        benchmark = base / BENCHMARK_FOLDER
+        for name in BENCHMARK_FILES:
+            path = benchmark / name
+            if path.is_file():
+                include("benchmark", benchmark, path)
 
         for (label, (folder, target, job, streams)), cursor in zip(RUNS.items(), cursors):
             root = base / folder
