@@ -17,15 +17,15 @@ from latentmol.evaluation.evaluate import load_model
 from latentmol.experiments import file_sha256, write_json
 from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
 from experiments.vae.protenix_stability.replay import _observe
-from .one_update import BLOCK_SHA, FOUNDER, SCALES, STEP, losses
-from .curvature import dense_hessian, newton_direction
+from .one_update import BLOCK_SHA, FOUNDER, NO_REPAIR, SCALES, STEP, losses
+from .curvature import PROPORTIONAL_EIGEN_FLOOR, dense_hessian, newton_direction
 
 
 ARMS = ("hessian", "gradient")
 UPDATES = 500
 
 
-def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial):
+def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial, *, relaxed_only=False):
     trials = []
     for scale in SCALES:
         point = (z + scale * direction).astype(np.float32)
@@ -36,7 +36,7 @@ def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial)
         change = terms["total"] - center_loss
         linear = float(gradient @ delta)
         prediction = linear if symmetric is None else float(linear + .5 * delta @ symmetric @ delta)
-        accepted = change < -1e-7 and obs["valid"] and prediction < 0.
+        accepted = change < -1e-7 and (relaxed_only or (obs["valid"] and prediction < 0.))
         trials.append(dict(scale=scale, step_norm=float(np.linalg.norm(delta)), actual=change,
                            linear=linear, predicted=prediction, accepted=accepted, **terms, **obs))
         if accepted:
@@ -68,7 +68,7 @@ def check_model(model, expected):
         raise RuntimeError("Frozen VAE changed")
 
 
-def one_iteration(name, previous, step, model, scorer, active, design, segment):
+def one_iteration(name, previous, step, model, scorer, active, design, segment, *, rates=None):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -79,9 +79,9 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment):
         return evaluate_point(model, scorer, torch.from_numpy(point).reshape(1, 256), active,
                               design, step - 1, target_bundle=target)
 
-    center = evaluate(z, "center")
+    center = evaluate(z, "center", NO_REPAIR if rates is not None else None)
     target = center["target_bundle"]
-    if target[0] is not None or center["repair"]["status"] != "already_valid":
+    if target[0] is not None or (rates is None and center["repair"]["status"] != "already_valid"):
         raise ValueError("A committed state lost hard validity")
     center_loss = losses(center)["total"]
     gradient = center["gradient"].flatten().numpy().astype(np.float64)
@@ -100,26 +100,40 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment):
 
         raw, probes = dense_hessian(z, probe, STEP, progress)
         solve_start = time.monotonic()
-        direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
+        if rates is None:
+            direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
+        else:
+            direction, matrix, spectrum, diagnostics = newton_direction(
+                raw, gradient, radius=None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
         widths = np.diff(probes["offsets"], axis=1).ravel()
         fd_grad = np.diff(probes["probe_losses"], axis=1).ravel() / widths
         diagnostics["coordinate_loss_fd_relative_gradient_error"] = (
             float(np.linalg.norm(fd_grad - gradient) / norm) if norm else None)
     else:
         solve_start = time.monotonic()
-        direction = -gradient * min(design.learning_rate, radius / norm) if norm else np.zeros_like(gradient)
+        direction = -gradient
+        if rates is None and norm:
+            direction *= min(design.learning_rate, radius / norm)
+    if rates is not None:
+        direction *= rates[name]
+        proposal_norm = float(np.linalg.norm(direction))
+        if not np.isfinite(proposal_norm):
+            raise FloatingPointError("Nonfinite learning-rate-scaled proposal")
+        if proposal_norm > radius:
+            direction *= radius / proposal_norm
     trial_start = time.monotonic()
 
     def evaluate_trial(point):
         value = evaluate(point, "trial", target)
         return value, _observe(value["graph"], center["graph"], active, model.spec), losses(value)
 
-    trials, point, selected = trial_ladder(z, direction, gradient, matrix, center_loss, evaluate_trial)
+    trials, point, selected = trial_ladder(
+        z, direction, gradient, matrix, center_loss, evaluate_trial, relaxed_only=rates is not None)
     trial_end = time.monotonic()
     value = center if selected is None else selected
     obs = _observe(value["graph"], center["graph"], active, model.spec)
-    hard_score = previous["hard_contact"]
-    if any(obs["hard_changes_from_previous"].values()):
+    hard_score = previous["hard_contact"] if rates is None else None
+    if rates is None and any(obs["hard_changes_from_previous"].values()):
         with torch.no_grad():
             calls["hard"] += 1
             hard_score = float(scorer(hard_from_graph(value["graph"]).to_relaxed(model.spec))[0])
@@ -134,6 +148,8 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment):
                   gradient_norm=norm, nominal_step_norm=float(np.linalg.norm(direction)),
                   radius=radius, next_radius=next_radius, trials=trials, calls=dict(calls),
                   diagnostics=diagnostics)
+    if rates is not None:
+        record.update(learning_rate=rates[name], unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
     if name == "hessian":
         if calls["probes"] != 512:
             raise RuntimeError("Incomplete dense Hessian")
@@ -149,28 +165,29 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment):
     return record
 
 
-def independent_steps(out, state, model, scorer, active, design, segment, before):
+def independent_steps(out, state, model, scorer, active, design, segment, before, *, updates=UPDATES, rates=None):
     current = {}
     for arm in ARMS:
         directory = out / arm
         directory.mkdir(exist_ok=True)
         records = sorted(directory.glob("step-*.json"))
-        if [p.name for p in records] != [f"step-{i:04d}.json" for i in range(1, len(records)+1)]:
+        if len(records) > updates or [p.name for p in records] != [f"step-{i:04d}.json" for i in range(1, len(records)+1)]:
             raise ValueError("Gap in committed history")
         current[arm] = read_state(records[-1]) if records else state
-    for step in range(min(row["step"] for row in current.values()) + 1, UPDATES + 1):
+    for step in range(min(row["step"] for row in current.values()) + 1, updates + 1):
         for arm in ARMS:
             if current[arm]["step"] >= step:
                 continue
-            row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment)
+            row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment, rates=rates)
             path = out / arm / f"step-{step:04d}.json"
             if path.exists():
                 raise FileExistsError(path)
             write_json(path, row)
             current[arm] = row
-            print(f"{arm} {step}/{UPDATES}, moved={row['accepted']}, "
+            hard = f"hard={row['hard_contact']:.8f}, " if rates is None else ""
+            print(f"{arm} {step}/{updates}, moved={row['accepted']}, "
                   f"moves={row['accepted_updates']}, loss={row['total']:.8f}, "
-                  f"hard={row['hard_contact']:.8f}, sec={row['seconds']['total']:.1f}", flush=True)
+                  f"{hard}sec={row['seconds']['total']:.1f}", flush=True)
         if step % 50 == 0:
             check_model(model, before)
     return current
@@ -205,7 +222,17 @@ def run(args):
     matched = args.equal_length_panel is not None
     fixed = getattr(args, "fixed_length", None) is not None
     rate_plan_path = getattr(args, "rate_plan", None)
+    backtracked_path = getattr(args, "backtracked_rate_plan", None)
+    if backtracked_path and (matched or fixed or rate_plan_path):
+        raise ValueError("Backtracked rate plan requires independent arms")
+    backtracked = read_state(backtracked_path) if backtracked_path else None
     rates = None
+    if backtracked_path:
+        lr = backtracked["learning_rates"]
+        if (type(backtracked["updates"]) is not int or backtracked["updates"] <= 0
+                or set(lr) != set(ARMS) or not all(np.isfinite(v) and v > 0 for v in lr.values())
+                or design.max_step_norm != backtracked["maximum_step_norm"]):
+            raise ValueError("Unexpected backtracked rate plan")
     if fixed or rate_plan_path:
         from . import fixed_length
         if matched or (fixed and (rate_plan_path or args.fixed_length not in fixed_length.LENGTHS)):
@@ -246,6 +273,12 @@ def run(args):
                             calibration_sha256=file_sha256(rate_plan_path), objective="relaxed_contact_only",
                             minimum_eigenvalue=rate_plan["minimum_eigenvalue"], trust_radius=None, scales=[1.],
                             backtracking=False, validity_gate=False, repair_target=False)
+        if backtracked:
+            identity.update(method="proportional-clipped-backtracking", updates=backtracked["updates"],
+                            learning_rates=backtracked["learning_rates"], objective="relaxed_contact_only",
+                            rate_plan_sha256=file_sha256(backtracked_path), trust_radius=design.max_step_norm,
+                            minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR, backtracking=True,
+                            validity_gate=False, repair_target=False)
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -265,11 +298,13 @@ def run(args):
             current = paired.run_pairs(args, state, model, scorer, active, design, segment,
                                        lambda: check_model(model, before))
         else:
-            current = independent_steps(out, state, model, scorer, active, design, segment, before)
+            current = independent_steps(
+                out, state, model, scorer, active, design, segment, before, updates=identity["updates"],
+                rates=backtracked["learning_rates"] if backtracked else None)
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
-    if fixed or rates:
+    if fixed or rates or backtracked:
         return
     candidates = []
     paired_rows = [read_state(p)["arms"] for p in sorted((out / "pairs").glob("step-*.json"))] if matched else []
@@ -292,4 +327,5 @@ if __name__ == "__main__":
     parser.add_argument("--panel-matrices", type=Path)
     parser.add_argument("--fixed-length", type=float)
     parser.add_argument("--rate-plan", type=Path)
+    parser.add_argument("--backtracked-rate-plan", type=Path)
     run(parser.parse_args())

@@ -14,7 +14,8 @@ COLORS = {"hessian": "#006e63", "gradient": "#b14a29"}
 
 def paragraph(data):
     lines = []
-    for r in data["runs"].values():
+    for key in ("matched", "original"):
+        r = data["runs"][key]
         h, g = (r["stats"][a] for a in ARMS)
         lines.append(
             f"In the {r['title'].lower()} comparison, {r['n']} of {r['target']} iterations "
@@ -43,7 +44,8 @@ def figure(data, out):
         }
     ):
         fig, axs = plt.subplots(1, 2, figsize=(8, 3.35), layout="constrained")
-        for ax, r in zip(axs, data["runs"].values()):
+        for ax, key in zip(axs, ("matched", "original")):
+            r = data["runs"][key]
             for a in ARMS:
                 values = [r["founder"]] + [row["loss"] for row in r["rows"][a]]
                 ax.plot(
@@ -79,6 +81,8 @@ def write_csv(path, rows):
 def exports(data, out):
     steps, trials = [], []
     for key, r in data["runs"].items():
+        if r["founder"] is None:
+            continue
         for a in ARMS:
             steps.append(dict(run=key, arm=a, step=0, loss=r["founder"], path=0.0, cumCalls=0))
             for row in r["rows"][a]:

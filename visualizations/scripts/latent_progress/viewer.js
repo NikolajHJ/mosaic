@@ -47,7 +47,8 @@ const parisTime = (date) =>
     timeZone: "Europe/Paris",
   }).format(date);
 function renderOverview(run) {
-  const rate = run.rates ? " · Hessian LR " + small(run.rates.hessian) : "";
+  const rates = run.rates ?? run.backtrackedRates;
+  const rate = rates ? " · Hessian LR " + small(rates.hessian) : "";
   const terminal = arms.map((arm) => run.rows[arm].at(-1)?.loss ?? run.founder);
   $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
     + (terminal[0] == null ? "" : " · Hessian " + fmt(terminal[0], 5) + " · SGD " + fmt(terminal[1], 5));
@@ -254,6 +255,12 @@ $("plot").onclick = (e) => {
 function metrics() {
   const r = current(),
     s = r.stats;
+  if (r.founder == null && !r.rates) {
+    $("takeaway").textContent = statusLabel(r) + " · Waiting for the first saved state.";
+    $("metrics").innerHTML = "";
+    $("budget").textContent = "";
+    return;
+  }
   if (r.rates) {
     $("takeaway").textContent = r.n
       ? "Comparing " + r.n + " saved uncapped updates at SGD LR " + r.rates.gradient + " and Hessian LR " + small(r.rates.hessian) + "."
@@ -302,6 +309,7 @@ function metrics() {
     ["Optimizer scorer calls", (a) => num(s[a].calls)],
   ];
   if (study === "matched") metrics.push(["Trials where only this arm qualified", (a) => num(r.oneSided[a])]);
+  if (r.backtrackedRates) metrics.push(["Clipped proposals", (a) => num(s[a].clipped)]);
   $("metrics").innerHTML = table(
     ["Metric", "Hessian", "Gradient"],
     metrics.map(([name, fn]) => [name, ...arms.map(fn)]),
@@ -357,7 +365,8 @@ function detail() {
         ", committed " +
         fmt(rows[j].loss, 6) +
         ", realized L2 " +
-        small(rows[j].move),
+        small(rows[j].move) +
+        (r.backtrackedRates ? ", proposed L2 " + small(rows[j].unclipped) + " → " + small(rows[j].nominal) : ""),
     )
     .join("   ·   ");
   const records = [];
@@ -372,7 +381,7 @@ function detail() {
             ? "Committed"
             : t.eligible && study === "matched"
               ? "Partner rejected"
-              : t.valid === false
+              : t.valid === false && !r.backtrackedRates
                 ? "Invalid endpoint"
                 : t.delta >= -1e-7
                   ? "Insufficient descent"
@@ -395,7 +404,9 @@ function detail() {
     records,
   );
   $("decisionNote").textContent =
-    "Negative Δ means improvement relative to the rescored center. Hessian uses a quadratic prediction and gradient uses a linear prediction.";
+    r.backtrackedRates
+      ? "Backtracking accepts a trial when its measured relaxed loss falls by more than 10⁻⁷."
+      : "Negative Δ means improvement relative to the rescored center. Hessian uses a quadratic prediction and gradient uses a linear prediction.";
 }
 function panel() {
   const radius = +$("panelRadius").value;
@@ -502,7 +513,7 @@ new ResizeObserver(() => chart()).observe($("plot"));
 $("asof").textContent = "Snapshot · " + parisTime(new Date(data.captured)) + " (Paris)";
 $("receipt").textContent =
   Object.values(data.runs)
-    .map((r) => r.title + " · job " + r.job + " · " + r.hardware + "\n" + r.source)
+    .map((r) => r.title + " · job " + r.job + (r.hardware ? " · " + r.hardware : "") + "\n" + r.source)
     .join("\n\n") +
   "\n\nEvidence SHA-256  " +
   data.sourceSha256;

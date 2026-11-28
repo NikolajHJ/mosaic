@@ -9,7 +9,11 @@ from statistics import fmean, median, pvariance
 from source import read
 
 ARMS = ("hessian", "gradient")
-NAMES = {"matched": "Matched step lengths", "original": "Independent step lengths"}
+NAMES = {
+    "matched": "Matched step lengths",
+    "original": "Independent step lengths",
+    "backtrack60": "Backtracked · 100 updates · SGD LR 60",
+}
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
 BENCHMARK_CHECK = CALIBRATION_NORMS.with_name("archive-comparison.json")
@@ -121,7 +125,13 @@ def load_report(cache):
             digest.update(digest_file(path, cache))
             return data
 
-        info = capture["runs"][key]
+        info = capture["runs"].get(key)
+        if info is None:
+            continue
+        if key == "backtrack60" and not (root / "founder.json").is_file():
+            require(info["n"] == 0, "Backtracked run is missing its founder")
+            runs[key] = dict(**info, title=title, rows={a: [] for a in ARMS}, founder=None, founderSmiles=None)
+            continue
         contract = evidence(root / "contract.json")
         founder = evidence(root / "founder.json")
         fingerprint = [
@@ -138,6 +148,10 @@ def load_report(cache):
         require(
             len(founder["latent"]) == 256 and contract["updates"] == info["target"], "Run contract differs"
         )
+        if key == "backtrack60":
+            require(contract["method"] == "proportional-clipped-backtracking"
+                    and contract["backtracking"] and contract["validity_gate"] is False,
+                    "Backtracked run settings differ")
         hardware = evidence(root / "segments" / str(info["job"]) / "hardware.json")
         prev = dict.fromkeys(ARMS, founder)
         rows = {a: [] for a in ARMS}
@@ -182,6 +196,13 @@ def load_report(cache):
                         ts[-1]["accepted"] and math.isclose(ts[-1]["length"], distance, rel_tol=1e-9),
                         "Scored length differs from actual displacement",
                     )
+                if key == "backtrack60":
+                    require(
+                        r["learning_rate"] == contract["learning_rates"][a]
+                        and math.isclose(r["nominal_step_norm"], min(r["unclipped_step_norm"], r["radius"]), rel_tol=1e-10)
+                        and all(t["accepted"] == (t["delta"] < -1e-7) for t in ts),
+                        "Clipping or backtracking differs from the contract",
+                    )
                 if pair:
                     require(
                         acc == pair["accepted"] and math.isclose(r["displacement"], distance, rel_tol=1e-9),
@@ -223,6 +244,8 @@ def load_report(cache):
                     pairSeconds=pair["seconds"] if pair else None,
                     curvature=curv if a == "hessian" else {},
                 )
+                if key == "backtrack60":
+                    row.update(unclipped=r["unclipped_step_norm"], clipped=r["clipped"])
                 rows[a].append(row)
                 prev[a] = r
             if pair and pair["accepted"]:
@@ -254,6 +277,7 @@ def load_report(cache):
                 scoredFirst=len(scored_firsts),
                 rejected=len(rejected),
                 maxRejected=max((v for v in rejected if v > 0), default=None),
+                clipped=sum(r.get("clipped", False) for r in history),
             )
         runs[key] = dict(
             **info,
@@ -263,6 +287,7 @@ def load_report(cache):
             founder=founder["contact"],
             founderSmiles=founder["smiles"],
             stats=stats,
+            backtrackedRates=contract.get("learning_rates") if key == "backtrack60" else None,
             oneSided=one_sided,
             maxGap=max(gaps, default=None),
             elapsed=elapsed,

@@ -22,6 +22,7 @@ from .curvature import dense_hessian, newton_direction
 
 
 STEP = .0025
+NO_REPAIR = (None, {"status": "disabled_for_relaxed_contact"})
 SCALES = [2. ** -i for i in range(9)]
 FOUNDER = "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
 BLOCK_SHA = "81a5ae7fa4050ecbf8a3217a6aeb81f03b0c6b11f8fca92800e77b7a7595f165"

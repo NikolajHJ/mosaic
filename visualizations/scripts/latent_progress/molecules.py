@@ -102,12 +102,6 @@ def molecule_view(cache, data):
         return [key, loss]
 
     studies = {}
-    for key, run in data["runs"].items():
-        start = frame({"smiles": run["founderSmiles"]}, run["founder"])
-        trajectories = {arm: [start] + [frame({"smiles": r["smiles"]}, r["loss"]) for r in rows]
-                        for arm, rows in run["rows"].items()}
-        studies[key] = dict(title=run["title"], arms=trajectories)
-
     replay_cache = cache.parent / "molecule-replay.json"
     contract = read(cache / "original/contract.json")
     protocol = {k: contract[k] for k in ("archive", "checkpoint", "block")}
@@ -116,6 +110,39 @@ def molecule_view(cache, data):
     previous_count = len(decoded)
     with ExitStack() as stack:
         decode = None
+
+        def validate_replay(root):
+            arm_contract = read(root / "contract.json")
+            if any(arm_contract[k] != contract[k] for k in (*protocol, "design")):
+                raise ValueError("Latent replay inputs differ between trajectories")
+
+        def replay(founder, latent):
+            nonlocal decode
+            key = hashlib.sha256(np.asarray(latent, dtype="<f4").tobytes()).hexdigest()
+            if key not in decoded:
+                if decode is None:
+                    decode = stack.enter_context(frozen_decoder(contract, founder))
+                decoded[key] = decode(latent)
+            return decoded[key]
+
+        for key, run in data["runs"].items():
+            trajectories = {arm: [] for arm in run["rows"]}
+            studies[key] = dict(title=run["title"], arms=trajectories)
+            if run["founder"] is None:
+                continue
+            root = cache / key
+            if run.get("backtrackedRates"):
+                validate_replay(root)
+            start = frame({"smiles": run["founderSmiles"]}, run["founder"])
+            for arm, rows in run["rows"].items():
+                trajectories[arm].append(start)
+                for row in rows:
+                    structure = {"smiles": row["smiles"]}
+                    if row["smiles"] is None:
+                        saved = read(root / arm / f"step-{row['step']:04d}.json")
+                        structure = replay(read(root / "founder.json"), saved["latent"])
+                    trajectories[arm].append(frame(structure, row["loss"]))
+
         for run in data["rateSweep"]:
             root = cache / run["key"]
             arms = {"hessian": [], "gradient": []}
@@ -123,9 +150,7 @@ def molecule_view(cache, data):
                                        arms=arms, replayed=True)
             if run["founder"] is None:
                 continue
-            arm_contract = read(root / "contract.json")
-            if any(arm_contract[k] != contract[k] for k in (*protocol, "design")):
-                raise ValueError("Latent replay inputs differ between trajectories")
+            validate_replay(root)
             founder = read(root / "founder.json")
             start = frame({"smiles": founder["smiles"]}, founder["contact"])
             for frames in arms.values():
@@ -134,13 +159,7 @@ def molecule_view(cache, data):
                 pair = read(root / "pairs" / f"step-{step:04d}.json")
                 for arm, frames in arms.items():
                     row = pair["arms"][arm]
-                    z = row["latent"]
-                    key = hashlib.sha256(np.asarray(z, dtype="<f4").tobytes()).hexdigest()
-                    if key not in decoded:
-                        if decode is None:
-                            decode = stack.enter_context(frozen_decoder(contract, founder))
-                        decoded[key] = decode(z)
-                    frames.append(frame(decoded[key], row["contact"]))
+                    frames.append(frame(replay(founder, row["latent"]), row["contact"]))
     if len(decoded) != previous_count:
         atomic(replay_cache, json.dumps(dict(protocol=protocol, states=decoded), allow_nan=False).encode())
     return dict(studies=studies, structures=structures), images

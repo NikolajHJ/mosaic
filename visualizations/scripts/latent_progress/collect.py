@@ -13,6 +13,7 @@ import zipfile
 RUNS = {
     "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
+    "backtrack60": ("20261128-vae-backtrack60-01", 100, "30447510", ("hessian", "gradient")),
 }
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
@@ -68,7 +69,7 @@ def main():
             n = min(map(len, histories.values()))
             if n < cursor or max(map(len, histories.values())) > target:
                 raise ValueError("Recorded prefix regressed or exceeded the planned run")
-            if not sweep or n or (root / "founder.json").is_file():
+            if label in ("original", "matched") or n or (root / "founder.json").is_file():
                 for name in ["contract.json", "founder.json"] + (
                     ["same-center.json"] if label == "matched" else []
                 ):

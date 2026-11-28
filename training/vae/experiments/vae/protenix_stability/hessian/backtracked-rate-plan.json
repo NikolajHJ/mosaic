@@ -1,0 +1,8 @@
+{
+  "updates": 100,
+  "learning_rates": {
+    "gradient": 60.0,
+    "hessian": 328.47411083182004
+  },
+  "maximum_step_norm": 0.5
+}

@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${LSB_JOBID:?Requires an allocated GPU}"
-: "${LSB_JOBINDEX:?Requires one index per step length}"
 root=$1
 results=$2
 manifest=$3
 lengths=(0.001 0.01 0.05 0.20 0.75)
-[[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
-if [[ $# == 4 ]]; then
-    [[ "$4" == "proportional" ]]
-    options=(--rate-plan "$root/rate-plan.json")
+if [[ ${4:-} == "backtracked" ]]; then
+    options=(--backtracked-rate-plan "$root/backtracked-rate-plan.json")
+    output=$results
+    worker=$LSB_JOBID
 else
-    [[ $# == 3 && "$LSB_JOBINDEX" -le ${#lengths[@]} ]]
-    options=(--fixed-length "${lengths[LSB_JOBINDEX-1]}")
+    : "${LSB_JOBINDEX:?Requires one index per level}"
+    [[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
+    if [[ $# == 4 ]]; then
+        [[ "$4" == "proportional" ]]
+        options=(--rate-plan "$root/rate-plan.json")
+    else
+        [[ $# == 3 && "$LSB_JOBINDEX" -le ${#lengths[@]} ]]
+        options=(--fixed-length "${lengths[LSB_JOBINDEX-1]}")
+    fi
+    output=$results/level-$LSB_JOBINDEX
+    worker=$LSB_JOBID-$LSB_JOBINDEX
 fi
-output=$results/level-$LSB_JOBINDEX
 study=$HOME/dbmol-control/protenix-vae-stability-20261126a
 sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
 cd "$root"
@@ -24,7 +31,7 @@ printf '%s  %s\n' 3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981
 mkdir -p "$output"
 exec 9>"$output/writer.lock"
 flock -n 9 || { echo "Another job owns this length" >&2; exit 1; }
-stage=$root/runtime-$LSB_JOBID-$LSB_JOBINDEX
+stage=$root/runtime-$worker
 mkdir "$stage"
 tar -xzf "$study/source.tar.gz" -C "$stage"
 package=$stage/experiments/vae/protenix_stability/hessian
@@ -32,7 +39,7 @@ mkdir -p "$package"
 cp curvature.py trajectory.py fixed_length.py one_update.py "$package/"
 cd "$stage"
 export PYTHONDONTWRITEBYTECODE=1
-echo "Starting ${options[*]} on $(hostname), job $LSB_JOBID[$LSB_JOBINDEX]"
+echo "Starting ${options[*]} on $(hostname), worker $worker"
 exec bash scripts/hpc/protenix_latent_run.sh /work3/s234818/latentmol/env/boltz311/bin/python \
     -m experiments.vae.protenix_stability.hessian.trajectory \
     --plan "$study/plan.json" --plan-sha256 89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b \

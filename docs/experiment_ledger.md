@@ -1,4 +1,8 @@
 
+### 2026-11-28 — Queued 100 clipped and backtracked updates at SGD LR 60
+
+DTU accepted job 30447510 on one exclusive L40S. SGD LR 60 and Hessian LR 328.47411083182004 match the uncapped 500-update pair. Both arms independently clip the proposed displacement and backtrack on relaxed BRD4 contact loss. [Settings, budget and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/backtracked-rate60.md)
+
 ### 2026-11-28 — Measured native probe batching on A100
 
 DTU job 30433570 completed three 512-probe builds at the same founder. Times were 203.70 seconds serial, 157.42 seconds in batches of 2 and 152.27 seconds in batches of 4, with first-batch compilation timed separately. The batched matrices matched the archived L40S Hessian to 0.795% relative error. The scalar A100 path had 50.76% relative error against loss finite differences for the average probe derivative in each perturbed coordinate. The native Krylov comparison used this scalar path and remains inconclusive. [Timings, gradient diagnostics and evidence](../training/vae/experiments/vae/protenix_stability/hessian/parallel-benchmark.md)

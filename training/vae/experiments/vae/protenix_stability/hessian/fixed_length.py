@@ -8,13 +8,12 @@ import torch
 from latentmol.design.latent_protenix import evaluate_point
 from latentmol.experiments import file_sha256, write_json
 from .curvature import dense_hessian, newton_direction, PROPORTIONAL_EIGEN_FLOOR
-from .one_update import STEP
+from .one_update import NO_REPAIR, STEP
 from .trajectory import ARMS, read_state
 
 LENGTHS = (0.001, 0.01, 0.05, 0.20, 0.75)
 UPDATES = 200
 REL_TOL = 0.005
-NO_REPAIR = (None, {"status": "disabled_for_relaxed_contact"})
 
 
 def endpoint(point, direction, length):
