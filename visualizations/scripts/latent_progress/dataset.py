@@ -13,6 +13,9 @@ NAMES = {
     "matched": "Matched step lengths",
     "original": "Independent step lengths",
     "backtrack60": "Backtracked · 100 updates · SGD LR 60",
+    "init1": "Independent step lengths · 75 updates",
+    "init2": "Independent step lengths · 75 updates",
+    "init3": "Independent step lengths · 75 updates",
 }
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
@@ -117,6 +120,11 @@ def load_report(cache):
     runs = {}
     identity = None
     digest = hashlib.sha256()
+    founder_path = cache / "init1/founders.json"
+    founder_panel = read(founder_path) if founder_path.exists() else None
+    if founder_panel:
+        digest.update(digest_file(founder_path, cache))
+        panel_sha = hashlib.sha256(founder_path.read_bytes()).hexdigest()
     for key, title in NAMES.items():
         root = cache / key
 
@@ -128,8 +136,14 @@ def load_report(cache):
         info = capture["runs"].get(key)
         if info is None:
             continue
-        if key == "backtrack60" and not (root / "founder.json").is_file():
-            require(info["n"] == 0, "Backtracked run is missing its founder")
+        initialization = info.get("initialization_seed")
+        if initialization:
+            case = next(case for case in founder_panel["cases"] if case["seed"] == initialization)
+            require(key == f"init{case['index']}" and info["target"] == founder_panel["updates"],
+                    "Unexpected initialization study registration")
+            title += f" · seed {initialization}"
+        if key not in ("original", "matched") and not (root / "founder.json").is_file():
+            require(info["n"] == 0, "Run is missing its founder")
             runs[key] = dict(**info, title=title, rows={a: [] for a in ARMS}, founder=None, founderSmiles=None)
             continue
         contract = evidence(root / "contract.json")
@@ -143,8 +157,16 @@ def load_report(cache):
             contract["design"],
             founder["latent"],
         ]
-        require(identity is None or fingerprint == identity, "Founder or protocol differs across runs")
-        identity = fingerprint
+        if initialization:
+            require(fingerprint[:-1] == identity[:-1] and fingerprint[-1] != identity[-1]
+                    and contract["initialization_seed"] == initialization
+                    and contract["initialization_panel_sha256"] == panel_sha
+                    and contract["block"] == case["block_sha256"] and founder["smiles"] == case["smiles"]
+                    and contract["method"] == "fresh-centered-fd-with-valid-backtracking",
+                    "Initialization run differs from its founder or protocol")
+        else:
+            require(identity is None or fingerprint == identity, "Founder or protocol differs across runs")
+            identity = fingerprint
         require(
             len(founder["latent"]) == 256 and contract["updates"] == info["target"], "Run contract differs"
         )
@@ -152,7 +174,7 @@ def load_report(cache):
             require(contract["method"] == "proportional-clipped-backtracking"
                     and contract["backtracking"] and contract["validity_gate"] is False,
                     "Backtracked run settings differ")
-        hardware = evidence(root / "segments" / str(info["job"]) / "hardware.json")
+        hardware = evidence(root / "segments" / str(info["job"]).split("[")[0] / "hardware.json")
         prev = dict.fromkeys(ARMS, founder)
         rows = {a: [] for a in ARMS}
         path = dict.fromkeys(ARMS, 0.0)

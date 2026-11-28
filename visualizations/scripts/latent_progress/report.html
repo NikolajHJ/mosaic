@@ -14,7 +14,7 @@
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
-          ><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
+          ><a href="#replication">Initializations</a><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
           ><a href="#benchmark">Hessian benchmark</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
@@ -26,7 +26,7 @@
           <p class="eyebrow">BRD4 &nbsp; / &nbsp; Seed 17 &nbsp; / &nbsp; Checkpoint 633116</p>
           <h1>Latent optimization</h1>
           <p class="deck">
-            Full Hessian and gradient descent from the same molecule. Lower relaxed contact loss is better.
+            Each Hessian and SGD pair starts from the same molecule. Lower relaxed contact loss is better.
           </p>
         </div>
         <div class="sync">
@@ -138,6 +138,16 @@
           <div class="tablescroll"><table id="ladder"></table></div>
           <p class="note" id="decisionNote"></p>
         </details>
+      </section>
+      <section id="replication" class="panel" hidden>
+        <div class="sectionHead"><h2>Independent starts</h2></div>
+        <p class="bodycopy">
+          Seed 17 reached its final decoded structure by update 41, then continued lowering relaxed loss.
+          The three follow-up pairs use the same optimization settings. Each pair starts at a different valid
+          molecule selected in seed order before any contact scoring.
+        </p>
+        <div class="tablescroll"><table id="replicationTable"></table></div>
+        <p class="note">Values are relaxed contact losses at the stated update.</p>
       </section>
       <section id="rate-sweep" class="panel">
         <span id="fixed-sweep"></span>

@@ -48,14 +48,14 @@ def read_state(path):
     return json.loads(path.read_bytes())
 
 
-def initial_state(model, design, scorer, z, active, saved_labels, indices):
+def initial_state(model, design, scorer, z, active, saved_labels, indices, *, expected_smiles=FOUNDER):
     evaluation = evaluate_point(model, scorer, torch.from_numpy(z).reshape(1, 256), active, design, 0)
     hard = hard_from_graph(evaluation["graph"])
     reconstructed = (hard.atoms[0].numpy(), hard.charges[0].numpy(), hard.bonds[0].numpy()[indices])
     if not all(np.array_equal(a, b) for a, b in zip(reconstructed, saved_labels)):
         raise ValueError("Replayed founder labels differ")
     obs = _observe(evaluation["graph"], None, active, model.spec)
-    if not obs["valid"] or obs["smiles"] != FOUNDER or losses(evaluation)["chemistry"] != 0.:
+    if not obs["valid"] or obs["smiles"] != expected_smiles or losses(evaluation)["chemistry"] != 0.:
         raise ValueError("Invalid or changed founder")
     with torch.no_grad():
         hard_loss = float(scorer(hard.to_relaxed(model.spec))[0])
@@ -196,11 +196,27 @@ def independent_steps(out, state, model, scorer, active, design, segment, before
 def run(args):
     out = args.output
     job = os.environ["LSB_JOBID"]
-    if (not job.isdigit() or file_sha256(args.block) != BLOCK_SHA or file_sha256(args.plan) != args.plan_sha256):
+    block_sha, expected_smiles, start_seed = BLOCK_SHA, FOUNDER, 17
+    panel_path = getattr(args, "initialization_panel", None)
+    founder_index = getattr(args, "initialization_index", None)
+    if bool(panel_path) != (founder_index is not None):
+        raise ValueError("Select an index from the initialization panel")
+    if panel_path:
+        panel = read_state(panel_path)
+        if (not 1 <= founder_index <= len(panel["cases"]) or panel["reference_block_sha256"] != BLOCK_SHA
+                or type(panel["updates"]) is not int or panel["updates"] <= 0):
+            raise ValueError("Unexpected initialization panel")
+        case = panel["cases"][founder_index-1]
+        if case["index"] != founder_index or case["block"] != args.block.name:
+            raise ValueError("Unexpected initialization block")
+        block_sha, expected_smiles, start_seed = case["block_sha256"], case["smiles"], case["seed"]
+    if (not job.isdigit() or file_sha256(args.block) != block_sha or file_sha256(args.plan) != args.plan_sha256):
         raise ValueError("Unexpected job, plan or saved latent block")
     plan = read_state(args.plan)
     if file_sha256(args.checkpoint) != plan["checkpoint_sha256"]:
         raise ValueError("Unexpected checkpoint")
+    if panel_path and panel["checkpoint_sha256"] != plan["checkpoint_sha256"]:
+        raise ValueError("Initialization panel used a different checkpoint")
     torch.set_num_threads(4)
     model, checkpoint = load_model(args.checkpoint, "cpu")
     model.eval().requires_grad_(False)
@@ -215,7 +231,7 @@ def run(args):
         if data["steps"][0] != 0 or z.shape != (256,) or z.dtype != np.float32:
             raise ValueError("Unexpected saved state")
     active = torch.from_numpy(saved[0] != 0)
-    if int(active.sum()) != 25:
+    if int(active.sum()) != 25 or (panel_path and active.nonzero().flatten().tolist() != case["active_slots"]):
         raise ValueError("Unexpected occupied slot count")
     segment = out / "segments" / job
     segment.mkdir(parents=True, exist_ok=False)
@@ -223,6 +239,8 @@ def run(args):
     fixed = getattr(args, "fixed_length", None) is not None
     rate_plan_path = getattr(args, "rate_plan", None)
     backtracked_path = getattr(args, "backtracked_rate_plan", None)
+    if panel_path and (matched or fixed or rate_plan_path or backtracked_path):
+        raise ValueError("The initialization panel uses the original independent algorithm")
     if backtracked_path and (matched or fixed or rate_plan_path):
         raise ValueError("Backtracked rate plan requires independent arms")
     backtracked = read_state(backtracked_path) if backtracked_path else None
@@ -254,10 +272,13 @@ def run(args):
             "latentmol.guidance.mosaic_protenix_worker"], config=read_state(args.native),
             stderr_path=segment / "native.log", startup_timeout=480, timeout=300) as scorer:
         identity = dict(archive="3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc",
-                        source=args.source_sha256, block=BLOCK_SHA, plan=args.plan_sha256,
+                        source=args.source_sha256, block=block_sha, plan=args.plan_sha256,
                         checkpoint=plan["checkpoint_sha256"], vae=before, native=scorer.identity,
                         design=read_state(args.design)["design"], method="fresh-centered-fd-with-valid-backtracking",
                         coordinate_step=STEP, scales=SCALES, updates=UPDATES)
+        if panel_path:
+            identity.update(updates=panel["updates"], initialization_panel_sha256=file_sha256(panel_path),
+                            initialization_seed=start_seed, initialization_case=founder_index)
         if matched:
             from . import paired
             identity.update(method="joint-equal-displacement-backtracking", updates=paired.UPDATES,
@@ -287,7 +308,7 @@ def run(args):
         gpu = subprocess.check_output(["nvidia-smi","--query-gpu=name,uuid,memory.total,compute_mode",
                                        "--format=csv,noheader"], text=True).splitlines()
         write_json(segment / "hardware.json", dict(host=socket.gethostname(), devices=scorer.devices, gpu=gpu))
-        state = initial_state(model, design, scorer, z, active, saved, indices)
+        state = initial_state(model, design, scorer, z, active, saved, indices, expected_smiles=expected_smiles)
         write_json(segment / "founder.json", dict(state, native_calls=2))
         if not (out / "founder.json").exists():
             write_json(out / "founder.json", state)
@@ -313,7 +334,7 @@ def run(args):
                 [read_state(path) for path in sorted((out / arm).glob("step-*.json"))])
         best = min([state, *rows], key=lambda r: r["hard_contact"])
         for role, row in (("initial", state), ("endpoint", rows[-1]), ("best_hard", best)):
-            candidates.append(dict(start="seed17", arm=arm, role=role, smiles=row["smiles"], step=row["step"]))
+            candidates.append(dict(start=f"seed{start_seed}", arm=arm, role=role, smiles=row["smiles"], step=row["step"]))
     write_json(segment / "fresh-candidates.json", dict(candidates=candidates))
 
 
@@ -328,4 +349,6 @@ if __name__ == "__main__":
     parser.add_argument("--fixed-length", type=float)
     parser.add_argument("--rate-plan", type=Path)
     parser.add_argument("--backtracked-rate-plan", type=Path)
+    parser.add_argument("--initialization-panel", type=Path)
+    parser.add_argument("--initialization-index", type=int)
     run(parser.parse_args())

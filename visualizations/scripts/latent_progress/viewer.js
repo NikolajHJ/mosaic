@@ -385,7 +385,7 @@ function detail() {
                 ? "Invalid endpoint"
                 : t.delta >= -1e-7
                   ? "Insufficient descent"
-                  : study === "original" && t.predicted >= 0
+                  : study !== "matched" && !r.backtrackedRates && t.predicted >= 0
                     ? "Prediction uphill"
                     : "Rejected";
       records.push([
@@ -561,6 +561,26 @@ if (live) {
   };
 }
 panel();
+
+const repeats = Object.entries(data.runs).filter(([, run]) => run.initialization_seed);
+if (repeats.length) {
+  $("replication").hidden = false;
+  $("replicationTable").innerHTML = table(
+    ["Initialization", "Progress", "Hessian at 41", "SGD at 41", "Hessian at 75", "SGD at 75"],
+    [["original", data.runs.original], ...repeats].map(([key, run]) => [
+      "<a href='?run=" + encodeURIComponent(key) + "#trajectory'>Seed " + (run.initialization_seed ?? 17) + "</a>",
+      statusLabel(run) + " · " + run.n + " / " + run.target,
+      ...[41, 75].flatMap((step) => arms.map((arm) => fmt(run.rows[arm][step-1]?.loss, 5))),
+    ]),
+  );
+  for (const link of $("replicationTable").querySelectorAll("a")) {
+    link.onclick = (event) => {
+      event.preventDefault();
+      selectRun(new URL(link.href).searchParams.get("run"));
+      $("trajectory").scrollIntoView();
+    };
+  }
+}
 
 function learningRateSweep() {
   const levels = data.rateSweep;

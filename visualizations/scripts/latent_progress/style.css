@@ -89,7 +89,9 @@ footer {
 }
 .bar nav {
   display: flex;
-  gap: 22px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 22px;
 }
 .bar nav a {
   font-size: 13px;
@@ -444,8 +446,6 @@ code {
   }
   .bar nav {
     gap: 11px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
   }
   .bar nav a {
     white-space: nowrap;

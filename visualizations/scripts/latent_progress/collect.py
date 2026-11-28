@@ -15,6 +15,11 @@ RUNS = {
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
     "backtrack60": ("20261128-vae-backtrack60-01", 100, "30447510", ("hessian", "gradient")),
 }
+MULTISTART_JOB = "30447841"
+MULTISTART_CONTROL = "protenix-vae-hessian-multistart-20261128a"
+for index in range(1, 4):
+    RUNS[f"init{index}"] = (f"20261128-vae-hessian-multistart-01/initial-{index}", 75,
+                           f"{MULTISTART_JOB}[{index}]", ("hessian", "gradient"))
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
     (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
@@ -39,6 +44,9 @@ def main():
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
+        founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
+        bundle.writestr("init1/founders.json", founders)
+        cases = {f"init{case['index']}": case for case in json.loads(founders)["cases"]}
         rate_metadata = {}
         for indices, _, _, _, control in RATE_ARRAYS:
             plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
@@ -60,6 +68,7 @@ def main():
         for (label, (folder, target, job, streams)), cursor in zip(RUNS.items(), cursors):
             root = base / folder
             sweep = label.startswith("rate")
+            initialization = cases.get(label)
             histories = {}
             for stream in streams:
                 files = sorted((root / stream).glob("step-*.json"))
@@ -83,7 +92,7 @@ def main():
             recent = list(histories.values())[-1][:n]
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
-            scheduler_id = hws[-1].parent.name if hws and not sweep else job
+            scheduler_id = hws[-1].parent.name if hws and not (sweep or initialization) else job
             status = subprocess.run(
                 ["bjobs", "-a", "-noheader", "-o", "stat", scheduler_id],
                 capture_output=True,
@@ -103,6 +112,8 @@ def main():
             )
             if sweep:
                 meta["runs"][label].update(rate_metadata[label])
+            if initialization:
+                meta["runs"][label]["initialization_seed"] = initialization["seed"]
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

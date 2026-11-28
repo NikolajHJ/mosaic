@@ -1,4 +1,8 @@
 
+### 2026-11-28 — Queued a three-start replication of the independent Hessian run
+
+DTU array 30447841 pairs the original full-Hessian method against SGD at LR 4.64159 for 75 iterations on seeds 18, 23 and 29. The CPU initializer selected the first three new valid distinct starts in seed order before contact scoring. The reference seed-17 Hessian loss was −0.46196 at update 41 and −0.47409 at update 75. [Settings, seeds and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/multistart75.md)
+
 ### 2026-11-28 — Queued 100 clipped and backtracked updates at SGD LR 60
 
 DTU accepted job 30447510 on one exclusive L40S. SGD LR 60 and Hessian LR 328.47411083182004 match the uncapped 500-update pair. Both arms independently clip the proposed displacement and backtrack on relaxed BRD4 contact loss. [Settings, budget and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/backtracked-rate60.md)

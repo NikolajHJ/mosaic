@@ -11,20 +11,33 @@ seven=$HOME/dbmol-control/protenix-vae-seven-replay-20261126a
 package=experiments/vae/protenix_stability/hessian
 export PYTHONDONTWRITEBYTECODE=1
 cd "$root"
-exec 9>"$root/writer.lock"
+worker=$LSB_JOBID
+lock=$root/writer.lock
+if [[ ${4:-} == "multistart" ]]; then
+    : "${LSB_JOBINDEX:?Requires one index per initialization}"
+    [[ "$LSB_JOBINDEX" =~ ^[1-3]$ ]]
+    output=$output/initial-$LSB_JOBINDEX
+    worker=$LSB_JOBID-$LSB_JOBINDEX
+    lock=$root/writer-$LSB_JOBINDEX.lock
+fi
+exec 9>"$lock"
 flock -n 9 || { echo "Another job owns this trajectory" >&2; exit 1; }
 printf '%s  %s\n' "$source_sha" sources.sha256 | sha256sum -c -
 sha256sum -c sources.sha256
 printf '%s  %s\n' 3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc "$study/source.tar.gz" | sha256sum -c -
 printf '%s  %s\n' f9732f23f68483423e4059f80f56753a63dbf28b14f1a5d1ea65229be6aafaf4 "$seven/source.tar.gz" | sha256sum -c -
-stage=$root/runtime-$LSB_JOBID
+stage=$root/runtime-$worker
 mkdir "$stage"
 tar -xzf "$study/source.tar.gz" -C "$stage"
 cd "$stage"
 mkdir -p "$package"
 cp "$root/one_update.py" "$root/curvature.py" "$root/trajectory.py" "$package/"
 options=()
-if [[ $# == 4 ]]; then
+block=$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz
+if [[ ${4:-} == "multistart" ]]; then
+    block=$root/founders/initial-$LSB_JOBINDEX.npz
+    options=(--initialization-panel "$root/founders/founders.json" --initialization-index "$LSB_JOBINDEX")
+elif [[ $# == 4 ]]; then
     cp "$root/paired.py" "$root/paired_search.py" "$root/direction_panel.py" "$package/"
     options=(--equal-length-panel "$root/panel.json" --panel-matrices "$4")
 fi
@@ -33,7 +46,7 @@ wrapper=scripts/hpc/protenix_latent_run.sh
 py=/work3/s234818/latentmol/env/boltz311/bin/python
 bash "$wrapper" "$py" -m experiments.vae.protenix_stability.hessian.trajectory \
     --plan "$study/plan.json" --plan-sha256 "$plan_sha" --source-sha256 "$source_sha" \
-    --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz" \
+    --block "$block" \
     --checkpoint "$sweep/checkpoint-000633116.pt" --design experiments/vae/protenix_stability/config.json \
     --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output" "${options[@]}"
 
