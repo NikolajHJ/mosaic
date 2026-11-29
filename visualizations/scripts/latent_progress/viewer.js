@@ -304,25 +304,35 @@ function metrics() {
     " for " + armLabel("hessian") + " and " +
     fmt(s.gradient.path, 4) +
     " for gradient.";
+  const backtracked = r.backtrackedRates;
+  const first = backtracked ? "first capped trial" : "first proposal";
   const metrics = [
     ["Relaxed contact loss", (a) => fmt(s[a].loss, 6)],
     ["Change from founder", (a) => signed(s[a].loss - r.founder)],
     ["Accepted / stalled iterations", (a) => s[a].accepted + " / " + (r.n - s[a].accepted)],
+    ...(backtracked ? [
+      ["Clipped proposals / iterations", (a) => num(s[a].clipped) + " / " + num(r.n)],
+      ["Median proposal L2 before clipping", (a) => small(s[a].medianUnclipped)],
+    ] : []),
     ["Median accepted L2 step", (a) => small(s[a].medianMove)],
     ["Cumulative latent L2 distance", (a) => fmt(s[a].path, 7)],
-    ["Uphill first proposals / scored first proposals", (a) => s[a].uphill + " / " + s[a].scoredFirst],
-    ["First proposals with relaxed loss rise > 0.01", (a) => num(s[a].spikes)],
+    ["Uphill " + first + "s / scored", (a) => s[a].uphill + " / " + s[a].scoredFirst],
+    ...(backtracked ? [["Uphill first trials recovered by backtracking", (a) => num(s[a].recovered)]] : []),
+    ["Relaxed loss rises > 0.01 on the " + first, (a) => num(s[a].spikes)],
     ["Rejected scored proposals", (a) => num(s[a].rejected)],
     ["Largest rejected relaxed loss rise", (a) => signed(s[a].maxRejected)],
     ["Optimizer scorer calls", (a) => num(s[a].calls)],
+    ...(backtracked ? [["Trial scoring share of optimizer time", (a) =>
+      s[a].trialTimeShare == null ? "—" : fmt(100 * s[a].trialTimeShare, 1) + "%"]] : []),
   ];
   if (study === "matched") metrics.push(["Trials where only this arm qualified", (a) => num(r.oneSided[a])]);
-  if (r.backtrackedRates) metrics.push(["Clipped proposals", (a) => num(s[a].clipped)]);
   $("metrics").innerHTML = table(
     ["Metric", armLabel("hessian"), "Gradient"],
     metrics.map(([name, fn]) => [name, ...arms.map(fn)]),
   );
   $("budget").textContent =
+    (backtracked ? "Both arms cap moves at latent L2 " + r.clipRadius +
+      " and halve rejected steps until relaxed loss decreases or the trial ladder ends. " : "") +
     "Optimizer calls include centers, " +
     (r.krylov_rank ? "up to " + (2 * r.krylov_rank) + " probes per Krylov build" : "512 probes per full Hessian") +
     ", and all scored trials. Setup and hard readouts are excluded. Recorded optimization time totals " +

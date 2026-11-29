@@ -319,6 +319,13 @@ def load_report(cache):
                 maxRejected=max((v for v in rejected if v > 0), default=None),
                 clipped=sum(r.get("clipped", False) for r in history),
             )
+            if key == "backtrack60":
+                arm_seconds = sum(r["timing"]["total"] for r in history)
+                stats[a].update(
+                    medianUnclipped=median(r["unclipped"] for r in history) if history else None,
+                    recovered=sum(r["accepted"] and r["first"] is not None and r["first"] > 0 for r in history),
+                    trialTimeShare=sum(r["timing"]["trials"] for r in history) / arm_seconds if arm_seconds else None,
+                )
         runs[key] = dict(
             **info,
             title=title,
@@ -329,6 +336,7 @@ def load_report(cache):
             founderSmiles=founder["smiles"],
             stats=stats,
             backtrackedRates=contract.get("learning_rates") if key == "backtrack60" else None,
+            clipRadius=contract["trust_radius"] if key == "backtrack60" else None,
             oneSided=one_sided,
             maxGap=max(gaps, default=None),
             elapsed=elapsed,
