@@ -15,7 +15,7 @@ if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
     worker=$LSB_JOBID
     if [[ "$mode" == "backtracked-multistart" ]]; then
         : "${LSB_JOBINDEX:?Requires one index per initialization}"
-        [[ "$LSB_JOBINDEX" =~ ^[1-3]$ ]]
+        [[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
         block=$root/founders/initial-$LSB_JOBINDEX.npz
         options+=(--initialization-panel "$root/founders/founders.json" --initialization-index "$LSB_JOBINDEX")
         output=$results/initial-$LSB_JOBINDEX

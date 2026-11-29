@@ -1,4 +1,8 @@
 
+### 2026-11-29 — Queued a small LR 60 initialization sensitivity test
+
+Two fixed Gaussian directions at L2 0.025 and 0.10 around the saved seed-17 latent give four six-update damped Newton and SGD pairs. CPU preparation verified all four retained the same decoded founder structure. GPU jobs `30467622[1–2]` and `30467623[3–4]` reuse the completed LR 60 run as their clean control. The comparison measures distance amplification, relaxed-loss gaps and decoded-structure agreement. [Settings, budgets and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/initialization-noise.md)
+
 ### 2026-11-29 — Queued saddle-free and trust-region Newton on seed 29
 
 DTU accepted jobs `30466380[3]` and `30466381[3]` for 100 iterations with the LR 60 clipping and backtracking rule. The comparison reuses damped Newton and SGD from `30466027[3]`, which had three saved iterations at submission. CPU job `30466382` will compare the saved relaxed-loss traces after the three GPU jobs end. [Protocol, hardware and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/curvature-seed29.md)
