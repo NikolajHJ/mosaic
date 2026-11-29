@@ -14,7 +14,7 @@
         <a class="brand" href="#overview">Mosaic <span>/ Research</span></a>
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
-          ><a href="#replication">Initializations</a><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
+          ><a href="#replication">Initializations</a><a href="#lr60">Clipped LR 60</a><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
           ><a href="#benchmark">Hessian benchmark</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
@@ -23,7 +23,7 @@
     <main id="overview">
       <section class="intro">
         <div>
-          <p class="eyebrow">BRD4 &nbsp; / &nbsp; Seed 17 &nbsp; / &nbsp; Checkpoint 633116</p>
+          <p class="eyebrow">BRD4 &nbsp; / &nbsp; Checkpoint 633116</p>
           <h1>Latent optimization</h1>
           <p class="deck">
             Each Hessian and SGD pair starts from the same molecule. Lower relaxed contact loss is better.
@@ -148,6 +148,18 @@
         </p>
         <div class="tablescroll"><table id="replicationTable"></table></div>
         <p class="note">Compare relaxed contact loss at the same update and mean curvature-build time per update.</p>
+      </section>
+      <section id="lr60" class="panel" hidden>
+        <div class="sectionHead"><h2>Clipped and backtracked LR 60</h2></div>
+        <div class="tablescroll"><table id="guardedStarts"></table></div>
+        <h3>Four methods on seed 29</h3>
+        <p class="note">The methods share the starting molecule, maximum latent L2 radius of 0.5 and eight backtracking halvings. Trust-region Newton solves directly within the radius.</p>
+        <div class="scrub">
+          <label for="curvatureStep">Shared update</label>
+          <input id="curvatureStep" type="range" min="0" value="0" />
+          <output id="curvatureIndex" for="curvatureStep"></output>
+        </div>
+        <div class="tablescroll"><table id="curvatureComparison"></table></div>
       </section>
       <section id="rate-sweep" class="panel">
         <span id="fixed-sweep"></span>

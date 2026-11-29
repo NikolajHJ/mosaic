@@ -83,7 +83,7 @@ def exports(data, out):
     for key, r in data["runs"].items():
         if r["founder"] is None:
             continue
-        for a in ARMS:
+        for a in r["rows"]:
             steps.append(dict(run=key, arm=a, step=0, loss=r["founder"], path=0.0, cumCalls=0))
             for row in r["rows"][a]:
                 flat = {

@@ -18,13 +18,18 @@ RUNS = {
 MULTISTART_JOB = "30447841"
 MULTISTART_CONTROL = "protenix-vae-hessian-multistart-20261128a"
 INITIALIZATION_ARRAYS = (
-    ("init", "20261128-vae-hessian-multistart-01", ((MULTISTART_JOB, "L40S"),) * 3),
-    ("krylov", "20261128-vae-hessian-krylov8-01",
+    ("init", "20261128-vae-hessian-multistart-01", 75, ((MULTISTART_JOB, "L40S"),) * 3),
+    ("krylov", "20261128-vae-hessian-krylov8-01", 75,
      (("30459703", "V100"), ("30460986", "A100"), ("30460987", "A40"))),
+    ("br60", "20261129-vae-backtrack60-multistart-01", 100,
+     (("30466025", "L40S"), ("30466026", "V100"), ("30466027", "A40"))),
 )
-for prefix, folder, allocations in INITIALIZATION_ARRAYS:
+VARIANTS = {"saddle-free": ("30466380[3]", "A40"), "trust-region": ("30466381[3]", "L40S")}
+for prefix, folder, target, allocations in INITIALIZATION_ARRAYS:
     for index, (job, _) in enumerate(allocations, 1):
-        RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", 75, f"{job}[{index}]", ("hessian", "gradient"))
+        RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", target, f"{job}[{index}]", ("hessian", "gradient"))
+for method, (job, _) in VARIANTS.items():
+    RUNS[method] = (f"20261129-vae-curvature-seed29-01/initial-3/{method}", 100, job, ("hessian",))
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
     (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
@@ -51,9 +56,10 @@ def main():
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)
+        founder_cases = json.loads(founders)["cases"]
         cases = {f"{prefix}{case['index']}": {**case, "gpu_family": allocations[case["index"] - 1][1]}
-                 for prefix, _, allocations in INITIALIZATION_ARRAYS
-                 for case in json.loads(founders)["cases"]}
+                 for prefix, _, _, allocations in INITIALIZATION_ARRAYS for case in founder_cases}
+        cases.update({method: {**founder_cases[2], "gpu_family": gpu} for method, (_, gpu) in VARIANTS.items()})
         rate_metadata = {}
         for indices, _, _, _, control in RATE_ARRAYS:
             plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
@@ -124,6 +130,8 @@ def main():
                 meta["runs"][label]["gpu_family"] = initialization["gpu_family"]
                 if label.startswith("krylov"):
                     meta["runs"][label]["krylov_rank"] = 8
+                if label in VARIANTS:
+                    meta["runs"][label]["hessian_proposal"] = label
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

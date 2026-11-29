@@ -19,6 +19,11 @@ NAMES = {
     "krylov1": "Rank-8 Krylov · 75 updates",
     "krylov2": "Rank-8 Krylov · 75 updates",
     "krylov3": "Rank-8 Krylov · 75 updates",
+    "br601": "Clipped and backtracked · SGD LR 60",
+    "br602": "Clipped and backtracked · SGD LR 60",
+    "br603": "Clipped and backtracked · SGD LR 60",
+    "saddle-free": "Saddle-free Newton · clipped and backtracked",
+    "trust-region": "Trust-region Newton · clipped and backtracked",
 }
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION_NORMS = REPO / "training/vae/experiments/vae/protenix_stability/hessian/calibration-norms.csv"
@@ -122,6 +127,7 @@ def load_report(cache):
     capture = read(cache / "capture.json")
     runs = {}
     identity = None
+    reference_backtracked = None
     digest = hashlib.sha256()
     founder_path = cache / "init1/founders.json"
     founder_panel = read(founder_path) if founder_path.exists() else None
@@ -141,15 +147,20 @@ def load_report(cache):
             continue
         initialization = info.get("initialization_seed")
         krylov_rank = info.get("krylov_rank")
+        proposal = info.get("hessian_proposal")
+        backtracked = key == "backtrack60" or key.startswith("br60") or proposal is not None
+        active_arms = ("hessian",) if proposal else ARMS
         if initialization:
             case = next(case for case in founder_panel["cases"] if case["seed"] == initialization)
-            kind = "krylov" if krylov_rank else "init"
-            require(key == f"{kind}{case['index']}" and info["target"] == founder_panel["updates"],
+            prefix = "br60" if backtracked else "krylov" if krylov_rank else "init"
+            expected_key = proposal if proposal else f"{prefix}{case['index']}"
+            expected_target = reference_backtracked["updates"] if backtracked else founder_panel["updates"]
+            require(key == expected_key and info["target"] == expected_target and (not proposal or initialization == 29),
                     "Unexpected initialization study registration")
             title += f" · seed {initialization}"
         if key not in ("original", "matched") and not (root / "founder.json").is_file():
             require(info["n"] == 0, "Run is missing its founder")
-            runs[key] = dict(**info, title=title, rows={a: [] for a in ARMS}, founder=None, founderSmiles=None)
+            runs[key] = dict(**info, title=title, rows={a: [] for a in active_arms}, founder=None, founderSmiles=None)
             continue
         contract = evidence(root / "contract.json")
         founder = evidence(root / "founder.json")
@@ -163,7 +174,8 @@ def load_report(cache):
             founder["latent"],
         ]
         if initialization:
-            method = "fresh-krylov-with-valid-backtracking" if krylov_rank else "fresh-centered-fd-with-valid-backtracking"
+            method = ("proportional-clipped-backtracking" if backtracked else "fresh-krylov-with-valid-backtracking"
+                      if krylov_rank else "fresh-centered-fd-with-valid-backtracking")
             require(fingerprint[:-1] == identity[:-1] and fingerprint[-1] != identity[-1]
                     and contract["initialization_seed"] == initialization
                     and contract["initialization_panel_sha256"] == panel_sha
@@ -180,16 +192,28 @@ def load_report(cache):
         require(
             len(founder["latent"]) == 256 and contract["updates"] == info["target"], "Run contract differs"
         )
-        if key == "backtrack60":
+        if backtracked:
             require(contract["method"] == "proportional-clipped-backtracking"
-                    and contract["backtracking"] and contract["validity_gate"] is False,
+                    and contract["objective"] == "relaxed_contact_only"
+                    and contract["backtracking"] and contract["validity_gate"] is False
+                    and contract.get("hessian_proposal") == proposal,
                     "Backtracked run settings differ")
+            if key == "backtrack60":
+                reference_backtracked = contract
+            else:
+                require(all(contract[k] == reference_backtracked[k] for k in
+                            ("learning_rates", "trust_radius", "scales", "rate_plan_sha256", "coordinate_step")),
+                        "Backtracked run differs from the LR 60 reference")
+            if proposal:
+                scale = 1. if proposal == "trust-region" else contract["learning_rates"]["hessian"]
+                require(contract["arms"] == ["hessian"] and contract["hessian_step_scale"] == scale,
+                        "Unexpected Hessian proposal scaling")
         hardware = evidence(root / "segments" / str(info["job"]).split("[")[0] / "hardware.json")
-        prev = dict.fromkeys(ARMS, founder)
-        rows = {a: [] for a in ARMS}
-        path = dict.fromkeys(ARMS, 0.0)
-        cost = dict.fromkeys(ARMS, 0)
-        one_sided = dict.fromkeys(ARMS, 0)
+        prev = dict.fromkeys(active_arms, founder)
+        rows = {a: [] for a in active_arms}
+        path = dict.fromkeys(active_arms, 0.0)
+        cost = dict.fromkeys(active_arms, 0)
+        one_sided = dict.fromkeys(active_arms, 0)
         gaps = []
         elapsed = construction = 0.0
         for i in range(1, info["n"] + 1):
@@ -203,7 +227,7 @@ def load_report(cache):
                     ok = [a for a, t in trial.get("arms", {}).items() if t["individually_acceptable"]]
                     if len(ok) == 1:
                         one_sided[ok[0]] += 1
-            for a in ARMS:
+            for a in active_arms:
                 r = pair["arms"][a] if pair else evidence(root / a / name)
                 before = prev[a]
                 acc = r["accepted"]
@@ -228,9 +252,10 @@ def load_report(cache):
                         ts[-1]["accepted"] and math.isclose(ts[-1]["length"], distance, rel_tol=1e-9),
                         "Scored length differs from actual displacement",
                     )
-                if key == "backtrack60":
+                if backtracked:
+                    learning_rate = None if proposal == "trust-region" else contract["learning_rates"][a]
                     require(
-                        r["learning_rate"] == contract["learning_rates"][a]
+                        r["learning_rate"] == learning_rate
                         and math.isclose(r["nominal_step_norm"], min(r["unclipped_step_norm"], r["radius"]), rel_tol=1e-10)
                         and all(t["accepted"] == (t["delta"] < -1e-7) for t in ts),
                         "Clipping or backtracking differs from the contract",
@@ -284,7 +309,7 @@ def load_report(cache):
                     pairSeconds=pair["seconds"] if pair else None,
                     curvature=curv if a == "hessian" else {},
                 )
-                if key == "backtrack60":
+                if backtracked:
                     row.update(unclipped=r["unclipped_step_norm"], clipped=r["clipped"])
                 rows[a].append(row)
                 prev[a] = r
@@ -319,7 +344,7 @@ def load_report(cache):
                 maxRejected=max((v for v in rejected if v > 0), default=None),
                 clipped=sum(r.get("clipped", False) for r in history),
             )
-            if key == "backtrack60":
+            if backtracked:
                 arm_seconds = sum(r["timing"]["total"] for r in history)
                 stats[a].update(
                     medianUnclipped=median(r["unclipped"] for r in history) if history else None,
@@ -335,8 +360,8 @@ def load_report(cache):
             founder=founder["contact"],
             founderSmiles=founder["smiles"],
             stats=stats,
-            backtrackedRates=contract.get("learning_rates") if key == "backtrack60" else None,
-            clipRadius=contract["trust_radius"] if key == "backtrack60" else None,
+            backtrackedRates=contract["learning_rates"] if backtracked else None,
+            clipRadius=contract["trust_radius"] if backtracked else None,
             oneSided=one_sided,
             maxGap=max(gaps, default=None),
             elapsed=elapsed,

@@ -38,6 +38,8 @@ def frozen_decoder(contract, founder):
     source = artifacts / "protenix-vae-stability-20261126a/source.tar.gz"
     checkpoint = sweep / "checkpoint-000633116.pt"
     block = sweep / "saved-trajectory/arm-07/arms/latent/raw-blocks/states-000000-000099.npz"
+    if case := contract.get("initialization_case"):
+        block = artifacts / "protenix-vae-hessian-multistart-20261128a" / "founders" / f"initial-{case}.npz"
     for path, field in ((source, "archive"), (checkpoint, "checkpoint"), (block, "block")):
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != contract[field]:
@@ -133,20 +135,24 @@ def molecule_view(cache, data):
     decoded = prior["states"] if prior.get("protocol") == protocol else {}
     previous_count = len(decoded)
     with ExitStack() as stack:
-        decode = None
+        decoders = {}
 
         def validate_replay(root):
             arm_contract = read(root / "contract.json")
-            if any(arm_contract[k] != contract[k] for k in (*protocol, "design")):
+            if (any(arm_contract[k] != contract[k] for k in ("archive", "checkpoint", "design"))
+                    or (not arm_contract.get("initialization_case") and arm_contract["block"] != contract["block"])):
                 raise ValueError("Latent replay inputs differ between trajectories")
+            return arm_contract
 
-        def replay(founder, latent):
-            nonlocal decode
+        def replay(arm_contract, founder, latent):
+            block = arm_contract["block"]
             key = hashlib.sha256(np.asarray(latent, dtype="<f4").tobytes()).hexdigest()
+            if block != contract["block"]:
+                key = f"{block}:{key}"
             if key not in decoded:
-                if decode is None:
-                    decode = stack.enter_context(frozen_decoder(contract, founder))
-                decoded[key] = decode(latent)
+                if block not in decoders:
+                    decoders[block] = stack.enter_context(frozen_decoder(arm_contract, founder))
+                decoded[key] = decoders[block](latent)
             return decoded[key]
 
         for key, run in data["runs"].items():
@@ -155,16 +161,17 @@ def molecule_view(cache, data):
             if run["founder"] is None:
                 continue
             root = cache / key
-            if run.get("backtrackedRates"):
-                validate_replay(root)
+            replay_inputs = None
             start = frame({"smiles": run["founderSmiles"]}, run["founder"])
             for arm, rows in run["rows"].items():
                 trajectories[arm].append(start)
                 for row in rows:
                     structure = {"smiles": row["smiles"]}
                     if row["smiles"] is None:
+                        if replay_inputs is None:
+                            replay_inputs = (validate_replay(root), read(root / "founder.json"))
                         saved = read(root / arm / f"step-{row['step']:04d}.json")
-                        structure = replay(read(root / "founder.json"), saved["latent"])
+                        structure = replay(*replay_inputs, saved["latent"])
                     trajectories[arm].append(frame(structure, row["loss"]))
 
         for run in data["rateSweep"]:
@@ -174,7 +181,7 @@ def molecule_view(cache, data):
                                        arms=arms, replayed=True)
             if run["founder"] is None:
                 continue
-            validate_replay(root)
+            arm_contract = validate_replay(root)
             founder = read(root / "founder.json")
             start = frame({"smiles": founder["smiles"]}, founder["contact"])
             for frames in arms.values():
@@ -183,7 +190,7 @@ def molecule_view(cache, data):
                 pair = read(root / "pairs" / f"step-{step:04d}.json")
                 for arm, frames in arms.items():
                     row = pair["arms"][arm]
-                    frames.append(frame(replay(founder, row["latent"]), row["contact"]))
+                    frames.append(frame(replay(arm_contract, founder, row["latent"]), row["contact"]))
     if len(decoded) != previous_count:
         atomic(replay_cache, json.dumps(dict(protocol=protocol, states=decoded), allow_nan=False).encode())
     return dict(studies=studies, structures=structures), images
