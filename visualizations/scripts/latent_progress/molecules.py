@@ -16,6 +16,18 @@ from rdkit.Chem.Draw import rdMolDraw2D
 from source import atomic, read
 
 
+def circular_layout(mol):
+    # Degenerate invalid graphs can defeat RDKit's layout. Keep every atom and bond.
+    count = mol.GetNumAtoms()
+    conformer = Chem.Conformer(count)
+    conformer.Set3D(False)
+    radius = max(1., count / 5.)
+    for index, angle in enumerate(np.linspace(0., 2. * np.pi, count, endpoint=False)):
+        conformer.SetAtomPosition(index, (radius * np.cos(angle), radius * np.sin(angle), 0.))
+    mol.RemoveAllConformers()
+    mol.AddConformer(conformer)
+
+
 @contextmanager
 def frozen_decoder(contract, founder):
     """Use the same checkpoint, graph policy and 25-slot mask as the queued worker."""
@@ -61,7 +73,10 @@ def frozen_decoder(contract, founder):
                     return {"smiles": result.smiles}
                 mol = _label_molecule(atoms, charges, bonds[np.ix_(slots, slots)], model.spec, slots)
                 mol.UpdatePropertyCache(strict=False)
-                rdDepictor.Compute2DCoords(mol)
+                try:
+                    rdDepictor.Compute2DCoords(mol)
+                except RuntimeError:
+                    circular_layout(mol)
                 return {"reason": result.failure_reason, "molblock": Chem.MolToMolBlock(mol, kekulize=False)}
 
             if decode(founder["latent"]).get("smiles") != founder["smiles"]:
@@ -69,6 +84,14 @@ def frozen_decoder(contract, founder):
             yield decode
         finally:
             sys.path.pop(0)
+
+
+def draw_structure(mol, prepare):
+    drawer = rdMolDraw2D.MolDraw2DSVG(440, 250)
+    drawer.drawOptions().prepareMolsBeforeDrawing = prepare
+    drawer.DrawMolecule(mol)
+    drawer.FinishDrawing()
+    return drawer.GetDrawingText()
 
 
 def structure_svg(record):
@@ -79,13 +102,14 @@ def structure_svg(record):
     if mol is None:
         raise ValueError("Cannot depict a saved molecular graph")
     mol.UpdatePropertyCache(strict=False)
-    rdDepictor.Compute2DCoords(mol)
-    drawer = rdMolDraw2D.MolDraw2DSVG(440, 250)
-    if "molblock" in record:
-        drawer.drawOptions().prepareMolsBeforeDrawing = False
-    drawer.DrawMolecule(mol)
-    drawer.FinishDrawing()
-    return drawer.GetDrawingText()
+    if "smiles" in record:
+        rdDepictor.Compute2DCoords(mol)
+        return draw_structure(mol, prepare=True)
+    try:
+        return draw_structure(mol, prepare=False)
+    except RuntimeError:
+        circular_layout(mol)
+        return draw_structure(mol, prepare=False)
 
 
 def molecule_view(cache, data):
