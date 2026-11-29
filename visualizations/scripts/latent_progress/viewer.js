@@ -629,6 +629,20 @@ const runLink = (key, label) => "<a href='?run=" + encodeURIComponent(key) + "#t
 
 if (guardedStarts.length) {
   $("lr60").hidden = false;
+  if (runs["block-krylov16"] && runs.backtrack60) {
+    const k = runs["block-krylov16"];
+    const shared = Math.min(k.n, runs.backtrack60.n);
+    $("blockComparison").hidden = false;
+    $("blockLosses").innerHTML = table(["Method", "GPU", "Progress", "Relaxed loss at update " + shared,
+      "Latest relaxed loss", "Optimizer minutes through update " + shared],
+      [["block-krylov16", "hessian", "Rank-16 block Krylov"], ["backtrack60", "hessian", "Full damped Newton"],
+        ["backtrack60", "gradient", "SGD"]].map(([key, arm, label]) => {
+        const run = runs[key], rows = run.rows[arm], prefix = rows.slice(0, shared);
+        return [runLink(key, label), escapeHtml(run.hardware ?? run.gpu_family ?? "—"), statusLabel(run) + " · " + run.n + " / " + run.target,
+          fmt(prefix.at(-1)?.loss ?? run.founder, 5), fmt(rows.at(-1)?.loss ?? run.founder, 5),
+          fmt(prefix.reduce((sum, row) => sum + row.timing.total, 0) / 60, 1)];
+      }));
+  }
   $("guardedStarts").innerHTML = table(["Initialization", "GPU", "Progress", "Latest damped Newton loss", "Latest SGD loss"],
     guardedStarts.map(key => {
       const run = runs[key];

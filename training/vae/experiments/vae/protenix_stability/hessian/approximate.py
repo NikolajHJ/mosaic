@@ -10,6 +10,78 @@ from .curvature import PROPORTIONAL_EIGEN_FLOOR, newton_direction
 
 
 RANKS = (4, 8, 16)
+BLOCK_SEED = 17
+
+
+def batch_scorer(model, worker, active, points, *, temperature=1.):
+    """Evaluate distinct relaxed graphs together, then pull each derivative back to its latent."""
+    import torch
+    from latentmol.graph_policy import graph_from_decoder
+
+    inputs, features = [], []
+    for point in points:
+        z = torch.from_numpy(point[None]).requires_grad_(True)
+        graph = graph_from_decoder(model.decode(z), model.spec, temperature=temperature, fixed_active=active)
+        inputs.append(z)
+        features.append((graph.atoms[0, active, 1:], graph.charges[0, active], graph.bonds[0, active][:, active]))
+    names = ("atoms", "charges", "bonds")
+    arrays = {name: torch.stack(values).detach().tolist() for name, values in zip(names, zip(*features))}
+    result = worker._rpc(dict(op="evaluate", batch=arrays))
+    output = []
+    for i, (z, values) in enumerate(zip(inputs, features, strict=True)):
+        derivatives = tuple(torch.as_tensor(result["gradients"][name][i], dtype=value.dtype)
+                            for name, value in zip(names, values))
+        g, = torch.autograd.grad(values, z, derivatives)
+        output.append((g.detach().numpy().ravel(), result["losses"][i]))
+    return output
+
+
+def block_krylov16(point, gradient, evaluate_batch, step):
+    """Four block-Arnoldi rounds, each with four central gradient differences."""
+    n = len(gradient)
+    if (point.shape != (n,) or n < 16 or point.dtype != np.float32 or step <= 0
+            or not np.isfinite(step) or not np.isfinite(point).all() or not np.isfinite(gradient).all()):
+        raise ValueError("Invalid block Krylov inputs")
+    q = np.empty((n, 16))
+    images = np.empty_like(q)
+    offsets = np.empty((16, 2))
+    losses = np.empty((16, 2))
+    gradients = np.empty((16, 2, n), dtype=np.float32)
+    rank = 0
+    restarts = 0
+    if np.linalg.norm(gradient):
+        rng = np.random.default_rng(BLOCK_SEED)
+        block = np.column_stack((-gradient / np.linalg.norm(gradient), rng.standard_normal((n, 3))))
+        for start in range(0, 16, 4):
+            for v in block.T:
+                # Twice-modified Gram-Schmidt against every previous column, including this block.
+                basis = q[:, :rank]
+                residual = v - basis @ (basis.T @ v)
+                residual -= basis @ (basis.T @ residual)
+                if np.linalg.norm(residual) <= 1e-10 * max(1., np.linalg.norm(v)):
+                    restarts += 1
+                    residual = rng.standard_normal(n)
+                    residual -= basis @ (basis.T @ residual)
+                    residual -= basis @ (basis.T @ residual)
+                q[:, rank] = residual / np.linalg.norm(residual)
+                rank += 1
+            group = slice(start, rank)
+            directions = q[:, group].T
+            for side, sign in enumerate((-1, 1)):
+                points = (point + sign * step * directions).astype(np.float32)
+                offsets[group, side] = np.sum((points.astype(float) - point) * directions, axis=1)
+                values = list(evaluate_batch(points))
+                g, f = (np.asarray(items) for items in zip(*values))
+                if (g.shape != (4, n) or f.shape != (4,) or not np.isfinite(g).all()
+                        or not np.isfinite(f).all() or (sign * offsets[group, side] <= 0).any()):
+                    raise ValueError("Invalid four-lane curvature probe")
+                gradients[group, side], losses[group, side] = g, f
+            widths = np.diff(offsets[group], axis=1)
+            block = ((gradients[group, 1].astype(float) - gradients[group, 0]) / widths).T
+            images[:, group] = block
+    basis = q[:, :rank]
+    return basis, basis.T @ images[:, :rank], dict(offsets=offsets[:rank], probe_losses=losses[:rank],
+            probe_gradients=gradients[:rank], block_restarts=restarts)
 
 
 def cosine(left, right):

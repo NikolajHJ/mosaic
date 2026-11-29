@@ -43,11 +43,13 @@ class BatchedServer(base.NativeServer):
 
 
 class BatchedScalarServer(BatchedServer):
-    """Use the verified width-two JAX path for the ordinary one-graph RPC."""
+    """Use the same vectorized JAX path for an ordinary one-graph RPC."""
+    width = 2
+
     def evaluate(self, request):
         if "batch" in request:
             return super().evaluate(request)
-        duplicated = {name: [values, values] for name, values in request["arrays"].items()}
+        duplicated = {name: [values] * self.width for name, values in request["arrays"].items()}
         result = super().evaluate({"batch": duplicated})
         return dict(loss=result["losses"][0],
                     gradients={name: values[0] for name, values in result["gradients"].items()},
@@ -55,7 +57,9 @@ class BatchedScalarServer(BatchedServer):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--batched-scalar"]):
+    if sys.argv[1:] not in ([], ["--batched-scalar"], ["--batched-scalar-four"]):
         raise ValueError("Unknown native batch mode")
+    if sys.argv[1:] == ["--batched-scalar-four"]:
+        BatchedScalarServer.width = 4
     base.NativeServer = BatchedScalarServer if sys.argv[1:] else BatchedServer
     base.main()

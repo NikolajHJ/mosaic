@@ -14,6 +14,7 @@ RUNS = {
     "original": ("20261127-vae-hessian500-01", 500, "30414167", ("hessian", "gradient")),
     "matched": ("20261127-vae-equalstep200-01", 200, "30416735", ("pairs",)),
     "backtrack60": ("20261128-vae-backtrack60-01", 100, "30447510", ("hessian", "gradient")),
+    "block-krylov16": ("20261129-vae-krylov16b4-seed17-01", 100, "30470001", ("hessian",)),
 }
 MULTISTART_JOB = "30447841"
 MULTISTART_CONTROL = "protenix-vae-hessian-multistart-20261128a"
@@ -125,6 +126,8 @@ def main():
             )
             if sweep:
                 meta["runs"][label].update(rate_metadata[label])
+            if label == "block-krylov16":
+                meta["runs"][label].update(krylov_rank=16, hessian_proposal=label, gpu_family="A100")
             if initialization:
                 meta["runs"][label]["initialization_seed"] = initialization["seed"]
                 meta["runs"][label]["gpu_family"] = initialization["gpu_family"]

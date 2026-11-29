@@ -13,6 +13,7 @@ NAMES = {
     "matched": "Matched step lengths",
     "original": "Independent step lengths",
     "backtrack60": "Backtracked · 100 updates · SGD LR 60",
+    "block-krylov16": "Rank-16 block Krylov · batch 4 · LR60 · seed 17",
     "init1": "Independent step lengths · 75 updates",
     "init2": "Independent step lengths · 75 updates",
     "init3": "Independent step lengths · 75 updates",
@@ -208,6 +209,9 @@ def load_report(cache):
                 scale = 1. if proposal == "trust-region" else contract["learning_rates"]["hessian"]
                 require(contract["arms"] == ["hessian"] and contract["hessian_step_scale"] == scale,
                         "Unexpected Hessian proposal scaling")
+                if proposal == "block-krylov16":
+                    require((contract["krylov_rank"], contract["krylov_block_size"], contract["native_batch_width"])
+                            == (16, 4, 4), "Unexpected block curvature or batch width")
         hardware = evidence(root / "segments" / str(info["job"]).split("[")[0] / "hardware.json")
         prev = dict.fromkeys(active_arms, founder)
         rows = {a: [] for a in active_arms}

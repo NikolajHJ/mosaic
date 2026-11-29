@@ -13,6 +13,10 @@ if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
     options=(--backtracked-rate-plan "$root/backtracked-rate-plan.json")
     output=$results
     worker=$LSB_JOBID
+    if [[ "$mode" == "backtracked" && $# == 5 ]]; then
+        [[ "$5" == "block-krylov16" ]]
+        options+=(--hessian-proposal "$5")
+    fi
     if [[ "$mode" == "backtracked-multistart" ]]; then
         : "${LSB_JOBINDEX:?Requires one index per initialization}"
         [[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
@@ -52,6 +56,9 @@ tar -xzf "$study/source.tar.gz" -C "$stage"
 package=$stage/experiments/vae/protenix_stability/hessian
 mkdir -p "$package"
 cp curvature.py trajectory.py fixed_length.py one_update.py "$package/"
+if [[ "${5:-}" == "block-krylov16" ]]; then
+    cp approximate.py batch_native.py "$package/"
+fi
 cd "$stage"
 export PYTHONDONTWRITEBYTECODE=1
 echo "Starting ${options[*]} on $(hostname), worker $worker"

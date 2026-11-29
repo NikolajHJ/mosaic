@@ -99,18 +99,30 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
             if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
                 print(f"step {step}, Hessian columns {n}/256", flush=True)
 
-        if krylov_rank is not None:
-            from .approximate import finite_difference_subspace
-            basis, raw, probes = finite_difference_subspace(z, gradient, probe, STEP, krylov_rank)
+        if krylov_rank is not None or hessian_proposal == "block-krylov16":
+            from .approximate import batch_scorer, block_krylov16, finite_difference_subspace
+            if hessian_proposal == "block-krylov16":
+                def probe_batch(points):
+                    calls["probes"] += len(points)
+                    return batch_scorer(model, scorer, active, points, temperature=center["schedule"]["temperature"])
+                basis, raw, probes = block_krylov16(z, gradient, probe_batch, STEP)
+            else:
+                basis, raw, probes = finite_difference_subspace(z, gradient, probe, STEP, krylov_rank)
             solve_start = time.monotonic()
             subgradient = basis.T @ gradient
             if basis.shape[1]:
-                step_in_basis, projected, spectrum, diagnostics = newton_direction(raw, subgradient, radius)
+                if rates is None:
+                    step_in_basis, projected, spectrum, diagnostics = newton_direction(raw, subgradient, radius)
+                else:
+                    step_in_basis, projected, spectrum, diagnostics = newton_direction(
+                        raw, subgradient, None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
                 direction = basis @ step_in_basis
                 matrix = basis @ projected @ basis.T
             else:
                 direction, spectrum = np.zeros_like(gradient), np.empty(0)
             diagnostics["krylov_rank"] = basis.shape[1]
+            if hessian_proposal == "block-krylov16":
+                diagnostics.update(block_restarts=probes["block_restarts"], probe_batches=calls["probes"] // 4)
             probes["basis"] = basis
             derivative = subgradient
             fd_name = "directional_loss_fd_relative_gradient_error"
@@ -173,12 +185,12 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     if rates is not None:
         record.update(learning_rate=learning_rate, unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
     if name == "hessian":
-        expected_probes = 512 if krylov_rank is None else 2 * diagnostics["krylov_rank"]
+        expected_probes = 2 * diagnostics.get("krylov_rank", len(z))
         if calls["probes"] != expected_probes:
             raise RuntimeError("Incomplete Hessian probing")
         path = segment / f"hessian-{step:04d}.npz"
         with path.open("xb") as output:
-            matrix_key = "hessian_raw" if krylov_rank is None else "projected_hessian_raw"
+            matrix_key = "projected_hessian_raw" if "krylov_rank" in diagnostics else "hessian_raw"
             np.savez_compressed(output, z=z, **{matrix_key: raw}, eigenvalues=spectrum,
                                 direction=direction, gradient=gradient, endpoint=point, **probes)
         record["matrix_file"] = str(path.relative_to(segment.parent.parent))
@@ -278,7 +290,7 @@ def run(args):
         raise ValueError("Backtracked rate plan requires independent full-Hessian and SGD arms")
     backtracked = read_state(backtracked_path) if backtracked_path else None
     hessian_proposal = getattr(args, "hessian_proposal", "damped")
-    if hessian_proposal != "damped" and (not backtracked or not panel_path):
+    if hessian_proposal != "damped" and (not backtracked or (not panel_path and hessian_proposal != "block-krylov16")):
         raise ValueError("Alternative Hessian proposals require a backtracked plan and a saved founder")
     rates = None
     if backtracked_path:
@@ -306,6 +318,8 @@ def run(args):
         raise ValueError("Specify both the paired study panel and its saved matrix directory")
     worker_args = ([__package__ + ".batch_native", "--batched-scalar"] if batched_vjp
                    else ["latentmol.guidance.mosaic_protenix_worker"])
+    if hessian_proposal == "block-krylov16":
+        worker_args = [__package__ + ".batch_native", "--batched-scalar-four"]
     with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m", *worker_args],
             config=read_state(args.native),
             stderr_path=segment / "native.log", startup_timeout=480, timeout=300) as scorer:
@@ -345,6 +359,10 @@ def run(args):
         if hessian_proposal != "damped":
             identity.update(hessian_proposal=hessian_proposal, arms=["hessian"],
                             hessian_step_scale=1. if hessian_proposal == "trust-region" else lr["hessian"])
+        if hessian_proposal == "block-krylov16":
+            from .approximate import BLOCK_SEED
+            identity.update(krylov_rank=16, krylov_block_size=4, starting_block_rng=BLOCK_SEED,
+                            native_batch_width=4, native_gradient_mode="distinct-probes-duplicated-center-and-trials")
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -397,7 +415,8 @@ if __name__ == "__main__":
     parser.add_argument("--backtracked-rate-plan", type=Path)
     parser.add_argument("--initialization-panel", type=Path)
     parser.add_argument("--initialization-index", type=int)
-    parser.add_argument("--hessian-proposal", choices=("damped", "saddle-free", "trust-region"), default="damped")
+    parser.add_argument("--hessian-proposal", choices=("damped", "saddle-free", "trust-region", "block-krylov16"),
+                        default="damped")
     parser.add_argument("--krylov-rank", type=int)
     parser.add_argument("--batched-vjp", action="store_true")
     run(parser.parse_args())

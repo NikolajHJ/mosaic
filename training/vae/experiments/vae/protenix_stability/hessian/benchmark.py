@@ -14,32 +14,12 @@ import torch
 from latentmol.design.latent_protenix import LatentDesignConfig, _model_identity, evaluate_point
 from latentmol.evaluation.evaluate import load_model
 from latentmol.experiments import file_sha256, write_json
-from latentmol.graph_policy import graph_from_decoder
 from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
-from .approximate import cosine, damped, projected
+from .approximate import batch_scorer, cosine, damped, projected
 from .curvature import dense_hessian
 from .fixed_length import NO_REPAIR
 from .one_update import BLOCK_SHA, STEP
 from .trajectory import read_state
-
-
-def batch_scorer(model, worker, active, points):
-    inputs, features = [], []
-    for point in points:
-        z = torch.from_numpy(point[None]).requires_grad_(True)
-        graph = graph_from_decoder(model.decode(z), model.spec, temperature=1., fixed_active=active)
-        inputs.append(z)
-        features.append((graph.atoms[0,active,1:], graph.charges[0,active], graph.bonds[0,active][:,active]))
-    names = ("atoms", "charges", "bonds")
-    result = worker._rpc(dict(op="evaluate", batch={name: torch.stack(values).detach().tolist()
-                      for name, values in zip(names, zip(*features))}))
-    output = []
-    for i, (z, values) in enumerate(zip(inputs, features, strict=True)):
-        derivatives = tuple(torch.as_tensor(result["gradients"][name][i], dtype=value.dtype)
-                            for name,value in zip(names,values))
-        g, = torch.autograd.grad(values, z, derivatives)
-        output.append((g.detach().numpy().ravel(), result["losses"][i]))
-    return output
 
 
 def save(out, name, result):

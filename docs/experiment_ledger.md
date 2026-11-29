@@ -1,3 +1,9 @@
+### 2026-11-29 — Submitted a batched rank-16 comparison on seed 17
+
+DTU job `30470001` compares a 100-update block Krylov trajectory with the completed clipped and backtracked LR60 full-Hessian and SGD traces. Each build takes four groups of four directions, with 32 central-difference probes in eight width-four scorer calls. The job requested one exclusive A100 for one hour. [Protocol and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md)
+
+CPU replay `30470048` compared the block directions with full Newton at all 100 archived seed-17 LR60 states. Median direction cosine was 0.999647 and the minimum was 0.972515. This replay used saved symmetric matrices.
+
 
 ### 2026-11-29 — Queued a small LR 60 initialization sensitivity test
 

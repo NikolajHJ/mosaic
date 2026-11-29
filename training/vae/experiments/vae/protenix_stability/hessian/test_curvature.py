@@ -3,9 +3,34 @@ import unittest
 import numpy as np
 
 from experiments.vae.protenix_stability.hessian.curvature import alternative_direction, dense_hessian, newton_direction
+from experiments.vae.protenix_stability.hessian.approximate import block_krylov16
 
 
 class FullHessianTests(unittest.TestCase):
+    def test_block_krylov_matches_quadratic_and_uses_eight_distinct_width_four_batches(self):
+        rng = np.random.default_rng(3)
+        z = np.zeros(16, dtype=np.float32)
+        gradient = rng.normal(size=16)
+        exact = rng.normal(size=(16, 16))
+        exact += exact.T.copy()
+        batches = []
+
+        def evaluate(points):
+            batches.append(points.copy())
+            return [(gradient + exact @ x, gradient @ x + .5 * x @ exact @ x) for x in points]
+
+        basis, raw, probes = block_krylov16(z, gradient, evaluate, .0025)
+        self.assertEqual([len(b) for b in batches], [4] * 8)
+        self.assertEqual(len(np.unique(np.concatenate(batches), axis=0)), 32)
+        for negative, positive in zip(batches[::2], batches[1::2]):
+            np.testing.assert_array_equal(-negative, positive)
+        np.testing.assert_allclose(basis.T @ basis, np.eye(16), atol=1e-12)
+        np.testing.assert_allclose(basis @ raw @ basis.T, exact, atol=5e-5)
+        self.assertEqual(probes["probe_gradients"].shape, (16, 2, 16))
+        empty, _, _ = block_krylov16(z, np.zeros(16), evaluate, .0025)
+        self.assertEqual(empty.shape, (16, 0))
+        self.assertEqual(len(batches), 8)
+
     def test_saddle_free_uses_magnitude_and_floors_flat_curvature(self):
         hessian = np.diag([-3., .1, 4.])
         gradient = np.array([3., .5, -8.])
