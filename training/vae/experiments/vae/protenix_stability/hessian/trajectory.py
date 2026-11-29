@@ -266,10 +266,10 @@ def run(args):
     fixed = getattr(args, "fixed_length", None) is not None
     rate_plan_path = getattr(args, "rate_plan", None)
     backtracked_path = getattr(args, "backtracked_rate_plan", None)
-    if panel_path and (matched or fixed or rate_plan_path or backtracked_path):
-        raise ValueError("The initialization panel uses the original independent algorithm")
-    if backtracked_path and (matched or fixed or rate_plan_path):
-        raise ValueError("Backtracked rate plan requires independent arms")
+    if panel_path and (matched or fixed or rate_plan_path):
+        raise ValueError("The initialization panel requires independent backtracking")
+    if backtracked_path and (matched or fixed or rate_plan_path or krylov_rank is not None):
+        raise ValueError("Backtracked rate plan requires independent full-Hessian and SGD arms")
     backtracked = read_state(backtracked_path) if backtracked_path else None
     rates = None
     if backtracked_path:

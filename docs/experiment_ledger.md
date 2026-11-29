@@ -1,4 +1,8 @@
 
+### 2026-11-29 — Queued three clipped and backtracked LR 60 replications
+
+The seed-17 LR 60 pair completed 100 iterations at relaxed BRD4 contact loss −0.50368 for the full Hessian and −0.23861 for SGD. DTU accepted three new 100-iteration pairs with the same settings on saved seeds 18, 23 and 29 as jobs `30466025[1]`, `30466026[2]` and `30466027[3]`. All were pending at the first scheduler check. [Settings, GPU profiles and output paths](../training/vae/experiments/vae/protenix_stability/hessian/backtracked-rate60.md#three-independent-starts)
+
 ### 2026-11-29 — Two rank-8 Krylov comparisons completed
 
 The seed-23 pair ended at relaxed losses −0.24452 for Krylov and −0.23984 for SGD on A100. Seed 29 ended at −0.40076 and −0.34685 on A40. Both saved 75 updates with 16 logical probes per Krylov build and about 26 minutes of total job wall time. The same-seed full-Hessian references were still queued at 01:32 CET. [Timings and derivative diagnostics](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)

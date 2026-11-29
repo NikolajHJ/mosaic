@@ -5,10 +5,22 @@ root=$1
 results=$2
 manifest=$3
 lengths=(0.001 0.01 0.05 0.20 0.75)
-if [[ ${4:-} == "backtracked" ]]; then
+mode=${4:-}
+study=$HOME/dbmol-control/protenix-vae-stability-20261126a
+sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
+block=$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz
+if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
     options=(--backtracked-rate-plan "$root/backtracked-rate-plan.json")
     output=$results
     worker=$LSB_JOBID
+    if [[ "$mode" == "backtracked-multistart" ]]; then
+        : "${LSB_JOBINDEX:?Requires one index per initialization}"
+        [[ "$LSB_JOBINDEX" =~ ^[1-3]$ ]]
+        block=$root/founders/initial-$LSB_JOBINDEX.npz
+        options+=(--initialization-panel "$root/founders/founders.json" --initialization-index "$LSB_JOBINDEX")
+        output=$results/initial-$LSB_JOBINDEX
+        worker=$LSB_JOBID-$LSB_JOBINDEX
+    fi
 else
     : "${LSB_JOBINDEX:?Requires one index per level}"
     [[ "$LSB_JOBINDEX" =~ ^[1-9][0-9]*$ ]]
@@ -22,8 +34,6 @@ else
     output=$results/level-$LSB_JOBINDEX
     worker=$LSB_JOBID-$LSB_JOBINDEX
 fi
-study=$HOME/dbmol-control/protenix-vae-stability-20261126a
-sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
 cd "$root"
 printf '%s  %s\n' "$manifest" sources.sha256 | sha256sum -c -
 sha256sum -c sources.sha256
@@ -43,6 +53,6 @@ echo "Starting ${options[*]} on $(hostname), worker $worker"
 exec bash scripts/hpc/protenix_latent_run.sh /work3/s234818/latentmol/env/boltz311/bin/python \
     -m experiments.vae.protenix_stability.hessian.trajectory \
     --plan "$study/plan.json" --plan-sha256 89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b \
-    --source-sha256 "$manifest" --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz" \
+    --source-sha256 "$manifest" --block "$block" \
     --checkpoint "$sweep/checkpoint-000633116.pt" --design experiments/vae/protenix_stability/config.json \
     --native experiments/latent-design/protenix-vae/native-dtu.json --output "$output" "${options[@]}"

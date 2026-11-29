@@ -7,3 +7,15 @@ Each optimizer scales its direction by its learning rate before clipping the res
 The comparison uses one exclusive L40S for up to nine hours, including setup and trial scores. The maximum budget is 53,202 native calls including founder setup. The archived 225-second construction benchmark implies about 6.3 hours for 100 Hessians. Results can be compared by relaxed-loss change, stalled updates, realized displacement, backtracking scales and uphill trials.
 
 On November 28, 2026 at 09:59 CET, the job was queued. The sealed job uses `run_fixed.sh` with `backtracked` and the [rate plan](backtracked-rate-plan.json) in `~/dbmol-control/protenix-vae-backtrack60-20261128a/`. The trajectory writes to `/work3/s234818/mosaic/runs/20261128-vae-backtrack60-01/`. The local launch files and submission receipt are in `~/mosaic-artifacts/protenix-vae-backtrack60-20261128a/`. [Interactive run view](http://127.0.0.1:8797/?run=backtrack60#trajectory)
+
+## Three independent starts
+
+The seed-17 pair finished all 100 iterations at relaxed contact loss −0.50368 for the Hessian and −0.23861 for SGD. To test repeatability, these new pairs use the byte-identical saved founders from the [75-update comparison](multistart75.md). Every pair runs the exact LR 60 rate plan for 100 iterations per arm. The Hessian and SGD share the seed's latent and occupied slots. Each job budgets up to 53,202 native scorer calls including founder setup.
+
+| Seed | DTU job | GPU profile | Wall limit |
+| ---: | --- | --- | ---: |
+| 18 | `30466025[1]` | `l40s-48gb-v1` | 9 h |
+| 23 | `30466026[2]` | `v100-32gb-v1` | 12 h |
+| 29 | `30466027[3]` | `a40-48gb-v1` | 12 h |
+
+DTU accepted all three jobs at 09:59 CET on November 29, 2026. The three profiles use one GPU in exclusive-process mode per pair and the same scalar native scorer. Device differences can affect numerical replay. The sealed launcher uses `run_fixed.sh` with `backtracked-multistart` in `~/dbmol-control/protenix-vae-backtrack60-multistart-20261129a/`. Its snapshot and submission receipts are copied to `~/mosaic-artifacts/protenix-vae-backtrack60-multistart-20261129a/`. The three trajectories write to `/work3/s234818/mosaic/runs/20261129-vae-backtrack60-multistart-01/initial-{1,2,3}/` in seed order.
