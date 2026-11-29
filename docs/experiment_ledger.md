@@ -1,4 +1,8 @@
 
+### 2026-11-29 — Two rank-8 Krylov comparisons completed
+
+The seed-23 pair ended at relaxed losses −0.24452 for Krylov and −0.23984 for SGD on A100. Seed 29 ended at −0.40076 and −0.34685 on A40. Both saved 75 updates with 16 logical probes per Krylov build and about 26 minutes of total job wall time. The same-seed full-Hessian references were still queued at 01:32 CET. [Timings and derivative diagnostics](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)
+
 ### 2026-11-28 — Queued rank-8 Krylov comparisons on the same three founders
 
 The 75-update rank-8 Krylov and SGD pairs use seeds 18, 23 and 29 from full-Hessian array 30447841. At 23:16 CET, seeds 23 and 29 moved to A100 job 30460986[2] and A40 job 30460987[3] before either started. Seed 18 is queued under V100 job 30459703[1]. The A100 job uses duplicate width-two evaluation for the native gradient path. Each Krylov update uses up to 16 logical gradient probes and retains the original trust radius and independent backtracking. [Settings and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov75.md)

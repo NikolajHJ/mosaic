@@ -15,3 +15,14 @@ Each pair requests one exclusive GPU for up to one hour, including setup and fre
 DTU rejected an in-place queue switch. The initial L40S array 30459659 was canceled before any element started and replaced by V100 array 30459703 at 20:42 CET. At 23:16 CET, the still-pending seeds 23 and 29 moved to A100 and A40. A10's eligible host was under an advance reservation, while both running A40 jobs had wall-time limits near 00:21 CET. All three jobs were pending at the post-submission check.
 
 V100 and A40 use the sealed `krylov8` runner under `~/dbmol-control/protenix-vae-hessian-krylov8-20261128a/`. A100 uses `krylov8-batched` in the separate `protenix-vae-hessian-krylov8-a100-20261128a` control directory with byte-identical founder files. All results go to `/work3/s234818/mosaic/runs/20261128-vae-hessian-krylov8-01/initial-{1,2,3}/`. The latest receipts are in the identically named directories under `~/mosaic-artifacts/`. The [interactive comparison](http://127.0.0.1:8797/#replication) uses the new IDs on refresh.
+
+## First results on November 29
+
+| Seed | GPU | Updates | Krylov relaxed loss | SGD relaxed loss | Median build | Job wall time |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 23 | A100 | 75/75 | −0.24452 | −0.23984 | 8.83 s | 25 min 59 s |
+| 29 | A40 | 75/75 | −0.40076 | −0.34685 | 9.41 s | 26 min 18 s |
+
+Both jobs completed successfully with 16 logical gradient probes per update. Seed 23 accepted 10 Krylov moves, with its last move at iteration 17. Seed 29 accepted 42, with its last move at iteration 50. The first directional loss-derivative discrepancy was 0.37% on A100 and 2.89% on A40. Median discrepancies across all updates were about 80% on both, including repeated centers on stalled steps. The relaxed losses are direct native endpoint scores and the late derivative discrepancies limit claims about curvature accuracy.
+
+At 01:32 CET the same-seed full-Hessian references for seeds 23 and 29 were queued, as was the V100 Krylov run for seed 18.
