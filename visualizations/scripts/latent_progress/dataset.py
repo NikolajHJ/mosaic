@@ -37,6 +37,14 @@ def require(ok, message):
         raise ValueError(message)
 
 
+def step_safeguards(protocol):
+    """Read the explicit policy or the radius and trial ladder of older runs."""
+    return dict(
+        stepLimit=protocol.get("trust_radius", protocol.get("design", {}).get("max_step_norm")),
+        backtracking=protocol.get("backtracking", len(protocol.get("scales", ())) > 1),
+    )
+
+
 def benchmark_results(cache, digest):
     root = cache / "benchmark"
     if not (root / "screen.json").is_file():
@@ -163,7 +171,9 @@ def load_report(cache):
             title += f" · seed {initialization}"
         if key not in ("original", "matched") and not (root / "founder.json").is_file():
             require(info["n"] == 0, "Run is missing its founder")
-            runs[key] = dict(**info, title=title, rows={a: [] for a in active_arms}, founder=None, founderSmiles=None)
+            planned_protocol = reference_backtracked or read(cache / "original/contract.json")
+            runs[key] = dict(**info, title=title, rows={a: [] for a in active_arms}, founder=None, founderSmiles=None,
+                             **step_safeguards(planned_protocol))
             continue
         contract = evidence(root / "contract.json")
         founder = evidence(root / "founder.json")
@@ -363,6 +373,7 @@ def load_report(cache):
                 )
         runs[key] = dict(
             **info,
+            **step_safeguards(contract),
             title=title,
             hardware=hardware["devices"][0]["kind"],
             nativeBatchWidth=contract.get("native_batch_width"),
@@ -400,7 +411,7 @@ def load_report(cache):
         plan, plan_sha = plans[name]
         require(info["rates"] == plan["rates"][int(key[4:]) - 1] and info["target"] == plan["updates"],
                 "Collected rates or update count differ from launch plan")
-        sweep.append(rate_series(cache, key, info, identity, digest, plan_sha))
+        sweep.append(rate_series(cache, key, info, identity, digest, plan, plan_sha))
     variation = calibration_variation(calibration) if calibration else None
     if variation:
         digest.update(digest_file(CALIBRATION_NORMS, REPO))
@@ -419,7 +430,7 @@ def load_report(cache):
     )
 
 
-def rate_series(cache, key, info, identity, digest, calibration_sha):
+def rate_series(cache, key, info, identity, digest, plan, calibration_sha):
     root = cache / key
     rows = []
     founder = None
@@ -435,6 +446,7 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
             contract["learning_rates"] == info["rates"]
             and contract["calibration_sha256"] == calibration_sha
             and contract["method"] == "proportional-damped-newton-v1"
+            and contract["trust_radius"] == plan["trust_radius"] and contract["backtracking"] is False
             and contract["updates"] == info["target"]
             and contract["checkpoint"] == identity[0]
             and contract["vae"] == identity[1]
@@ -487,7 +499,8 @@ def rate_series(cache, key, info, identity, digest, calibration_sha):
                 )
             )
             last[arm] = r
-    return {**info, "key": key, "founder": founder["contact"] if founder else None, "rows": rows}
+    return dict(**info, key=key, founder=founder["contact"] if founder else None, rows=rows,
+                stepLimit=plan["trust_radius"], backtracking=False)
 
 
 def digest_file(path, cache):

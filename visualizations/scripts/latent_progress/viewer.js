@@ -542,6 +542,11 @@ function selectRun(key, recordSelection = true) {
   $("moleculeMode").value = "all";
   updateMoleculeSteps();
   renderOverview(r);
+  const clipping = r.stepLimit != null;
+  $("clippingStatus").dataset.enabled = clipping;
+  $("clippingStatus").textContent = clipping ? "Clipping enabled · L2 cap " + r.stepLimit : "Clipping disabled";
+  $("backtrackingStatus").dataset.enabled = r.backtracking;
+  $("backtrackingStatus").textContent = r.backtracking ? "Backtracking enabled" : "Backtracking disabled";
   $("selectedTitle").textContent = r.title;
   $("auditStudy").textContent = r.title;
   $("moleculeTitle").textContent = r.title;

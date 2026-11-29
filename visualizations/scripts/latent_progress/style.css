@@ -245,6 +245,25 @@ small {
   max-width: 100%;
   padding: 6px 8px;
 }
+.stepSafeguards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stepSafeguards span {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-weight: 600;
+}
+.stepSafeguards [data-enabled="true"] {
+  color: var(--h);
+  background: #edf7f4;
+  border-color: #b5d7cd;
+}
 .legend {
   display: flex;
   gap: 18px;
