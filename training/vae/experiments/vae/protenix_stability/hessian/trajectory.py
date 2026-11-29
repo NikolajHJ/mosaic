@@ -18,7 +18,7 @@ from latentmol.experiments import file_sha256, write_json
 from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
 from experiments.vae.protenix_stability.replay import _observe
 from .one_update import BLOCK_SHA, FOUNDER, NO_REPAIR, SCALES, STEP, losses
-from .curvature import PROPORTIONAL_EIGEN_FLOOR, dense_hessian, newton_direction
+from .curvature import PROPORTIONAL_EIGEN_FLOOR, alternative_direction, dense_hessian, newton_direction
 
 
 ARMS = ("hessian", "gradient")
@@ -68,7 +68,8 @@ def check_model(model, expected):
         raise RuntimeError("Frozen VAE changed")
 
 
-def one_iteration(name, previous, step, model, scorer, active, design, segment, *, rates=None, krylov_rank=None):
+def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
+                  rates=None, krylov_rank=None, hessian_proposal="damped"):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -118,9 +119,11 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
             solve_start = time.monotonic()
             if rates is None:
                 direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
-            else:
+            elif hessian_proposal == "damped":
                 direction, matrix, spectrum, diagnostics = newton_direction(
                     raw, gradient, radius=None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
+            else:
+                direction, matrix, spectrum, diagnostics = alternative_direction(raw, gradient, radius, hessian_proposal)
             derivative = gradient
             fd_name = "coordinate_loss_fd_relative_gradient_error"
         widths = np.diff(probes["offsets"], axis=1).ravel()
@@ -132,7 +135,9 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         if rates is None and norm:
             direction *= min(design.learning_rate, radius / norm)
     if rates is not None:
-        direction *= rates[name]
+        learning_rate = None if hessian_proposal == "trust-region" else rates[name]
+        if learning_rate is not None:
+            direction *= learning_rate
         proposal_norm = float(np.linalg.norm(direction))
         if not np.isfinite(proposal_norm):
             raise FloatingPointError("Nonfinite learning-rate-scaled proposal")
@@ -166,7 +171,7 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                   radius=radius, next_radius=next_radius, trials=trials, calls=dict(calls),
                   diagnostics=diagnostics)
     if rates is not None:
-        record.update(learning_rate=rates[name], unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
+        record.update(learning_rate=learning_rate, unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
     if name == "hessian":
         expected_probes = 512 if krylov_rank is None else 2 * diagnostics["krylov_rank"]
         if calls["probes"] != expected_probes:
@@ -185,9 +190,10 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
 
 
 def independent_steps(out, state, model, scorer, active, design, segment, before, *,
-                      updates=UPDATES, rates=None, krylov_rank=None):
+                      updates=UPDATES, rates=None, krylov_rank=None, hessian_proposal="damped"):
+    arms = ARMS if hessian_proposal == "damped" else ("hessian",)
     current = {}
-    for arm in ARMS:
+    for arm in arms:
         directory = out / arm
         directory.mkdir(exist_ok=True)
         records = sorted(directory.glob("step-*.json"))
@@ -195,11 +201,11 @@ def independent_steps(out, state, model, scorer, active, design, segment, before
             raise ValueError("Gap in committed history")
         current[arm] = read_state(records[-1]) if records else state
     for step in range(min(row["step"] for row in current.values()) + 1, updates + 1):
-        for arm in ARMS:
+        for arm in arms:
             if current[arm]["step"] >= step:
                 continue
             row = one_iteration(arm, current[arm], step, model, scorer, active, design, segment,
-                                rates=rates, krylov_rank=krylov_rank)
+                                rates=rates, krylov_rank=krylov_rank, hessian_proposal=hessian_proposal)
             path = out / arm / f"step-{step:04d}.json"
             if path.exists():
                 raise FileExistsError(path)
@@ -271,6 +277,9 @@ def run(args):
     if backtracked_path and (matched or fixed or rate_plan_path or krylov_rank is not None):
         raise ValueError("Backtracked rate plan requires independent full-Hessian and SGD arms")
     backtracked = read_state(backtracked_path) if backtracked_path else None
+    hessian_proposal = getattr(args, "hessian_proposal", "damped")
+    if hessian_proposal != "damped" and (not backtracked or not panel_path):
+        raise ValueError("Alternative Hessian proposals require a backtracked plan and a saved founder")
     rates = None
     if backtracked_path:
         lr = backtracked["learning_rates"]
@@ -333,6 +342,9 @@ def run(args):
                             rate_plan_sha256=file_sha256(backtracked_path), trust_radius=design.max_step_norm,
                             minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR, backtracking=True,
                             validity_gate=False, repair_target=False)
+        if hessian_proposal != "damped":
+            identity.update(hessian_proposal=hessian_proposal, arms=["hessian"],
+                            hessian_step_scale=1. if hessian_proposal == "trust-region" else lr["hessian"])
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -354,7 +366,8 @@ def run(args):
         else:
             current = independent_steps(
                 out, state, model, scorer, active, design, segment, before, updates=identity["updates"],
-                rates=backtracked["learning_rates"] if backtracked else None, krylov_rank=krylov_rank)
+                rates=backtracked["learning_rates"] if backtracked else None, krylov_rank=krylov_rank,
+                hessian_proposal=hessian_proposal)
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
@@ -384,6 +397,7 @@ if __name__ == "__main__":
     parser.add_argument("--backtracked-rate-plan", type=Path)
     parser.add_argument("--initialization-panel", type=Path)
     parser.add_argument("--initialization-index", type=int)
+    parser.add_argument("--hessian-proposal", choices=("damped", "saddle-free", "trust-region"), default="damped")
     parser.add_argument("--krylov-rank", type=int)
     parser.add_argument("--batched-vjp", action="store_true")
     run(parser.parse_args())

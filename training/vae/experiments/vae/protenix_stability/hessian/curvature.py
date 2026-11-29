@@ -81,3 +81,64 @@ def newton_direction(raw, gradient, radius, *, minimum_eigenvalue=1e-12):
                 direction_norm=float(np.linalg.norm(direction)),
                 cosine_negative_gradient=float(-gradient @ direction / denom) if denom else None)
     return direction, symmetric, eigenvalues, info
+
+
+def trust_region_step(eigenvalues, coefficients, radius):
+    """Minimize the quadratic on the L2 ball in its orthonormal eigenbasis."""
+    shift = max(0., -eigenvalues[0])
+    curvature = eigenvalues + shift
+    null = curvature == 0.
+    step = np.divide(-coefficients, curvature, out=np.zeros_like(coefficients), where=~null)
+    length = np.linalg.norm(step)
+    null_gradient = np.linalg.norm(coefficients[null])
+    if null_gradient == 0. and length <= radius:
+        if shift > 0.:
+            # In the hard case use a minimum-eigenvalue direction to reach the boundary.
+            step[0] = np.sqrt((radius - length) * (radius + length))
+        return step, shift
+
+    # Search the positive offset from the PSD bound to retain tiny near-hard offsets.
+    lo, hi = 0., np.linalg.norm(coefficients) / radius
+    if length < radius:
+        room = np.sqrt((radius - length) * (radius + length))
+        hi = min(hi, null_gradient / room)
+    for _ in range(100):
+        mid = lo + (hi - lo) / 2.
+        if mid in (lo, hi):
+            break
+        if np.linalg.norm(coefficients / (curvature + mid)) > radius:
+            lo = mid
+        else:
+            hi = mid
+    return -coefficients / (curvature + hi), shift + hi
+
+
+def alternative_direction(raw, gradient, radius, method):
+    """Use absolute spectral curvature or solve the indefinite trust-region model."""
+    if (gradient.ndim != 1 or raw.shape != (gradient.size, gradient.size)
+            or not np.isfinite(raw).all() or not np.isfinite(gradient).all()
+            or not np.isfinite(radius) or radius <= 0.):
+        raise ValueError("Invalid Hessian, gradient or trust radius")
+    symmetric = (raw + raw.T) / 2.
+    eigenvalues, vectors = np.linalg.eigh(symmetric)
+    coefficients = vectors.T @ gradient
+    if method == "saddle-free":
+        floor = max(PROPORTIONAL_EIGEN_FLOOR, 1e-3 * np.max(np.abs(eigenvalues)))
+        step = -coefficients / np.maximum(np.abs(eigenvalues), floor)
+        diagnostics = dict(curvature_floor=float(floor))
+    elif method == "trust-region":
+        step, shift = trust_region_step(eigenvalues, coefficients, radius)
+        diagnostics = dict(trust_region_multiplier=float(shift))
+    else:
+        raise ValueError(f"Unexpected Hessian proposal method {method!r}")
+    direction = vectors @ step
+    if not np.isfinite(direction).all():
+        raise FloatingPointError("Nonfinite Hessian displacement")
+    raw_norm = np.linalg.norm(raw)
+    direction_norm = np.linalg.norm(direction)
+    denom = np.linalg.norm(gradient) * direction_norm
+    diagnostics.update(asymmetry_frobenius_ratio=float(np.linalg.norm(raw - raw.T) / raw_norm) if raw_norm else 0.,
+                       eigen_min=float(eigenvalues[0]), eigen_max=float(eigenvalues[-1]),
+                       negative_eigenvalues=int(np.sum(eigenvalues < 0)), direction_norm=float(direction_norm),
+                       cosine_negative_gradient=float(-gradient @ direction / denom) if denom else None)
+    return direction, symmetric, eigenvalues, diagnostics

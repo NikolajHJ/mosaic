@@ -1,4 +1,8 @@
 
+### 2026-11-29 — Queued saddle-free and trust-region Newton on seed 29
+
+DTU accepted jobs `30466380[3]` and `30466381[3]` for 100 iterations with the LR 60 clipping and backtracking rule. The comparison reuses damped Newton and SGD from `30466027[3]`, which had three saved iterations at submission. CPU job `30466382` will compare the saved relaxed-loss traces after the three GPU jobs end. [Protocol, hardware and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/curvature-seed29.md)
+
 ### 2026-11-29 — Queued three clipped and backtracked LR 60 replications
 
 The seed-17 LR 60 pair completed 100 iterations at relaxed BRD4 contact loss −0.50368 for the full Hessian and −0.23861 for SGD. DTU accepted three new 100-iteration pairs with the same settings on saved seeds 18, 23 and 29 as jobs `30466025[1]`, `30466026[2]` and `30466027[3]`. All were pending at the first scheduler check. [Settings, GPU profiles and output paths](../training/vae/experiments/vae/protenix_stability/hessian/backtracked-rate60.md#three-independent-starts)

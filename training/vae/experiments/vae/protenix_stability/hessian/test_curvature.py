@@ -2,10 +2,34 @@ import unittest
 
 import numpy as np
 
-from experiments.vae.protenix_stability.hessian.curvature import dense_hessian, newton_direction
+from experiments.vae.protenix_stability.hessian.curvature import alternative_direction, dense_hessian, newton_direction
 
 
 class FullHessianTests(unittest.TestCase):
+    def test_saddle_free_uses_magnitude_and_floors_flat_curvature(self):
+        hessian = np.diag([-3., .1, 4.])
+        gradient = np.array([3., .5, -8.])
+        step, _, _, _ = alternative_direction(hessian, gradient, .5, "saddle-free")
+        np.testing.assert_allclose(step, [-1., -1., 2.])
+
+    def test_trust_region_optimality_and_near_hard_boundary(self):
+        hessian = np.diag([-2., -2., 4.])
+        for component in (.25, 0., 1e-20):
+            gradient = np.array([component, 0., 1.])
+            step, _, spectrum, info = alternative_direction(hessian, gradient, .5, "trust-region")
+            shift = info["trust_region_multiplier"]
+            self.assertGreaterEqual(spectrum[0] + shift, 0.)
+            self.assertAlmostEqual(np.linalg.norm(step), .5)
+            np.testing.assert_allclose((hessian + shift * np.eye(3)) @ step, -gradient, atol=1e-12)
+            self.assertLess(gradient @ step + .5 * step @ hessian @ step, 0.)
+            if component:
+                self.assertLess(step[0], 0.)
+
+    def test_trust_region_keeps_an_interior_newton_step(self):
+        step, _, _, info = alternative_direction(np.diag([2., 4.]), np.array([.1, -.2]), .5, "trust-region")
+        self.assertEqual(info["trust_region_multiplier"], 0.)
+        np.testing.assert_allclose(step, [-.05, .05])
+
     def test_unbounded_damped_direction_scales_with_gradient(self):
         raw = np.diag([-1.5, 3.])
         g = np.array([2., -5.])

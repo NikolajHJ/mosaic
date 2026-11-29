@@ -20,6 +20,11 @@ if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
         options+=(--initialization-panel "$root/founders/founders.json" --initialization-index "$LSB_JOBINDEX")
         output=$results/initial-$LSB_JOBINDEX
         worker=$LSB_JOBID-$LSB_JOBINDEX
+        if [[ $# == 5 ]]; then
+            [[ "$5" == "saddle-free" || "$5" == "trust-region" ]]
+            options+=(--hessian-proposal "$5")
+            output=$output/$5
+        fi
     fi
 else
     : "${LSB_JOBINDEX:?Requires one index per level}"
