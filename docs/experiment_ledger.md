@@ -1,4 +1,6 @@
-### 2026-11-29 — Submitted a batched rank-16 comparison on seed 17
+### 2026-11-29 — Completed the batched rank-16 comparison on seed 17
+
+At update 100 the relaxed losses were −0.58635 for rank 16, −0.50368 for full Newton and −0.23861 for SGD. Rank 16 accepted all 100 updates and took 31.9 optimizer minutes on an A100. Full Newton took 340.2 minutes and SGD took 6.4 minutes on an L40S.
 
 DTU job `30470001` compares a 100-update block Krylov trajectory with the completed clipped and backtracked LR60 full-Hessian and SGD traces. Each build takes four groups of four directions, with 32 central-difference probes in eight width-four scorer calls. The job requested one exclusive A100 for one hour. [Protocol and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md)
 
