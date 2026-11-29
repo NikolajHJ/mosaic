@@ -29,6 +29,22 @@ const table = (headers, rows) =>
   rows.map((row) => "<tr>" + row.map((s) => "<td>" + s + "</td>").join("") + "</tr>").join("") +
   "</tbody>";
 const runs = { ...data.runs };
+const rank16Key = "block-krylov16";
+const rank16SgdKey = "block-krylov16-sgd";
+const directSgd = runs[rank16SgdKey];
+const rank16 = runs[rank16Key];
+const baselineKey = directSgd?.n && directSgd.n === rank16?.n ? rank16SgdKey : "backtrack60";
+const baseline = runs[baselineKey];
+if (rank16?.n && baseline?.n === rank16.n) {
+  runs[rank16Key] = {
+    ...rank16,
+    rows: { ...rank16.rows, gradient: baseline.rows.gradient },
+    stats: { ...rank16.stats, gradient: baseline.stats.gradient },
+    armFounders: { gradient: baseline.founder },
+    sgdHardware: baseline.hardware,
+    elapsed: rank16.elapsed + baseline.rows.gradient.reduce((sum, row) => sum + row.timing.total, 0),
+  };
+}
 for (const pair of data.rateSweep) {
   const rows = Object.fromEntries(arms.map((arm) => [arm, []]));
   for (const row of pair.rows) {
@@ -42,7 +58,7 @@ const current = () => runs[study];
 const runArms = (run = current()) => Object.keys(run.rows);
 const armLabel = (arm) => arm === "hessian"
   ? proposalNames[current().hessian_proposal] ?? (current().krylov_rank ? "Rank-" + current().krylov_rank + " Krylov" : armNames[arm])
-  : armNames[arm];
+  : current().sgdHardware ? "SGD · " + current().sgdHardware.replace("NVIDIA ", "") : armNames[arm];
 const statusLabel = (run) => run.n === run.target ? "Complete"
   : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Status unconfirmed";
 const parisTime = (date) =>
@@ -57,7 +73,7 @@ function renderOverview(run) {
     : rates ? " · Hessian LR " + small(rates.hessian) : "";
   const terminal = runArms(run).map((arm) => {
     const loss = run.rows[arm].at(-1)?.loss ?? run.founder;
-    return loss == null ? "" : " · " + (arm === "gradient" ? "SGD" : armLabel(arm)) + " " + fmt(loss, 5);
+    return loss == null ? "" : " · " + armLabel(arm) + " " + fmt(loss, 5);
   });
   $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
     + terminal.join("");
@@ -79,7 +95,7 @@ const explanations = {
   path: "Sum of realized latent L2 displacements since the founder.",
   calls: "Per-arm center, finite-difference probe and trial calls for this iteration.",
   radius: "Trust radius before backtracking. The accepted step can be much shorter.",
-  build: "Measured wall time for the 512 native gradient probes.",
+  build: "Measured wall time for curvature construction.",
   asymmetry_frobenius_ratio:
     "Relative Frobenius asymmetry of the raw finite-difference matrix before symmetrization.",
   negative_eigenvalues:
@@ -117,7 +133,7 @@ function chart() {
         y: curvature.has(metric) ? row.curvature[metric] : row[metric],
       }));
     if (!start && ["loss", "move", "path"].includes(metric))
-      series[a].unshift({ i: 0, x: 0, y: metric === "loss" ? r.founder : 0 });
+      series[a].unshift({ i: 0, x: 0, y: metric === "loss" ? r.armFounders?.[a] ?? r.founder : 0 });
   }
   const all = Object.values(series)
     .flat()
@@ -317,7 +333,7 @@ function metrics() {
   const first = backtracked ? "first capped trial" : "first proposal";
   const metrics = [
     ["Relaxed contact loss", (a) => fmt(s[a].loss, 6)],
-    ["Change from founder", (a) => signed(s[a].loss - r.founder)],
+    ["Change from founder", (a) => signed(s[a].loss - (r.armFounders?.[a] ?? r.founder))],
     ["Accepted / stalled iterations", (a) => s[a].accepted + " / " + (r.n - s[a].accepted)],
     ...(backtracked ? [
       ["Clipped proposals / iterations", (a) => num(s[a].clipped) + " / " + num(r.n)],
@@ -331,6 +347,8 @@ function metrics() {
     ["Rejected scored proposals", (a) => num(s[a].rejected)],
     ["Largest rejected relaxed loss rise", (a) => signed(s[a].maxRejected)],
     ["Optimizer scorer calls", (a) => num(s[a].calls)],
+    ...(r.sgdHardware ? [["Optimizer minutes", (a) =>
+      fmt(r.rows[a].reduce((sum, row) => sum + row.timing.total, 0) / 60, 2)]] : []),
     ...(backtracked ? [["Trial scoring share of optimizer time", (a) =>
       s[a].trialTimeShare == null ? "—" : fmt(100 * s[a].trialTimeShare, 1) + "%"]] : []),
   ];
@@ -363,7 +381,9 @@ function metrics() {
       " min. At that pace the final optimizer iteration is due around " +
       parisTime(new Date(r.eta * 1000)) +
       " (Paris).";
-  if (r.nativeBatchWidth)
+  if (r.krylov_rank === 16)
+    $("budget").textContent += " Rank 16 uses four distinct probes per curvature batch and duplicates each center or trial across four lanes.";
+  else if (r.nativeBatchWidth)
     $("budget").textContent += " Each scorer call uses " + r.nativeBatchWidth + " identical native batch lanes.";
 }
 function detail() {
@@ -508,7 +528,7 @@ function setIteration(i) {
 function selectRun(key, recordSelection = true) {
   study = key;
   const r = current();
-  $("runPicker").value = $("moleculeStudy").value = study;
+  syncRunPickers(key);
   if (recordSelection && !data.portable && location.protocol === "http:") {
     const url = new URL(location.href);
     url.searchParams.set("run", key);
@@ -527,6 +547,7 @@ function selectRun(key, recordSelection = true) {
   $("moleculeTitle").textContent = r.title;
   $("moleculePair").querySelector("[data-arm='hessian'] h3").textContent = r.krylov_rank || r.hessian_proposal
     ? armLabel("hessian") : "Full Hessian";
+  $("moleculePair").querySelector("[data-arm='gradient'] h3").textContent = r.sgdHardware ? armLabel("gradient") : "SGD";
   for (const id of ["step", "stepNumber"]) {
     $(id).max = r.n;
     $(id).disabled = r.n === 0;
@@ -629,18 +650,21 @@ const runLink = (key, label) => "<a href='?run=" + encodeURIComponent(key) + "#t
 
 if (guardedStarts.length) {
   $("lr60").hidden = false;
-  if (runs["block-krylov16"] && runs.backtrack60) {
-    const k = runs["block-krylov16"];
-    const shared = Math.min(k.n, runs.backtrack60.n);
+  if (rank16 && runs.backtrack60) {
+    const shared = Math.min(rank16.n, runs.backtrack60.n);
+    const comparisons = [[rank16, rank16Key, "hessian", "Rank-16 block Krylov"],
+      [runs.backtrack60, "backtrack60", "hessian", "Full damped Newton"],
+      [runs.backtrack60, "backtrack60", "gradient", "SGD reference"]];
+    if (directSgd) comparisons.splice(2, 0, [directSgd, rank16Key, "gradient", "SGD (matched A100 scorer)"]);
     $("blockComparison").hidden = false;
     $("blockLosses").innerHTML = table(["Method", "GPU", "Progress", "Relaxed loss at update " + shared,
       "Latest relaxed loss", "Optimizer minutes through update " + shared],
-      [["block-krylov16", "hessian", "Rank-16 block Krylov"], ["backtrack60", "hessian", "Full damped Newton"],
-        ["backtrack60", "gradient", "SGD"]].map(([key, arm, label]) => {
-        const run = runs[key], rows = run.rows[arm], prefix = rows.slice(0, shared);
+      comparisons.map(([run, key, arm, label]) => {
+        const rows = run.rows[arm], prefix = rows.slice(0, shared);
+        const atShared = shared ? rows[shared - 1]?.loss : run.founder;
         return [runLink(key, label), escapeHtml(run.hardware ?? run.gpu_family ?? "—"), statusLabel(run) + " · " + run.n + " / " + run.target,
-          fmt(prefix.at(-1)?.loss ?? run.founder, 5), fmt(rows.at(-1)?.loss ?? run.founder, 5),
-          fmt(prefix.reduce((sum, row) => sum + row.timing.total, 0) / 60, 1)];
+          fmt(atShared, 5), fmt(rows.at(-1)?.loss ?? run.founder, 5),
+          shared && prefix.length === shared ? fmt(prefix.reduce((sum, row) => sum + row.timing.total, 0) / 60, 1) : "—"];
       }));
   }
   $("guardedStarts").innerHTML = table(["Initialization", "GPU", "Progress", "Latest damped Newton loss", "Latest SGD loss"],
@@ -848,6 +872,9 @@ function renderBenchmark() {
 renderBenchmark();
 
 const moleculeStudies = data.moleculeView.studies;
+if (runs[rank16Key]?.sgdHardware) {
+  moleculeStudies[rank16Key].arms.gradient = moleculeStudies[baselineKey].arms.gradient;
+}
 const structures = data.moleculeView.structures;
 const moleculeSlider = $("moleculeStep");
 let moleculeSteps = [];
@@ -897,15 +924,39 @@ function updateMoleculeSteps() {
 }
 const uncapped = data.rateSweep.map((pair) => pair.key).sort((a, b) =>
   runs[b].target - runs[a].target || runs[a].rates.gradient - runs[b].rates.gradient);
-for (const id of ["runPicker", "moleculeStudy"]) {
-  const picker = $(id);
-  for (const [label, keys] of [["Uncapped runs", uncapped], ["Backtracked comparisons", Object.keys(data.runs)]]) {
-    const group = document.createElement("optgroup");
-    group.label = label;
-    for (const key of keys) group.append(new Option(runs[key].title, key));
-    picker.append(group);
+const runKeys = Object.keys(data.runs);
+const runGroups = [
+  ["Matched step lengths", ["matched"]],
+  ["Backtracking", ["backtrack60", ...runKeys.filter(key => key.startsWith("br60") || key in proposalNames)]],
+  ["Low-rank approximations", [rank16Key, ...runKeys.filter(key => runs[key].krylov_rank === 8)]],
+  ["Learning-rate sweep", uncapped],
+  ["Independent starts", ["original", ...runKeys.filter(key => key.startsWith("init"))]],
+].map(([label, keys]) => ({ label, keys: keys.filter(key => Object.hasOwn(runs, key)) })).filter(group => group.keys.length);
+const runPickers = [$("runPicker"), $("moleculeStudy")];
+let activeGroup;
+for (const group of runGroups) {
+  group.button = document.createElement("button");
+  group.button.type = "button";
+  group.button.textContent = group.label;
+  group.button.setAttribute("aria-pressed", "false");
+  group.button.onclick = () => {
+    if (activeGroup !== group) selectRun(group.last ?? group.keys[0]);
+  };
+  $("experimentButtons").append(group.button);
+}
+for (const picker of runPickers) picker.onchange = () => selectRun(picker.value);
+function syncRunPickers(key) {
+  const group = runGroups.find(group => group.keys.includes(key));
+  if (group !== activeGroup) {
+    activeGroup?.button.setAttribute("aria-pressed", "false");
+    group.button.setAttribute("aria-pressed", "true");
+    for (const picker of runPickers) {
+      picker.replaceChildren(...group.keys.map(id => new Option(runs[id].title, id)));
+    }
+    activeGroup = group;
   }
-  picker.onchange = () => selectRun(picker.value);
+  group.last = key;
+  for (const picker of runPickers) picker.value = key;
 }
 $("moleculeMode").onchange = () => {
   updateMoleculeSteps();
@@ -913,4 +964,4 @@ $("moleculeMode").onchange = () => {
 };
 moleculeSlider.oninput = () => setIteration(moleculeSteps[Number(moleculeSlider.value)]);
 const linkedRun = new URLSearchParams(location.search).get("run");
-selectRun(Object.hasOwn(runs, linkedRun) ? linkedRun : "matched", false);
+selectRun(runGroups.some(group => group.keys.includes(linkedRun)) ? linkedRun : "matched", false);

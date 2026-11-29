@@ -193,6 +193,18 @@ small {
 .runSelection label {
   font-weight: 650;
 }
+.experimentButtons {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 5px;
+}
+.experimentButtons button[aria-pressed="true"] {
+  color: white;
+  background: var(--h);
+  border-color: var(--h);
+}
 .runSelection select {
   min-width: 0;
   max-width: 100%;

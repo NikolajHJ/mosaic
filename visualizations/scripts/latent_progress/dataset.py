@@ -14,6 +14,7 @@ NAMES = {
     "original": "Independent step lengths",
     "backtrack60": "Backtracked · 100 updates · SGD LR 60",
     "block-krylov16": "Rank-16 block Krylov · batch 4 · LR60 · seed 17",
+    "block-krylov16-sgd": "SGD · batch 4 · LR60 · seed 17",
     "init1": "Independent step lengths · 75 updates",
     "init2": "Independent step lengths · 75 updates",
     "init3": "Independent step lengths · 75 updates",
@@ -149,8 +150,9 @@ def load_report(cache):
         initialization = info.get("initialization_seed")
         krylov_rank = info.get("krylov_rank")
         proposal = info.get("hessian_proposal")
-        backtracked = key == "backtrack60" or key.startswith("br60") or proposal is not None
-        active_arms = ("hessian",) if proposal else ARMS
+        rank16_sgd = key == "block-krylov16-sgd"
+        backtracked = key == "backtrack60" or key.startswith("br60") or proposal is not None or rank16_sgd
+        active_arms = ("gradient",) if rank16_sgd else ("hessian",) if proposal else ARMS
         if initialization:
             case = next(case for case in founder_panel["cases"] if case["seed"] == initialization)
             prefix = "br60" if backtracked else "krylov" if krylov_rank else "init"
@@ -212,6 +214,10 @@ def load_report(cache):
                 if proposal == "block-krylov16":
                     require((contract["krylov_rank"], contract["krylov_block_size"], contract["native_batch_width"])
                             == (16, 4, 4), "Unexpected block curvature or batch width")
+            if rank16_sgd:
+                require(contract["arms"] == ["gradient"] and contract["native_batch_width"] == 4
+                        and contract["native_gradient_mode"] == "batch4-duplicate",
+                        "Unexpected rank-16 SGD baseline")
         hardware = evidence(root / "segments" / str(info["job"]).split("[")[0] / "hardware.json")
         prev = dict.fromkeys(active_arms, founder)
         rows = {a: [] for a in active_arms}

@@ -1,3 +1,7 @@
+### 2026-11-29 — Queued a same-scorer SGD baseline for rank 16
+
+DTU job `30470827` runs 100 clipped and backtracked SGD updates at LR 60 from seed 17 on an A100. It uses the same four-lane scorer as the rank-16 centers and trials and requests 20 minutes. The report pairs rank 16 with the completed L40S SGD trace while the A100 baseline is pending. [Protocol and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#gradient-descent-on-the-a100)
+
 ### 2026-11-29 — Completed the batched rank-16 comparison on seed 17
 
 At update 100 the relaxed losses were −0.58635 for rank 16, −0.50368 for full Newton and −0.23861 for SGD. Rank 16 accepted all 100 updates and took 31.9 optimizer minutes on an A100. Full Newton took 340.2 minutes and SGD took 6.4 minutes on an L40S.

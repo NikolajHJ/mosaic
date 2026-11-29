@@ -14,8 +14,11 @@ if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
     output=$results
     worker=$LSB_JOBID
     if [[ "$mode" == "backtracked" && $# == 5 ]]; then
-        [[ "$5" == "block-krylov16" ]]
-        options+=(--hessian-proposal "$5")
+        case "$5" in
+            block-krylov16) options+=(--hessian-proposal "$5");;
+            sgd-batch4) options+=(--gradient-only-batch-four);;
+            *) echo "Unexpected backtracked worker mode: $5" >&2; exit 1;;
+        esac
     fi
     if [[ "$mode" == "backtracked-multistart" ]]; then
         : "${LSB_JOBINDEX:?Requires one index per initialization}"
@@ -57,7 +60,10 @@ package=$stage/experiments/vae/protenix_stability/hessian
 mkdir -p "$package"
 cp curvature.py trajectory.py fixed_length.py one_update.py "$package/"
 if [[ "${5:-}" == "block-krylov16" ]]; then
-    cp approximate.py batch_native.py "$package/"
+    cp approximate.py "$package/"
+fi
+if [[ "${5:-}" == "block-krylov16" || "${5:-}" == "sgd-batch4" ]]; then
+    cp batch_native.py "$package/"
 fi
 cd "$stage"
 export PYTHONDONTWRITEBYTECODE=1

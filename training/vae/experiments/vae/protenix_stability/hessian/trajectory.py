@@ -202,8 +202,7 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
 
 
 def independent_steps(out, state, model, scorer, active, design, segment, before, *,
-                      updates=UPDATES, rates=None, krylov_rank=None, hessian_proposal="damped"):
-    arms = ARMS if hessian_proposal == "damped" else ("hessian",)
+                      updates=UPDATES, rates=None, krylov_rank=None, hessian_proposal="damped", arms=ARMS):
     current = {}
     for arm in arms:
         directory = out / arm
@@ -290,6 +289,10 @@ def run(args):
         raise ValueError("Backtracked rate plan requires independent full-Hessian and SGD arms")
     backtracked = read_state(backtracked_path) if backtracked_path else None
     hessian_proposal = getattr(args, "hessian_proposal", "damped")
+    gradient_only = getattr(args, "gradient_only_batch_four", False)
+    if gradient_only and (not backtracked or hessian_proposal != "damped" or batched_vjp):
+        raise ValueError("The width-four SGD baseline requires an independent backtracked plan")
+    arms = ("gradient",) if gradient_only else ARMS if hessian_proposal == "damped" else ("hessian",)
     if hessian_proposal != "damped" and (not backtracked or (not panel_path and hessian_proposal != "block-krylov16")):
         raise ValueError("Alternative Hessian proposals require a backtracked plan and a saved founder")
     rates = None
@@ -318,7 +321,7 @@ def run(args):
         raise ValueError("Specify both the paired study panel and its saved matrix directory")
     worker_args = ([__package__ + ".batch_native", "--batched-scalar"] if batched_vjp
                    else ["latentmol.guidance.mosaic_protenix_worker"])
-    if hessian_proposal == "block-krylov16":
+    if hessian_proposal == "block-krylov16" or gradient_only:
         worker_args = [__package__ + ".batch_native", "--batched-scalar-four"]
     with MosaicProtenixScorer(model.spec, active, command=[plan["mosaic_python"], "-m", *worker_args],
             config=read_state(args.native),
@@ -363,6 +366,8 @@ def run(args):
             from .approximate import BLOCK_SEED
             identity.update(krylov_rank=16, krylov_block_size=4, starting_block_rng=BLOCK_SEED,
                             native_batch_width=4, native_gradient_mode="distinct-probes-duplicated-center-and-trials")
+        if gradient_only:
+            identity.update(arms=list(arms), native_batch_width=4, native_gradient_mode="batch4-duplicate")
         contract = out / "contract.json"
         if contract.exists() and read_state(contract) != identity:
             raise ValueError("Run inputs differ from saved contract")
@@ -385,7 +390,7 @@ def run(args):
             current = independent_steps(
                 out, state, model, scorer, active, design, segment, before, updates=identity["updates"],
                 rates=backtracked["learning_rates"] if backtracked else None, krylov_rank=krylov_rank,
-                hessian_proposal=hessian_proposal)
+                hessian_proposal=hessian_proposal, arms=arms)
         check_model(model, before)
     write_json(segment / "finished.json", dict(native_shutdown=scorer.shutdown_status,
                updates={k:v["step"] for k,v in current.items()}))
@@ -419,4 +424,5 @@ if __name__ == "__main__":
                         default="damped")
     parser.add_argument("--krylov-rank", type=int)
     parser.add_argument("--batched-vjp", action="store_true")
+    parser.add_argument("--gradient-only-batch-four", action="store_true")
     run(parser.parse_args())
