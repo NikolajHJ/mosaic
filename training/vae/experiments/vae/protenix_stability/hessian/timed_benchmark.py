@@ -18,11 +18,11 @@ from latentmol.experiments import file_sha256, write_json
 from latentmol.graph_policy import graph_from_decoder
 from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
 
-from .one_update import BLOCK_SHA, FOUNDER
+from .one_update import BLOCK_SHA, FOUNDER, STEP
 from .trajectory import check_model, initial_state, one_iteration, read_state
 
 
-METHODS = ("rank16", "dense", "sgd")
+METHODS = ("rank16", "dense", "sgd", "lbfgs", "rank16-reuse")
 
 
 class BudgetExpired(Exception):
@@ -47,6 +47,10 @@ def run(args):
         if case["index"] != args.founder_index or case["block"] != args.block.name:
             raise ValueError("Changed founder panel or index")
         expected_block, expected_smiles, seed = case["block_sha256"], case["smiles"], case["seed"]
+    alternative = args.method in ("lbfgs", "rank16-reuse")
+    if alternative and (args.scorer != "protenix" or seed != 17 or args.seconds != 1200 or args.batch_width != 4):
+        raise ValueError("Alternative optimizer configuration differs from the matched controls")
+    curvature = args.method in ("rank16", "dense", "rank16-reuse")
     if (file_sha256(args.plan) != args.plan_sha256 or file_sha256(args.checkpoint) != plan["checkpoint_sha256"]
             or file_sha256(args.block) != expected_block or (args.seconds > 0) == (args.updates > 0)):
         raise ValueError("Invalid budget, founder or frozen checkpoint")
@@ -58,6 +62,19 @@ def run(args):
     before = _model_identity(model)
     design = LatentDesignConfig(**read_state(args.design)["design"])
     rates = read_state(args.rate_plan)["learning_rates"]
+    direction_provider = None
+    optimizer_settings = {}
+    if alternative:
+        from .timed_directions import LimitedMemoryBFGS, ReusedKrylov
+
+        if args.method == "lbfgs":
+            direction_provider = LimitedMemoryBFGS(rates["gradient"])
+            optimizer_settings = dict(memory=direction_provider.memory, initial_scale=rates["gradient"])
+            rates = dict(rates, gradient=1.)
+        else:
+            direction_provider = ReusedKrylov(rates["gradient"] / rates["hessian"], STEP)
+            optimizer_settings = dict(refresh_interval=direction_provider.interval, early_refresh="rejected_ladder",
+                                      complement_rate=rates["gradient"])
     with np.load(args.block, allow_pickle=False) as block:
         point = block["latent"][0].copy()
         labels = [block[k][0].copy() for k in ("atoms", "charges", "bonds_upper")]
@@ -100,7 +117,7 @@ def run(args):
         warm = trial(point, {"temperature": 1.})["binding"]
         if not math.isclose(warm, state["contact"], abs_tol=5e-6, rel_tol=2e-5):
             raise ValueError("Trial scoring disagrees with the gradient path at the founder")
-        if args.method != "sgd":
+        if curvature:
             from .approximate import batch_scorer
             warm_batch = batch_scorer(model, scorer, active, [point] * args.batch_width)
             if any(not np.isfinite(g).all() or not math.isclose(f, warm, abs_tol=5e-6, rel_tol=2e-5)
@@ -112,11 +129,12 @@ def run(args):
             job=os.environ["LSB_JOBID"], source=args.source_sha256, founder_sha256=expected_block, seed=seed,
             checkpoint=plan["checkpoint_sha256"], frozen_vae=before, hardware=hardware,
             scorer=args.scorer, worker=scorer.identity, method=args.method, budget_seconds=args.seconds,
-            updates=args.updates, batch_width=args.batch_width if args.method != "sgd" else None,
+            updates=args.updates, batch_width=args.batch_width if curvature else None,
             loss_scale=factor, learning_rates=rates, radius=design.max_step_norm, setup_seconds=time.monotonic()-setup_start,
             trajectory_file="steps.jsonl", first_order_trial="value_only", founder_loss=state["contact"]/factor,
+            optimizer_settings=optimizer_settings,
         ))
-        arm = "gradient" if args.method == "sgd" else "hessian"
+        arm = "hessian" if curvature else "gradient"
         proposal = "block-krylov16" if args.method == "rank16" else "damped"
         start = time.monotonic()
         deadline = start + args.seconds if args.seconds else math.inf
@@ -133,7 +151,7 @@ def run(args):
                     row = one_iteration(arm, state, index, model, scorer, active, design, args.output,
                                         rates=rates, hessian_proposal=proposal, batch_dense=args.method == "dense",
                                         evaluate_trials=trial, check_budget=check_budget, save_matrix=False,
-                                        batch_width=args.batch_width)
+                                        batch_width=args.batch_width, direction_provider=direction_provider)
                     elapsed = time.monotonic() - start
                     if args.seconds and elapsed >= args.seconds:
                         break
@@ -142,6 +160,12 @@ def run(args):
                 sample = dict(update=index, elapsed_seconds=elapsed, relaxed_loss=row["contact"]/factor,
                               valid=row["valid"], smiles=row["smiles"], accepted=row["accepted"],
                               seconds=row["seconds"], calls=row["calls"])
+                if alternative:
+                    sample["diagnostics"] = row["diagnostics"]
+                    sample["clipped"] = row["clipped"]
+                    sample["accepted_scale"] = next((t["scale"] for t in row["trials"] if t["accepted"]), None)
+                if args.method == "rank16-reuse" and not row["accepted"]:
+                    direction_provider.invalidate()
                 stream.write(json.dumps(sample, separators=(",", ":"), allow_nan=False) + "\n")
                 state = row
                 if index == 1 or index % 25 == 0:

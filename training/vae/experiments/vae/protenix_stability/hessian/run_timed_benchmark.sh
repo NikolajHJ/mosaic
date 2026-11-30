@@ -16,7 +16,12 @@ method=${methods[$LSB_JOBINDEX-1]}
 block=$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz
 reference=/work3/s234818/mosaic/runs/20261128-vae-backtrack60-01
 options=(--seconds 1200)
-if [[ "$mode" == "standard" ]]; then
+if [[ "$mode" == "alternatives" ]]; then
+    [[ "$scorer" == "protenix" && "$LSB_JOBINDEX" =~ ^[12]$ ]]
+    methods=(lbfgs rank16-reuse)
+    method=${methods[$LSB_JOBINDEX-1]}
+    output=$output/$method
+elif [[ "$mode" == "standard" ]]; then
     seeds=(17 18 29)
     seed=${seeds[$LSB_JOBINDEX-1]}
     method=$6
@@ -47,6 +52,9 @@ tar -xzf "$study/source.tar.gz" -C "$stage"
 package=$stage/experiments/vae/protenix_stability/hessian
 mkdir -p "$package"
 cp approximate.py batch_native.py curvature.py one_update.py timed_benchmark.py trajectory.py "$package/"
+if [[ "$mode" == "alternatives" ]]; then
+    cp timed_directions.py "$package/"
+fi
 extra=()
 if [[ "$scorer" == "nesso" ]]; then
     export COMBINED_NESSO_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"

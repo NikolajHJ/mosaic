@@ -87,6 +87,13 @@ def compute_benchmarks(base):
         if (root / name).is_dir():
             timed[name] = [run(root / name / method, f"{array}[{i}]", method, 17, 4 if method != "sgd" else None)
                            for i, method in enumerate(methods, 1)]
+    alternatives = Path.home() / "dbmol-control/protenix-vae-timed20-alternatives-20261130a/submission.receipt.json"
+    if "protenix" in timed and alternatives.is_file():
+        receipt = json.loads(alternatives.read_bytes())
+        if receipt["job"] and receipt["methods"] == ["lbfgs", "rank16-reuse"]:
+            output = base / "20261130-vae-timed20-alternatives-01"
+            for i, (method, width) in enumerate((("lbfgs", None), ("rank16-reuse", 4)), 1):
+                timed["protenix"].append(run(output / method, f"{receipt['job']}[{i}]", method, 17, width))
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):

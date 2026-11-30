@@ -71,7 +71,7 @@ def check_model(model, expected):
 
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
                   rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
-                  evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4):
+                  evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -91,10 +91,26 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     center_loss = losses(center)["total"]
     gradient = center["gradient"].flatten().numpy().astype(np.float64)
     norm = float(np.linalg.norm(gradient))
+    if not np.isfinite(gradient).all():
+        raise FloatingPointError("Nonfinite latent gradient")
     build_start = time.monotonic()
     matrix = None
     diagnostics = {}
-    if name == "hessian":
+
+    def probe_batch(points):
+        from .approximate import batch_scorer
+
+        for offset in range(0, len(points), batch_width):
+            if check_budget is not None:
+                check_budget()
+            group = points[offset:offset + batch_width]
+            calls["probes"] += len(group)
+            yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"])
+
+    if direction_provider is not None:
+        direction, matrix, diagnostics = direction_provider(z, gradient, probe_batch)
+        solve_start = build_start + diagnostics.get("curvature_construction_seconds", 0.)
+    elif name == "hessian":
         def probe(point):
             value = evaluate(point, "probes", target)
             return value["gradient"].flatten().numpy(), losses(value)["total"]
@@ -102,17 +118,6 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         def progress(n):
             if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
                 print(f"step {step}, Hessian columns {n}/256", flush=True)
-
-        if batch_dense or hessian_proposal == "block-krylov16":
-            from .approximate import batch_scorer
-
-            def probe_batch(points):
-                for offset in range(0, len(points), batch_width):
-                    if check_budget is not None:
-                        check_budget()
-                    group = points[offset:offset + batch_width]
-                    calls["probes"] += len(group)
-                    yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"])
 
         if krylov_rank is not None or hessian_proposal == "block-krylov16":
             from .approximate import block_krylov16, finite_difference_subspace
@@ -206,7 +211,7 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                   diagnostics=diagnostics)
     if rates is not None:
         record.update(learning_rate=learning_rate, unclipped_step_norm=proposal_norm, clipped=proposal_norm > radius)
-    if name == "hessian":
+    if name == "hessian" and direction_provider is None:
         expected_probes = 2 * diagnostics.get("krylov_rank", len(z))
         if calls["probes"] != expected_probes:
             raise RuntimeError("Incomplete Hessian probing")
@@ -218,6 +223,10 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                                     direction=direction, gradient=gradient, endpoint=point, **probes)
             record["matrix_file"] = str(path.relative_to(segment.parent.parent))
             record["matrix_sha256"] = file_sha256(path)
+    if direction_provider is not None and "curvature_rebuilt" in diagnostics:
+        expected_probes = 2 * diagnostics["krylov_rank"] if diagnostics["curvature_rebuilt"] else 0
+        if calls["probes"] != expected_probes:
+            raise RuntimeError("Unexpected reused-curvature probe count")
     record["seconds"] = dict(center=build_start-t0, construction=solve_start-build_start,
                              solve=trial_start-solve_start, trials=trial_end-trial_start,
                              total=time.monotonic()-t0)

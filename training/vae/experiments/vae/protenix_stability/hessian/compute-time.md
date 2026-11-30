@@ -24,3 +24,13 @@ For each seed measure Nesso’s latent gradient norm at its founder. Use the sav
 Array indices 1, 2 and 3 correspond to seeds 17, 18 and 29. A100 and L40S runs record the hardware in their contracts. The timed comparisons use A100 for all methods. The longer runs were distributed across queues and compare equal update budgets.
 
 The sealed launcher is `run_timed_benchmark.sh`. The DTU output root is `/work3/s234818/mosaic/runs/20261130-vae-timed20-01/`. Local source, submission receipts and storage admission are in `~/mosaic-artifacts/protenix-vae-timed20-{protenix,nesso}-20261130a/`. Each method writes its replayed founder, setup time, calibration, committed scores and shutdown receipt.
+
+## L-BFGS and curvature reuse on Protenix
+
+DTU array `30490184[1–2]` adds two seed-17 arms to the 20-minute A100 comparison. The sealed scorer, founder, checkpoint, step cap of 0.5 and loss-only backtracking match the existing fresh rank-16 and SGD controls in `30488871[1,3]`. Both new arms reserve 40 minutes per element for startup, timed optimization and teardown.
+
+Index 1 uses L-BFGS with ten positive-curvature history pairs and scale 60 until a usable pair is available. It updates the approximation from the displacement and gradient change between accepted states. The search starts from the full proposed L-BFGS step before clipping and backtracking.
+
+Index 2 uses rank-16 batch-4 curvature rebuilt every five updates or immediately after a fully rejected ladder. The projected Newton solve uses the current gradient and the same damping and rate as fresh rank 16. The gradient component outside the cached basis uses the SGD learning rate of 60. Each saved record includes rebuild age, probe calls, clipping and accepted backtracking scale.
+
+The new output root is `/work3/s234818/mosaic/runs/20261130-vae-timed20-alternatives-01/`. The sealed source, capacity receipt and submission receipt are in `~/mosaic-artifacts/protenix-vae-timed20-alternatives-20261130a/`. At submission both new arms were pending. The matched fresh rank-16 control finished 89 updates at relaxed contact loss −0.60905, with the final update saved at 1195.4 seconds. The matched SGD control was still pending.

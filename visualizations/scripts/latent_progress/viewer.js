@@ -756,8 +756,10 @@ function renderInitializationStudies() {
 }
 renderInitializationStudies();
 
-const computeMethods = { rank16: "Rank-16 Krylov", dense: "Full Hessian", sgd: "SGD" };
-const computeColors = { rank16: "#006e63", dense: "#315c9b", sgd: "#b14a29" };
+const computeMethods = { rank16: "Rank-16 Krylov", dense: "Full Hessian", sgd: "SGD",
+  lbfgs: "L-BFGS", "rank16-reuse": "Rank-16 Krylov, reuse" };
+const computeColors = { rank16: "#006e63", dense: "#315c9b", sgd: "#b14a29",
+  lbfgs: "#91457d", "rank16-reuse": "#7c650c" };
 const computeLabel = run => computeMethods[run.method] + (run.width ? " · batch " + run.width : "");
 
 function computePlot(runs) {
