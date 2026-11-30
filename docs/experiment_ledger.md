@@ -1,3 +1,7 @@
+### 2026-11-30 — Submitted the compute-time and Nesso‑1 comparisons
+
+DTU arrays `30488871` and `30489002` compare rank 16 batch 4, full Hessian batch 4 and SGD for 20 optimizer minutes per method. Nesso arrays `30489003–30489005` add nine clipped and backtracked 100-update runs across three seeds. Nesso objective scaling uses the latent gradient norms from matched founders. [Settings, dependencies and report](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md)
+
 ### 2026-11-30 — Submitted two batched rank-16 replications
 
 Jobs `30482612[1]` and `30482613[3]` repeat the seed-17 width-four rank-16 LR60 protocol for 100 updates on saved seeds 18 and 29. Each includes an SGD arm with the same scorer and reuses the completed full-Hessian reference for its founder. Seed 18 is queued on A100 and seed 29 on L40S. [Settings and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#replications-on-seeds-18-and-29)

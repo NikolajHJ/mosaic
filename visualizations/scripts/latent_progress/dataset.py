@@ -426,6 +426,9 @@ def load_report(cache):
     initialization = capture.get("initializationStudies")
     if initialization:
         digest.update(json.dumps(initialization, sort_keys=True, allow_nan=False).encode())
+    compute = capture.get("computeBenchmarks")
+    if compute:
+        digest.update(json.dumps(compute, sort_keys=True, allow_nan=False).encode())
     return dict(
         captured=capture["captured"],
         runs=runs,
@@ -434,6 +437,7 @@ def load_report(cache):
         calibrationVariation=variation,
         benchmark=benchmark_results(cache, digest),
         initializationStudies=initialization,
+        computeBenchmarks=compute,
         panel=panel,
         sourceSha256=digest.hexdigest(),
         checkpoint=identity[0],

@@ -58,6 +58,44 @@ def scheduler_status(job):
     return status.stdout.strip() or "UNKNOWN"
 
 
+def compute_benchmarks(base):
+    root = base / "20261130-vae-timed20-01"
+
+    def run(path, job, method, seed, width):
+        contract = path / "contract.json"
+        settings = json.loads(contract.read_bytes()) if contract.is_file() else None
+        history = path / "steps.jsonl"
+        rows = []
+        if history.is_file():
+            # Ignore a possible partial final line while the worker is appending.
+            rows = [json.loads(line) for line in history.read_bytes().split(b"\n")[:-1]]
+        if rows:
+            if settings is None or settings["method"] != method:
+                raise ValueError("Timed trajectory differs from its registered method")
+            if settings["scorer"] == "protenix" and "seed" not in settings:
+                if settings["founder_sha256"] != "81a5ae7fa4050ecbf8a3217a6aeb81f03b0c6b11f8fca92800e77b7a7595f165":
+                    raise ValueError("Unexpected original timed Protenix founder")
+            elif settings["seed"] != seed or settings["batch_width"] != width:
+                raise ValueError("Timed trajectory differs from its registered founder or batch width")
+        return dict(job=job, status="DONE" if (path / "finished.json").is_file() else scheduler_status(job),
+                    method=method, seed=seed, width=width, settings=settings,
+                    points=[[r["elapsed_seconds"], r["relaxed_loss"], r["valid"]] for r in rows])
+
+    methods = ("rank16", "dense", "sgd")
+    timed = {}
+    for name, array in (("protenix", "30488871"), ("nesso", "30489002")):
+        if (root / name).is_dir():
+            timed[name] = [run(root / name / method, f"{array}[{i}]", method, 17, 4 if method != "sgd" else None)
+                           for i, method in enumerate(methods, 1)]
+    standard = []
+    if (root / "nesso100").is_dir():
+        for method, array in zip(methods, ("30489003", "30489004", "30489005")):
+            for i, seed in enumerate((17, 18, 29), 1):
+                standard.append(run(root / "nesso100" / f"seed-{seed}" / method, f"{array}[{i}]", method, seed,
+                                    2 if method != "sgd" else None))
+    return dict(timed=timed, standard=standard)
+
+
 def initialization_studies(base):
     def read(path):
         return json.loads(path.read_bytes())
@@ -121,7 +159,7 @@ def main():
     base = Path("/work3/s234818/mosaic/runs")
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {},
-            "initializationStudies": initialization_studies(base)}
+            "initializationStudies": initialization_studies(base), "computeBenchmarks": compute_benchmarks(base)}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)

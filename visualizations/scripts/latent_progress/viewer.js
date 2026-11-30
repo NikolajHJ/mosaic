@@ -756,6 +756,72 @@ function renderInitializationStudies() {
 }
 renderInitializationStudies();
 
+const computeMethods = { rank16: "Rank-16 Krylov", dense: "Full Hessian", sgd: "SGD" };
+const computeColors = { rank16: "#006e63", dense: "#315c9b", sgd: "#b14a29" };
+const computeLabel = run => computeMethods[run.method] + (run.width ? " · batch " + run.width : "");
+
+function computePlot(runs) {
+  const series = runs.filter(run => run.settings).map(run => ({
+    run, points: [[0, run.settings.founder_loss], ...run.points],
+  }));
+  if (!series.length) return '<p class="note">Waiting for the first saved scores.</p>';
+  const scores = series.flatMap(s => s.points.map(point => point[1]));
+  const bottom = Math.min(...scores), top = Math.max(...scores);
+  const pad = .08 * (top - bottom) || .01;
+  const low = bottom - pad, high = top + pad;
+  const x = seconds => 70 + 464 * seconds / 1200;
+  const y = loss => 220 - 198 * (loss - low) / (high - low);
+  const grid = [0, 5, 10, 15, 20].map(minute => {
+    const px = x(minute * 60);
+    return `<path d="M${px} 22 V220" stroke="#e0e7e3"/><text x="${px}" y="241" text-anchor="middle">${minute}</text>`;
+  }).join("") + Array.from({length: 5}, (_, i) => {
+    const score = low + i * (high - low) / 4;
+    const py = y(score);
+    return `<path d="M70 ${py} H534" stroke="#e0e7e3"/><text x="63" y="${py + 4}" text-anchor="end">${fmt(score, 3)}</text>`;
+  }).join("");
+  const curves = series.map(({run, points}) => {
+    const color = computeColors[run.method];
+    const [time, loss] = points.at(-1);
+    let segments = `M${x(0)} ${y(points[0][1])}`;
+    for (const [seconds, value] of points.slice(1)) segments += ` H${x(seconds)} V${y(value)}`;
+    if (run.status === "DONE") segments += ` H${x(1200)}`;
+    return `<path d="${segments}" fill="none" stroke="${color}" stroke-width="2"/>
+      <circle cx="${x(time)}" cy="${y(loss)}" r="3" fill="${color}"><title>${computeLabel(run)} at ${fmt(time/60, 1)} min, loss ${fmt(loss, 5)}</title></circle>`;
+  }).join("");
+  return `<svg viewBox="0 0 550 270" role="img" aria-label="Relaxed loss versus optimizer minutes">
+    ${grid}${curves}<text x="302" y="263" text-anchor="middle">Optimizer minutes</text>
+    <text x="-121" y="13" text-anchor="middle" transform="rotate(-90)">Relaxed loss</text></svg>`;
+}
+
+function renderComputeBenchmarks() {
+  const dataSet = data.computeBenchmarks;
+  if (!dataSet || !Object.keys(dataSet.timed).length) return;
+  $("compute-time").hidden = false;
+  const status = run => statusLabel({ n: run.status === "DONE" ? 1 : 0, target: 1, scheduler: run.status });
+  for (const [name, runs] of Object.entries(dataSet.timed)) {
+    const section = document.createElement("article");
+    section.innerHTML = `<h3>${name === "nesso" ? "Nesso‑1 affinity loss" : "Protenix relaxed contact loss"}</h3>
+      ${computePlot(runs)}<div class="tablescroll"><table>${table(
+        ["Method", "Status", "Updates", "Latest loss", "Best loss at valid decode"],
+        runs.map(run => {
+          const valid = run.points.filter(point => point[2]).map(point => point[1]);
+          return [`<span style="color:${computeColors[run.method]}">${computeLabel(run)}</span>`, status(run),
+            run.points.length, fmt(run.points.at(-1)?.[1], 5), valid.length ? fmt(Math.min(...valid), 5) : "—"];
+        }),
+      )}</table></div>`;
+    $("computePlots").append(section);
+  }
+  if (dataSet.standard.length) {
+    $("nesso100").hidden = false;
+    $("nesso100Results").innerHTML = table(
+      ["Seed", "Method", "Status", "Updates", "Latest affinity loss", "LR multiplier"],
+      dataSet.standard.map(run => [run.seed, computeLabel(run), status(run), run.points.length + " / 100",
+        fmt(run.points.at(-1)?.[1], 5), fmt(run.settings?.loss_scale, 4)]),
+    );
+  }
+}
+renderComputeBenchmarks();
+
 function learningRateSweep() {
   const levels = data.rateSweep;
   if (!levels.length) {

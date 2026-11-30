@@ -14,6 +14,12 @@ class BatchedServer(base.NativeServer):
 
         self._batch = eqx.filter_jit(jax.vmap(self._evaluate, in_axes=(None, None, None, 0, 0, 0)))
 
+        @eqx.filter_jit
+        def score(model, context, key, a, c, b):
+            return self._batch(model, context, key, a, c, b)[0]
+
+        self._score = score
+
     def evaluate(self, request):
         if "batch" not in request:
             return super().evaluate(request)
@@ -32,8 +38,13 @@ class BatchedServer(base.NativeServer):
         if (not np.allclose(b, b.swapaxes(1,2), atol=1e-6, rtol=0)
                 or not np.allclose(b[:,np.arange(n),np.arange(n),0], 1, atol=1e-6, rtol=0)):
             raise ValueError("Invalid native probe bonds")
-        (loss, (aux, finite)), gradients = self._batch(self.model, self.context, self.key,
-                                                       *(jnp.asarray(x) for x in (a,c,b)))
+        args = (self.model, self.context, self.key, *(jnp.asarray(x) for x in (a, c, b)))
+        if request.get("value_only"):
+            loss, (_, finite) = self._score(*args)
+            if not np.asarray(finite).all() or not np.isfinite(np.asarray(loss)).all():
+                raise FloatingPointError("Nonfinite batched loss")
+            return dict(losses=np.asarray(loss).tolist())
+        (loss, (aux, finite)), gradients = self._batch(*args)
         loss = np.asarray(loss)
         gradients = [np.asarray(g) for g in gradients]
         if not np.asarray(finite).all() or not np.isfinite(loss).all() or any(not np.isfinite(g).all() for g in gradients):
@@ -50,7 +61,9 @@ class BatchedScalarServer(BatchedServer):
         if "batch" in request:
             return super().evaluate(request)
         duplicated = {name: [values] * self.width for name, values in request["arrays"].items()}
-        result = super().evaluate({"batch": duplicated})
+        result = super().evaluate({"batch": duplicated, "value_only": request.get("value_only", False)})
+        if request.get("value_only"):
+            return dict(loss=result["losses"][0])
         return dict(loss=result["losses"][0],
                     gradients={name: values[0] for name, values in result["gradients"].items()},
                     aux={name: values[0] for name, values in result["aux"].items()})

@@ -1,0 +1,9 @@
+{
+  "assets_dir": "/work3/s234818/latentmol/assets/nesso1-brd4-20261120a",
+  "seed": 9312401,
+  "asset_sha256": {
+    "checkpoint/model.safetensors": "9928a8a824d147d665e76656804af1cd91c86731516d0b561f9fd1c91ee45622",
+    "checkpoint/hparams.json": "06aa0c44fcd44eaa2c5c2473bfcf0d9a3af892d867e5279859bb22eb0f6e2d72",
+    "assets-ready.json": "2faba56582491d870321b3d685863dc2da6de29b3baac3b3a89d0fd927060ec3"
+  }
+}

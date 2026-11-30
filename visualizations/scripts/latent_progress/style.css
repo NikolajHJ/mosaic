@@ -293,6 +293,21 @@ small {
   display: block;
   cursor: crosshair;
 }
+.computePlots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+}
+.computePlots svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-bottom: 14px;
+}
+.computePlots svg text {
+  font: 12px var(--font);
+  fill: var(--ink);
+}
 .plot svg text {
   font: 12px var(--font);
   fill: var(--mute);

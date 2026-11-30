@@ -2,6 +2,7 @@
 
 import argparse
 from collections import Counter
+from itertools import islice
 import json
 import os
 from pathlib import Path
@@ -69,13 +70,16 @@ def check_model(model, expected):
 
 
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
-                  rates=None, krylov_rank=None, hessian_proposal="damped"):
+                  rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
+                  evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
     radius = previous["next_radius"]
 
     def evaluate(point, phase, target=None):
+        if check_budget is not None:
+            check_budget()
         calls[phase] += 1
         return evaluate_point(model, scorer, torch.from_numpy(point).reshape(1, 256), active,
                               design, step - 1, target_bundle=target)
@@ -99,12 +103,20 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
             if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
                 print(f"step {step}, Hessian columns {n}/256", flush=True)
 
+        if batch_dense or hessian_proposal == "block-krylov16":
+            from .approximate import batch_scorer
+
+            def probe_batch(points):
+                for offset in range(0, len(points), batch_width):
+                    if check_budget is not None:
+                        check_budget()
+                    group = points[offset:offset + batch_width]
+                    calls["probes"] += len(group)
+                    yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"])
+
         if krylov_rank is not None or hessian_proposal == "block-krylov16":
-            from .approximate import batch_scorer, block_krylov16, finite_difference_subspace
+            from .approximate import block_krylov16, finite_difference_subspace
             if hessian_proposal == "block-krylov16":
-                def probe_batch(points):
-                    calls["probes"] += len(points)
-                    return batch_scorer(model, scorer, active, points, temperature=center["schedule"]["temperature"])
                 basis, raw, probes = block_krylov16(z, gradient, probe_batch, STEP)
             else:
                 basis, raw, probes = finite_difference_subspace(z, gradient, probe, STEP, krylov_rank)
@@ -122,12 +134,16 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                 direction, spectrum = np.zeros_like(gradient), np.empty(0)
             diagnostics["krylov_rank"] = basis.shape[1]
             if hessian_proposal == "block-krylov16":
-                diagnostics.update(block_restarts=probes["block_restarts"], probe_batches=calls["probes"] // 4)
+                diagnostics.update(block_restarts=probes["block_restarts"], probe_batches=calls["probes"] // batch_width)
             probes["basis"] = basis
             derivative = subgradient
             fd_name = "directional_loss_fd_relative_gradient_error"
         else:
-            raw, probes = dense_hessian(z, probe, STEP, progress)
+            def batched_probes(points):
+                while group := list(islice(points, batch_width)):
+                    yield from probe_batch(group)
+
+            raw, probes = dense_hessian(z, probe, STEP, progress, evaluate_many=batched_probes if batch_dense else None)
             solve_start = time.monotonic()
             if rates is None:
                 direction, matrix, spectrum, diagnostics = newton_direction(raw, gradient, radius)
@@ -158,7 +174,13 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     trial_start = time.monotonic()
 
     def evaluate_trial(point):
-        value = evaluate(point, "trial", target)
+        if evaluate_trials is None:
+            value = evaluate(point, "trial", target)
+        else:
+            if check_budget is not None:
+                check_budget()
+            calls["trial"] += 1
+            value = evaluate_trials(point, center["schedule"])
         return value, _observe(value["graph"], center["graph"], active, model.spec), losses(value)
 
     trials, point, selected = trial_ladder(
@@ -188,13 +210,14 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         expected_probes = 2 * diagnostics.get("krylov_rank", len(z))
         if calls["probes"] != expected_probes:
             raise RuntimeError("Incomplete Hessian probing")
-        path = segment / f"hessian-{step:04d}.npz"
-        with path.open("xb") as output:
-            matrix_key = "projected_hessian_raw" if "krylov_rank" in diagnostics else "hessian_raw"
-            np.savez_compressed(output, z=z, **{matrix_key: raw}, eigenvalues=spectrum,
-                                direction=direction, gradient=gradient, endpoint=point, **probes)
-        record["matrix_file"] = str(path.relative_to(segment.parent.parent))
-        record["matrix_sha256"] = file_sha256(path)
+        if save_matrix:
+            path = segment / f"hessian-{step:04d}.npz"
+            with path.open("xb") as output:
+                matrix_key = "projected_hessian_raw" if "krylov_rank" in diagnostics else "hessian_raw"
+                np.savez_compressed(output, z=z, **{matrix_key: raw}, eigenvalues=spectrum,
+                                    direction=direction, gradient=gradient, endpoint=point, **probes)
+            record["matrix_file"] = str(path.relative_to(segment.parent.parent))
+            record["matrix_sha256"] = file_sha256(path)
     record["seconds"] = dict(center=build_start-t0, construction=solve_start-build_start,
                              solve=trial_start-solve_start, trials=trial_end-trial_start,
                              total=time.monotonic()-t0)
