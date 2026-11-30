@@ -28,11 +28,14 @@ INITIALIZATION_ARRAYS = (
      (("30466025", "L40S"), ("30466026", "V100"), ("30466027", "A40"))),
 )
 VARIANTS = {"saddle-free": ("30466380[3]", "A40"), "trust-region": ("30466381[3]", "L40S")}
+RANK16_REPEATS = {"block-krylov16-18": (1, "30482612[1]", "A100"), "block-krylov16-29": (3, "30482613[3]", "L40S")}
 for prefix, folder, target, allocations in INITIALIZATION_ARRAYS:
     for index, (job, _) in enumerate(allocations, 1):
         RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", target, f"{job}[{index}]", ("hessian", "gradient"))
 for method, (job, _) in VARIANTS.items():
     RUNS[method] = (f"20261129-vae-curvature-seed29-01/initial-3/{method}", 100, job, ("hessian",))
+for label, (index, job, _) in RANK16_REPEATS.items():
+    RUNS[label] = (f"20261130-vae-krylov16-multistart-01/initial-{index}/block-krylov16", 100, job, ("hessian", "gradient"))
 RATE_ARRAYS = (
     (range(1, 6), 200, "30423040", "20261127-vae-proplr-01", "protenix-vae-proplr-20261127a"),
     (range(6, 8), 200, "30423153", "20261127-vae-proplr-high-01", "protenix-vae-proplr-high-20261127a"),
@@ -126,6 +129,8 @@ def main():
         cases = {f"{prefix}{case['index']}": {**case, "gpu_family": allocations[case["index"] - 1][1]}
                  for prefix, _, _, allocations in INITIALIZATION_ARRAYS for case in founder_cases}
         cases.update({method: {**founder_cases[2], "gpu_family": gpu} for method, (_, gpu) in VARIANTS.items()})
+        cases.update({label: {**founder_cases[index - 1], "gpu_family": gpu}
+                      for label, (index, _, gpu) in RANK16_REPEATS.items()})
         rate_metadata = {}
         for indices, _, _, _, control in RATE_ARRAYS:
             plan_bytes = (Path.home() / "dbmol-control" / control / "rate-plan.json").read_bytes()
@@ -196,6 +201,8 @@ def main():
                     meta["runs"][label]["krylov_rank"] = 8
                 if label in VARIANTS:
                     meta["runs"][label]["hessian_proposal"] = label
+                if label in RANK16_REPEATS:
+                    meta["runs"][label].update(krylov_rank=16, hessian_proposal="block-krylov16")
         bundle.writestr("capture.json", json.dumps(meta))
     sys.stdout.write(base64.b64encode(raw.getvalue()).decode("ascii"))
 

@@ -672,6 +672,24 @@ if (guardedStarts.length) {
           shared && prefix.length === shared ? fmt(prefix.reduce((sum, row) => sum + row.timing.total, 0) / 60, 1) : "—"];
       }));
   }
+  const rank16Repeats = Object.entries(runs).filter(([, run]) => run.krylov_rank === 16 && run.initialization_seed);
+  if (rank16 && rank16Repeats.length) {
+    $("blockRepeats").hidden = false;
+    const referenceRuns = {17: runs.backtrack60, 18: runs.br601, 29: runs.br603};
+    const comparisons = [[rank16Key, runs[rank16Key]], ...rank16Repeats];
+    $("blockRepeatLosses").innerHTML = table(
+      ["Seed", "Rank-16 GPU", "Progress", "Shared update", "Rank-16 loss", "Full-Hessian loss", "Paired SGD loss"],
+      comparisons.map(([key, run]) => {
+        const seed = run.initialization_seed ?? 17;
+        const reference = referenceRuns[seed];
+        const update = Math.min(run.n, reference?.n ?? 0);
+        return [runLink(key, "Seed " + seed), escapeHtml(run.hardware ?? run.gpu_family ?? "—"),
+          statusLabel(run) + " · " + run.n + " / " + run.target, update || "—",
+          fmt(run.rows.hessian[update - 1]?.loss, 5), fmt(reference?.rows.hessian[update - 1]?.loss, 5),
+          fmt(run.rows.gradient?.[update - 1]?.loss, 5)];
+      }),
+    );
+  }
   $("guardedStarts").innerHTML = table(["Initialization", "GPU", "Progress", "Latest damped Newton loss", "Latest SGD loss"],
     guardedStarts.map(key => {
       const run = runs[key];
@@ -966,7 +984,7 @@ const runKeys = Object.keys(data.runs);
 const runGroups = [
   ["Matched step lengths", ["matched"]],
   ["Backtracking", ["backtrack60", ...runKeys.filter(key => key.startsWith("br60") || key in proposalNames)]],
-  ["Low-rank approximations", [rank16Key, ...runKeys.filter(key => runs[key].krylov_rank === 8)]],
+  ["Low-rank approximations", runKeys.filter(key => runs[key].krylov_rank)],
   ["Learning-rate sweep", uncapped],
   ["Independent starts", ["original", ...runKeys.filter(key => key.startsWith("init"))]],
 ].map(([label, keys]) => ({ label, keys: keys.filter(key => Object.hasOwn(runs, key)) })).filter(group => group.keys.length);

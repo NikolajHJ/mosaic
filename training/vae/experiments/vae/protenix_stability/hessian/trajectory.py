@@ -290,9 +290,16 @@ def run(args):
     backtracked = read_state(backtracked_path) if backtracked_path else None
     hessian_proposal = getattr(args, "hessian_proposal", "damped")
     gradient_only = getattr(args, "gradient_only_batch_four", False)
+    pair_block_sgd = getattr(args, "pair_block_sgd", False)
     if gradient_only and (not backtracked or hessian_proposal != "damped" or batched_vjp):
         raise ValueError("The width-four SGD baseline requires an independent backtracked plan")
-    arms = ("gradient",) if gradient_only else ARMS if hessian_proposal == "damped" else ("hessian",)
+    if pair_block_sgd and (not backtracked or not panel_path or hessian_proposal != "block-krylov16"):
+        raise ValueError("The paired rank-16 baseline requires a backtracked plan and saved founder")
+    arms = ARMS
+    if gradient_only:
+        arms = ("gradient",)
+    elif hessian_proposal != "damped" and not pair_block_sgd:
+        arms = ("hessian",)
     if hessian_proposal != "damped" and (not backtracked or (not panel_path and hessian_proposal != "block-krylov16")):
         raise ValueError("Alternative Hessian proposals require a backtracked plan and a saved founder")
     rates = None
@@ -360,7 +367,7 @@ def run(args):
                             minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR, backtracking=True,
                             validity_gate=False, repair_target=False)
         if hessian_proposal != "damped":
-            identity.update(hessian_proposal=hessian_proposal, arms=["hessian"],
+            identity.update(hessian_proposal=hessian_proposal, arms=list(arms),
                             hessian_step_scale=1. if hessian_proposal == "trust-region" else lr["hessian"])
         if hessian_proposal == "block-krylov16":
             from .approximate import BLOCK_SEED
@@ -425,4 +432,5 @@ if __name__ == "__main__":
     parser.add_argument("--krylov-rank", type=int)
     parser.add_argument("--batched-vjp", action="store_true")
     parser.add_argument("--gradient-only-batch-four", action="store_true")
+    parser.add_argument("--pair-block-sgd", action="store_true")
     run(parser.parse_args())

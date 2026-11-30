@@ -19,3 +19,14 @@ DTU CPU job `30470048` applied the block solver to the local quadratic defined b
 DTU job `30470827` is a separate seed-17 gradient-descent run with 100 update attempts. It uses the negative gradient at LR 60, the same relaxed objective and clipping and backtracking settings, and the four-lane scorer used for rank 16's centers and trials. It requests one exclusive A100 for up to 20 minutes. The existing L40S SGD result provides a completed comparison while the A100 run progresses.
 
 The sealed command is `run_fixed.sh ROOT OUTPUT MANIFEST backtracked sgd-batch4`. The source snapshot and receipts are under `~/dbmol-control/protenix-vae-krylov16-sgd-20261129a/` on DTU and `~/mosaic-artifacts/protenix-vae-krylov16-sgd-20261129a/` locally. The run writes to `/work3/s234818/mosaic/runs/20261129-vae-krylov16-sgd-seed17-01/`. The report shows the A100 job's progress in the comparison table and uses its trace next to rank 16 once all 100 updates are saved. [Interactive comparison](http://127.0.0.1:8797/?run=block-krylov16#lr60)
+
+## Replications on seeds 18 and 29
+
+The two runs use saved founders from the three-seed full-Hessian panel. Seeds 18 and 29 were chosen because their matched clipped LR60 full-Hessian trajectories had completed when the replications were submitted. Each new run uses the original rank-16 width-four scorer, four Krylov blocks, 100 update attempts per arm, clipping at a maximum latent L2 radius of 0.5 and eight backtracking halvings. The Krylov block RNG stays fixed at 17. The founder changes for each run. Both arms run sequentially within each paired iteration with separate trial ladders and the original LRs of 328.47411083182004 for rank 16 and 60 for SGD. Each pair budgets up to 3,200 distinct curvature probes and requests one exclusive GPU for 80 minutes.
+
+| Founder | DTU job | GPU profile | Full-Hessian relaxed loss at update 100 |
+| --- | --- | --- | ---: |
+| 18 | `30482612[1]` | A100 | −0.25005 |
+| 29 | `30482613[3]` | L40S | −0.55324 |
+
+Both jobs were queued at the 10:24 CET submission on November 30, 2026. The two GPU families allow separate queues. Differences in hardware or native arithmetic can influence the trajectories. The sealed launcher uses `run_fixed.sh ROOT OUTPUT MANIFEST backtracked-multistart block-krylov16`. The runs write to `/work3/s234818/mosaic/runs/20261130-vae-krylov16-multistart-01/initial-{1,3}/block-krylov16/`. Source and receipts are under `~/mosaic-artifacts/protenix-vae-krylov16-multistart-20261130a/`. [Three-seed comparison](http://127.0.0.1:8797/?run=block-krylov16#blockRepeats)

@@ -16,6 +16,8 @@ NAMES = {
     "backtrack60": "Backtracked · 100 updates · SGD LR 60",
     "block-krylov16": "Rank-16 block Krylov · batch 4 · LR60 · seed 17",
     "block-krylov16-sgd": "SGD · batch 4 · LR60 · seed 17",
+    "block-krylov16-18": "Rank-16 block Krylov · batch 4 · LR60",
+    "block-krylov16-29": "Rank-16 block Krylov · batch 4 · LR60",
     "init1": "Independent step lengths · 75 updates",
     "init2": "Independent step lengths · 75 updates",
     "init3": "Independent step lengths · 75 updates",
@@ -160,14 +162,19 @@ def load_report(cache):
         krylov_rank = info.get("krylov_rank")
         proposal = info.get("hessian_proposal")
         rank16_sgd = key == "block-krylov16-sgd"
+        paired_rank16 = proposal == "block-krylov16" and initialization is not None
         backtracked = key == "backtrack60" or key.startswith("br60") or proposal is not None or rank16_sgd
-        active_arms = ("gradient",) if rank16_sgd else ("hessian",) if proposal else ARMS
+        active_arms = ("gradient",) if rank16_sgd else ("hessian",) if proposal and not paired_rank16 else ARMS
         if initialization:
             case = next(case for case in founder_panel["cases"] if case["seed"] == initialization)
             prefix = "br60" if backtracked else "krylov" if krylov_rank else "init"
-            expected_key = proposal if proposal else f"{prefix}{case['index']}"
+            if paired_rank16:
+                expected_key = f"{proposal}-{initialization}"
+            else:
+                expected_key = proposal if proposal else f"{prefix}{case['index']}"
             expected_target = reference_backtracked["updates"] if backtracked else founder_panel["updates"]
-            require(key == expected_key and info["target"] == expected_target and (not proposal or initialization == 29),
+            require(key == expected_key and info["target"] == expected_target
+                    and (not proposal or paired_rank16 or initialization == 29),
                     "Unexpected initialization study registration")
             title += f" · seed {initialization}"
         if key not in ("original", "matched") and not (root / "founder.json").is_file():
@@ -196,7 +203,7 @@ def load_report(cache):
                     and contract["block"] == case["block_sha256"] and founder["smiles"] == case["smiles"]
                     and contract["method"] == method and contract.get("krylov_rank") == krylov_rank,
                     "Initialization run differs from its founder or protocol")
-            if krylov_rank and info.get("gpu_family") == "A100":
+            if krylov_rank == 8 and info.get("gpu_family") == "A100":
                 require(contract.get("native_gradient_mode") == "batch2-duplicate"
                         and contract.get("native_batch_width") == 2,
                         "A100 run differs from its native gradient mode")
@@ -220,7 +227,7 @@ def load_report(cache):
                         "Backtracked run differs from the LR 60 reference")
             if proposal:
                 scale = 1. if proposal == "trust-region" else contract["learning_rates"]["hessian"]
-                require(contract["arms"] == ["hessian"] and contract["hessian_step_scale"] == scale,
+                require(contract["arms"] == list(active_arms) and contract["hessian_step_scale"] == scale,
                         "Unexpected Hessian proposal scaling")
                 if proposal == "block-krylov16":
                     require((contract["krylov_rank"], contract["krylov_block_size"], contract["native_batch_width"])

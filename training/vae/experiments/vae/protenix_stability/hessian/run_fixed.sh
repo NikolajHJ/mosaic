@@ -28,8 +28,11 @@ if [[ "$mode" == "backtracked" || "$mode" == "backtracked-multistart" ]]; then
         output=$results/initial-$LSB_JOBINDEX
         worker=$LSB_JOBID-$LSB_JOBINDEX
         if [[ $# == 5 ]]; then
-            [[ "$5" == "saddle-free" || "$5" == "trust-region" ]]
-            options+=(--hessian-proposal "$5")
+            case "$5" in
+                saddle-free|trust-region) options+=(--hessian-proposal "$5");;
+                block-krylov16) options+=(--hessian-proposal "$5" --pair-block-sgd);;
+                *) echo "Unexpected multistart proposal: $5" >&2; exit 1;;
+            esac
             output=$output/$5
         fi
     fi

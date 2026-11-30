@@ -1,3 +1,7 @@
+### 2026-11-30 — Submitted two batched rank-16 replications
+
+Jobs `30482612[1]` and `30482613[3]` repeat the seed-17 width-four rank-16 LR60 protocol for 100 updates on saved seeds 18 and 29. Each includes an SGD arm with the same scorer and reuses the completed full-Hessian reference for its founder. Seed 18 is queued on A100 and seed 29 on L40S. [Settings and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#replications-on-seeds-18-and-29)
+
 ### 2026-11-30 — Submitted the JQ1 recovery pilot
 
 DTU job `30482219` compares rank-16 Krylov and SGD over 25 attempts each from five JQ1-centered starts on one L40S. The frozen VAE's hard decode at the neutral JQ1 encoder mean failed sanitization in preflight. The pilot measures recovery of the neutral stereo-free graph, distance to its encoding, and relaxed contact loss. [Settings and evidence paths](../training/vae/experiments/vae/protenix_stability/hessian/README.md#jq1-ligand-recovery-pilot)
