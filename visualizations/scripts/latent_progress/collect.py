@@ -94,12 +94,25 @@ def compute_benchmarks(base):
             output = base / "20261130-vae-timed20-alternatives-01"
             for i, (method, width) in enumerate((("lbfgs", None), ("rank16-reuse", 4)), 1):
                 timed["protenix"].append(run(output / method, f"{receipt['job']}[{i}]", method, 17, width))
+    serial_receipt = Path.home() / "dbmol-control/protenix-vae-timed20-nesso-serial-20261130a/submission.receipt.json"
+    failed_methods = ()
+    if "nesso" in timed and serial_receipt.is_file():
+        receipt = json.loads(serial_receipt.read_bytes())
+        if receipt["job"] and receipt["predecessor"] == "30489002" and receipt["methods"] == ["rank16", "dense"]:
+            failed_methods = ("rank16", "dense")
+            output = base / "20261130-vae-timed20-nesso-serial-01"
+            for i, method in enumerate(failed_methods, 1):
+                timed["nesso"][i - 1].update(status="EXIT", outcome="GPU out of memory")
+                timed["nesso"].append(run(output / method, f"{receipt['job']}[{i}]", method, 17, 1))
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):
             for i, seed in enumerate((17, 18, 29), 1):
-                standard.append(run(root / "nesso100" / f"seed-{seed}" / method, f"{array}[{i}]", method, seed,
-                                    2 if method != "sgd" else None))
+                arm = run(root / "nesso100" / f"seed-{seed}" / method, f"{array}[{i}]", method, seed,
+                          2 if method != "sgd" else None)
+                if method in failed_methods and arm["status"] == "PEND":
+                    arm["outcome"] = "Blocked by original pilot"
+                standard.append(arm)
     return dict(timed=timed, standard=standard)
 
 

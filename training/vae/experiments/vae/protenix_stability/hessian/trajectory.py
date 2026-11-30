@@ -97,7 +97,15 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
     matrix = None
     diagnostics = {}
 
+    def probe(point):
+        value = evaluate(point, "probes", target)
+        return value["gradient"].flatten().numpy(), losses(value)["total"]
+
     def probe_batch(points):
+        if batch_width == 1:
+            yield from map(probe, points)
+            return
+
         from .approximate import batch_scorer
 
         for offset in range(0, len(points), batch_width):
@@ -111,10 +119,6 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         direction, matrix, diagnostics = direction_provider(z, gradient, probe_batch)
         solve_start = build_start + diagnostics.get("curvature_construction_seconds", 0.)
     elif name == "hessian":
-        def probe(point):
-            value = evaluate(point, "probes", target)
-            return value["gradient"].flatten().numpy(), losses(value)["total"]
-
         def progress(n):
             if n in (1, 128, 256) and (step < 3 or step % 25 == 0):
                 print(f"step {step}, Hessian columns {n}/256", flush=True)

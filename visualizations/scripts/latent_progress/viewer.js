@@ -760,7 +760,7 @@ const computeMethods = { rank16: "Rank-16 Krylov", dense: "Full Hessian", sgd: "
   lbfgs: "L-BFGS", "rank16-reuse": "Rank-16 Krylov, reuse" };
 const computeColors = { rank16: "#006e63", dense: "#315c9b", sgd: "#b14a29",
   lbfgs: "#91457d", "rank16-reuse": "#7c650c" };
-const computeLabel = run => computeMethods[run.method] + (run.width ? " · batch " + run.width : "");
+const computeLabel = run => computeMethods[run.method] + (run.width === 1 ? " · serial" : run.width ? " · batch " + run.width : "");
 
 function computePlot(runs) {
   const series = runs.filter(run => run.settings).map(run => ({
@@ -799,7 +799,7 @@ function renderComputeBenchmarks() {
   const dataSet = data.computeBenchmarks;
   if (!dataSet || !Object.keys(dataSet.timed).length) return;
   $("compute-time").hidden = false;
-  const status = run => statusLabel({ n: run.status === "DONE" ? 1 : 0, target: 1, scheduler: run.status });
+  const status = run => run.outcome ?? statusLabel({ n: run.status === "DONE" ? 1 : 0, target: 1, scheduler: run.status });
   for (const [name, runs] of Object.entries(dataSet.timed)) {
     const section = document.createElement("article");
     section.innerHTML = `<h3>${name === "nesso" ? "Nesso‑1 affinity loss" : "Protenix relaxed contact loss"}</h3>

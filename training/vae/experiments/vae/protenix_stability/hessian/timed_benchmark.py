@@ -117,7 +117,7 @@ def run(args):
         warm = trial(point, {"temperature": 1.})["binding"]
         if not math.isclose(warm, state["contact"], abs_tol=5e-6, rel_tol=2e-5):
             raise ValueError("Trial scoring disagrees with the gradient path at the founder")
-        if curvature:
+        if curvature and args.batch_width > 1:
             from .approximate import batch_scorer
             warm_batch = batch_scorer(model, scorer, active, [point] * args.batch_width)
             if any(not np.isfinite(g).all() or not math.isclose(f, warm, abs_tol=5e-6, rel_tol=2e-5)
@@ -190,7 +190,7 @@ if __name__ == "__main__":
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--seconds", type=int, default=0)
     parser.add_argument("--updates", type=int, default=0)
-    parser.add_argument("--batch-width", type=int, choices=(2, 4), default=4)
+    parser.add_argument("--batch-width", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--scorer", choices=("protenix", "nesso"), required=True)
     run(parser.parse_args())

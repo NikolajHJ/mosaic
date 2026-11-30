@@ -21,6 +21,10 @@ if [[ "$mode" == "alternatives" ]]; then
     methods=(lbfgs rank16-reuse)
     method=${methods[$LSB_JOBINDEX-1]}
     output=$output/$method
+elif [[ "$mode" == "serial" ]]; then
+    [[ "$scorer" == "nesso" && "$LSB_JOBINDEX" =~ ^[12]$ ]]
+    output=$output/$method
+    options+=(--batch-width 1)
 elif [[ "$mode" == "standard" ]]; then
     seeds=(17 18 29)
     seed=${seeds[$LSB_JOBINDEX-1]}

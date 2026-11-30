@@ -34,3 +34,11 @@ Index 1 uses L-BFGS with ten positive-curvature history pairs and scale 60 until
 Index 2 uses rank-16 batch-4 curvature rebuilt every five updates or immediately after a fully rejected ladder. The projected Newton solve uses the current gradient and the same damping and rate as fresh rank 16. The gradient component outside the cached basis uses the SGD learning rate of 60. Each saved record includes rebuild age, probe calls, clipping and accepted backtracking scale.
 
 The new output root is `/work3/s234818/mosaic/runs/20261130-vae-timed20-alternatives-01/`. The sealed source, capacity receipt and submission receipt are in `~/mosaic-artifacts/protenix-vae-timed20-alternatives-20261130a/`. At submission both new arms were pending. The matched fresh rank-16 control finished 89 updates at relaxed contact loss −0.60905, with the final update saved at 1195.4 seconds. The matched SGD control was still pending.
+
+## Nesso‑1 with serial gradient probes
+
+The original Nesso‑1 rank-16 and full Hessian batch-4 arms ran out of CUDA memory on a 40 GB A100 during warmup, before saving an update. The original seed-17 SGD control finished at raw affinity loss 0.45319 from 0.49911, with 275 attempted updates. Its gradient calibration multiplier was 0.37798.
+
+DTU array `30495084[1–2]` retries rank 16 and full Hessian from the same Nesso‑1 seed-17 founder, using the existing scalar native gradient path for each probe. The scorer, loss scaling, clipping, backtracking and 20-minute optimizer budget match the original timed pilot. A rank-16 build needs 32 serial probes and a dense build needs 512. The median SGD center took 1.098 seconds over 275 updates, giving probe-only estimates of 0.59 and 9.37 minutes per build. Both elements request an exclusive A100 and a 40-minute allocation. Both were pending at submission. The original 100-update batch-2 studies retain their original job dependencies.
+
+The retry output root is `/work3/s234818/mosaic/runs/20261130-vae-timed20-nesso-serial-01/`. Its sealed source and receipts are in `~/mosaic-artifacts/protenix-vae-timed20-nesso-serial-20261130a/`.
