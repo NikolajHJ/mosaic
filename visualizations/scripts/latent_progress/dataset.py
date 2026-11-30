@@ -2,6 +2,7 @@
 
 import csv
 import hashlib
+import json
 import math
 from pathlib import Path
 from statistics import fmean, median, pvariance
@@ -415,6 +416,9 @@ def load_report(cache):
     variation = calibration_variation(calibration) if calibration else None
     if variation:
         digest.update(digest_file(CALIBRATION_NORMS, REPO))
+    initialization = capture.get("initializationStudies")
+    if initialization:
+        digest.update(json.dumps(initialization, sort_keys=True, allow_nan=False).encode())
     return dict(
         captured=capture["captured"],
         runs=runs,
@@ -422,6 +426,7 @@ def load_report(cache):
         calibration=calibration,
         calibrationVariation=variation,
         benchmark=benchmark_results(cache, digest),
+        initializationStudies=initialization,
         panel=panel,
         sourceSha256=digest.hexdigest(),
         checkpoint=identity[0],

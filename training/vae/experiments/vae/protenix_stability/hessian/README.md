@@ -10,6 +10,16 @@ The [batched rank-16 comparison](krylov16-batched.md) uses the same seed-17 foun
 
 The [seven-level learning-rate sweep](proportional-rates.md) calibrates the learning rates on saved direction norms and lets the realized step lengths vary. The earlier [fixed-length array](fixed-lengths.md) was canceled with zero completed updates.
 
+## JQ1 ligand recovery pilot
+
+Encode the known ligand for the BRD4 pocket with the frozen VAE and check whether decoding the unperturbed latent reconstructs the ligand. Sample nearby latents at several L2 distances, then run the Hessian-based optimizer and SGD from the same perturbed starts. Track how often the decoded ligand reappears, whether the latent moves toward or away from the encoded ligand, and how relaxed contact loss changes. A lower loss alongside a different decoded molecule would show that ligand recovery and score improvement can differ.
+
+The cocrystal is 3MXF. The deposited JQ1 component has formal charge +1 and fails the graph codec's round-trip check. The neutral JQ1 parent round-trips through the graph codec with stereo removed, as required by the VAE. The frozen checkpoint's decoder produced a kekulization error at the unperturbed encoder mean and at all four sampled starts in the local preflight. The GPU runner retains invalid decoded starts and optimizes relaxed contact loss. Exact recovery checks connectivity, bond types and formal charges. The runner also records fingerprint similarity for valid decoded molecules, distance to the encoder mean, and the relaxed loss. [3MXF structure](https://www.rcsb.org/structure/3MXF) · [Deposited ligand](https://www.rcsb.org/ligand/JQ1)
+
+DTU job `30482219` requests one exclusive L40S for 90 minutes. It compares clipped and backtracked rank-16 block Krylov and SGD at the LR60 settings, using checkpoint 633116 and the same BRD4 pocket and scorer weights. This run prepares a geometry-off context for 31 occupied slots. The five starts are the unperturbed mean and two fixed Gaussian directions at latent L2 radii 0.25 and 1.0. At 25 updates per optimizer and start, the study budgets 125 rank-16 builds and up to 4,000 curvature probes. [Pilot configuration](ligand-recovery.json)
+
+The sealed command is `run_ligand_recovery.sh ROOT OUTPUT MANIFEST l40s-48gb-v1`. The DTU run root is `/work3/s234818/mosaic/runs/20261130-vae-jq1-recovery-01/study/`. Source and receipts are under `~/mosaic-artifacts/protenix-vae-jq1-recovery-20261130a/`. The report collects progress from the immutable step records. [Interactive report](http://127.0.0.1:8797/#initialization-pilots)
+
 ## Measured result on November 27, 2026
 
 DTU job 30405025 accepted one update at L2 displacement **0.125**. Relaxed contact loss fell from **−0.18913646 to −0.21869461**. The saved founder had loss −0.18913639 in the original sweep. Both the frozen VAE digest and native model/context checks survived the run. Native shutdown was graceful.

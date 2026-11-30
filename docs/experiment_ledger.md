@@ -1,3 +1,7 @@
+### 2026-11-30 — Submitted the JQ1 recovery pilot
+
+DTU job `30482219` compares rank-16 Krylov and SGD over 25 attempts each from five JQ1-centered starts on one L40S. The frozen VAE's hard decode at the neutral JQ1 encoder mean failed sanitization in preflight. The pilot measures recovery of the neutral stereo-free graph, distance to its encoding, and relaxed contact loss. [Settings and evidence paths](../training/vae/experiments/vae/protenix_stability/hessian/README.md#jq1-ligand-recovery-pilot)
+
 ### 2026-11-29 — Queued a same-scorer SGD baseline for rank 16
 
 DTU job `30470827` runs 100 clipped and backtracked SGD updates at LR 60 from seed 17 on an A100. It uses the same four-lane scorer as the rank-16 centers and trials and requests 20 minutes. The report pairs rank 16 with the completed L40S SGD trace while the A100 baseline is pending. [Protocol and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#gradient-descent-on-the-a100)

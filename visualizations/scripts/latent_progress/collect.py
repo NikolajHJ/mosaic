@@ -4,6 +4,7 @@ import base64
 from datetime import datetime, timezone
 import io
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -48,13 +49,76 @@ for indices, target, job, folder, _ in RATE_ARRAYS:
         RUNS[f"rate{index}"] = (f"{folder}/level-{index}", target, f"{job}[{index}]", ("pairs",))
 
 
+def scheduler_status(job):
+    status = subprocess.run(["bjobs", "-a", "-noheader", "-o", "stat", job],
+                            capture_output=True, text=True, timeout=15)
+    return status.stdout.strip() or "UNKNOWN"
+
+
+def initialization_studies(base):
+    def read(path):
+        return json.loads(path.read_bytes())
+
+    def history(root, arm):
+        return [read(p) for p in sorted((root / arm).glob("step-*.json"))]
+
+    home = Path.home() / "dbmol-control"
+    noise = []
+    panel = home / "protenix-vae-initial-noise-20261129a/founders/founders.json"
+    if panel.is_file():
+        config = read(panel)
+        for case in config["cases"]:
+            index = case["index"]
+            job = f"{'30467622' if index <= 2 else '30467623'}[{index}]"
+            status = scheduler_status(job)
+            root = base / "20261129-vae-initial-noise-01" / f"initial-{index}"
+            for arm in ("hessian", "gradient"):
+                rows = history(root, arm)
+                latest = rows[-1] if rows else None
+                clean_path = base / "20261128-vae-backtrack60-01" / arm / f"step-{len(rows):04d}.json"
+                control = read(clean_path) if latest else None
+                noise.append(dict(draw=case["draw"], radius=case["requested_l2"], arm=arm, job=job,
+                                  n=len(rows), target=config["updates"], scheduler=status,
+                                  loss=latest["contact"] if latest else None,
+                                  distance_ratio=math.dist(latest["latent"], control["latent"]) / case["realized_l2"]
+                                  if latest else None))
+
+    recovery = None
+    control = home / "protenix-vae-jq1-recovery-20261130a"
+    if (control / "submission.receipt.json").is_file():
+        config = read(control / "ligand-recovery.json")
+        receipt = read(control / "submission.receipt.json")
+        root = base / "20261130-vae-jq1-recovery-01/study"
+        contract = read(root / "contract.json") if (root / "contract.json").is_file() else None
+        cases = [(0, 0.)] + [(draw, radius) for draw in range(1, config["directions"] + 1) for radius in config["radii"]]
+        recovery = dict(job=receipt["job"], scheduler=scheduler_status(receipt["job"]), target=config["updates"], rows=[])
+        for i, (draw, radius) in enumerate(cases):
+            case_root = root / f"initial-{i}"
+            start_path = case_root / "founder.json"
+            start = read(start_path) if start_path.is_file() else None
+            for arm in ("hessian", "gradient"):
+                rows = history(case_root, arm)
+                latest = rows[-1] if rows else start
+                target = contract["target_smiles"] if contract else None
+                recovery["rows"].append(dict(
+                    draw=draw, radius=radius, arm=arm, n=len(rows), start_valid=start["valid"] if start else None,
+                    loss=latest["contact"] if latest else None,
+                    distance=math.dist(latest["latent"], contract["encoded_latent"]) if latest else None,
+                    first_match=next((row["step"] for row in rows if row["smiles"] == target), None),
+                    starts_at_target=start["smiles"] == target if start else None,
+                    endpoint_match=latest["smiles"] == target if latest else None,
+                ))
+    return dict(noise=noise, recovery=recovery)
+
+
 def main():
     cursors = list(map(int, sys.argv[1:]))
     if len(cursors) != len(RUNS) or min(cursors) < 0:
         raise ValueError("Expected one cached prefix length per run")
     base = Path("/work3/s234818/mosaic/runs")
     raw = io.BytesIO()
-    meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {}}
+    meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {},
+            "initializationStudies": initialization_studies(base)}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)
@@ -108,19 +172,13 @@ def main():
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
             scheduler_id = hws[-1].parent.name if hws and not (sweep or initialization) else job
-            status = subprocess.run(
-                ["bjobs", "-a", "-noheader", "-o", "stat", scheduler_id],
-                capture_output=True,
-                text=True,
-                timeout=15,
-            )
             meta["runs"][label] = dict(
                 n=n,
                 target=target,
                 job=scheduler_id,
                 source=str(root),
                 observed={k: len(v) for k, v in histories.items()},
-                scheduler=status.stdout.strip() if status.returncode == 0 else "UNKNOWN",
+                scheduler=scheduler_status(scheduler_id),
                 last=ticks[-1] if ticks else None,
                 seconds_per_iteration=seconds,
                 eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,

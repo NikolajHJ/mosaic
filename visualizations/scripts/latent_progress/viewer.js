@@ -705,6 +705,39 @@ if (guardedStarts.length) {
   };
 }
 
+function renderInitializationStudies() {
+  const studies = data.initializationStudies;
+  if (!studies?.noise.length && !studies?.recovery) return;
+  $("initialization-pilots").hidden = false;
+  if (studies.noise.length) {
+    $("noisePilot").hidden = false;
+    $("noiseResults").innerHTML = table(
+      ["Draw", "Initial L2", "Method", "Progress", "Relaxed loss", "Distance ratio"],
+      studies.noise.map(row => [row.draw, row.radius, row.arm === "hessian" ? "Full damped Newton" : "SGD",
+        statusLabel(row) + " · " + row.n + " / " + row.target, fmt(row.loss, 5), fmt(row.distance_ratio, 2)]),
+    );
+  }
+  const recovery = studies.recovery;
+  if (recovery) {
+    $("ligandPilot").hidden = false;
+    const finished = recovery.rows.filter(row => row.n === recovery.target).length;
+    $("ligandProgress").textContent = "DTU job " + recovery.job + " · "
+      + statusLabel({ ...recovery, n: finished, target: recovery.rows.length }) + " · "
+      + finished + " / " + recovery.rows.length + " trajectories complete";
+    $("ligandResults").innerHTML = table(
+      ["Start", "Initial L2", "Method", "Updates", "Starting decode", "First JQ1 match", "Latest decode", "Relaxed loss", "Latent L2"],
+      recovery.rows.map(row => [
+        row.draw || "Encoder mean", row.radius, row.arm === "hessian" ? "Rank-16 Krylov" : "SGD",
+        row.n + " / " + recovery.target,
+        row.start_valid == null ? "—" : row.starts_at_target ? "JQ1" : row.start_valid ? "Other graph" : "Invalid graph",
+        row.first_match ?? "—", row.endpoint_match == null ? "—" : row.endpoint_match ? "JQ1" : "No JQ1 match",
+        fmt(row.loss, 5), fmt(row.distance, 3),
+      ]),
+    );
+  }
+}
+renderInitializationStudies();
+
 function learningRateSweep() {
   const levels = data.rateSweep;
   if (!levels.length) {

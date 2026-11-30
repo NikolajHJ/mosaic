@@ -15,6 +15,7 @@
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
           ><a href="#replication">Initializations</a><a href="#lr60">Clipped LR 60</a><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
+          ><a href="#initialization-pilots">Noise and ligand recovery</a
           ><a href="#benchmark">Hessian benchmark</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
@@ -169,6 +170,20 @@
           <output id="curvatureIndex" for="curvatureStep"></output>
         </div>
         <div class="tablescroll"><table id="curvatureComparison"></table></div>
+      </section>
+      <section id="initialization-pilots" class="panel" hidden>
+        <div class="sectionHead"><h2>Noise and ligand recovery</h2></div>
+        <div id="noisePilot" hidden>
+          <h3>Seed 17 with initialization noise</h3>
+          <p class="note">The distance ratio compares the separation from the clean trajectory at the same update with the starting perturbation.</p>
+          <div class="tablescroll"><table id="noiseResults"></table></div>
+        </div>
+        <div id="ligandPilot" hidden>
+          <h3>Known-ligand recovery</h3>
+          <p class="note" id="ligandProgress"></p>
+          <p class="note">Recovery is an exact match to the neutral JQ1 graph without stereochemistry. The distance is measured from the unperturbed JQ1 encoding.</p>
+          <div class="tablescroll"><table id="ligandResults"></table></div>
+        </div>
       </section>
       <section id="rate-sweep" class="panel">
         <span id="fixed-sweep"></span>

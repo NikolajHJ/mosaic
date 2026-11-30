@@ -1,0 +1,11 @@
+{
+  "pdb": "3MXF",
+  "ligand": "JQ1",
+  "ligand_smiles": "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+  "neutral_inchikey": "DNVXATUJJDPFDM-KRWDZBQOSA-N",
+  "occupied_atoms": 31,
+  "rng_seed": 30117,
+  "directions": 2,
+  "radii": [0.25, 1.0],
+  "updates": 25
+}
