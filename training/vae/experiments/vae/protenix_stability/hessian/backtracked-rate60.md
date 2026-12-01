@@ -19,3 +19,5 @@ The seed-17 pair finished all 100 iterations at relaxed contact loss −0.50368 
 | 29 | `30466027[3]` | `a40-48gb-v1` | 12 h |
 
 DTU accepted all three jobs at 09:59 CET on November 29, 2026. The three profiles use one GPU in exclusive-process mode per pair and the same scalar native scorer. Device differences can affect numerical replay. The sealed launcher uses `run_fixed.sh` with `backtracked-multistart` in `~/dbmol-control/protenix-vae-backtrack60-multistart-20261129a/`. Its snapshot and submission receipts are copied to `~/mosaic-artifacts/protenix-vae-backtrack60-multistart-20261129a/`. The three trajectories write to `/work3/s234818/mosaic/runs/20261129-vae-backtrack60-multistart-01/initial-{1,2,3}/` in seed order.
+
+On December 1, seed 23 exited after saving 13 updates in both arms. The Hessian and SGD relaxed losses at update 13 were −0.26694 and −0.22916. The exit log did not identify a cause. Job `30501911[2]` resumes at update 14 using the same sealed launcher, validated trajectory prefix, and V100 PCIe 32 GB profile. [Retry budget and receipts](compute-time.md#december-1-retries)

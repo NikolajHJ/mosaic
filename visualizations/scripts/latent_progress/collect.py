@@ -58,7 +58,19 @@ def scheduler_status(job):
     return status.stdout.strip() or "UNKNOWN"
 
 
-def compute_benchmarks(base):
+def retry_jobs():
+    root = Path.home() / "dbmol-control/protenix-vae-retries-20261201a"
+    jobs = {}
+    for arm in ("seed23", "reuse", "serial", "sgd", "batch2_rank16", "batch2_dense"):
+        path = root / f"{arm}.receipt.json"
+        if path.is_file():
+            job = json.loads(path.read_bytes())["job"]
+            if isinstance(job, str) and job.isdecimal():
+                jobs[arm] = job
+    return jobs
+
+
+def compute_benchmarks(base, retries):
     root = base / "20261130-vae-timed20-01"
 
     def run(path, job, method, seed, width):
@@ -93,7 +105,8 @@ def compute_benchmarks(base):
         if receipt["job"] and receipt["methods"] == ["lbfgs", "rank16-reuse"]:
             output = base / "20261130-vae-timed20-alternatives-01"
             for i, (method, width) in enumerate((("lbfgs", None), ("rank16-reuse", 4)), 1):
-                timed["protenix"].append(run(output / method, f"{receipt['job']}[{i}]", method, 17, width))
+                job = retries.get("reuse", receipt["job"]) if method == "rank16-reuse" else receipt["job"]
+                timed["protenix"].append(run(output / method, f"{job}[{i}]", method, 17, width))
     serial_receipt = Path.home() / "dbmol-control/protenix-vae-timed20-nesso-serial-20261130a/submission.receipt.json"
     failed_methods = ()
     if "nesso" in timed and serial_receipt.is_file():
@@ -103,15 +116,20 @@ def compute_benchmarks(base):
             output = base / "20261130-vae-timed20-nesso-serial-01"
             for i, method in enumerate(failed_methods, 1):
                 timed["nesso"][i - 1].update(status="EXIT", outcome="GPU out of memory")
-                timed["nesso"].append(run(output / method, f"{receipt['job']}[{i}]", method, 17, 1))
+                timed["nesso"].append(run(output / method, f"{retries.get('serial', receipt['job'])}[{i}]",
+                                          method, 17, 1))
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):
+            retry = retries.get(method if method == "sgd" else "batch2_" + method)
             for i, seed in enumerate((17, 18, 29), 1):
-                arm = run(root / "nesso100" / f"seed-{seed}" / method, f"{array}[{i}]", method, seed,
+                arm = run(root / "nesso100" / f"seed-{seed}" / method, f"{retry or array}[{i}]", method, seed,
                           2 if method != "sgd" else None)
                 if method in failed_methods and arm["status"] == "PEND":
-                    arm["outcome"] = "Blocked by original pilot"
+                    if not retry:
+                        arm["outcome"] = "Blocked by original pilot"
+                    elif not (base / "20261130-vae-timed20-nesso-serial-01" / method / "finished.json").is_file():
+                        arm["outcome"] = "Waiting for serial pilot"
                 standard.append(arm)
     return dict(timed=timed, standard=standard)
 
@@ -177,9 +195,10 @@ def main():
     if len(cursors) != len(RUNS) or min(cursors) < 0:
         raise ValueError("Expected one cached prefix length per run")
     base = Path("/work3/s234818/mosaic/runs")
+    retries = retry_jobs()
     raw = io.BytesIO()
     meta = {"captured": datetime.now(timezone.utc).isoformat(), "runs": {},
-            "initializationStudies": initialization_studies(base), "computeBenchmarks": compute_benchmarks(base)}
+            "initializationStudies": initialization_studies(base), "computeBenchmarks": compute_benchmarks(base, retries)}
     with zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as bundle:
         founders = (Path.home() / "dbmol-control" / MULTISTART_CONTROL / "founders/founders.json").read_bytes()
         bundle.writestr("init1/founders.json", founders)
@@ -235,6 +254,8 @@ def main():
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
             scheduler_id = hws[-1].parent.name if hws and not (sweep or initialization) else job
+            if label == "br602" and "seed23" in retries:
+                scheduler_id = retries["seed23"] + "[2]"
             meta["runs"][label] = dict(
                 n=n,
                 target=target,

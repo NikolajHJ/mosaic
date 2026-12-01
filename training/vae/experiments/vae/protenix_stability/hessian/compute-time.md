@@ -42,3 +42,18 @@ The original Nesso‑1 rank-16 and full Hessian batch-4 arms ran out of CUDA mem
 DTU array `30495084[1–2]` retries rank 16 and full Hessian from the same Nesso‑1 seed-17 founder, using the existing scalar native gradient path for each probe. The scorer, loss scaling, clipping, backtracking and 20-minute optimizer budget match the original timed pilot. A rank-16 build needs 32 serial probes and a dense build needs 512. The median SGD center took 1.098 seconds over 275 updates, giving probe-only estimates of 0.59 and 9.37 minutes per build. Both elements request an exclusive A100 and a 40-minute allocation. Both were pending at submission. The original 100-update batch-2 studies retain their original job dependencies.
 
 The retry output root is `/work3/s234818/mosaic/runs/20261130-vae-timed20-nesso-serial-01/`. Its sealed source and receipts are in `~/mosaic-artifacts/protenix-vae-timed20-nesso-serial-20261130a/`.
+
+## December 1 retries
+
+The original serial Nesso pilots, rank-16 reuse arm and three longer SGD jobs exited on `n-62-18-8` with a temporary execution home before saving output. The new timed A100 jobs and the SGD jobs use eligible 40 GB PCIe hosts. The long dense array can also use eligible 80 GB A100 hosts and excludes the failed host.
+
+| Study | DTU retry | Startup |
+| --- | --- | --- |
+| Clipped Protenix seed 23 | `30501911[2]` | Resume at update 14 on a 32 GB V100 PCIe |
+| Protenix rank-16 reuse | `30501913[2]` | 20 minutes on an A100 |
+| Nesso‑1 serial rank 16 and full Hessian | `30501915[1–2]` | 20 minutes each on an A100 |
+| Nesso‑1 SGD, three seeds | `30501916[1–3]` | 100 updates each on an A100 |
+| Nesso‑1 rank-16 batch 2, three seeds | `30501943[1–3]` | After the serial rank-16 pilot saves an update and shuts down cleanly |
+| Nesso‑1 full Hessian batch 2, three seeds | `30501944[1–3]` | After the serial full-Hessian pilot saves an update and shuts down cleanly |
+
+Work3 admission measured 4.72 GiB free under the 100 GiB quota. The estimated remaining writes are budgeted at 320 MiB across all 13 jobs, with 128 MiB for seed 23 and 16 MiB for each compact trajectory. Each launcher requires 3.5 GiB plus its own budget to be free at startup. Reservations, source hashes and scheduler receipts are in `~/mosaic-artifacts/protenix-vae-retries-20261201a/`. All retry outputs use their existing paths.

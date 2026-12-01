@@ -6,6 +6,8 @@ DTU array `30490184[1–2]` adds ten-pair L-BFGS and rank-16 Krylov with curvatu
 
 The Nesso‑1 batch-4 rank-16 and full-Hessian pilots ran out of GPU memory during warmup. The matched timed SGD arm finished at raw affinity loss 0.45319 from 0.49911. DTU accepted serial rank-16 and full-Hessian retries as `30495084[1–2]`, with the same seed-17 founder and 20-minute optimizer budget. [Serial retry settings and artifacts](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md#nesso1-with-serial-gradient-probes)
 
+The first Nesso‑1 serial pilots, its three longer SGD runs, and Protenix rank-16 reuse exited at startup on the same A100 host with a temporary home. The clipped Protenix seed-23 pair saved 13 updates before exit. DTU accepted their retries and conditional replacements for the six longer Nesso curvature runs. The 320 MiB Work3 plan uses a 3.5 GiB startup reserve. [Retry IDs, settings and storage receipts](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md#december-1-retries)
+
 ### 2026-11-30 — Submitted two batched rank-16 replications
 
 Jobs `30482612[1]` and `30482613[3]` repeat the seed-17 width-four rank-16 LR60 protocol for 100 updates on saved seeds 18 and 29. Each includes an SGD arm with the same scorer and reuses the completed full-Hessian reference for its founder. Seed 18 is queued on A100 and seed 29 on L40S. [Settings and artifact paths](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#replications-on-seeds-18-and-29)
