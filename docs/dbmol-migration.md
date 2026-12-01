@@ -37,3 +37,11 @@ The maintained local worktree used for the audit was `~/.codex/worktrees/vae-tra
 A second SHA-256 pass compared all four live worktrees with the November 26 manifest. It checked 84,825 entries and preserved 1,419 changed or newly included entries and symbolic links in `current-mosaic-source/live-old-worktrees-delta-20261201.tar.gz`. The compressed delta SHA-256 is `9948c519272d86d4d59ec9b513739a0ad42c36359066c993afb9e56a829db976`. The remaining original regular files matched. Three linked worktrees were clean in Git. Original outputs and drafts stay in the local archive.
 
 The [additional VAE reports, figure sources and composition study](dbmol-archive/README.md) include scientific source and results found in the main DBMol worktree after November 26. The retired GPU deployments have a separate [Mosaic source archive](https://github.com/NikolajHJ/mosaic/tree/34df813cd68570a729c17d257979ceddda2cc8d5) with per-file hashes for the 380-file cap3/cap4 deployment and the 375-file fixed-target control. Each full compressed deployment has an exact local copy.
+
+## Finding the DTU backups
+
+The December 1 scan of the account home and Work3 found no DBMol Git checkout. Experiment files deployed outside Git have a separate laptop archive at `~/HPC_Archives/Mosaic/2026-12-01-dbmol-retirement/`. Start with its `README.md`. Look up an original DTU path in `verification/subtree-index.json` to find its local tar, member names and SHA-256 receipt. For a run that produced new results during the transfer, check `refresh/` for a later verified snapshot. The source inventory counts files on DTU, while the subtree receipts identify files actually recovered to the laptop.
+
+The production checkpoint at update **649862** is in `snapshots/control-176.tar`. The archive's `checkpoint-649862-locator.json` gives the precise member name and checkpoint hash. The current runs also reference their sealed launchers, original teacher checkpoints and corpus paths under `~/dbmol-control` and the Work3 `latentmol` tree.
+
+The old `~/dbmol-storage` directory was removed after its contents were verified locally. Its shared Boltz reference archive now lives at `~/mosaic-assets/boltz2/mols.tar`. The existing Work3 Boltz cache resolves to that file. The post-removal check opened the tar through the cache and verified the expected first member.
