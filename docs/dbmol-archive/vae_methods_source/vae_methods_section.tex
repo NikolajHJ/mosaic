@@ -1,0 +1,165 @@
+% Compile twice with pdflatex vae_methods_section.tex.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage[scaled=0.94]{helvet}
+\usepackage[a4paper,left=20mm,right=20mm,top=17mm,bottom=20mm,footskip=10mm]{geometry}
+\usepackage{tikz,booktabs,array,fancyhdr,graphicx,amsmath}
+\usetikzlibrary{shapes.geometric}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{192F38}
+\definecolor{muted}{HTML}{465C66}
+\definecolor{rulegray}{HTML}{D3DCDE}
+\definecolor{guide}{HTML}{006B65}
+\definecolor{base}{HTML}{526879}
+\definecolor{violetTen}{HTML}{704492}
+\definecolor{repair}{HTML}{995019}
+\definecolor{fragOK}{HTML}{82ACC6}
+\definecolor{connFail}{HTML}{D59548}
+\definecolor{fragFail}{HTML}{596475}
+\definecolor{papergray}{HTML}{F2F5F4}
+\hypersetup{colorlinks=true,urlcolor=guide,linkcolor=guide,filecolor=guide,runcolor=guide,pdftitle={Custom repair, DeFoG and projection for relaxed molecular graphs},pdfsubject={Stage 3 draft report and matched Protenix experiments}}
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.35pt}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Mosaic\enspace/\enspace Stage 3 research draft}
+\fancyfoot[R]{\sffamily\footnotesize\color{muted}\thepage\enspace/\enspace\pageref*{vaemethodsend}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\tabcolsep}{5pt}
+\color{ink}
+\raggedbottom
+\newcommand{\topic}[1]{{\sffamily\bfseries\small\color{guide}#1\par}\vspace{2pt}}
+\newcommand{\heading}[1]{{\raggedright\fontsize{25}{28}\selectfont #1\par}\vspace{4pt}}
+\newcommand{\subhead}[1]{\par\vspace{4pt}{\sffamily\bfseries\fontsize{12}{14}\selectfont #1\par}\vspace{-2pt}}
+\newcommand{\ftitle}[2]{\par\vspace{5pt}{\sffamily\bfseries\fontsize{12}{14}\selectfont\textcolor{guide}{Figure #1}\quad #2\par}\vspace{-3pt}}
+\newcommand{\fignote}[1]{\par\vspace{-1pt}{\small\color{muted}#1\par}}
+\newcommand{\footlink}[2]{\href{#1}{#2}}
+\tikzset{every node/.style={font=\sffamily\fontsize{8.6}{10}\selectfont,text=ink,inner sep=0pt},
+  guidecurve/.style={draw=guide,line width=1.45pt,line join=round},
+  repaircurve/.style={draw=repair,line width=1.15pt,dash pattern=on 3pt off 1.9pt,line join=round}}
+\newcommand{\diamondmark}[2]{\node[diamond,fill=guide,minimum width=5.6pt,minimum height=5.6pt] at (#1,#2) {};}
+\newcommand{\scorepair}[5]{%
+  \node[anchor=east] at (2.25,#4) {#1};
+  \draw[draw=rulegray,line width=2pt] ({2.8+42*(#2-.20)},#4) -- ({2.8+42*(#3-.20)},#4);
+  \draw[draw=base,fill=white,line width=1pt] ({2.8+42*(#2-.20)},#4) circle[radius=2.5pt];
+  \diamondmark{{2.8+42*(#3-.20)}}{#4}
+  \node[anchor=east,text=guide] at (16.62,#4) {#5};}
+\newcommand{\heatpanel}[4]{%
+  \foreach \v [count=\j from 0] in {#2} {
+    \pgfmathtruncatemacro{\pct}{4*\v}
+    \fill[guide!\pct!papergray] ({#1+.271*\j},#3-.153) rectangle ({#1+.271*(\j+1)-.010},#3+.153);
+  }
+  \ifnum#4=1 \diamondmark{{#1+6.02}}{#3}
+  \else \draw[muted,line width=.65pt] ({#1+5.96},#3)--({#1+6.08},#3);\fi}
+\newcommand{\heatrow}[6]{%
+  \node[anchor=east] at (2.65,#2) {#1};
+  \heatpanel{3.00}{#3}{#2}{#5}\heatpanel{10.06}{#4}{#2}{#6}}
+\newcommand{\scorepanel}[2]{%
+  \node[font=\sffamily\bfseries\small,anchor=west] at (0,5.17) {Seed #1};
+  \foreach \q in {0.2,0.3,0.4,0.5} {
+    \draw[rulegray,line width=.35pt] (0,{9.2*\q-.16}) -- (4.55,{9.2*\q-.16});
+    \ifnum#2=1 \node[anchor=east,text=muted] at (-.12,{9.2*\q-.16}) {\q};\fi}
+  \foreach \u in {0,250,500} {\node[text=muted] at ({.0091*\u},1.29) {\u};}
+}
+\begin{document}
+\setcounter{page}{11}
+% Appended after the current Stage 3 draft. Uses the draft's page and figure styles.
+\newpage
+\topic{Molecular design\enspace/\enspace VAE methods}
+\heading{Why search in a molecular latent space?}
+Protein sequence hallucination can vary the amino acid at each position while keeping the backbone's covalent connectivity fixed. For a sequence of length $N$, this gives $N$ categorical decisions and $20^N$ labeled sequences. A small-molecule graph must specify its atom identities \emph{and} its connectivity. With $N$ occupied slots, there are $N(N-1)/2$ unordered atom pairs. In the six-element, neutral Stage 3 representation, the number of assignments is
+\[
+  |\mathcal G_N|=6^N\,5^{N(N-1)/2}.
+\]
+Each pair has five options including no bond. The number of decisions and the log of the assignment count grow quadratically for the graph and linearly for the sequence. Both assignment counts are exponential in their respective decision counts. A labeled assignment retains its slot numbering, so multiple assignments can describe the same molecule.
+
+\ftitle{6}{Most uniformly drawn graphs are too dense to be molecules}
+\begin{center}
+\includegraphics[width=.95\linewidth]{figures/search_space.pdf}
+\end{center}
+\fignote{The graph calculation fixes occupancy and neutral charge. Pale line and dots mark 25 positions. Panel B plots a necessary-condition bound, rather than a measured rate for the VAE.}
+
+\subhead{How often would an independent uniform draw work?}
+Let $M$ be the number of present bonds. Under independent uniform draws of the five labels, $M\sim\mathrm{Binomial}(\binom{N}{2},4/5)$. A connected graph needs at least $N-1$ edges. For the neutral chemistry considered here, impose a deliberately permissive cap of six distinct neighbors per atom. The degree sum then permits at most $3N$ edges. At $N=25$, a random graph has 240 bonds on average, whereas any connected graph within this cap has 24 to 75. Thus
+\[
+  \Pr(\text{valid})\le \Pr(24\le M\le75)
+    = 5^{-300}\sum_{m=24}^{75}\binom{300}{m}4^m
+    \approx 3.11\times10^{-93}.
+\]
+This bound counts graphs that fail connectivity, element-specific valence, bond-order and aromaticity checks inside the allowable edge window. It says how badly independent uniform initialization mismatches this chemical domain. Sparse initialization and learned sampling use different distributions.
+
+\subhead{From correcting the graph to choosing its parameterization}
+The preceding experiments rewarded repairs, enforced valence limits and tried to connect fragments. Contact, repair and projection can pull the graph in different directions. Sampled DeFoG targets changed at all 99 successive refreshes in the earlier Boltz/VAE run. The one-query predictions repeated exactly on identical test inputs, but can still change as the graph and its hard auxiliary features change. A VAE changes the search coordinates themselves by learning a map from a smaller space into molecular graph distributions.
+
+\newpage
+\topic{VAE methods\enspace/\enspace Architecture and training}
+\heading{Learn to reconstruct molecules as graphs}
+Our variational autoencoder represents a molecule as a 2D graph with up to 50 heavy-atom slots. Canonical ordering gives its encoder a consistent slot convention. Inputs encode element, formal charge and typed connectivity. The encoder estimates a diagonal Gaussian with mean $\mu$ and log variance $\log\sigma^2$. During training it samples $z=\mu+\sigma\odot\epsilon$, with $\epsilon\sim\mathcal N(0,I)$. The decoder predicts categorical logits over the graph. A reconstruction term supervises elements (including absence), formal charges and undirected bonds. A KL term regularizes the encoded distribution toward the same standard-normal prior across training molecules. \footlink{https://arxiv.org/abs/1312.6114}{Kingma and Welling.}
+
+\ftitle{7}{Molecular graph VAE with atom and bond attention}
+\begin{center}
+\includegraphics[width=.995\linewidth]{figures/architecture.pdf}
+\end{center}
+\fignote{Epoch-48 attention expansion, 5,058,652 parameters. The pictured architecture follows the 25--26 November continuation design. Earlier checkpoints used for scorer tests have fewer layers and parameters. Widths are schematic.}
+
+\subhead{What the layers learn together}
+The encoder adds atom, charge, position and typed-degree information at each slot. Four residual bond-aware message layers and three graph-attention blocks mix information over the graph. The attention blocks also use direct bond labels and shortest-path biases. The encoder flattens the 50 slot states and passes through the 320-wide residual readout to two 256-output heads.
+
+The decoder projects $z$ directly into $50\times96$ atom states. Pairs start with symmetric features derived from both endpoints. Four coupled refinement rounds use atom attention with pair information and triangle updates that aggregate paths $i$--$k$--$j$. Three subsequent gated rounds exchange typed-bond messages and refine the pair states. Finally, two residual bond-attention blocks let a pair attend to other pairs incident to either endpoint. Pair states are 48-dimensional. The bond head produces symmetric logits, and diagonal entries denote no self-bond in the relaxed graph.
+
+The training recipe for this leg uses a 60-million-molecule training view, graph-matched reconstruction and KL, with separate chemistry supervision on fresh Gaussian draws. The latter exposes the decoder to latent points beyond those obtained by encoding training examples. Validation therefore measures held-out reconstruction and prior generation separately.
+
+\newpage
+\topic{VAE methods\enspace/\enspace Differentiable design}
+\heading{Let the scorer update the latent}
+For a new design run, we can encode a starting molecule and use its posterior mean, or draw an initial vector from the Gaussian prior. We freeze the decoder and scorer. The decoder turns the current $z$ into atom, charge and bond logits, and the run applies its probability and slot policy before constructing the scorer input. In the fixed-count experiments, the selected slots and scorer context stay fixed. We minimize a model objective $L_{\mathrm{score}}$ through the continuous graph:
+\[
+ p(z)=\operatorname{softmax}(D_\theta(z)/T)\ \text{with the chosen slot policy},
+ \qquad
+ \nabla_z L_{\mathrm{score}}=J_{p}(z)^\mathsf{T}\nabla_p L_{\mathrm{score}}.
+\]
+The optimizer changes $z$ and decodes again. This lets an update affect several atom and bond probabilities together. An optional chemistry term can still guide the same differentiable graph. Hard chemistry checks and any fresh conformer calculations are separate evaluations of decoded candidates.
+
+\ftitle{8}{The gradient follows the relaxed molecule back to \(z\)}
+\begin{center}
+\includegraphics[width=.98\linewidth]{figures/latent_gradient.pdf}
+\end{center}
+\fignote{A fixed-pose Boltz-2 pass and a Protenix-Tiny contact pass can both supply probability gradients. The solid evaluation branch leaves the gradient path before the discrete readout.}
+
+\subhead{Why functional groups matter}
+Even when all atoms satisfy a valence bound, common groups require coordinated choices. An amide needs a carbonyl and a nitrogen bonded to that same carbon. An aromatic ring requires a compatible assignment around a cycle. An optimizer moving independent graph rows can break one of these decisions while leaving the others intact. A decoder with shared atom and pair states can learn to change the probabilities together when those patterns recur in training.
+
+\ftitle{9}{Chemical motifs require agreement across graph decisions}
+\begin{center}
+\includegraphics[width=.96\linewidth]{figures/motifs.pdf}
+\end{center}
+\fignote{Illustrative benzene ring and amide fragments. The training distribution and the decoder's readout determine how often such patterns survive discretization.}
+
+The epoch-45 checkpoint yielded 7,541 valid argmax graphs from 10,000 Gaussian draws before repair. Reconstruction and KL leave some points invalid, including points between valid anchors. Sharp outputs can also keep the argmax fixed while the relaxed score moves. We retain invalid readouts and track motif frequency, diversity and the chemistry of discrete edits. \footlink{https://github.com/NikolajHJ/mosaic/blob/cc62072e087cafc736151a06c6c04b5395b8b37b/models/dbmol-vae/README.md}{Checkpoint evaluation.}
+
+\newpage
+\topic{VAE methods\enspace/\enspace Early gradient checks}
+\heading{Do the scorer gradients reach \(z\)?}
+We exercised both scorer paths on frozen earlier checkpoints. These checks establish that gradients can move the latent and reduce a relaxed objective in the tested settings. Each path uses its own score and native input mapping.
+
+\ftitle{10}{Both scorers supplied a usable gradient in early tests}
+\begin{center}
+\includegraphics[width=.99\linewidth]{figures/scorer_evidence.pdf}
+\end{center}
+\fignote{Panel A shows all saved states of one 500-update Boltz-2 baseline (job 29996335). Panel B shows the same five Protenix centers at three temperatures after one normalized descent step of latent radius 0.1 (job 29890699). All three series in B use a denominator of five.}
+
+\subhead{Boltz-2 with a fixed pose}
+The adapter injects relaxed graph features and uses a prepared pose for the affinity branch. This keeps diffusion sampling outside the design derivative. In the 25-slot baseline, the epoch-45 VAE and the frozen Boltz-2 scorer passed the recorded finite-gradient and frozen-state checks. The relaxed DBMol composite (affinity, contacts and confidence) went from 10.17 to 5.75 over 500 updates. The run also used chemistry guidance. Across update-source states, 132/500 hard graphs were valid and the final hard graph was invalid. The plotted scalar is the relaxed composite at the held pose. No fresh pose was evaluated in this pilot. \footlink{https://arxiv.org/abs/2607.19237}{DBMol.}
+
+\subhead{Protenix-Tiny with a fixed pocket}
+Protenix-Tiny supplies a contact loss from its trunk distogram. In this adapter, changing bond order at fixed bond presence has no direct effect on the native bond feature. At temperature 1.0, descent lowered the relaxed loss for five of five centers and changed all five fixed-slot hard graphs. One of those hard outputs passed chemistry checks. The median cosine between neighboring latent gradients at radius 0.1 was 0.995. This is evidence of local directional coherence on the tested points. It does not establish better contact for the resulting discrete molecules.
+
+\subhead{What would count as a better molecule?}
+For a design claim, select distinct connected, sanitizable hard outputs, regenerate native inputs and compare against the original molecule under the same fresh scoring protocol. For a search-method comparison, use matched starts and the same scorer budget. Report failures to generate or rescore a valid candidate in the denominator. The results above give the reason to run that comparison. The relaxed objective, fixed-context hard score and fresh hard score each answer a different question.
+
+\vspace{4pt}
+{\small\color{muted}See the included \texttt{README.md} for sources and figure regeneration.}\par
+\phantomsection\label{vaemethodsend}
+
+\end{document}

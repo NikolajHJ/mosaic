@@ -1,0 +1,19 @@
+{
+  "view_id": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18",
+  "parent_id": "34b0a90a7e283bc276484450f7e9f739f30151eb1f7a6c75f9abe95e833256e0",
+  "training_n": 60000000,
+  "parent_n": 81409264,
+  "parent_sample_n": 120000,
+  "seed": 20261127,
+  "candidate_acid_graphs": 103778,
+  "sample_training_n": 88170,
+  "exact_families": [
+    "all",
+    "acyclic",
+    "simple_fatty_acid_c4plus",
+    "linear_fatty_acid_c4plus",
+    "simple_fatty_acid_c12plus",
+    "linear_fatty_acid_c12plus"
+  ],
+  "rdkit_version": "2024.09.6"
+}

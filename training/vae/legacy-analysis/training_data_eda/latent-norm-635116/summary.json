@@ -1,0 +1,46 @@
+{
+  "checkpoint_sha256": "e4154a92fca73f8bd9538b1926c22e3b986e77bfd9a8baec97aa0b2d7377e5b1",
+  "update": 635116,
+  "panel": "60M training view held-out validation split",
+  "dataset_sha256": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18",
+  "split": "val",
+  "seed": 20261126,
+  "population": 170000,
+  "sampling": "random.Random.sample without replacement",
+  "samples": 5000,
+  "metric": "Euclidean norm of the encoder posterior mean",
+  "latent_dim": 256,
+  "mean": 7.845668476423288,
+  "std": 1.5076024426359647,
+  "quantiles": {
+    "0.0": 4.086372526603773,
+    "0.05": 5.904186083338071,
+    "0.25": 6.785961385250836,
+    "0.5": 7.5424713661752945,
+    "0.75": 8.670948577792622,
+    "0.95": 10.733153049221075,
+    "1.0": 15.381267899555969
+  },
+  "by_heavy_atom_count": {
+    "1-15": {
+      "n": 151,
+      "mean": 7.120403576990837
+    },
+    "16-25": {
+      "n": 2915,
+      "mean": 7.081740036749696
+    },
+    "26-35": {
+      "n": 1598,
+      "mean": 8.637840993077948
+    },
+    "36-50": {
+      "n": 336,
+      "mean": 11.031605142639576
+    }
+  },
+  "gaussian_prior_expected_norm": 15.9843826666083,
+  "posterior_draw_rms_norm": 16.2524526268579,
+  "checkpoint_parameters": 5058652,
+  "torch": "2.6.0+cpu"
+}
