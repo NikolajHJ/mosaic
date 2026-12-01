@@ -57,7 +57,7 @@ def _generated_roundtrip_metrics(model, parents, device, attempts, *, cycle_bins
     return result
 
 
-def _motif_panel(smiles, *, monitor_ring_sizes=False):
+def _motif_panel(smiles, *, monitor_ring_sizes=False, count_distinct_motifs=False):
     """Count one hit per molecule and group, retaining invalid attempts in the denominator."""
     from rdkit import Chem, rdBase
     from rdkit.Chem import rdMolDescriptors
@@ -66,6 +66,7 @@ def _motif_panel(smiles, *, monitor_ring_sizes=False):
     counts = Counter(attempts=len(smiles), valid=0, aromatic=0, amide=0, smiles_roundtrip=0)
     sizes = Counter()
     ring_rows, scaffolds = [], set()
+    aromatic_ids, amide_ids = set(), set()
     if monitor_ring_sizes:
         import numpy as np
         from rdkit.Chem.Scaffolds.MurckoScaffold import MurckoScaffoldSmiles
@@ -79,8 +80,15 @@ def _motif_panel(smiles, *, monitor_ring_sizes=False):
                 counts["smiles_roundtrip"] += 1
                 continue
             counts["valid"] += 1
-            counts["aromatic"] += int(rdMolDescriptors.CalcNumAromaticRings(mol) > 0)
-            counts["amide"] += int(mol.HasSubstructMatch(AMIDE))
+            aromatic = rdMolDescriptors.CalcNumAromaticRings(mol) > 0
+            amide = mol.HasSubstructMatch(AMIDE)
+            counts["aromatic"] += int(aromatic)
+            counts["amide"] += int(amide)
+            if count_distinct_motifs:
+                if aromatic:
+                    aromatic_ids.add(value)
+                if amide:
+                    amide_ids.add(value)
             ring_sizes = {len(ring) for ring in mol.GetRingInfo().AtomRings()}
             sizes.update(ring_sizes)
             large = any(n >= 8 for n in ring_sizes)
@@ -90,6 +98,8 @@ def _motif_panel(smiles, *, monitor_ring_sizes=False):
                 if ring_sizes:
                     scaffolds.add(MurckoScaffoldSmiles(mol=mol))
     result = dict(counts, molecules_by_ring_size=dict(sizes))
+    if count_distinct_motifs:
+        result.update(distinct_valid_aromatic=len(aromatic_ids), distinct_valid_amide=len(amide_ids))
     if monitor_ring_sizes:
         _, _, rates = ring_size_score(np.asarray(ring_rows, dtype=int).reshape(-1, 4))
         result.update(ring_size=rates, distinct_nonempty_scaffolds=len(scaffolds - {""}))
@@ -119,6 +129,7 @@ class OccupancyMonitor:
             rows = self.rows[i:i + self.batch]
             self.inputs.append((collate_graphs([validation[r] for r in rows]), [validation.smiles[r] for r in rows]))
         self.monitor_ring_sizes = policy.get("monitor_ring_sizes", False)
+        self.count_distinct_motifs = policy.get("count_distinct_motifs", False)
         self.real_motifs = (_motif_panel([s for _, batch in self.inputs for s in batch], monitor_ring_sizes=self.monitor_ring_sizes)
                             if policy.get("monitor_motifs") else None)
         self.prior = torch.randn(n_prior, model.config.latent, generator=torch.Generator().manual_seed(seed))
@@ -135,7 +146,7 @@ class OccupancyMonitor:
         self.path.touch(exist_ok=False)
 
     @torch.inference_mode()
-    def record(self, model, cursor, *, force=False):
+    def record(self, model, cursor, *, force=False, draws_path=None):
         update = cursor["updates"]
         offset = update - self.initial_update
         if self.last == update or not (force or offset in self.early or update % self.interval == 0):
@@ -143,6 +154,7 @@ class OccupancyMonitor:
         device = next(model.parameters()).device
         prior_results, hard_counts, soft_counts = [], [], []
         sampled_smiles = []
+        reconstructions = []
         sampler = (torch.Generator(device=device).manual_seed(self.seed + 1)
                    if self.real_motifs is not None else None)
         real_valid = exact = 0
@@ -173,6 +185,8 @@ class OccupancyMonitor:
             for hard, smiles in self.inputs:
                 mu, _ = model.encoder(hard.to(device), from_canonical_cache=True)
                 observed = _inspect(model.decode(mu).harden(model.spec), model.spec)
+                if draws_path is not None:
+                    reconstructions.extend(row.smiles for row in observed)
                 real_valid += sum(row.smiles is not None for row in observed)
                 exact += sum(row.smiles == target for row, target in zip(observed, smiles, strict=True))
             if self.roundtrip_points:
@@ -194,8 +208,10 @@ class OccupancyMonitor:
                      prior_failures=dict(Counter(row.failure_reason for row in prior_results if row.smiles is None)),
                      validation_points=len(self.rows), reconstruction_valid=real_valid, reconstruction_exact=exact)
         if self.real_motifs is not None:
-            event["prior_argmax_motifs"] = _motif_panel([row.smiles for row in prior_results], monitor_ring_sizes=self.monitor_ring_sizes)
-            event["prior_categorical_motifs"] = _motif_panel(sampled_smiles, monitor_ring_sizes=self.monitor_ring_sizes)
+            options = dict(monitor_ring_sizes=self.monitor_ring_sizes,
+                           count_distinct_motifs=self.count_distinct_motifs)
+            event["prior_argmax_motifs"] = _motif_panel([row.smiles for row in prior_results], **options)
+            event["prior_categorical_motifs"] = _motif_panel(sampled_smiles, **options)
             event["categorical_seed"] = self.seed + 1
             event["heldout_input_motifs"] = self.real_motifs
         if self.roundtrip_points:
@@ -203,4 +219,10 @@ class OccupancyMonitor:
                                                 fixed_at_leg_start=fixed, leg_start_update=self.initial_update)
         with self.path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(event, allow_nan=False) + "\n")
+        if draws_path is not None:
+            from latentmol.experiments import write_json
+            write_json(draws_path, dict(seed=self.seed, validation_rows=self.rows,
+                argmax=[r.smiles for r in prior_results], argmax_atom_counts=hard_counts, categorical=sampled_smiles,
+                reconstruction=reconstructions, targets=[s for _, batch in self.inputs for s in batch]))
+        return event
         self.last = update

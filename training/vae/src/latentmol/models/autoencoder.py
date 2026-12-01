@@ -17,7 +17,7 @@ def comparable_model_config(record):
     return ({"attention_head_width": None, "atom_refinement_dropout": 0., "extra_bond_rounds": 0,
              "encoder_graph_attention_layers": 0,
              "bond_attention_layers": 0, "bond_attention_heads": 10,
-             "bond_attention_head_dim": 24, **record} if isinstance(record, dict) else record)
+             "bond_attention_head_dim": 24, "coordinated_bonds": False, **record} if isinstance(record, dict) else record)
 
 
 def comparable_train_config(record):
@@ -50,8 +50,13 @@ class ModelConfig:
     bond_attention_heads: int = 10
     bond_attention_head_dim: int = 24
     attention_head_width: int | None = None
+    coordinated_bonds: bool = False
 
     def __post_init__(self):
+        if self.coordinated_bonds and (self.decoder_variant, self.refinement_rounds,
+                                      self.extra_bond_rounds, self.bond_attention_layers) != (
+                                          "triangle_refine", 4, 3, 2):
+            raise ValueError("Bond coordination requires four atom, three typed and two incident rounds")
         if (type(self.extra_bond_rounds) is not int or self.extra_bond_rounds < 0
                 or (self.extra_bond_rounds and self.decoder_variant != "triangle_refine")):
             raise ValueError("Extra typed-bond rounds require a triangle decoder")
@@ -159,6 +164,7 @@ class GraphAutoencoder(nn.Module):
                                                bond_messages=typed_messages,
                                                extra_bond_rounds=config.extra_bond_rounds,
                                                bond_attention_layers=config.bond_attention_layers,
+                                               coordinated_bonds=config.coordinated_bonds,
                                                bond_attention_heads=config.bond_attention_heads,
                                                bond_attention_head_dim=config.bond_attention_head_dim,
                                                atom_refinement_dropout=config.atom_refinement_dropout,

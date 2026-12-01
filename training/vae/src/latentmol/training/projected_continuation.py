@@ -166,7 +166,7 @@ def _scheduled_roundtrip_policy(config, update, count, microbatch):
 
 
 def projected_update(config, model, reference, optimizer, hard, training, composition, teacher, generators,
-                     update, epoch, microbatch, *, auxiliary_before_clip=None):
+                     update, epoch, microbatch, *, auxiliary_before_clip=None, conditional_override=None):
     policy = config["projection"]
     count = len(hard.atoms)
     n_reference = policy["reference_priors"]
@@ -174,6 +174,11 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
         raise ValueError("The reference subset must fit in the first prior microbatch")
     motif_policy = _scheduled_motif_policy(config, update, count, microbatch)
     roundtrip_policy = _scheduled_roundtrip_policy(config, update, count, microbatch)
+    direct_policy = None
+    if "direct_motif" in config:
+        from latentmol.guidance.direct_motif import scheduled_direct_motif
+
+        direct_policy = scheduled_direct_motif(config, update, min(count, microbatch))
     device = next(model.parameters()).device
     hard = hard.to(device)
     epsilon = torch.randn(count, model.config.latent, device=device)
@@ -197,6 +202,7 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
     weight = policy["weight"]
     motif_metrics = {}
     weighted_motif = 0.
+    weighted_direct = 0.
     weighted_roundtrip = 0.
     pooled = None
     if motif_policy and "score_draws" in motif_policy:
@@ -213,9 +219,26 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
         if pooled is not None and start in pooled.samples:
             objective = objective + motif_policy["weight"] * pooled.surrogate(start, decoded, model.spec)
         if start == 0:
+            if direct_policy:
+                from latentmol.guidance.direct_motif import direct_motif_loss
+
+                local, observations = direct_motif_loss(
+                    decoded, model.spec, motif=direct_policy["motif"], draws=direct_policy["draws"],
+                    proposal=direct_policy.get("proposal"))
+                if observations["sites"] and not local.requires_grad:
+                    raise RuntimeError("Detached direct motif objective")
+                local = direct_policy["weight"] * local
+                objective = objective + local
+                weighted_direct = float(local.detach())
+                motif_metrics["direct_motif"] = dict(observations, weighted_loss=weighted_direct)
             subset = DecoderOutput(*(x[:n_reference] for x in (decoded.atoms, decoded.charges, decoded.bonds)))
             occupancy = F.binary_cross_entropy_with_logits(occupancy_logits(subset.atoms), presence)
-            if config.get("functional_groups", {}).get("release_ring_teacher", False):
+            if conditional_override is not None:
+                if config.get("functional_groups", {}).get("release_ring_teacher", False):
+                    raise ValueError("Choose one conditional teacher policy")
+                conditional, stats_teacher = conditional_override(subset, labels, valid, model.spec)
+                motif_metrics["conditional_override"] = stats_teacher
+            elif config.get("functional_groups", {}).get("release_ring_teacher", False):
                 from latentmol.guidance.ring_teacher import conditional_ring_teacher
 
                 conditional, ring_stats = conditional_ring_teacher(subset, labels, valid, model.spec)
@@ -277,7 +300,12 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
         if not math.isfinite(extra_value):
             raise FloatingPointError("Nonfinite pilot auxiliary objective")
         motif_metrics["auxiliary"] = extra_metrics
-    required = [model.encoder.mu.weight, model.decoder.atom_head.weight, model.decoder.bond_head[-1].weight]
+    required = [model.decoder.atom_head.weight, model.decoder.bond_head[-1].weight]
+    if config.get("decoder_only", False):
+        if any(p.requires_grad or p.grad is not None for p in model.encoder.parameters()):
+            raise RuntimeError("Decoder-only update attempted to train the encoder")
+    else:
+        required.append(model.encoder.mu.weight)
     for layer in model.decoder.extra_rounds:
         required.extend((layer.atom_gate, layer.pair_gate))
     if any(p.grad is None for p in required):
@@ -292,7 +320,7 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
                 prior_conditional_ce=ce, pre_clip_gradient_norm=norm, projection_counts=stats,
                 total=reconstruction + beta * kl_total + weight * repair
                       + guide["occupancy_weight"] * bce + guide["conditional_weight"] * ce
-                      + weighted_motif + weighted_roundtrip + extra_value,
+                      + weighted_motif + weighted_roundtrip + weighted_direct + extra_value,
                 **motif_metrics)
 
 

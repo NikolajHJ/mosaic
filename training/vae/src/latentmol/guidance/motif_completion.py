@@ -27,7 +27,8 @@ def _roundtrips(mol):
     return Chem.MolFromSmiles(Chem.MolToSmiles(mol, canonical=True, isomericSmiles=False)) is not None
 
 
-def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring_encoding="aromatic"):
+def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring_encoding="aromatic",
+                        *, max_candidates=3, preserve_ring_environment=False):
     """Detached proposals on occupied slots. Accept at most one verified edit per group per row."""
     slots = np.flatnonzero(atoms)
     if not len(slots):
@@ -39,7 +40,8 @@ def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring
     occupied_ring = set()
     if need_ring and not rdMolDescriptors.CalcNumAromaticRings(mol):
         candidates = []
-        for ring in mol.GetRingInfo().AtomRings():
+        rings = mol.GetRingInfo().AtomRings()
+        for ring in rings:
             if len(ring) != 6:
                 continue
             centers = [mol.GetAtomWithIdx(i) for i in ring]
@@ -48,10 +50,11 @@ def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring
                 continue
             edges = list(zip(ring, ring[1:] + ring[:1]))
             types = [mol.GetBondBetweenAtoms(i, j).GetBondType() for i, j in edges]
-            if all(t in (_SINGLE, _DOUBLE) for t in types):
+            if (all(t in (_SINGLE, _DOUBLE) for t in types)
+                    and (not preserve_ring_environment or _DOUBLE in types)):
                 candidates.append((types.count(_DOUBLE), edges))
         # Prefer a partially unsaturated ring. Limit work even for unusual polycycles.
-        for _, edges in sorted(candidates, key=lambda item: -item[0])[:3]:
+        for _, edges in sorted(candidates, key=lambda item: -item[0])[:max_candidates]:
             proposed = Chem.Mol(mol)
             for i, j in edges:
                 bond = proposed.GetBondBetweenAtoms(i, j)
@@ -61,6 +64,11 @@ def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring
                 proposed.GetAtomWithIdx(j).SetIsAromatic(True)
             if (_valid(proposed) and all(proposed.GetBondBetweenAtoms(i, j).GetIsAromatic() for i, j in edges)
                     and _roundtrips(proposed)):
+                if preserve_ring_environment:
+                    perimeter = {mol.GetBondBetweenAtoms(i, j).GetIdx() for i, j in edges}
+                    if any(bond.GetIdx() not in perimeter and bond.GetBondType() !=
+                           proposed.GetBondWithIdx(bond.GetIdx()).GetBondType() for bond in mol.GetBonds()):
+                        continue
                 if ring_encoding == "kekule":
                     # Teach an alternating assignment which ends at the same canonical
                     # molecule, even when the proposed ring belongs to a fused system.
@@ -78,7 +86,7 @@ def _completion_targets(atoms, charges, bonds, spec, need_ring, need_amide, ring
                 occupied_ring = {i for i, _ in edges}
                 break
     if need_amide and not mol.HasSubstructMatch(AMIDE):
-        for oxygen, carbon, nitrogen in mol.GetSubstructMatches(_ALCOHOL_NEXT_TO_N, maxMatches=3):
+        for oxygen, carbon, nitrogen in mol.GetSubstructMatches(_ALCOHOL_NEXT_TO_N, maxMatches=max_candidates):
             if occupied_ring.intersection((oxygen, carbon, nitrogen)):
                 continue
             proposed = Chem.Mol(mol)

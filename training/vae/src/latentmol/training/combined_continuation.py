@@ -364,7 +364,7 @@ def _checkpoint(output, model, optimizer, training, generators, identity, datase
 
 def _train(config, identity, data, assets, output, device, size, resume, max_updates, deadline, microbatch=None,
            *, validation=None, student_factory=_fresh, teacher_factory=_teacher, update_fn=_update,
-           experiment_state=None):
+           experiment_state=None, evaluation_guard_factory=None):
     parent, payload, occupancy, anchor, composition = assets
     if microbatch is None:
         microbatch = _microbatch_sizes(config)[0]
@@ -389,6 +389,10 @@ def _train(config, identity, data, assets, output, device, size, resume, max_upd
         from latentmol.training.occupancy_monitor import OccupancyMonitor
         monitor = OccupancyMonitor(config["quality_panel"], validation, model, output, initial_update)
         monitor.record(model, cursor, force=True)
+    guard = None if evaluation_guard_factory is None else evaluation_guard_factory(
+        validation, model, output, initial_update)
+    if guard is not None:
+        guard.record(model, cursor, force=True)
     started = time.monotonic()
     previous = None
     receipt = None
@@ -440,12 +444,17 @@ def _train(config, identity, data, assets, output, device, size, resume, max_upd
                     latest_metrics=metrics))
             if monitor is not None:
                 monitor.record(model, cursor, force=epoch_end)
+            if guard is not None and not guard.record(model, cursor, force=epoch_end):
+                stop_reason = "quality_guard_failed"
+                break
     if cursor["updates"] > last_saved:
         _check_frozen(occupancy, occupancy_digest, anchor)
         receipt, _ = _checkpoint(output, model, optimizer, training, generators, identity,
                                  dataset, cursor, previous, microbatch, experiment_state=experiment_state)
     if monitor is not None:
         monitor.record(model, cursor, force=True)
+    if guard is not None:
+        guard.record(model, cursor, force=True)
     report = dict(status="completed" if stop_reason == "epoch_target_reached" else "paused",
                   stop_reason=stop_reason, dataset_sha256=dataset, training_molecules=len(data),
                   elapsed_seconds=time.monotonic() - started, batch_size=size, latest=receipt,

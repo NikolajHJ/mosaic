@@ -1,0 +1,22 @@
+{
+  "study": "decoder-coordination-6000-v1",
+  "checkpoint_updates": 647862,
+  "checkpoint_sha256": "d04b1ef181adeca6804fadc720201b21f6f72394d2cfeb1fd357251da1edf70e",
+  "updates": 6000,
+  "wall_seconds": 81500,
+  "allocation_queue": "gpua40",
+  "cuda_requirement": {"name_contains": "A40", "minimum_gib": 42, "maximum_gib": 49},
+  "gpu_cpus": 4,
+  "microbatch": 16,
+  "weight": 0.03,
+  "bank_seed": 2026112701,
+  "graft_seed": 2026120104,
+  "fresh_seed": 2026120129,
+  "tolerances": {"sampled_validity": 0.02, "argmax_validity": 0.02, "reconstruction": 0.005},
+  "panel": {
+    "seed": 26112701, "prior_points": 16384, "validation_points": 2048,
+    "batch_size": 16, "interval_updates": 10000000,
+    "early_updates": [512, 1536, 3072, 6000],
+    "monitor_motifs": true, "count_distinct_motifs": true, "monitor_ring_sizes": true
+  }
+}

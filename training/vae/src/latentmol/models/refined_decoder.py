@@ -7,6 +7,7 @@ logits but does not turn independent final categorical draws into a joint law.
 """
 
 import math
+from copy import deepcopy
 from dataclasses import dataclass
 
 import torch
@@ -14,6 +15,7 @@ from torch import nn
 
 from latentmol.representation import DecoderOutput, GraphSpec
 from .bond_attention import IncidentBondAttention
+from .bond_coordination import BondTokenExchange
 from .triangle import TrianglePairUpdate
 
 
@@ -212,7 +214,7 @@ class RefinedGraphDecoder(nn.Module):
                  attention_head_width: int | None = None,
                  bond_messages: bool = False, extra_bond_rounds: int = 0,
                  bond_attention_layers: int = 0, bond_attention_heads: int = 10,
-                 bond_attention_head_dim: int = 24):
+                 bond_attention_head_dim: int = 24, coordinated_bonds: bool = False):
         super().__init__()
         if min(slot_hidden, latent, global_hidden, pair_hidden, heads) < 1 or rounds < 0:
             raise ValueError("Refined decoder widths/heads must be positive and rounds nonnegative")
@@ -297,6 +299,31 @@ class RefinedGraphDecoder(nn.Module):
         self.bond_attention = nn.ModuleList(
             IncidentBondAttention(pair_hidden, bond_attention_heads, bond_attention_head_dim)
             for _ in range(bond_attention_layers))
+        if coordinated_bonds:
+            self.enable_coordination()
+
+    def enable_coordination(self):
+        """Append new parameters after inherited ones to retain AdamW checkpoint ordering."""
+        if hasattr(self, "coordination") or (len(self.rounds), len(self.extra_rounds), len(self.bond_attention)) != (4, 3, 2):
+            raise ValueError("Unexpected decoder layout for the coordination fork")
+        inc = self.bond_attention[-1]
+        width = inc.attention_norm.normalized_shape[0]
+        group = nn.Module()
+        group.token_seed = nn.Linear(self.nodes.in_features, 96)
+        group.token_ids = nn.Parameter(torch.randn(8, 96) * 0.02)
+        group.exchange = nn.ModuleList(BondTokenExchange(width) for _ in range(3))
+        group.opposite = nn.ModuleList(nn.Linear(width, inc.heads) for _ in range(3))
+        for bias in group.opposite:
+            nn.init.zeros_(bias.weight)
+            nn.init.zeros_(bias.bias)
+        group.third_incident = IncidentBondAttention(width, inc.heads, inc.head_dim)
+        group.final_typed = nn.ModuleList(deepcopy(self.extra_rounds[-1]) for _ in range(2))
+        for layer in group.final_typed:
+            nn.init.zeros_(layer.atom_gate)
+            nn.init.zeros_(layer.pair_gate)
+        # A saved checkpoint always identifies which routing produced its outputs.
+        group.register_buffer("transition_updates", torch.tensor(0))
+        self.coordination = group.to(self.nodes.weight)
 
     def _node_predictions(self, h: torch.Tensor):
         atoms = self.atom_head(h)
@@ -305,7 +332,7 @@ class RefinedGraphDecoder(nn.Module):
         charge_context = self.charge_feedback(charges.softmax(dim=-1))
         return atoms, charges, self.context_norm(h + atom_context + charge_context)
 
-    def forward(self, z: torch.Tensor, *, return_features: bool = False):
+    def _initial_states(self, z):
         slots = self.nodes(z).reshape(
             -1, self.spec.max_nodes + int(self.global_bond_context),
             self.atom_head.in_features)
@@ -325,6 +352,10 @@ class RefinedGraphDecoder(nn.Module):
         edge = self.pair_init(symmetric_pair_features(node_context))
         diagonal = torch.eye(self.spec.max_nodes, device=z.device, dtype=torch.bool)[None, :, :, None]
         edge = edge.masked_fill(diagonal, 0.0)
+        return h, edge, bond_context
+
+    def _legacy_states(self, h, edge):
+        atoms, charges, node_context = self._node_predictions(h)
         for layer in self.rounds:
             h, edge = layer(h, edge, node_context, 1.0 - atoms.softmax(dim=-1)[..., 0],
                             bond_head=self.bond_head if self.bond_messages else None)
@@ -339,6 +370,51 @@ class RefinedGraphDecoder(nn.Module):
             occupancy = 1.0 - atoms.softmax(-1)[..., 0]
             for block in self.bond_attention:
                 edge = block(edge, occupancy)
+        return h, edge
+
+    def _typed_update(self, layer, h, edge):
+        atoms, _, node = self._node_predictions(h)
+        new_h, new_edge = layer(h, edge, node, 1 - atoms.softmax(-1)[..., 0], bond_head=self.bond_head)
+        return h + layer.atom_gate * (new_h - h), edge + layer.pair_gate * (new_edge - edge)
+
+    def _coordinated_states(self, z, h, edge):
+        group = self.coordination
+        atoms, _, node = self._node_predictions(h)
+        h, edge = self.rounds[0](h, edge, node, 1 - atoms.softmax(-1)[..., 0])
+        tokens = group.token_seed(z)[:, None] + group.token_ids
+        incident = (*self.bond_attention, group.third_incident)
+        for i, exchange in enumerate(group.exchange):
+            atoms, _, node = self._node_predictions(h)
+            h, edge = self.rounds[i + 1](h, edge, node, 1 - atoms.softmax(-1)[..., 0])
+            atoms, _, node = self._node_predictions(h)
+            occupancy = 1 - atoms.softmax(-1)[..., 0]
+            edge = incident[i](edge, occupancy, group.opposite[i])
+            provisional = self.bond_head(torch.cat((edge, symmetric_pair_features(node)), dim=-1))
+            tokens, edge = exchange(tokens, edge, occupancy, provisional)
+            h, edge = self._typed_update(self.extra_rounds[i], h, edge)
+        for layer in group.final_typed:
+            h, edge = self._typed_update(layer, h, edge)
+        return h, edge
+
+    def forward(self, z: torch.Tensor, *, return_features: bool = False):
+        h, edge, bond_context = self._initial_states(z)
+        group = getattr(self, "coordination", None)
+        step = 0 if group is None else int(group.transition_updates)
+        if step == 0:
+            h, edge = self._legacy_states(h, edge)
+        elif step >= 128:
+            h, edge = self._coordinated_states(z, h, edge)
+        else:
+            # Reordering trained blocks is not an identity operation. Crossfade
+            # the hidden states for the first 128 updates, then use only the new route.
+            from torch.utils.checkpoint import checkpoint
+            if self.training and torch.is_grad_enabled():
+                legacy = checkpoint(self._legacy_states, h, edge, use_reentrant=False)
+            else:
+                legacy = self._legacy_states(h, edge)
+            new = self._coordinated_states(z, h, edge)
+            h, edge = (torch.lerp(a, b, step / 128) for a, b in zip(legacy, new))
+        atoms, charges, node_context = self._node_predictions(h)
         bond_inputs = [edge, symmetric_pair_features(node_context)]
         if bond_context is not None:
             # One molecule-wide vector reaches every pair directly from z.

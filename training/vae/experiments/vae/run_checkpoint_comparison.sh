@@ -50,6 +50,7 @@ if evaluation_module not in ("latentmol.evaluation.checkpoint_comparison", "late
                               "experiments.vae.encoder_next_leg", "experiments.vae.attention_next_leg",
                               "experiments.vae.training_data_eda.shared_ring_pilot",
                               "experiments.vae.training_data_eda.protected_ring_pilot",
+                              "experiments.vae.decoder_coordination_pilot",
                               "latentmol.evaluation.combined_vae"):
     raise ValueError("Unsupported VAE workflow module")
 os.execv(sys.executable, [sys.executable, "-m", evaluation_module, *arguments])

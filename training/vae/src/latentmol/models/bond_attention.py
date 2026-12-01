@@ -32,7 +32,7 @@ class IncidentBondAttention(nn.Module):
             nn.init.zeros_(projection.bias)
 
     def _endpoint(self, rows, occupancy, anchors, slots, diagonal,
-                  norm_weight, norm_bias, qkv_weight, qkv_bias, output_weight, output_bias):
+                  norm_weight, norm_bias, qkv_weight, qkv_bias, output_weight, output_bias, opposite=None):
         # Each row fixes one endpoint and contains all candidate incident pairs.
         count, nodes, _ = rows.shape
         normalized = F.layer_norm(rows, (rows.shape[-1],), norm_weight, norm_bias, self.attention_norm.eps)
@@ -43,11 +43,15 @@ class IncidentBondAttention(nn.Module):
         log_occupancy = occupancy.clamp_min(torch.finfo(occupancy.dtype).tiny).log().to(query.dtype)
         bias = log_occupancy[:, None, :].masked_fill(~eligible, torch.finfo(query.dtype).min)
         # Attention works on N keys per query without an [N,N,N,H,D] value tensor.
-        context = F.scaled_dot_product_attention(query, key, value, attn_mask=bias[:, None])
+        bias = bias[:, None]
+        if opposite is not None:
+            # For (i,j) attending to (i,k), use the hidden state of (j,k).
+            bias = (bias + opposite).masked_fill(~eligible[:, None], torch.finfo(query.dtype).min)
+        context = F.scaled_dot_product_attention(query, key, value, attn_mask=bias)
         context = context.transpose(1, 2).reshape(count, nodes, -1)
         return F.linear(context, output_weight, output_bias) * eligible.any(dim=-1, keepdim=True)
 
-    def forward(self, pair, occupancy):
+    def forward(self, pair, occupancy, opposite_projection=None):
         batch, nodes, neighbors, width = pair.shape
         if nodes != neighbors or occupancy.shape != (batch, nodes):
             raise ValueError("Bond attention requires square pair states and one occupancy per slot")
@@ -64,10 +68,14 @@ class IncidentBondAttention(nn.Module):
         weights = (self.attention_norm.weight, self.attention_norm.bias, self.qkv.weight,
                    self.qkv.bias, self.output.weight, self.output.bias)
         messages = []
+        opposite = (None if opposite_projection is None else
+                    opposite_projection(pair).permute(0, 3, 1, 2))
         for start in range(0, len(rows), chunk_size):
             chunk = rows[start:start + chunk_size]
             ids = torch.arange(start, start + len(chunk), device=pair.device)
             args = (chunk, occupancy[ids // nodes], ids % nodes, slots, diagonal, *weights)
+            if opposite is not None:
+                args = (*args, opposite[ids // nodes])
             if recompute:
                 message = checkpoint(self._endpoint, *args, use_reentrant=False, preserve_rng_state=False)
             else:
