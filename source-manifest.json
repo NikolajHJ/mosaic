@@ -1,0 +1,3422 @@
+[
+  {
+    "path": "src/latentmol/__init__.py",
+    "original_sha256": "45019326a4cda758e0d2e6ab0ad267c1c3b128164f32fd5d5ebe4a9cd0139f33",
+    "bytes": 239,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6f9843db3e804219a4a81b929d583bdd3a1f28e3"
+    ]
+  },
+  {
+    "path": "src/latentmol/architecture_followup.py",
+    "original_sha256": "3c290d7d25ef09aff95b7cdd1428c930c029e2e4db707496f259d2ad313ff24f",
+    "bytes": 5230,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b0e73da10df770a58ff05c8319e7de31f2f71b39"
+    ]
+  },
+  {
+    "path": "src/latentmol/architecture_study.py",
+    "original_sha256": "0431335449b9edae0ea5618c2140cc032b9db04c62d1e006ea6ed519a45f7f82",
+    "bytes": 12767,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "cc82dfa5f8c9d892a90dc8fe238ec48a9dc3a3b2"
+    ]
+  },
+  {
+    "path": "src/latentmol/async_repair.py",
+    "original_sha256": "eccc0ba3bd11ce779c991ba415deb988853f3f7ae02ba589dd7fbe5e2d5173fc",
+    "bytes": 6462,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1683c5a4f0a75e7110afb7ff3a504057b1bb8560"
+    ]
+  },
+  {
+    "path": "src/latentmol/atom_preserving_chemistry.py",
+    "original_sha256": "3680df648cbd89b6be25d1d707eed47c84c2d370a6dfd1b1a0ac72d64d91087a",
+    "bytes": 50304,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "429ba0c736aa971ba928f8e8542736601180c531"
+    ]
+  },
+  {
+    "path": "src/latentmol/atom_preserving_diagnostics.py",
+    "original_sha256": "b31258097ec0bdcaf5febc8ae80a6212f8f5d9359ea9286764b889b646ae3d8f",
+    "bytes": 8900,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a1918ae7841c2215b12138fb4f5ccc2dcdb00967"
+    ]
+  },
+  {
+    "path": "src/latentmol/atom_preserving_fast.py",
+    "original_sha256": "2c4868ea32443f55c166339435e63d5dea9b68abfaac0f6680358e3f272b54aa",
+    "bytes": 9489,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "171dcce47ed1b6aad1abc13cb09b83d4a3055c2e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/__init__.py",
+    "original_sha256": "23b67fa4d7d7b9b31663918118dea8a1274d6f5e48876fe512f9f26db36db295",
+    "bytes": 392,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8bc54f84e000daf2528adfa8b518db699895ef90"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/active_set.py",
+    "original_sha256": "ae5c1471802fbd911cca040c1ad5730a6a61980306a04cc2c817648bc59f2f5b",
+    "bytes": 87331,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8a0c8a3046213a5b8808cd580d61c66dc8690b98"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/active_set_diagnostic.py",
+    "original_sha256": "277ed1c28a854ab7078a5b1830ffe0cf68e7733aed60df1974b47e583e50b429",
+    "bytes": 33847,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f91f8ed082216c2ab5fc3e3e6a3be948dabf617f"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/active_set_preflight.py",
+    "original_sha256": "ad1b223d5421f6aa89155dac61f77a2dc505f0172ca771a73fac2af6d9baa6eb",
+    "bytes": 3908,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "62372df4c83e6b79df109513fa188bb9fd39a733"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/active_set_rescore.py",
+    "original_sha256": "36a3d252fc74be521bcd6fa5a3d641be6b4865149c571522d353a5e4ef1b4cc5",
+    "bytes": 20165,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "565c179f307d33236ece93abdb1f34a209c3b194"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/adapter.py",
+    "original_sha256": "bb04155bd76ae6668cbcc0ce3989f0f1b123d04e65209eef73a0388c647f77c2",
+    "bytes": 2718,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7fe4948febbd6009822415e03158a1edbd5cc0ef"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/additive_branch_fd.py",
+    "original_sha256": "f31edb79ebbc940f41fc8255e58b1598160e0eef1cabaaf360e86a8b5ad60ab4",
+    "bytes": 21067,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "955bab468fbeee1b02010b275c3d334688aa1bea"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/additive_contract.py",
+    "original_sha256": "fbedb6a75f2fc3c0d006ec3fdf78ff38bb67aa776ab5032a6b1fd352274d0570",
+    "bytes": 15794,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e30b3b8da1d19e743ff6de6540092e93f50f87d7"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/additive_fd.py",
+    "original_sha256": "c593030e17146d7c61a3ec9ae3f9a1863dfce9435fd1b16fdca0d7514c2549d4",
+    "bytes": 25639,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "130f4a51380cc6ebd3d97a5c3c34c4f57a427222"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/additive_readiness.py",
+    "original_sha256": "2f22dd4857eba7f51e2a3724876008487fd51a149c98df07cf3facbfe94f2382",
+    "bytes": 35680,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1d177acb0c4681a73208b20b2a5a9ada42c2ae1e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/affinity_causal_diagnostic.py",
+    "original_sha256": "e30cbd4ef9cd80f8ceef5c429d12c167bba0c5d9bc4d9495a382668497f502f1",
+    "bytes": 39701,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6543da8b77f6b319237dd9b73f359545f2979737"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/affinity_decoder_causal_diagnostic.py",
+    "original_sha256": "7ed84a58e2b923673393734fb969306d6e7683aa85d7b3a90b63e2674ab594c5",
+    "bytes": 29263,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8b514b2cba3834966881d2950c31310f37b4a277"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/affinity_head_diagnostic.py",
+    "original_sha256": "e4b9ab1eedab37f18149b8b684f4b3c45fe8738c9c39f7573202d005cfcf9322",
+    "bytes": 43883,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7989f222b978b9996ca6f70bda843fbe82fe7091"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/attention_causal_diagnostic.py",
+    "original_sha256": "745686aedb4cbd6fd57a17bb8ee2ec27a7e7b2d8492a22f23df0d67fa98d9809",
+    "bytes": 27272,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "58b714f83a9cf5901515086f22cb1d85f8550f01"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/attention_mask_diagnostic.py",
+    "original_sha256": "6b79cdb091bb4c66207abbf18088e6adc24cdd840f0665bdb00d08b3411d5694",
+    "bytes": 9428,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "42510ae9abd8ce6934f7f8910aac019753e259d1"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/branch_local_fd.py",
+    "original_sha256": "47fab1cb2c6c448e8d767e7b8de8da3b1d3e9fa078c4386e8659d40eadac874e",
+    "bytes": 17722,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "dbaab552793d1b1b9e25c81cfb5104435e89c9ec",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/boltz/carbon_native_rescore.py",
+    "original_sha256": "a495455e9115f7ba45d7c4b2006e1202b7f99254a7c7b84a1c37f83347e436ae",
+    "bytes": 13471,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2f193b9038d46537aeaacdc4a5419788c94ffeb0"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/carbon_seed_preflight.py",
+    "original_sha256": "a013a8d6916cd0f5f73f1970185095c21b2dc15c9484529d5ac117b0ff85e50b",
+    "bytes": 6971,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "781db42d2e8b53f851f8fd8a32914285f9caa664"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/carbon_start_rescue.py",
+    "original_sha256": "c5434a41adb9e6964093dddebe78d6d74ef736972c39e63a1a44c135bc1d33cb",
+    "bytes": 25472,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8cc8bc415e8b5be15cf17da45a782dc53a0a26d5"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/chemical_audit.py",
+    "original_sha256": "30df4d42e8d756f3d30ea0194a7cfacfc0332e8fd1840bf322801dc673954395",
+    "bytes": 9148,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "74fe57d6cfbcdfbd3ce3cae814dee949b18c3115"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/contact_boundary_diagnostic.py",
+    "original_sha256": "5fc09907af91780d83cfa6dcfe501e301b8aa6e4e6bfda4c7b8be9d5eacefde3",
+    "bytes": 25642,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4f4eb3c9d4c14fad7e6818cb366803b9c539b038"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/contact_boundary_observer.py",
+    "original_sha256": "dabf6183b61f7f8a87e6a243e5dc268007e14292453081075544cdffa339afe3",
+    "bytes": 13407,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5aff962f6fce70bb37d602edf2b10f40087c5156"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/contact_precision_validation.py",
+    "original_sha256": "37167da996094a54b1f6e44deadc4013c40be3c86a4f74a7bd9c62742715a4fc",
+    "bytes": 43176,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "265b01c78f3e0c7d8f1659802d04ca256545f99a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/contact_projection.py",
+    "original_sha256": "ca4cdbd75f6aef0a7a6ce902b7f04b18268689bdee22edd729b0ca88d6398b24",
+    "bytes": 2071,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "568bee958b2bbbf75d6a6f9c232df04e1446cd9e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/contracts.py",
+    "original_sha256": "61607cbc195ca0dbdfd0ed9ce6dbea2d88ff00210ab325d66bca36b38ec34ca9",
+    "bytes": 7165,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8f3ebbb0dab0a07ed7a0f42cf7f6e200449d0ded"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/dbmol_model.py",
+    "original_sha256": "6ac38ad1dfd3fd8e0ae0bdf0b828f1f2d6fe46e6c81ad28e2d4e987b765adf77",
+    "bytes": 16113,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "dad79970fafdeb663dfc64c04fc3ff696974171c"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/dbmol_objective.py",
+    "original_sha256": "5abd5516842f4c472d3623b7d45ffb4a9456c94fb9d056b7214a54cff768f91c",
+    "bytes": 15730,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fee95805f819c362e2a1a037aca55e38c9c80ea9"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/dbmol_prepare.py",
+    "original_sha256": "5eb2fc2c798e85d99c383e237a5957ed2f14ea33b9aec270a70e5e7dca9b8a43",
+    "bytes": 2444,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "49a1f76894f1601f378536eef30c22980f3eb8c2"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/decoder_causal_diagnostic.py",
+    "original_sha256": "47a6b34f708884c8889a137d1d968938835b2cfdb515a2e326a39ea6703ffaf9",
+    "bytes": 30891,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4e804a38326be80845fb80fb07e93a91c8d45ff9"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/element_diagnostics.py",
+    "original_sha256": "ffff55f63348ee057c2d8784498cc060a0d907895c50a7014a0828efda3568f1",
+    "bytes": 2466,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b8c79251757869ebdfba0b4db27943b6598ffecf"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_bridge.py",
+    "original_sha256": "c2b1c453a96db2de5f2082669121c6a36ba7d4cb6dae1ad977015848dac0b76c",
+    "bytes": 21579,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e991777414841e7dc3c66a781af144b0c6762435"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison.py",
+    "original_sha256": "38f4bbf06371886de2e05a6d3699d3c265440ef4085bf3f04377cc1ecc053a05",
+    "bytes": 26589,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "94e852173885dac9c65646e97ee54adbf0c480ba"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_correction.py",
+    "original_sha256": "60c811be07bb99903f6800bd9254a12feaf335457b04248cf1e4a9efe4c16b0e",
+    "bytes": 8577,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a8996461c9f8e499bfe77f6f5d36034d371373e7"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_experiment.py",
+    "original_sha256": "a78f8fa39ac146aab7320a80a4c9b18a3a5c14b1638138bd8759f74b34bb07cd",
+    "bytes": 21321,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "3dd4d15486a6122dfc423fe4233e12a9ab8f0f8a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_policy.py",
+    "original_sha256": "238bc5abbcb9d0eb88455150dca478d32cd3e362673d0489f398844bba0024e7",
+    "bytes": 3076,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e58c966bfbbfcec88624897d1a350a23df647737"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_report.py",
+    "original_sha256": "afd305b1dbd9a2e85fcfce5b5441ea54bbdadb0f62b66ba38dfa8a2a12584209",
+    "bytes": 13023,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b6921a70570273fac731a1cba2863b1abf62dedb"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_rescore.py",
+    "original_sha256": "9348fb08e8f1cac9766d395665c766684d88f4e853543d1f44e56ce2e2d0394c",
+    "bytes": 17441,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ef58382810747a047f45d9060d562afe420d5dc4"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_comparison_validation.py",
+    "original_sha256": "d99094d234dc13056a1680e2e49c91489efe7462fa0b969d1e0137611d2c7f45",
+    "bytes": 23898,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d574ea8dcf6a3f9eee50f841072fa1155041bd27"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_experiment.py",
+    "original_sha256": "e5e2660af543ca6bd167f6aa9a0ff321417e1b00eb2074f5994c834ea942f334",
+    "bytes": 12259,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "acf2073840a723a40ee421fc488290399f530e34"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_gradient_diagnostic.py",
+    "original_sha256": "e3935e03ddffe3a5d1b0c533f41cee16ab20a8e8d4f0a29952fdd7c7249fee5f",
+    "bytes": 25361,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d1dc8bea01488b0a47d4b4eb307086934dcfcc83"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_injection.py",
+    "original_sha256": "615a715cd3ab5b39f4ae9972b17d19af0fef581ec97f91ac66f1a2b7b3792d9e",
+    "bytes": 13488,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e291124cbdd7875ad2b635ed485c9ac943cc0773"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_long_experiment.py",
+    "original_sha256": "fbd4febe85dbe556d061334f99696008cef38e391e8f70bae205a73878f0a587",
+    "bytes": 36168,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1f3080f59b4b7a0938392d3f13c9935d2859dbbe"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_long_optimization.py",
+    "original_sha256": "a9a5dc0fd0f048c97bbc762483c53947bdc7063dcf7249e29c21a36e107243c3",
+    "bytes": 29780,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d7dd7bf1819d16cdf78e43841a91b7f74c9e76bb"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_long_training.py",
+    "original_sha256": "a6d8d4c02bd2b9fcec29b78a90889aa23618e6a088fc1cc6c68a912036c41511",
+    "bytes": 29050,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6ece1cf83976d4b76cf359cd156cdee5a85ca15a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_native_recovery.py",
+    "original_sha256": "c4f63c28928fa376fc7fdafdfc1c701439cd624f3a129fb044a227423815d7d4",
+    "bytes": 14119,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "81a4d76d002e8e1b5c8d29559bd645fb3bd9699a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_native_recovery_experiment.py",
+    "original_sha256": "2cafee557020307a748dc23259d0c1af6e99b0eb9803c83c1460efe285a77f37",
+    "bytes": 5707,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e70033bec167e6e9fa9888b987791383255d0ce5"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_optimization_worker.py",
+    "original_sha256": "2fd829d2fdfc528bf34145e0e49a88f57c0629cd7e988de627a13241d83b641e",
+    "bytes": 2799,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2330d856ed90c0fee2881a740f00db5a21e0f154"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_training.py",
+    "original_sha256": "2589f24edf44cd2ec29d2c39042fb0de5e5b3cf687f50a9e82735aa51f9f5320",
+    "bytes": 32081,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "48393727ccd2f84a8cab349a13a772ac51766cf9"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/embedding_validation.py",
+    "original_sha256": "f3d16d57f42a160ae56a24e834ed764ab506dce781e2dea79f3fdc3e9949b4ad",
+    "bytes": 19206,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "98c053cc346ef5d444f8c87fce3fe19f43d2db4e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/failed_gate_attribution.py",
+    "original_sha256": "b838408bfb0e1d571b394a79cdc6f8014dc24aa37bef3b16599664943e594f79",
+    "bytes": 44934,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ef3d7d28bcb688723da162824947aeea265ccb83"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/fresh_trajectory.py",
+    "original_sha256": "76f1ae3b310bc1d96798bdf7af0cc7d4b0e26da916939401847086196e641592",
+    "bytes": 16561,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "08168b26fb74136b9c1c6a7ae8bfecaa23760615"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/gate_replay_study.py",
+    "original_sha256": "684264c98dacf8672b5d9e72e7b29a681bd711b512229a93944b77eeefbf4062",
+    "bytes": 5179,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0a4a11b8aa69746daf579e9786a8e32a0078f60e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/gradient_precision.py",
+    "original_sha256": "feae77d01ba99dbd7189e7bb478134eae7fd2b548cd3a4db82f36c85b0752529",
+    "bytes": 3806,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "59d1bd02c14d62210d493aca232651aaacd2f259"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/head_causal_diagnostic.py",
+    "original_sha256": "7365d5f9ca243ab4bb75c2f0896cfb10eebfa20de08d7d93f6534d6e25e92718",
+    "bytes": 26504,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f78e4ba8160273f9d7200649aa2cd2b67c9625ec"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/initialization_report.py",
+    "original_sha256": "87602db46ce175d45f36709dc37ae1ebd61839da96264961d51be431ae31b6f6",
+    "bytes": 19006,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8bbe826cb01320d7ed6ac0262eda1a8f380aabb8"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/latent_pilot.py",
+    "original_sha256": "3e0c7c4fe803f5317020b42fd8c2f9abf1f8386cc2887cd41d532f3205ff767c",
+    "bytes": 26698,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b59bb0ec5d41b3bb89694e1359a132445afc12ab"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/local_fd.py",
+    "original_sha256": "f872da39a813e13017e519747193d8da3a745e591dde9ae2b726dd2b0154f5ce",
+    "bytes": 14271,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1cf09a505a1c9179c7ee262a382dafc05b0fb55f"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/local_fd_validation.py",
+    "original_sha256": "61c64ff492a542bed84135f91c9c940acbba15db831680c463689b4e975eea5d",
+    "bytes": 13015,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7e5a5ba5f009f28bfab7b081ca4b437354a07722"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/model.py",
+    "original_sha256": "c9fd3129e61f43b3eecbb98f4fe531c6c2ef7ba21e649ab5899b7b0f5a906469",
+    "bytes": 12543,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "97c84bfe32fea66761e47ae3435e4a15033a4da2"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/native_head_gradient_diagnostic.py",
+    "original_sha256": "f1c0c5450ca491631ba37779bf5d27b67f884812af8b3ae85120e9a5e2480f2a",
+    "bytes": 17314,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7233ceaf1afd5b317ee4eeb88f7050dc414c4c4f"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/native_rescore.py",
+    "original_sha256": "b24c84efe414f586ccac50619e82ec732b3d7d39ed1746306cfccd422b214ee6",
+    "bytes": 15536,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "85db57484864bf98838a1276019348343c0a193e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/operation_boundary_diagnostic.py",
+    "original_sha256": "dceb4c5dcb1f17e03a71b1b07d5055a5777f5f093fc19abb226b2576aff60b32",
+    "bytes": 39670,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "546b1676856226c66d20201f39e1711fb529f348"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/pointwise_ad.py",
+    "original_sha256": "09619a7069c01d1e27ce85a98845ed4d8c7e149de548c85afbd65da241c23e3f",
+    "bytes": 18209,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ce43c54ca3b84fc0803fcc57525952bbece3a2f6"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/pointwise_contract.py",
+    "original_sha256": "5c961d30e10b22c82f98cde6e16ab96670547886e4f755be62af991d3d4c00ce",
+    "bytes": 19278,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9b5567acf841f9f08e5eef31717ec61e0a47902c"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/pointwise_cuts.py",
+    "original_sha256": "7115523ab64d14535d67e9bb6950f463321bddfd74186d3778f5c8a68f415011",
+    "bytes": 12848,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4c051f07c7a968fbd47cfc6164a212d26e9e03ef"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/pointwise_readiness.py",
+    "original_sha256": "1d3b0fb752afc740d79c4b9f5e1a1e6fc513e1ce9cf493bbfd638a2065055327",
+    "bytes": 26987,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "cf7046b067fd0bef76acbec5fdcb8e130c25cbf6"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/precision_gradient_diagnostic.py",
+    "original_sha256": "56964b378da179afee6332ceed9f63e7a489b6053bbd925c2e237f92b4c9f0d7",
+    "bytes": 25215,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b4d474a65494a0a44c6523061e3557ddcf466bfb"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/prepare.py",
+    "original_sha256": "bf81f31c4a03e11edd555c15ab763476305aa583fc7be61002d1553d48b28928",
+    "bytes": 22755,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "758c3d2d29c388333b64fefb01d33bf67ce387dd"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/processed_identity.py",
+    "original_sha256": "424198c4fd04d969b9fe8b76a23894839856f13090cd42ac7d745e9676366ded",
+    "bytes": 22269,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "cd2e910442def5201fb993ca42317560e494e390"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/protein_panel.py",
+    "original_sha256": "3fe56007d3abc1738ca2f8d79b8a6051f757875398005d9a4a875b3d69086db3",
+    "bytes": 21427,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e4fe905c4be7d949e372a9720b632c1ab8317f7f"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/provenance.py",
+    "original_sha256": "5d41ed5008dcc78eb99c5f3599322f1f6b3bdeba39450a86dc64d21da12334db",
+    "bytes": 851,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e5ee11cb2c261e4e236765d3993c726c67d97f97"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/random_start_study.py",
+    "original_sha256": "630b68469d4890e3cd6a628bafb1026deb2618a59b117249764f16b7e8598e5b",
+    "bytes": 18403,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fcb56518dfbe343bcae62d7aec7137e0b74ece3e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/scoring.py",
+    "original_sha256": "44fe81eb607d8c9e83241596b1b52246463220401b0fe755c9f29957f8b037df",
+    "bytes": 9735,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e3972838f61e1895a2a37373327c4926b91d79b6"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/smoke.py",
+    "original_sha256": "8932a5a31e285f0308473cc8b9133d930d4d76d36fd063487e8f73f6ab1e0080",
+    "bytes": 17865,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "36d81ab161d47571f328409228174878e0438988"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/soft_diffusion.py",
+    "original_sha256": "f142df43e0a11d4ee00ffd1a22a0f94d1ed98cb45b5066dd4606971af9287537",
+    "bytes": 12028,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9f1831dd27d194a18a4352894abe7334a903496a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/stability_study.py",
+    "original_sha256": "51894bb84b6573b491bca4628a1a13adec8527ea5457b22e19803f5a2f208f63",
+    "bytes": 26759,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8d9f1e618412bbb06f886601170b62eea49816d5"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/step_control_comparison.py",
+    "original_sha256": "de82f64c01a91d4164c70d44df432c5db54b50619643da2caf5ecb80dc41b981",
+    "bytes": 18223,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "36c8b34b3666b9d1ebe6d94979c1a74d6a7e2995"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/stochastic_bridge.py",
+    "original_sha256": "9d3970829c594622021290a5468fd90d796450626f67215a8ffef7f634fa3010",
+    "bytes": 9941,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a17ae05560b26619ad88265871345d97ec78cfcd"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/structural_loss_diagnostic.py",
+    "original_sha256": "8f9292b693952e06671517a1ee8011638279cfdddda5b0b34682d91bb1a88d7b",
+    "bytes": 37222,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8b4c6ebcc50eeac2ff12cd18fc3bc670cb0fef7e"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/training_support.py",
+    "original_sha256": "855906303a6ac5bbfa963d2e6fd2d9badafb431f2a50971ef8183b736c1df540",
+    "bytes": 8699,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "156e10613401c7c2d6a8240976dc77c526d47125"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/trajectory_gradient_diagnostic.py",
+    "original_sha256": "f39ebe794a54fe4223024aa6fe1dcae21c416bb9ab05615dc144817c1a3db41c",
+    "bytes": 11600,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5f56d81f200b6263a6f892bad08e05ae0c44ae66"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/trajectory_preflight.py",
+    "original_sha256": "1ea3c2db2fa6924d55413ad885aa101bd5dad90e3f5ecb904520603307e8f6ab",
+    "bytes": 3641,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c339422c25423c439b70cf3c90c6927c38b4e6a6"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/trajectory_report.py",
+    "original_sha256": "cc040baa2e2f06c9419b27e01d3cc69f08fa740a9e1f48f6527f00e347644684",
+    "bytes": 9531,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0c54dcfb0e76f8304505722eeafe0ae0639c3519"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/trajectory_selection.py",
+    "original_sha256": "e9f8ff0c0faae878847df7fe5108aae599ed0ce839696ca3092d80903287567c",
+    "bytes": 15963,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c24309fd511b7a3a4df8deac13eed7399ae89e1a"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/trajectory_terminal.py",
+    "original_sha256": "6ecef1a7c8e3bb25bafa20f2be5edf45f5743c7f9c3a29f22e668444792fd847",
+    "bytes": 19758,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6a45096f4a36267e9f0f2deb105bfb3784727dda"
+    ]
+  },
+  {
+    "path": "src/latentmol/boltz/workflow_process.py",
+    "original_sha256": "ed96cc9779ab875724af2e09676e64685374bfb6b285d5ddc7621343e2bd7865",
+    "bytes": 4526,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f3aa401e3f7683fe120e4cabcae8f75468fbe99f"
+    ]
+  },
+  {
+    "path": "src/latentmol/candidate_panel.py",
+    "original_sha256": "742a26dbfe0007f3b55ddefe7e7c475f5f97296e3de9760b2e4c5b007a8162bc",
+    "bytes": 13071,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7bfc495569e494d4bcb9d8d117e1a5a4c7261068"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemical_environment.py",
+    "original_sha256": "6166c745c8b6e5c00f1bd2d42dd20fc38f4712356b74da5ddbabff8a09238826",
+    "bytes": 260,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c09afa446535aee620793b0c3cafd546ad4b9351"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemical_environment_policy.py",
+    "original_sha256": "ed0aa9ada148fa5a84553b6b1c4c75a25d1009ddd21a81ff39b6bb6e761f7a85",
+    "bytes": 274,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d9caf03e2d8296d16e870272175d643c359af7dd"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry.py",
+    "original_sha256": "d5b3ea421931a2cd7b73b2799b9c70e1058e8106990e7eeae5e56b86eed75688",
+    "bytes": 13003,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d7572486a642042e4c373761935926c15764f041"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_classification.py",
+    "original_sha256": "e728ee2c625f7d8d251fdd8844c41c55936d28e8cbfdd719bc47bdf82c981f1e",
+    "bytes": 10079,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1fc1dd51b5e78ed388bcf6546cd9a3ab3b659a41"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_classification_validation.py",
+    "original_sha256": "51040c5e0db19d376b27570104daeb052b38d2bf2a713e0c0dbd4aac5232496f",
+    "bytes": 8916,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d4e6806a789c8f459f7c20b0b95591b0212710fe"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_collapse_diagnostic.py",
+    "original_sha256": "0eb675fcd9eb7cbc0dccefa617a2c1901e6610eb633f31a4cef3e142d40e49eb",
+    "bytes": 17342,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c615b83cf9a8ae8babdfad019bf1bb6755de85c6"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_continuation.py",
+    "original_sha256": "8ea0455a120685560bee4a631f7de0514d875c0b0c5c0d46ea8d3b96b5b9d557",
+    "bytes": 126286,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2f962f41c93c74846e09c49eda2a8733c61da3a6"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_early_health.py",
+    "original_sha256": "40f3b3c1876e7deb98a6edc1d9511699eefbbecd6345a9aa432ce5b785b230a9",
+    "bytes": 15377,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a0025e1ccff2089d8462f4fb2fbe667f087e09d0"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_epoch45_extension.py",
+    "original_sha256": "afb40679db599d6b8ad0d64cfb76d3fba162329b7b430a992e4dd302f4db1664",
+    "bytes": 12363,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6ea51116ee4eb36d6351786b08d2eba8676ff6ff"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_epoch45_generation.py",
+    "original_sha256": "019bee77f833c8712a5720ae642c2e86dad1e5e8365c503360d4c4c77a9895cd",
+    "bytes": 6902,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ca6124ce33698eb06cafb030718ea122af3a70ce"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_execution_validation.py",
+    "original_sha256": "39f5197130efbb172c41eeff94c24213ce74327dfd2ab2052a1a75880e25bf6f",
+    "bytes": 15537,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0f4cba74fcf5ab090977d3329fb70cc6b1a4af36"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_generation_comparison.py",
+    "original_sha256": "6883f6daf30e18c64dcc1639d66335a0338d951b45c424f4c2da290bb27ce6c3",
+    "bytes": 8483,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "490f9b1e9ae33abfba23c99512631b33314fb973"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_guarded_validation.py",
+    "original_sha256": "29f3d9b8b4a592db986b9cf5ceaba4b8fc92f76638c2444bf66d41d521bebdd3",
+    "bytes": 22728,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0e582bdf6fe0dd9d1d60b2e21d9276aafd64bdd1"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_objective_gradient_diagnostics.py",
+    "original_sha256": "bc760cb3328258fbac9678d79dce66294ed6d7bfe7c0de6ebf38d72429c1d122",
+    "bytes": 10614,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5f6cce19861dfb19f4f4ccbc1803366515d5ddd6"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_optimizer_step.py",
+    "original_sha256": "a86c88a061c0c538827ee7d481f939de497e6cf59a118b52bdfe8e0d43778a67",
+    "bytes": 10214,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e65066a8b541a413a21b2a07b52aae5ed12ffdae"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_recovery_diagnostic.py",
+    "original_sha256": "b0fe7fe40686ce46432d6a43df05edb51a59491db6df51c184e8ae15d7ec2304",
+    "bytes": 32486,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "077ebb8fe07fa4143474b90e4675f73258817d83"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_regularization.py",
+    "original_sha256": "887762fd520de09f3141ffc5a946bee5e3f19676616b1a92dec9d0dea866caa4",
+    "bytes": 266,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "eb3f3546d41887cf933059f530edcb3c2275695e"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_restart_policy.py",
+    "original_sha256": "09f8caaf0347897a3d46f03d70f1de3a7fbe006666732671ef27ca9c624e2938",
+    "bytes": 22173,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8f4f1165291fca380f24f064f68bf32891822daf"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_runtime.py",
+    "original_sha256": "e7badf3900b9108910bdd3723bbb3f1b92763926474be4f91de256077372232d",
+    "bytes": 13842,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2eada2bb38f0edbf912279d11660d813f64ead4f"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_runtime_adoption.py",
+    "original_sha256": "8c722e33159f9974013d6404f41bb9f999b84995720191452a0002f64ca7bf7e",
+    "bytes": 28004,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2d9b64689367d2a9f3d83ad87327b6e9f9462f30"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_self_guidance_iteration.py",
+    "original_sha256": "dcdbeddeb29d330437aa08e32a5f053fe4695763ef6d384461de7d3cdf0f389a",
+    "bytes": 2483,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6658b0e78e3eff19cbaf224f2dbee17735d1f037"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_self_strength_validation.py",
+    "original_sha256": "04cc49f8e7304631f2322f1b90911f83cb3acc0742d8f39425c1ef602d693308",
+    "bytes": 18981,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "26606892084e134894532bffe9567fc7bb086b69"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_short_continuation.py",
+    "original_sha256": "059c987b518158fb97c7995e5e569a711e73dd9891bc434c82e173ff347f9d2b",
+    "bytes": 12943,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7c2cd22b0160b062c2401dc427830a76419bd3c6"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_speed_selection.py",
+    "original_sha256": "b7c19c777f821b3361b27b488253ecefc841cccb759575f12c04bbc74f7d379f",
+    "bytes": 7816,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8d6edec9967e29c7d93faeb6c36f1a74f5b99205"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_target_weighting.py",
+    "original_sha256": "b0f4cb8df6b4fc6ab294caa2c1ddfec316fec800d2a132900b737d0fc986784f",
+    "bytes": 4547,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "26cfb9570a1930877ba3ab942251408e2da32f91"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_target_weighting_policy.py",
+    "original_sha256": "02d4c7770e0f21ad78f4938f7fb2282408da4aeb0c362c262ba0cc0cea1f81ac",
+    "bytes": 3489,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "3e721db7bfe33a420f8daac0ff292117f8692e68"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_target_weighting_validation.py",
+    "original_sha256": "1f7dab670bc32b8ff8fb776e6b096d81d09cbd125a5e31edd9b705a70c0d3cb4",
+    "bytes": 8776,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9b0c1dfba49d5cf2028bbca5461af1854c165784"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_adoption.py",
+    "original_sha256": "a6ccc78d6cd7e7ea7c6e198dd177492bc09f2b7081c969ba0a56ee31562ca654",
+    "bytes": 17124,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "97d7eabfb9fd1f6ebe00cfb818ab8b463ac45c7a",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_anchor.py",
+    "original_sha256": "e9f914d58e047b665b9519d862f47deaddf5f7b8cca09872b9dde8ed0e0252e8",
+    "bytes": 4113,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "676d1b53eca616db3366c8e3b84ef1496c289329"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_guidance.py",
+    "original_sha256": "79bcbefbe90ea7093c72885908bc2b0d0adaf31eb97674d0a8f3dc16186a6517",
+    "bytes": 15816,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "678aa2bbada5f2a8f64f6c574bca587cd137069d"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_native.py",
+    "original_sha256": "853fd16585b0d6d705707908614eaaf1c31f90b74306329bd88bfb4f3239a2e9",
+    "bytes": 10323,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8d0f03ad9f51bc35f5ac1380bcd68c1692617623"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_policy.py",
+    "original_sha256": "dfcbc921d2fd589643a92263c02ee9fb0731f99796cad0b796d735709b70572c",
+    "bytes": 3967,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7a69c56260c8aac37c9918649fb96096ad272979"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_training_policy.py",
+    "original_sha256": "1cec8770830e54c025c94c880123fdbdd170d0b81294b5e74421cc8620c7a05e",
+    "bytes": 5061,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6b28d65c77bd444e1c2ec6200979d298dbac5d6e"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_reference_validation.py",
+    "original_sha256": "188cfa6831a4800240f7d77aba76bb9520dd625f9b227b234ab2b0e9be33c2bc",
+    "bytes": 12383,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ce8dcafcac977047cee7e1b0b0c5b182e352191a"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_valid_self_guidance.py",
+    "original_sha256": "4c66a7d3a4688775c4fd3b81123e84baa2c7e8772d7abf1ac633d9323c67f34f",
+    "bytes": 15383,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "75d62cb3b14fda2c39606a9d1ece13985f77ce9f"
+    ]
+  },
+  {
+    "path": "src/latentmol/chemistry_worker_startup.py",
+    "original_sha256": "b3c44bde7a505bf0408295b4329f4b2dc794218582b4a9a62c2aa662969436f2",
+    "bytes": 12622,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "173c68f5a148ff1e1e211bf5f88a9d48de4f6ea4"
+    ]
+  },
+  {
+    "path": "src/latentmol/config_identity.py",
+    "original_sha256": "ec9e5561ea6547fedb58945515d69de97d858d1f3e042deb7476e1059c51c58f",
+    "bytes": 4919,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "3eb0719d211a3543f988fb4852204d4c538da890"
+    ]
+  },
+  {
+    "path": "src/latentmol/connectivity_regularization.py",
+    "original_sha256": "2f876de6044bcf3f2d46e3170b72b69a3bd964e43158c5c601447fd742eb47f2",
+    "bytes": 262,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f2ba569863b0dcd3d39f60fb1c1dfa6f88434425"
+    ]
+  },
+  {
+    "path": "src/latentmol/cuda_process.py",
+    "original_sha256": "51bdb4352c4c4ee4c502bf461cabb56e39688bb01170429d1156bc9757de74a3",
+    "bytes": 4037,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4c31e413ed85c79481530730335bd2341c62c278"
+    ]
+  },
+  {
+    "path": "src/latentmol/data.py",
+    "original_sha256": "7f67e0bb35293af1377fb07e4f993540034e3d35dc5ee18ce6a1584a7ca036fe",
+    "bytes": 29218,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0682fa4091a4fd95306ef9f826fbeb38abf79402"
+    ]
+  },
+  {
+    "path": "src/latentmol/data_audit.py",
+    "original_sha256": "eeae0e508787b353c981a08ee5cac117f4c4556e006c7852f0732369dd26615c",
+    "bytes": 312,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a928ead4a9a84019353983ccd72e106e5f9d4a4d"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/__init__.py",
+    "original_sha256": "9065dccdce2f66dc68cffe215fcb7b8ce16bbbe7dc7b44ddcb43965c3fef1bce",
+    "bytes": 76,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c3dd5ffc8018a19029afb4559c8005768c7c844e"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/audit.py",
+    "original_sha256": "fd616b92624c49bbb8221ca7347af377a35a7b78ce7549fc02adfdcce8b660de",
+    "bytes": 3837,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1b9d7de9d60948ffdc0f9b767a9d370f676cddb5"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_cache.py",
+    "original_sha256": "aaa07a07cb530ff676c9cd6be6b41d2e6bb481477205273421f5ecd8a05a2176",
+    "bytes": 16895,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6077f4213aaba4899952b5c4d7666fb7321b9e77"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_cache_build.py",
+    "original_sha256": "fbcd5cb38edb31b5ac0dc74a985aa38946760558b26aa7e21de840953de9e677",
+    "bytes": 11427,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "29f960ad45e3a5ad4c6042db210bf331194240f0"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_finalize.py",
+    "original_sha256": "4fb6b236b34ce93e1bca77645a96ed5e656338bd89835959e9cb57bd589c0d8e",
+    "bytes": 14023,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5bc6ac6bf7a66bfb887215fecd99cbe0a4a3223d"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_ingest.py",
+    "original_sha256": "40cd9a52d76aa383cb988782d5183267ead4cfed89139ecbf153f427e5692f71",
+    "bytes": 8675,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5555ad09c3ee70123438124e17bfb69e6070dc24"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_split_policy.py",
+    "original_sha256": "398c88ed4d162cd15b7b30e690f053fd0cb66e091a7e7ba663da87a3efbd9d62",
+    "bytes": 4543,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "919416d34b627c4adbeced74d2b6228009665350"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/bulk_view.py",
+    "original_sha256": "edc30b8ae9e7b05313f875a4f021fc801a6cdf293be007dc8654ca93edb62827",
+    "bytes": 15020,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bd3723206cda1ac6b6cb8c600272beb04fd3be0e"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/chembl_audit.py",
+    "original_sha256": "701a01b7e8cfac85c892af7ddf84ccec93b81adead7d49e7e199556379770dbc",
+    "bytes": 11470,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "18ccd42fee76f0b62a3db62ed686b1f0ca79d06e"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/combined.py",
+    "original_sha256": "1b6dbb5bd04d5d80321d21b8ba4dd201d1a91f5939f448a632c42b7b09c74875",
+    "bytes": 16120,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0b7f2e9b0f8301aa14c4381e0322772016bd4487"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/data.py",
+    "original_sha256": "97c55d86e6ebf91257b4bdcc383f1a2e5dba696265697c61ab18e126b3521022",
+    "bytes": 293,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "21bff4877fc35f30c4cde7324d99595943e35e69"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/graph_triplets.py",
+    "original_sha256": "8c151f8d890e9d84c18a1bee0e18e1399d71edbcb8d0d26f73c383f09771b7ae",
+    "bytes": 9542,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "471e01d4c442c7c3650b39226a4a0c6e3d28c560"
+    ]
+  },
+  {
+    "path": "src/latentmol/datasets/ordering.py",
+    "original_sha256": "485f68ff70767c4bce2843c270e3cb3957152c926786e198397a3eb55ad3f6de",
+    "bytes": 3681,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9eea75a932b44a05197b96f12ed22f93c9377bad"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_budget_recovery.py",
+    "original_sha256": "9857e4ce1d2f6c433bc918de3e4722ed4120a4063c82d7a3106446c0f5cd5da8",
+    "bytes": 10500,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5e470da8ad49a9aef2bc16de7463f5d0dd33c9ad"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_checkpoint_storage.py",
+    "original_sha256": "eb45a425c1a23d5dac6be7fb641f2a9446d5ef18a61e1e71d2c7498bf5f5fc1d",
+    "bytes": 5770,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "32be8ce86b6c1f3c8c81f7c0e4dd889030bba6ea"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_continuation.py",
+    "original_sha256": "34a3ebf84f0cae9f8985f6fdea6b2ebf8b439b4e1787d495f861f2f4e1bf84bb",
+    "bytes": 2295,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6bc1756e3584579aa050a49402a42724d20f25bf"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_density_long_protocol.py",
+    "original_sha256": "803f6a2bd273fff68408f90763270bbf76b92ce522b8946486a77a32020f1a33",
+    "bytes": 3928,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e8bfaa4045a720249642f101884b9fd998037faf"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_density_long_study.py",
+    "original_sha256": "1aa1365ed230be97f371e0151c9411f03004ba364ae2eb73762cd143a1aed7c6",
+    "bytes": 15625,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f0ab552b76ddbcd563282becec3e822a2ce1a642"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_density_protocol.py",
+    "original_sha256": "d284a1f0ceedfe1cbae2519878616ba4f2e1276cad7a24ce63a4f351d1509110",
+    "bytes": 3807,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "94f51a6cf9199c7eb758d3ce1d14cdacfb5e3f5b"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_density_study.py",
+    "original_sha256": "a632fed34d0b248c8f0f09e0820ed57cb08f8e3854af6d3fc77b8555c87ef469",
+    "bytes": 13130,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4b7eab00226a36ddb1abc5d958f7decac3ce9cd0"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_finetune.py",
+    "original_sha256": "4c92c14a22b65191e3a803d446bd58a4467983fb95cf604bca31d7955e5c8d85",
+    "bytes": 33463,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a54ba0ad0b66f349e81c55f61dbacad14ce63e3a"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_quality_evaluation.py",
+    "original_sha256": "8d92a2064900aa16b95fa841a9c8d8580f8f45d09e9e50a35d63b3821ddf9707",
+    "bytes": 25953,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bcea85c7dc3b5de2189cf5a8dc7eac5cb6fbb85e"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_regularization.py",
+    "original_sha256": "6ba148c85e8fdc092ea309bf824d3e9bd2cdf45ca3b2e711aa0eb87d03034a65",
+    "bytes": 5131,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bd929fcd7855fe34ddca5d0a438ea52ff5afd139"
+    ]
+  },
+  {
+    "path": "src/latentmol/decoder_resume.py",
+    "original_sha256": "b2845e4ae62cf32a363d58d88e6fcca8e39b87fcf94d7fb15a5d71447259f894",
+    "bytes": 7717,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "88c4eefa9ebc62cac778e0989bbe5f2f7a51172b"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/__init__.py",
+    "original_sha256": "3b4d89e616f1aed2db24872d6074380af6f69101711302f3d9f57ee3d0eb481a",
+    "bytes": 235,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "06f08a39d86517f6f4bab8b81aab9478e7b19be6"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/assets.py",
+    "original_sha256": "e0f8b598e6cde452513428b8b0c23b842bebdd0544400d568a650409b1be9413",
+    "bytes": 225,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e4fc5efd9d1208bede2592bbb8c143e197ad0950"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/candidate_repair.py",
+    "original_sha256": "233736083d8b975e3fefae909a203a5d370745c1efc7a0fc5b24d1bfcb0ec787",
+    "bytes": 32337,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f52e67d6b678ef092d4e1203b884f2bd58db820d"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/charge_policy_diagnostic.py",
+    "original_sha256": "db13c78b9292c651270ed1cc488eb231c989fd52f8b05708b10509cd181d0081",
+    "bytes": 7247,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "81930701463b80a3cbfe7ca2ada30ce675efdb94"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/charge_repair_diagnostic.py",
+    "original_sha256": "08c59fdf7ca920204f0ed864b33abc23b93e752090301dd868f448044fdd98a2",
+    "bytes": 17114,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e20af33243b80e53f502cc0524594dc29c76e22d"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/codec.py",
+    "original_sha256": "458e0f125322499fdc4abb1b048ba12d1e3a9d6994fca6a3a9f2b7ee4ee078e0",
+    "bytes": 15348,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "02bb314013e65d0567f96a850f8749412ad640bf"
+    ]
+  },
+  {
+    "path": "src/latentmol/defog/interface_smoke.py",
+    "original_sha256": "41486ab73558303634480239228c13f37be1effec6a5e132b5ef02e6749d9d9a",
+    "bytes": 15061,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "077c4b91b3c5c8f8698993f5f2919ab02fbb708e"
+    ]
+  },
+  {
+    "path": "src/latentmol/denoiser.py",
+    "original_sha256": "3d9c1ec516b60ee24d4e4940019406ac06358f3ee3566e16c50205d2671c2955",
+    "bytes": 6199,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9b2a680ae75575fc5c3224c56a501e2cfd5ce5c1"
+    ]
+  },
+  {
+    "path": "src/latentmol/denoiser_diagnostics.py",
+    "original_sha256": "9ba169e91cf12f5f5bafba55d24d35077c4a78ae4c0b2a2c5b42b02e7d38373d",
+    "bytes": 9791,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "83af4b93afc31572ed787f6e07d98f4c15a5801d"
+    ]
+  },
+  {
+    "path": "src/latentmol/denoiser_study.py",
+    "original_sha256": "8110f0b62e114bda062fd00622006b420c289d43f4a50a887b85dd911f8f067b",
+    "bytes": 17409,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "df58aa5bc946e3e3670df570a783282e9b0e471b"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/__init__.py",
+    "original_sha256": "d40b772f9f0e2d90cde20d4d8eed14524cf720d8f08dd56a3a5be4eaa34a7a80",
+    "bytes": 74,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "53fe4178d1b39c4678397391c99d400cfc4b8a28"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/decoder_comparison.py",
+    "original_sha256": "f7b989074807c72f991be7c35d9ffc8764faeabf9d92d43c98c7c3e2d87d2236",
+    "bytes": 15284,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ca696408130f1afcb97d6c7899d2efb686ba631e"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/embedding_diagnostics.py",
+    "original_sha256": "d9cf9bc5b18cd72890459e94c4c0b7a8405b7b84836cf9a586a49b2f80d7032c",
+    "bytes": 5461,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e8c074f2d819b03cb35373b397944d3887959527"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/exchange_protenix.py",
+    "original_sha256": "878956466ee517c55cf40bee1a2a7c31ad2f1fcc0316160ca7c0eb2298b9df0e",
+    "bytes": 9812,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9d69a3a8f21a8751c48d90cb25dcf455438701ad"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/latent.py",
+    "original_sha256": "1e294f509d72c66c29fe15d7a83640880a7d2cab22bd2c93464376fd48c9fee3",
+    "bytes": 2801,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fbd769ef5c2fb0c7600f494a88096f9147d2a730"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/latent_boltz.py",
+    "original_sha256": "ceb5f05dbc06d873f25e20e1cfd863bacd77c84f1f2fc96784c234cb41297a15",
+    "bytes": 7356,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "663a089da4c7e63899fce5b0b9b3cf51209956cf"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/latent_boundaries.py",
+    "original_sha256": "eb87e355b1a22d14491f4aec2511448f6696f48dba16fa0f859f93b96affb8f4",
+    "bytes": 11232,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "49e5a215b6cde503f0bc5effb139aa6d982f66a7"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/latent_landscape.py",
+    "original_sha256": "bd2faeca26c9064a13f044f896bef2cb21eeeba96dc7dda6703d64dca89020b7",
+    "bytes": 13372,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2e066b47aaadde7fc512e370bf82c90a71284b34"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/latent_protenix.py",
+    "original_sha256": "c46fe8eb8c2c37806196706cb92e6ca23459ba15e519e4015e947be104e952ee",
+    "bytes": 34538,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c435bf41ad9994cb2a08a71ca7d322820452a0fd"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/priors.py",
+    "original_sha256": "62c881bd3dd2f8bd1744f1d0fd709d7427b70a22b5dced134f270cda906297c3",
+    "bytes": 5829,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5ac454688be3af4e92dc6a394c7877fc87d40c65"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/protenix_embedding.py",
+    "original_sha256": "057f28b73ee8339a931abe2a9c051214cc074f3ea72043ca67e9008bfd8a3cd2",
+    "bytes": 14625,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c343d8f1d55f1461fac9020c54a6707401fce388"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/protenix_embedding_calibration.py",
+    "original_sha256": "515ee156f447752868610d45ba29ed7c800ff56594782b773cbdc610afe194bf",
+    "bytes": 14929,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b4be217c6f74ecc5937c7b3a5f6e2bac6cfd73af"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/protenix_embedding_probe.py",
+    "original_sha256": "290ec5e82659caa221a421f862fc5073320fdd45c40ed62a982c67ddef812ba1",
+    "bytes": 12744,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "98bfbb03c77e3675cf4147ded79cb8cf927f768b"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/protenix_step_search.py",
+    "original_sha256": "25946b4bc9dd91211855dbff35361ddb41f5450934f4ea755134d550b509bc8a",
+    "bytes": 5507,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0204b6ec0d3cf109910734b020227d952f3d75f7"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/step_control.py",
+    "original_sha256": "fdf7caf1ad177e32b41d84a414b89359366db4bac0fb9a84e586f95b5128946d",
+    "bytes": 22637,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "887a0104d3e132f0257a51c53102bc842a7d531b"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/temperature_candidates.py",
+    "original_sha256": "7549ce0c77c1cf6a85a1a861aaadbbc4c7ee8bf2944ebda5e2514eeb35fe355d",
+    "bytes": 2653,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "cd95eb362166388bee341b74952f60880c9b4c4d"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/temperature_fresh.py",
+    "original_sha256": "1e41874c721e6fea4e8810bf32253e6833854b7081d3f5a6a163db00d036b3c0",
+    "bytes": 6490,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bd08cb91f432bde47833e99dc4ae8127a54166ed"
+    ]
+  },
+  {
+    "path": "src/latentmol/design/temperature_study.py",
+    "original_sha256": "73d86698a55acb4b0a9b95dea7094821ca9d8f960f5b8ff4525b293648b8941f",
+    "bytes": 15086,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f8c967a67198051ed35c888e5dc95b8171de6b29"
+    ]
+  },
+  {
+    "path": "src/latentmol/diagnostics.py",
+    "original_sha256": "597190c881eac901887df41a9bdb54d2a0c020b5e3231c7dfd7ff8e8824a816e",
+    "bytes": 260,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d276e0681acfd57fa9b3f3a8f91f6a9167dd53d8"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluate.py",
+    "original_sha256": "0ed37af2c7a465a33adf1d13f4288bca489fc1afacac0792d41f871fb8ada02a",
+    "bytes": 322,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bcf0b6555c66f55a2908aa9ffed2771948400479"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/__init__.py",
+    "original_sha256": "e4b931e785d65432c378721df386e3af5cc715e59ee5bdfc363d3365de3c3630",
+    "bytes": 78,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8a861e5b309835b406392d247bd2d0cd4252c135"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/atom_order.py",
+    "original_sha256": "89b9d8215d18cd5e66778fd769b38abf92a5c0fbaa688b33785cf5f89c878b6a",
+    "bytes": 6283,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9dbcaa9a3a0aaf0de1cbea4ea39744e83cd729ba"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/bond_message_ablation.py",
+    "original_sha256": "a4858cac9a742b8b48e977a41a554690d2e315759e06b032e1c2e40987310540",
+    "bytes": 4724,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9563a09d8e35b701c07148c8d8d05b858e207c6d"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/checkpoint_comparison.py",
+    "original_sha256": "53d685439db869b5db80289b2410366eab267496187f9ded4aafae2f4158d446",
+    "bytes": 29559,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "389ea0bb82545e7c539d7aa46899647b1089dfa1"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/combined_vae.py",
+    "original_sha256": "b337d16c92b3bd7d3f206d0334ba1c099c8097081d9d43d454a4f585447eeb4e",
+    "bytes": 6654,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8e8824395bfc063fd3d4fdd261d8566efdefbe64"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/compact_prior_panel.py",
+    "original_sha256": "392e28394d91751c768bfb2455595223bcea810da12b356121c59c59e7523c5d",
+    "bytes": 5000,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "23dc3e8e71f53547f19936ad1075c08d88e73e26"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/compact_training_panel.py",
+    "original_sha256": "3b7e00fa8cd219de3a52c5410836a2cc4ac27e6f129a960e7006ed8515d9e170",
+    "bytes": 3108,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "404a96198f1f1dbd8a243893f62ac5078a4d39ed"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/decoder_bond_ranking.py",
+    "original_sha256": "fc6559d14f5fce6186f29ae2c891eefa4a16fbe26b6b21838f3ff2bca68b3817",
+    "bytes": 4222,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "aec3b4a64f9abcda384f3c043add14b30319291a"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/decoder_topology.py",
+    "original_sha256": "5b1468bf8e4c12eee07a159369e0e1d5d6f708dec82390064d2e106f1bd01aac",
+    "bytes": 2578,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "252f252c971a9be9d17ef8628f67104afd73c931"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/evaluate.py",
+    "original_sha256": "618f81caa6738645de573646ac95ad51b71ccd33e6b27b55e0651824a34e5e22",
+    "bytes": 30873,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "372494c00785837eb2c52b1d2c54958af8792aef"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/fixed_prior.py",
+    "original_sha256": "ec49db0988ee15dd5920acbb7d563c454e777cbbe2787730179c2fe8a26345ab",
+    "bytes": 3997,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6e8c7fd4a2dd9f0939a40eac81a4ace373aa5f56"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/interpolation.py",
+    "original_sha256": "227a75c7ee63285fdb8d27a785fc6709d779e7402b3fd0b58f1edab7f921df72",
+    "bytes": 21183,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b43c0130e10751ef0d8ecbdc2caeb05e26c8d4cd"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/molecular_pairs.py",
+    "original_sha256": "daef3e47418ea16adadaa7ffece29b5b0a9c252087ee66ca7cb798b95bf0abd8",
+    "bytes": 11694,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7bad4aaa0d330d11e5860dc591aa8480ac53471b"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/panel.py",
+    "original_sha256": "a29bf47c610b81ab13f31ff828cce38c95e099b0a4129c8cf444f407965ff1cc",
+    "bytes": 5084,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f7af78ce111cd6e881581dcc3c97b749ef2eef58"
+    ]
+  },
+  {
+    "path": "src/latentmol/evaluation/quality.py",
+    "original_sha256": "ad46df7e05bac100c4e8fbcee0a854930628d326e153a7eb353603ff97e90a25",
+    "bytes": 24946,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "950b7f4860df63652c7055864eb1e6363e7d77ea"
+    ]
+  },
+  {
+    "path": "src/latentmol/execution_budget.py",
+    "original_sha256": "a248f09539f3fbd71e451267449ee4c075bbe444bcfc58fd1d7f18bebd5cf346",
+    "bytes": 3309,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "abb7ef1fdf9b32cb0d1d482c092d8aff64e735e4"
+    ]
+  },
+  {
+    "path": "src/latentmol/experiments.py",
+    "original_sha256": "8c9df747eb40c7299d8989d7a3922d62a19adbb671806eb1f052845e68203b3e",
+    "bytes": 8747,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4013b81187a101595bc6b195db266f92e93b1522"
+    ]
+  },
+  {
+    "path": "src/latentmol/failure_guidance_benchmark.py",
+    "original_sha256": "df596610d6c3c6aff2ae60df9db45f470708f008eb072ced778bd48cc0ead415",
+    "bytes": 28107,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9d7460ce0172a1e6c5474588ebe1273e9c616ea9"
+    ]
+  },
+  {
+    "path": "src/latentmol/failure_guidance_selection.py",
+    "original_sha256": "2d7fc12d8407cde587459af4416f2b4ee1ccf1c4e8210c2f8881a0d55b54a6d3",
+    "bytes": 12571,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ebcb4fbde6346e6c3292de6bf17f0897f553141d"
+    ]
+  },
+  {
+    "path": "src/latentmol/failure_guidance_training.py",
+    "original_sha256": "6cbb7ea60c5e63fbc4d8966c7e58849c4a1d534c0ac0d32b6c87ac658efa296f",
+    "bytes": 6591,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "946db0b570c2c57e76de2da753d9e6aba37acd35"
+    ]
+  },
+  {
+    "path": "src/latentmol/full_training.py",
+    "original_sha256": "d762ac3cce6bb79493c61660afadd8ef755d4540e7a5fa23b7c2941cc6cc60aa",
+    "bytes": 9216,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "638e9dd71b1ffc619e94f6716dee34fe83618803"
+    ]
+  },
+  {
+    "path": "src/latentmol/gpu_process_probe.py",
+    "original_sha256": "da563489be994da7b17f219852ea19c21c63fadb4d6f85712990d9f14b0a0e12",
+    "bytes": 9147,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "830c78a53ea392ed5567740efce7b745bae58f6e"
+    ]
+  },
+  {
+    "path": "src/latentmol/graph_policy.py",
+    "original_sha256": "d2f4cb2c8cf40a7e0be0fce9fe306e900dc02fab86de0674c3d4080a8a56b96a",
+    "bytes": 6796,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "22978ae8e78a0d8545305135d4f189174466672c"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/__init__.py",
+    "original_sha256": "0909a1d6d492b249de65e901b6a032ccb23495339a996e7b49aaf06ea50feaa3",
+    "bytes": 76,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "faaade5fd8a39934c69a6f1e4d725f536a3d4cb1"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/connectivity.py",
+    "original_sha256": "5d14b3f7387ca60769ecd050de1d14c6fb017869ce46e3d05e343a4ba173b677",
+    "bytes": 12899,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1b1bf8a19d9a3b8c4a95944de94a2971a623d99e"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/environment.py",
+    "original_sha256": "b52301d40c9412d397b38724fdd2c626eb479f95bed2f91e9811928730fabc85",
+    "bytes": 6827,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "544b6dbb5e6fed30aa810743d49c78f98a13784f"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/environment_policy.py",
+    "original_sha256": "8f7cdda339d16d0284b3141cf0511be71c21e49c167c03be74f65f795ffb50d9",
+    "bytes": 6809,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "14abcd82add44b65edfd6d54727b8e1563c88cce"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/exchange.py",
+    "original_sha256": "4006195afe799e4c44773ba57cc83e145c98588494f3637b6d6f616cdf72e0d3",
+    "bytes": 13493,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "72236ac59edc24f0d6fa1df983dec9de1c1ed3d5"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/mosaic_protenix.py",
+    "original_sha256": "cc4ace7226e1e22893cc253d09ea4dbf134970b64d001112769a24ff8b73dc92",
+    "bytes": 11572,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7ae2f819e62544e7cb31cc941d95b12bb615a7af"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/mosaic_protenix_embedding.py",
+    "original_sha256": "2e3a562f5e97069d48662db60d4b7bc05fa61e548f928f491f4d50db50ac733f",
+    "bytes": 6122,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6b3fb1147ef61cb02a49b2a102dbe47dcb9c3d66"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/mosaic_protenix_embedding_worker.py",
+    "original_sha256": "70186cbd22c407ddfef1ab421d9cd2140012fb9970d2c52d9de1b655c357ae40",
+    "bytes": 10297,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d9aad04a90bf587ba3a9db844a69ee7c09b1b915"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/mosaic_protenix_worker.py",
+    "original_sha256": "59e87639e72d304da128cc96c4b5aac59b9422aa7edeb05fd8bb76de6fc6c5df",
+    "bytes": 10981,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5f2e0375bbac1cca9c5da4945d5223acd00eb5d9"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/neighbor.py",
+    "original_sha256": "fe87a678445c8a488cd814daa75239cdad3364cfe939c8c7b701afb7548cd45b",
+    "bytes": 7633,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2ba9cd6e78941861a73a6bbefc324356b8ce4597"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/regularization.py",
+    "original_sha256": "c7fd2468e5b495b3bafc8b09d2acfbe45687be4b5be85886f122ae6d8d56f587",
+    "bytes": 19006,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "02d59485c272847d12a64fb418f8e757ae6dd1c0"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/repair_astar.py",
+    "original_sha256": "e59057d02a151cff73ac2461a6e5b1ff2e4f3e38e5731f3a810c13c8f3de7510",
+    "bytes": 16193,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "114a370fab20b1420a5b48dfec20aa5d014c4b02"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/repair_proposals.py",
+    "original_sha256": "12482ae9186988fb21aa45648fb72938cf40099f135baabec36bf8f76a8fd069",
+    "bytes": 14665,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9c53695b8e57c161bd9ecd02ad24ba8b410acac1"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/valence_projection.py",
+    "original_sha256": "6f7641d01c97900f219b627cac3213b759e6b2559e9c9dad18efc992a9bef3cb",
+    "bytes": 5196,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d707fc5f347d25fabdf46df0686e12748feb1275"
+    ]
+  },
+  {
+    "path": "src/latentmol/initialization.py",
+    "original_sha256": "ff208da3f4f01158a5ab3eeca7125bd441fe96bd9f1e1daa64fe1a00efcd7cfc",
+    "bytes": 1541,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "19db569fa50449195da79e7d1ccc16c5697ce1cc"
+    ]
+  },
+  {
+    "path": "src/latentmol/large_data.py",
+    "original_sha256": "62b5fa84f03ced7c18c137c9121e6701a16a4f23c98812f6aa0720fdfdabb503",
+    "bytes": 38683,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b8a8bb2eea88e7196bb53642d66cda762e106aa5"
+    ]
+  },
+  {
+    "path": "src/latentmol/large_vae.py",
+    "original_sha256": "d9bf4652e045fdcdfc6ec3eb0683b0353b25e859e6215b10c4f8a218b59c64c1",
+    "bytes": 39212,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4ef958b630543c7c0137532a77b1a920cad3f99c"
+    ]
+  },
+  {
+    "path": "src/latentmol/large_vae_evaluation.py",
+    "original_sha256": "69d7e30784646dd946b3260f2bb614c6e181f611ef475efde7e3ab66f6292a49",
+    "bytes": 16711,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "59ae34634e29b809ee5039060829b047ba2e4041"
+    ]
+  },
+  {
+    "path": "src/latentmol/latent_comparison.py",
+    "original_sha256": "d3786eea7cff4ed5c351bd0f5e6df485a59f8546939b90e6599b0c6dc0abe8bc",
+    "bytes": 7042,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f08d35b48e34442ec2cc84464b6538173d1d80a7"
+    ]
+  },
+  {
+    "path": "src/latentmol/latent_neighborhood.py",
+    "original_sha256": "ece861d30c0a3b3131bf9e83238c865ee53a7725782752f514c30609cb7cc229",
+    "bytes": 6972,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "29a41c1b1fe697aacc35921f3580433d0b44f8bd"
+    ]
+  },
+  {
+    "path": "src/latentmol/latent_optimization.py",
+    "original_sha256": "a14faefe8869bab4c7ac589459ab72bebe04519ddf849c850cec76b43ba8bf61",
+    "bytes": 246,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6d23fc8270d000e13d352c13bd5cbbbaa932e8cd"
+    ]
+  },
+  {
+    "path": "src/latentmol/latent_priors.py",
+    "original_sha256": "c7457f1c3fb8d918a09368848e6c79bf079116e707a7357c598c18643c12f32e",
+    "bytes": 246,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "213ea491046a243a8597a2a9b53840227550d3bb"
+    ]
+  },
+  {
+    "path": "src/latentmol/latent_study.py",
+    "original_sha256": "ab4763ab41b58ee480ab3694f78579616e5498253e0d16828fb82df1422f91da",
+    "bytes": 23594,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7417f81af3718074587d46011fffca21780b8238"
+    ]
+  },
+  {
+    "path": "src/latentmol/losses.py",
+    "original_sha256": "dcfb0ef3dea93b10a61600ed1034106fe2d5a3a7bdc6464668c55d00f21724fa",
+    "bytes": 250,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "24abe0834e6e40be17b4946bd7727127e37c1bc1"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/__init__.py",
+    "original_sha256": "2e3ce3969849356144d33d0bffbf99cbbc76b4f2aecd4eca1610cedc59df33e9",
+    "bytes": 158,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "3eca8b2323d082ef45efc21d5b4c304a8265f334"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/autoencoder.py",
+    "original_sha256": "2e27d09ac8c05c9fb2c6bc01e1ad61cb5b7e376886cfe2c593b0a5817e595fe7",
+    "bytes": 11507,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "38e2f3c7b3bf13a6f2a5a3d3ef782c8c4bf1c75d"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/decoder.py",
+    "original_sha256": "885ec0d6188f183b695b16200ba9cea0a7710491819fa83f73abf567e76812cb",
+    "bytes": 1585,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "45d177eff6ede73897237a388162e7ce34094ec5"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/encoder.py",
+    "original_sha256": "c0c1b4aa031f3323d836507eed666090769dbd556678f608602f620397c4ee95",
+    "bytes": 11437,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0a7c79ae696a29643ed3ee5d2f8171dfe2d05b72"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/pretrained_graph_vae.py",
+    "original_sha256": "1ec173be634ae4c51af11818bbe29746c17a4d97c1a2fe76773ed4853586752d",
+    "bytes": 8803,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "037d26ce1c559d4b4fe753003d3d3e6515a9f610"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/refined_decoder.py",
+    "original_sha256": "8246278e85a888f3835a177bb68e5ecff45a3f1545f32e2084cd21d28d56b26b",
+    "bytes": 20632,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bfd8695489217e8bf394dadd4c20a53ff8e8dc97"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/triangle.py",
+    "original_sha256": "3310ff50750d4eb7104407339b64e295008f883b728df20ba95f669bbae8ec4d",
+    "bytes": 2417,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "05085bc416fe7a4ade3bec4b7233261377485c5f"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/__init__.py",
+    "original_sha256": "86a9bcfd76b2d6f26774865adb3816bcec4179b51ef1fafff8b7fd63164ac14e",
+    "bytes": 169,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7513ad8c3de99737790d381d8890169a1713c38a"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/__main__.py",
+    "original_sha256": "ef3d5381fa2a8a8c030254aa5ed8115fbaa9ee01442c275ca18c6e51eb061b23",
+    "bytes": 8570,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "432823c0dd50584f4e3757856021b89aabc7ce28"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/boltz.py",
+    "original_sha256": "f49a28b89df05e741386d23025f7b31624de9f10ea4e81e36706ab2900cab76a",
+    "bytes": 3062,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8ad14b3007d909981fa1c69280990fd9882eb761"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/config.py",
+    "original_sha256": "1d5fbeaec2b5a3504f8a86a64e8a6290298eb7a7e8621fc90d19350517c0e91f",
+    "bytes": 11649,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "37ad2416969ae4c75f7e102aa6e771a63d8652a3"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/confirmation.py",
+    "original_sha256": "c23e4c1f2dc6d04fe45e1d93a2eff42ee73d04d461bdb38fa50a9adbe7ec0db5",
+    "bytes": 12265,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fa29fc1ee8edcddb93741edb404d691e6762785c"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/engine.py",
+    "original_sha256": "49a8c6a7c5f917e542cb26e78d9237438e56dea1fe03847a005a3f9fd4dec77c",
+    "bytes": 6464,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ec5fbde5a34354a7bcf51bad2d8baef6e0c86757"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/external.py",
+    "original_sha256": "406658d943ca223047ad5d11c165fe77f889b28742a4d675b005cda6f4755188",
+    "bytes": 20608,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "30c9dc9b2f280f41d9d8194201b90f4fdf304f91"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/nesso.py",
+    "original_sha256": "93e74e338d25ba4dbc2d5ed04184635d2825f3a1ca54f2e20131e80b9e80bf67",
+    "bytes": 10293,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4a7d25e77de8966c8c87422eab11c974453a417a"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/protenix.py",
+    "original_sha256": "ccc396388531c954eed250d496509dc88a0a778147220f4f849f4b3ce1dc4772",
+    "bytes": 12122,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "189fd7685c114c939ee3fcee099cd510a776f4f9"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/registry.py",
+    "original_sha256": "eecb48f12cd3ec9bb0a2131a69618696d7782c05e5e64a7412c21780f89821f3",
+    "bytes": 1096,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "08c4a15e6e09c42fcc51e0eb5221cc055d6425f7"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/runtime.py",
+    "original_sha256": "9b330279a1a30b554f8c4127b511ee44dcc7e3d52fe55549d0d672b37e35c41c",
+    "bytes": 868,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "497fc3347698679e9df8e7d4696589c390b2c7d1"
+    ]
+  },
+  {
+    "path": "src/latentmol/multimodel/study.py",
+    "original_sha256": "a04f871461fe17d4c749bffeb2beabfc26492b0a9ec3a98c98d7198463922026",
+    "bytes": 35445,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9f34db4a6c7ab49b8ad379284d0ea89979d57c8e"
+    ]
+  },
+  {
+    "path": "src/latentmol/neighbor_training.py",
+    "original_sha256": "a72f847f67d492685540bcea20c6d26a8e1dc445b2b1975a6be1524a120d259d",
+    "bytes": 254,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d1a71a8cecd03e9d53724c2facdba78e319e4fbc"
+    ]
+  },
+  {
+    "path": "src/latentmol/optimization.py",
+    "original_sha256": "b15ae73de589cda4ba3bd1508f819396f83efad209cbbe047c71ec88a7fade98",
+    "bytes": 258,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "cb859d66fa9765b6a975be0115caec36458e363e"
+    ]
+  },
+  {
+    "path": "src/latentmol/probability_repair.py",
+    "original_sha256": "46fec80afa1168833a826972a902c3832644e95711ef5d5e85a7ee7a4e9808da",
+    "bytes": 13913,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7e160ac75636a34a03c4a437deeb5717ab8a42b5"
+    ]
+  },
+  {
+    "path": "src/latentmol/probability_repair_audit.py",
+    "original_sha256": "b403ef6c3ef8f27618219443429da01948df3b078ad8583940e41a603ef7483e",
+    "bytes": 10703,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "375e91dc90db25ca32da46509b2dfb4f26af4da8"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/__init__.py",
+    "original_sha256": "fe8755e40459f0761276db3382832d02e235d802e6df334dd8356f9c28a8a4e9",
+    "bytes": 136,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "627b69916fb26dadaf3ce2888c1798d7eafe9fbe"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/budget.py",
+    "original_sha256": "23fa108142e1ab08f87230ed7ae118747e10c0f5cded62a6c14b4285f3c6e113",
+    "bytes": 13063,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b0af78b10028a298197787b66588d0c7255e3094"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/budget_native.py",
+    "original_sha256": "6f05f1d047f5b05d07333d4cf18482a5e70ecf91eca9ccd3e47a597fc1e68c07",
+    "bytes": 6231,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bf0e4419055269eb7a702b7b3025b1c56fd49353"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/deletion_prepare.py",
+    "original_sha256": "0ad1841529ec156a76165d36bc6b55d7db2a752f501e348957d40be9c8d43914",
+    "bytes": 30029,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a748849ea2e376cd6d7630db15ac98fb2e43f7b9"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/deletion_study.py",
+    "original_sha256": "0018d748f58d6ebaa3d3eed887a7fae06db537a5b8380034837ee00072558b16",
+    "bytes": 21028,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fc1dde945147ccbd4a762ce34b710ce5ea426273"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/long_occupancy.py",
+    "original_sha256": "c43c92c051e100c676be6e4062e44984889d0457e2b395ef0bd5f15a83a160c3",
+    "bytes": 17523,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "71a63497364e26c815f171b5d7b5e10f8296fb9a"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/native.py",
+    "original_sha256": "84a9541874aedb06d546022dec70f8e4f8eeffd46991006409d5042570c30ce0",
+    "bytes": 22149,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ce48081a9101e5e9adbcf3504a2e470c1d7c1729"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/one_atom.py",
+    "original_sha256": "47d79d51e68789e57e2fe705ed2de17f254565c462e9f94bd777218b58853bd0",
+    "bytes": 12978,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "bfff27401b0342af8986d6950471926ba053aebe"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/prepare.py",
+    "original_sha256": "c63c3216da95859c16cbfa49c077afd39463c080c48fa136ce21a3bd8d896d6e",
+    "bytes": 22242,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "486e468c11910e639765aeacb40296682f022755"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/raw_occupancy.py",
+    "original_sha256": "302a029cf44f8507f347dd9d67ed82972e3a424fc5a5a38fbdfa9be99a174d86",
+    "bytes": 22475,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ac3089ba835ffc56f6ae4b73186663a0d698f3b3"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/raw_occupancy_summary.py",
+    "original_sha256": "434b3e75d2d9ab8001566c4c9eb02c94924aabf4b45b09bee6152c26ced016bc",
+    "bytes": 6904,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0523dbf0d6f22ffc15f39bc56e5aca5e3cd9c6a1"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/selection.py",
+    "original_sha256": "1a090c276b555a01496ea2c8c9c8e9b7985cb6fed02dc66a783b37a40cdc61b5",
+    "bytes": 6743,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c02cd9482c398fefc8ad2b09fcf77d61e3823434"
+    ]
+  },
+  {
+    "path": "src/latentmol/protenix_occupancy/study.py",
+    "original_sha256": "99dde3bc4cf14e2fdb43a99495ffb5fff49ac700453cceab4e42c79e4285487a",
+    "bytes": 34972,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ea24ce0a78aa15351704d1e7f8f492122947025e"
+    ]
+  },
+  {
+    "path": "src/latentmol/quality.py",
+    "original_sha256": "3b8d07be27c4b3943ea3066a76d06b0193041b29fb229c9ba03d42a7a8aaf266",
+    "bytes": 256,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "08087066b5310101b5f65b5513856cf63d1cb7cb"
+    ]
+  },
+  {
+    "path": "src/latentmol/quality_panel.py",
+    "original_sha256": "9bdd72783fe0bd420407714f24c1927690c51a869abd39ff93d16eef3e670bb4",
+    "bytes": 316,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e27f10074a2f2d1e0c34c0b7ff8f105f106915bc"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_execution_reference.py",
+    "original_sha256": "04dec84f89cc2178da92646b257211e8d2537af0e29e274d913cffbc9b331a3f",
+    "bytes": 1408,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5c63eea125e65865b6b1b286f2c76bff4f33a708"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_failure_guidance.py",
+    "original_sha256": "158166aa1371b72a49495992604475b15e8ff7b449f9339837d20017cd74b927",
+    "bytes": 29801,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "48d6e799893fb28b6fc287e84f023dfb07019274"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/__init__.py",
+    "original_sha256": "8b2cb6464dc1dcbcfd0e497a6ed5fa3eae04696aff684aa938e44d635a270bbd",
+    "bytes": 244,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "e91cea7782e8249b646e75ee7495b2f7f7908b10"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/config.py",
+    "original_sha256": "d0c9efb6b45fb1466c9f8b1c37d91094828cee69451cd365d965077d6b4acccf",
+    "bytes": 12462,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "431c20f284b10226b2fd708c25ba10cab995d83f"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/integration_smoke.py",
+    "original_sha256": "71540180aadd9e8afb0ffd88f23aaa0f758026a6ad2fcadde63ada5cd66a31d6",
+    "bytes": 17359,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0f74820f7a0626fc106623c20a660d7e092911ec"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/loss.py",
+    "original_sha256": "b0cfed83b51bdb9cc7a7e2365b8f407a38d0aec928af5779055b412a4ea0f52a",
+    "bytes": 6414,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "64e6006bb2efe67cdc72fb22fc0d5f865bd03326"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/matched_pilot.py",
+    "original_sha256": "27f69ede1957e6288eaf97258e904960dd4a29ba9e0118c9578aaccaa0b210ca",
+    "bytes": 31540,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "44882eafcbad560b8af241c89898c62da46cd3df",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/repair_guidance/provider.py",
+    "original_sha256": "cd762637bf6e017b8d059f628dd377c76bd099a85304994319b7d929eddd6f32",
+    "bytes": 30125,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8286045527e1ff3c4417e11e75e849e71a5d9a67"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/random_study.py",
+    "original_sha256": "25761664e53f0e05e02f37df26ffed775d09d80f777a627b35e7452f0e3b80fa",
+    "bytes": 21049,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5e615458d92a417c9607f27348df56c82f7877e1"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_guidance/study.py",
+    "original_sha256": "62a9fcbd4212a5fef2f67e4efc857ec1b3473532df08077e42f6589960710f20",
+    "bytes": 13015,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4017980407e586fb200bab31469fac4dbf7d79d2"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_progress.py",
+    "original_sha256": "204c94623bf999c7e2f8f7f18bc2b20c71a66e26751cc474e92993f6fcf96336",
+    "bytes": 17980,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "781106dd2c66ef05b78cc3f46810fa2e68fce967"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_search.py",
+    "original_sha256": "03acf32c747e0064a00e85eb0ab7e4d9137cc7799e03bd263640fb48b7ec4c50",
+    "bytes": 9272,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7cee1272e5db4ec0ea1af1ed46ec4538b6732ed3"
+    ]
+  },
+  {
+    "path": "src/latentmol/repair_worker_pool.py",
+    "original_sha256": "201b4c46bec3b942ee00de1389f6c0695a9946320dc495ab8b57b351126c70eb",
+    "bytes": 12832,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "27bc32725de30dcbf45433cb000fd1f397ceeda2"
+    ]
+  },
+  {
+    "path": "src/latentmol/reporting/__init__.py",
+    "original_sha256": "67f980f21f0f426318f5ea6cfe3daf2f29cc72d3a34bba1e97f0de6cd9f9d512",
+    "bytes": 183,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a02d85948a27c78c52b1bff2dfdc04aeb3f5b6c4"
+    ]
+  },
+  {
+    "path": "src/latentmol/reporting/capture.py",
+    "original_sha256": "e5279b3a6b08119bfd1da7587d101fea147dfd745884af33908a741bf764f44b",
+    "bytes": 1627,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "93c7d9dcc5c6d794baaa154585b92783575df87a"
+    ]
+  },
+  {
+    "path": "src/latentmol/reporting/interpolation.py",
+    "original_sha256": "4103d30923c7fa8545cf5cd0ee06329397350f0b9df899cdad9fdbff398f0475",
+    "bytes": 5972,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b559301dd4a6f0b941e94b0d9915225f3a887396"
+    ]
+  },
+  {
+    "path": "src/latentmol/reporting/optimization.py",
+    "original_sha256": "eec2921b29057d8097136c129ed92a46794f0b179b8e5fb850d7d404b7fbe0dc",
+    "bytes": 33388,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d909cd199f7c4d39ba431804736ae569163f04a0"
+    ]
+  },
+  {
+    "path": "src/latentmol/reporting/soft_diffusion.py",
+    "original_sha256": "497db95da72f019cbc8abf0092938d3b6c308fea250143b21e6747afd3f29a1a",
+    "bytes": 9271,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8493fc4eb143bebeb1a03cc8a0ed69bd2638f247"
+    ]
+  },
+  {
+    "path": "src/latentmol/representation.py",
+    "original_sha256": "edf7dbd1ee054078a111157b11bb40163fe3e518d50ac61646fc2d3aaaa010d1",
+    "bytes": 6006,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b26a9f1d68dfbb70b66e22baf6daab9f81e2ce2c"
+    ]
+  },
+  {
+    "path": "src/latentmol/research_profile.py",
+    "original_sha256": "fc6c73f9ddcce71b8de74e509559a98a2acef0b3cd0e13aee45fbf481ced3043",
+    "bytes": 317,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1a997f1e83e30eb76c0040a3cd8a2cab0c62a764"
+    ]
+  },
+  {
+    "path": "src/latentmol/sampling.py",
+    "original_sha256": "1d766f936918842363c1842f03482f3b907bf29e7c06868ff43433fef72c89a3",
+    "bytes": 12972,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "345681e421eba2fa5df1ee4eec7d392cb8062ba0"
+    ]
+  },
+  {
+    "path": "src/latentmol/scoring.py",
+    "original_sha256": "a343fa68db3c3c930673745f74d24ff29830eea510041701999629a89120944c",
+    "bytes": 9432,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f04fb9ce97676f37ad6319577a0260ac36bd0b45"
+    ]
+  },
+  {
+    "path": "src/latentmol/search_decoder_full.py",
+    "original_sha256": "885d5dd2e37c2839f9b75455aab2ba652d4ebd1c4e727f1ff066e872a2a8e4a4",
+    "bytes": 8129,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "434d0a47a08465b7679b4b9370af4d4737738ba4"
+    ]
+  },
+  {
+    "path": "src/latentmol/search_decoder_protocol.py",
+    "original_sha256": "92eb1ac795511ea042ad5696a0638f52840262b71f1debb8145f6c47ff673960",
+    "bytes": 4716,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d56b4934548d3d381f5f90ddb5202823a89afd30"
+    ]
+  },
+  {
+    "path": "src/latentmol/search_decoder_study.py",
+    "original_sha256": "19ad4af47edba22aefda5c9212b047822e1e2149e974eb65a5b7363e6ba1eaed",
+    "bytes": 25375,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "24eea82c0678b2734719714c985d504c924ca1c1"
+    ]
+  },
+  {
+    "path": "src/latentmol/search_repair_guidance.py",
+    "original_sha256": "76f85618531e591db2870318d8a031d65961724e060b4057bfe284113b8e30f9",
+    "bytes": 22481,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "becf98cc8e52ff32d56427753163593e9b165da6"
+    ]
+  },
+  {
+    "path": "src/latentmol/train.py",
+    "original_sha256": "64dab9747ae1a219be385f031f0331fbbff2154a68476aa6671cdd567b4e200d",
+    "bytes": 32446,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "9d74de5af7530a13bb8c8025f8699dc553298983"
+    ]
+  },
+  {
+    "path": "src/latentmol/train_and_evaluate.py",
+    "original_sha256": "029b64f042fc170f0fb369adfd6d40c830e9acc77b4eefa4c2f3dba8774ed834",
+    "bytes": 318,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5b228bad9a52abcfcf7f3ebb6d7550ee577349e4"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/__init__.py",
+    "original_sha256": "0925cdf83c9e874605ce598e8c516eab0363f5fa8fb3e2000daceb6da65b6b1c",
+    "bytes": 76,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "69e1c62b1788b75555c4ed6fd957d258e8ed82e4"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/chembl_comparison.py",
+    "original_sha256": "68d5e14505a00e474b6ddaa2c62d8f9c77c9cebef069dd1dc5e38cbb80ec7cdf",
+    "bytes": 16312,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "559bf2cc777ee8d254e554b91cfbe98adb7cdb0a"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/compact_benchmark.py",
+    "original_sha256": "89c11bbd8444827d5af4c7913a93b41ca1a4e910473dd73cc802e48cdc538f96",
+    "bytes": 16223,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b31e25032f324a3d68a5801f5bc94711b49fdbb1"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/compact_decoder_comparison.py",
+    "original_sha256": "2df5ed81e945a7663a281fe3ac54364adac3f42534d25cecc0c90e848d9e807e",
+    "bytes": 21514,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "ba977df49afc875018f13212b305b6fe52c43b97"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/compact_prior.py",
+    "original_sha256": "ec2873de5bf21eac0498c46317226e6969546255b916d0b75f435df290a8ae1f",
+    "bytes": 13271,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "40a220ce097fbbb585d96033209db35995e86d82"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/compact_train.py",
+    "original_sha256": "d6677cf181b8db3313af019cc2107af84235d8f03834b5b7d8b9097706461a59",
+    "bytes": 15556,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "22c9cf8ff42c5dc9677b1bf153d6b4fe8ee007b1"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/diagnostics.py",
+    "original_sha256": "f2d2b3061b19e6cbffc5ea4c8129b2246a5634b8033d5b82bec76bc8f6d44b49",
+    "bytes": 7577,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4325f8176d12c90de643167ef7b4df6b8954430d"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/interpolation_pilot.py",
+    "original_sha256": "16970aa50d33d0a5af909e75fa9ed367758d59adf2460ce84a57fbb8ccffaf21",
+    "bytes": 32185,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "601238994ae6de9ab2520d2b8fb6b05a8a85bc76"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/invariant_pilot.py",
+    "original_sha256": "27f0c6383c48531f1c64bd34a1f47093f1ec76ae13d44477bc2fed8339e83aae",
+    "bytes": 31442,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2e8a6ee0f2bf24bb5ef198600fa1c34b6b5e3054"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/losses.py",
+    "original_sha256": "15dbe04c7d330b6a5aab29720186edf69671594b5d6a69e6b7953837bb2ec065",
+    "bytes": 3228,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0242afa2bf8e2978c9d04c7d69333edbb9e2891d"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/matching.py",
+    "original_sha256": "1e8b5fcc2ed07c5040ad14b5a082fc27aa971f03cf1af8eff13c92a3c08b16bf",
+    "bytes": 16394,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "1b6fa5cdc798ee82b03bb4eb23a88a593949ac63"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/optional_atom_interpolation.py",
+    "original_sha256": "75dc4f7ee434cf750110d764fa3e00d3209181bb07dd5c385710424c67f426db",
+    "bytes": 3896,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5f4d4d358c30e8946967c1becb5f4cd59e5135c8"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/prior_repair.py",
+    "original_sha256": "74d17a2b8b1f3f0881d87ee8d5db63097926473d581a25bac75caf17b2d62e24",
+    "bytes": 9672,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2f82563c90b54e0237941174ad4bcf5303a718ce"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/projected_continuation.py",
+    "original_sha256": "5071dc6e1218b3f942d87b16b36387e63f80aed38eed9f719185274af33672f0",
+    "bytes": 25189,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "83c4af068dd0a6dab1720812c4b33b06869565af",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/training/timing_study.py",
+    "original_sha256": "0bc4c67dc040913143ea01920e0c3afd83663aaf02dce2d39f127fd0bb756358",
+    "bytes": 8082,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "37ce4c37d2b709489e96511269037c1ee96171b1"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/workflow.py",
+    "original_sha256": "1dd9939bb903a4dcff849049a460d947bf995cda5f1ba98ad58cb0a1821b72de",
+    "bytes": 2145,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "07e78ad6b1486c230bf6db18c84c6846084562d1"
+    ]
+  },
+  {
+    "path": "src/latentmol/vae_neighborhood_continuation.py",
+    "original_sha256": "85ce85d1d3c8a2b13c73b630a7d59dbdcf70c488e99b28b112d5fc6dd38c5e62",
+    "bytes": 24409,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7d3048873f49a0892e1ebf9e64df39cf117e677b"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-paired-leg1.json",
+    "original_sha256": "352fe045b949793fa2a4c2796514833ad60c5e440e8caf9ea48607b9f00f47ca",
+    "bytes": 1701,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "b3ce7fbef1f4b98443547939511a021d580852d7"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-seven-round-motifs.json",
+    "original_sha256": "014b79d0626ffa0cd76134a5e4a3ccdf74d4397d69bade2a298ffd653a363bba",
+    "bytes": 1851,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f42c416c49f55fb66ce401457f63567919677a6e"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/functional_groups.py",
+    "original_sha256": "4a38c3b6acd9bb8022ef2c2a46626b86cdd1c037f672ccf54b46bb5a48e87623",
+    "bytes": 11416,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "624d1ce0182e1989096a0f1acaa37c951e8e5b80"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/motif_patterns.py",
+    "original_sha256": "5c80187f86cc42ab3240c78a47b148e21933836e91c602f8094fbf8d157db222",
+    "bytes": 7129,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7521616912a2d71acfd4fe13829a202e6c671ebc"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-seven-round-ring-sizes.json",
+    "original_sha256": "2df4ba3aeac85eb6318c904c67f3d50d145f56f2ac883e376a249dc00ad2834c",
+    "bytes": 2263,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "02d0ad8784bc6912d8da400a5176a7ccf8524109"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-seven-round-motif-followon.json",
+    "original_sha256": "60ace467719b0f95537d05ba03c911ee245da4c80c4ebe7fa436c80e7213d3cd",
+    "bytes": 2106,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "49e69e3f73e8d6c35406cb791e6e3e2533eae932"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/ring_activation.py",
+    "original_sha256": "5ba5ad411fbd472913e45f7398424abb26dddfb0fdb8c279ab5ed4bd11fb9fa5",
+    "bytes": 3738,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "68cd3d947fe2f19113f4672591055bc43fbc6a08"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/ring_size.py",
+    "original_sha256": "8f96e7f352f537d3e27d3882a9864a7a3cacd6a20084fa12d2e25ed5702a8bdc",
+    "bytes": 3722,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5aa06cda82b6d66c0d25acfa0d4dc95d263fc9da"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/ring_size_reference.py",
+    "original_sha256": "2ef57ba88014619e6189cee33310abb14f67191d73ce7d09bbe4de30929e1411",
+    "bytes": 1958,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5eaef6d14b044d47b20fb1c56e1c452ecc3bf453"
+    ]
+  },
+  {
+    "path": "src/latentmol/guidance/motif_neighbors.py",
+    "original_sha256": "728d87150351fbecc0f1ff03987f0e18b716006b7b4acb2a775044303bbf3145",
+    "bytes": 6669,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "7df766100c86da04aa7e374b9e542aa79c12fda2"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/motif_activation.py",
+    "original_sha256": "5cef8550868504fce38b5ec6719b10064329ad58cc754490ca01341c25256abe",
+    "bytes": 17127,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6916f14cd4ab98b4a28e36a627e0872e357ebbc0"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-seven-round-generated-roundtrip.json",
+    "original_sha256": "03c53d264fc50f6bba3d2aa887b63bb84b17610f340d076fa6c1b440f55504b2",
+    "bytes": 2356,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "8307adb6f556a3ec54c732fe49f6f8ad9a8b769c"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/generated_roundtrip.py",
+    "original_sha256": "302d30e005ceb57c7943ca5153bd82129db0bd09e7e773bc248cef07303b20f6",
+    "bytes": 10729,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "4e35acd325c1cd7b269ce2882ca50a03706dcf8f"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/encoder_expansion.py",
+    "original_sha256": "2a5b9e41b19b61ca8bb6d8093d944eaba419acd588a6f83fc150e24259883adb",
+    "bytes": 2521,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "012cb56b7e6c74497fb8eaaa2204ae65cb76cd60"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/confidence_margins.py",
+    "original_sha256": "a8eaeb607df5938f9fdb2d50b1c2a330ec50315062958d0d54b2dfef9f411821",
+    "bytes": 4987,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "5df3f39536f021d3fbc3aa6085de861edb7146cc"
+    ]
+  },
+  {
+    "path": "experiments/vae/encoder_upgrade_pilot.py",
+    "original_sha256": "958442e9e60d8991674467b8cd27c12810c72de3cd9a5f3a7632c3d54d9304a6",
+    "bytes": 8819,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "f7eacd65534e97af8c0d53982f8fb940e3a6091c"
+    ]
+  },
+  {
+    "path": "experiments/vae/compare_encoder_upgrade.py",
+    "original_sha256": "475ca671f4188ba656315daa4c55036eef71fb982a8975c60ea199639e2c8482",
+    "bytes": 14275,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "866c1def833cacd42aaace4b32cca38688ec8550"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-encoder-upgrade.json",
+    "original_sha256": "429859fa802f8d0bdda613689a824fff6cf0a6a98978629f239ca57955170008",
+    "bytes": 203,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "a57f9feb6f6aa3348fc21483304b50db2e0ea820"
+    ]
+  },
+  {
+    "path": "experiments/vae/early_encoder_arms.py",
+    "original_sha256": "1ecd03a44e320a857b2ed28590b2f1e41f73370724c348e561fe777cead21fad",
+    "bytes": 1315,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "fd0d9230f6685ae0705a88d358f0f665593020ad"
+    ]
+  },
+  {
+    "path": "experiments/vae/encoder_interim.py",
+    "original_sha256": "d39e1091694b4be40e8d479b77e1a4fbba172c3d204db409af863fbcf3ad9bce",
+    "bytes": 5948,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "c3de87cf9f50a250aef115b412d3a7bda66aca93"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/spurious_bonds.py",
+    "original_sha256": "eb6e6e6457242ada907f369b2db4d2c6e64978713be3f0e08ec1fd1943e36b4b",
+    "bytes": 2699,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "22518169532d3479485becc348f8abdc96158bf1"
+    ]
+  },
+  {
+    "path": "experiments/vae/encoder_next_leg.py",
+    "original_sha256": "10df661f852dc7ede5fbd9ebf58871808e76b1e5a1815b1a6805122b7e4d2d94",
+    "bytes": 9736,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "0896beebab8e27c5209cf7f9fcc8c837dde048cb"
+    ]
+  },
+  {
+    "path": "experiments/vae/epoch48-encoder-targets.json",
+    "original_sha256": "01bf0c6b02f20bc6110e72c4d0fb4b44042684cd48065f95d8031d559f15cffa",
+    "bytes": 89,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "2af320c17b3117e1883885fe69985f29982ccfe2"
+    ]
+  },
+  {
+    "path": "src/latentmol/models/bond_attention.py",
+    "original_sha256": "e106f3f15060541ee046acc6f03c300f0f48e8c7d902cb120c9ee9e18594a4db",
+    "bytes": 4519,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "d8d0aefbf5ce7615c42212ccd048c7215e7d4c94"
+    ]
+  },
+  {
+    "path": "src/latentmol/training/attention_expansion.py",
+    "original_sha256": "3446baf3f473f153696155300319ec452e97ba7029870c52a5858761107da30d",
+    "bytes": 7001,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [
+      "6aba3ae70154679cc61bab12619505767cf7d77a"
+    ]
+  },
+  {
+    "path": "experiments/vae/direct_motif_pilot.py",
+    "original_sha256": "9085a02c1b881220a6bf6bc83cae1f4c745c45a149edc43dcee513d47424d051",
+    "bytes": 4672,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "0f5122339e47af849279ee0a8b2da1225f363b6c",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/direct-motif-pilot.json",
+    "original_sha256": "d738b32d76b87bd6b3d05bcd1a1c2119e4008a48a7cebd23a22d38a270a86d5f",
+    "bytes": 526,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "c6b94c3ff10929d0157bc0dcaa21893c3f3c7474",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/aromatic_replay.py",
+    "original_sha256": "bb4d160ab225ad19f99b2839cf18d7d30939e4f793069a4cc1c432aee69e4f69",
+    "bytes": 8183,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "10453a9343442bc1f87cd68a78dd5f100ef2c1c1",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/whole-ring-pilot.json",
+    "original_sha256": "b6b734502392c2c254cbb5d31edbe9863550cb3b399c461e0f18428159c41411",
+    "bytes": 642,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "036dc7cdda998f8d0bdd77809cd459b2b0feeede",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/whole_ring.py",
+    "original_sha256": "f843458df6e574dad2b0058fe454dc258fdcba2d9a0267ef98fb62d6229e16be",
+    "bytes": 7429,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "458704d4f69ccb310a12c9230b6fd903c9a7f139",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/whole_ring_pilot.py",
+    "original_sha256": "0ecfb376db523c49245cfa24b0f3bca5a05424c537a1b9bc109924023d68d4b8",
+    "bytes": 5987,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "8a427a87df8115ef6594dbc2e834830003af03aa",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/whole_ring_protocol.py",
+    "original_sha256": "5c04e83591610a21438f9097326f73788421f0382f718912df499b139bd13f14",
+    "bytes": 5103,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "a40357f59defbf9c72480ea45892ebe405b1c7ed",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/guidance/aromatic_sites.py",
+    "original_sha256": "023b968b8159915ff1e95f6a8c3c24b3be4d61236bdb23b64e5c00ab3f038bdf",
+    "bytes": 2896,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "deb37af24472463f057938b104c9affee19c5a79",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/guidance/direct_motif.py",
+    "original_sha256": "daf1f40a1a08582aaca42caae8aad6a35b4cd3802c66a31fbf98973ef5d73059",
+    "bytes": 7510,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "126349fa60d725a91d39a140b7bc7d8e00f69f48",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/guidance/motif_completion.py",
+    "original_sha256": "6326ee073fc5bff69c6d4e68bb9e6ceb432cfe2b2df977b4b2591d736a020c3c",
+    "bytes": 7096,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "05548b81dfd534487d1d9292284efab738bc488a",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/aromatic_margin.py",
+    "original_sha256": "a52390f18414a954b6d85b78b5e932a793aeb8d961b1e765f0757c11aed42576",
+    "bytes": 11957,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "2452144046ee89272a3321e1f2af6e110db75f95",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/margin-benchmark.json",
+    "original_sha256": "18691c4e978aed47e47585c22ac2fde63d572f2ecf68520f4269813f0dd7e529",
+    "bytes": 1106,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "da94ff061c6686ff0ac3a98f13439f6a59dbc38a",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/margin_benchmark.py",
+    "original_sha256": "54a697610c692168372e28e52aeea03f4780f2c3594a773b14f0c138eb2d32de",
+    "bytes": 12418,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "7926c9bcf22f55fda5d53650aedfecf29c382e0b",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/margin_decisions.py",
+    "original_sha256": "a2b181e78422e8afb8b661ba4c7487c0553ae181fe69fa7937d572144c5920d4",
+    "bytes": 2627,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "2ea22c97fae163c58f011a2fb0b862ad4647d389",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/submit_margin_benchmark.py",
+    "original_sha256": "9075a0a3fcf69ae88deca5cf5e6ee11bc355ebc55a4a8ad1ef465f57e5126e6c",
+    "bytes": 6324,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "a9a3e60ef903dbb25253a4e1579e6c4f4e987a80",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/aromatic_continuation.py",
+    "original_sha256": "217f4cff11ab4ddeca2ea8d83760eb972181cb8e069a42abb8e6aca075be44c8",
+    "bytes": 5116,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "b80a561109254fec3425fcdeacd7facd67029c4b",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/aromatic-continuation.json",
+    "original_sha256": "66c0b07ae86da8ccac81681a07769b295d3c3644fc9588ed3ac084055d30b5da",
+    "bytes": 630,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "c0fdc8e9e18797e9dbd67c575751e26ab9b39dac",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/attention_next_leg.py",
+    "original_sha256": "f689e0c0205dd51153f989cd9ef2a1432dab92777868f71a2d9e5a6aa6ad7dfb",
+    "bytes": 13400,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "8878ee24a205473baeafdc7e8657bceb507631f5",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/run_checkpoint_comparison.sh",
+    "original_sha256": "780f953a2b13d6e6dc9c7b1ae3f494dbd0e61595c008536be78627c16c2118d3",
+    "bytes": 3454,
+    "posix_mode": "0o755",
+    "existing_git_blobs": [],
+    "archived_git_blob": "f879a77a39ddcb18bb07502e6dd715fe95799ed8",
+    "edited_for_portability": true
+  },
+  {
+    "path": "src/latentmol/training/combined_continuation.py",
+    "original_sha256": "f07619829628daca4c34e1b0d0a29f04fe6f1031214465159b3ba3d4b28f32d6",
+    "bytes": 38138,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "0f720a7a2f1583c4f7def5fb7d2fcbec291a4ffc",
+    "edited_for_portability": false
+  },
+  {
+    "path": "src/latentmol/training/occupancy_monitor.py",
+    "original_sha256": "35692787fa946d5a27c236a33fac5beb3f2d83cbd8b1b4fb379e05b9ad10e037",
+    "bytes": 12919,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "3403bf43c6a1041d7022528305fbe0c6bdbfdc4a",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/amide_retention.py",
+    "original_sha256": "aa591ccd68556694666b8bec2965457072e4430e6c7101b994e8498cc78a511e",
+    "bytes": 3971,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "a45c54380169d6d4a1cc7d7ec3a1ca7c95a135e9",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/motif_bank_fates.py",
+    "original_sha256": "ff07c03083e76c7c3ef544356757b9e553aa4aced8964068411642c95342cd5b",
+    "bytes": 1878,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "7b195f5b55f4f508c7d6d786756dac6900c5a3a9",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/motif_refresh_pilot.py",
+    "original_sha256": "176943a2b78aa8872c681fde08611126a85c5c495295f09c2dfb6414a46b993b",
+    "bytes": 6529,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "f78eb14b25a2f0304423011a315b2adb2462f1af",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/motif_refresh_comparison.py",
+    "original_sha256": "2d93b76b3a283e7884c8005967af5117f2c45dad3d72cc595f5297b920576c86",
+    "bytes": 3856,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "51a018949e1c4c8aef30bdda0d09451f80a18d67",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/motif_fade_audit.py",
+    "original_sha256": "8712f1f24ba18314a86d3afafbc3a8aabd7d37a15b094b679f3524a045fdc1bd",
+    "bytes": 2094,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "537d0149d8ea6ecdf26407ddcd7e5cdaa20b4bd4",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/submit_motif_refresh.py",
+    "original_sha256": "84fe27316c8068ddc20b6f987062d351d7c318c5b8c90ca22a705a101f05ddc4",
+    "bytes": 2486,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "d0c205c60b242dc486bd861b2f554afd3fb86a4f",
+    "edited_for_portability": true
+  },
+  {
+    "path": "tests/training/test_motif_refresh.py",
+    "original_sha256": "78e978d762093619ce4c4df04e228d6417d4d542ea34b513874562f62f23d13b",
+    "bytes": 3940,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "ceb6067a0a78285dab0b5205b4aac5240467b275",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/amide_teacher_conflicts.py",
+    "original_sha256": "d6b61df8e1c9dbe167f9f39186e3c36683c745b48d876ad1c2d497a8e538d69c",
+    "bytes": 2403,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "8137b883ea3f46a536a9c417c5633929b0975998",
+    "edited_for_portability": false
+  },
+  {
+    "path": "tests/training/test_kekule_margin.py",
+    "original_sha256": "8a3b5b497d297a37361e11e9e096a9fe208a15862bb5850ee8a0c265f333305e",
+    "bytes": 1505,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "cdc3b1a2e71186cfb78aa443728ffee4e6a35b6b",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/aromatic_specificity_report.py",
+    "original_sha256": "b3836f215940504806f2df04b466b7d2c7623f350202db9f774404c496ad11d5",
+    "bytes": 2492,
+    "posix_mode": "0o644",
+    "existing_git_blobs": [],
+    "archived_git_blob": "887b38089d3a66691d62b43c466ff9f114a9c445",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/ring_edit_opportunities.py",
+    "original_sha256": "0a0acc57631bcec49640c78021965354267297b7f47508e4140dfcfffd1fd96c",
+    "bytes": 5884,
+    "posix_mode": "0o666",
+    "existing_git_blobs": [],
+    "archived_git_blob": "7bbb3c245d2c938a00af5448886dd67bac2c8614",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/ring_edit_bank.py",
+    "original_sha256": "e470aaa0eff584648c835fa35a611fd0c5866d4158cb6a586c3a2b0c605943e2",
+    "bytes": 2792,
+    "posix_mode": "0o666",
+    "existing_git_blobs": [],
+    "archived_git_blob": "8b0a65b1c7243e805f0ef42ebc4010f69ea07560",
+    "edited_for_portability": false
+  },
+  {
+    "path": "experiments/vae/ring_edit_training.py",
+    "original_sha256": "6b7d73017b9a481ba4921abf1fb0a198150884932d5b41a02aa4f1611fa0ce24",
+    "bytes": 8220,
+    "posix_mode": "0o666",
+    "existing_git_blobs": [],
+    "archived_git_blob": "912c174c7824e59ba8797008b365adfa67b7c7e7",
+    "edited_for_portability": false
+  },
+  {
+    "path": "tests/training/test_ring_edit_training.py",
+    "original_sha256": "8c2f3ac4900384b568c5f1d1de730c06c5f85eb7d03eea607167201b4235cbfd",
+    "bytes": 3036,
+    "posix_mode": "0o666",
+    "existing_git_blobs": [],
+    "archived_git_blob": "e0996fe838763305e5462faa286759d14eed3997",
+    "edited_for_portability": false
+  },
+  {
+    "path": "tests/training/test_ring_edit_opportunities.py",
+    "original_sha256": "7fcb179e42f74ea3c2695a4b99b897924cbcc767a418e7ddbf53010088a4d9eb",
+    "bytes": 996,
+    "posix_mode": "0o666",
+    "existing_git_blobs": [],
+    "archived_git_blob": "0a48d415d870f831d74f4be653df721c82242de6",
+    "edited_for_portability": false
+  }
+]

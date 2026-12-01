@@ -1,0 +1,20 @@
+{
+  "order": ["control", "amide", "aromatic"],
+  "updates": 256,
+  "warmup_updates": 8,
+  "arm_seconds": 2400,
+  "max_overhead_fraction": 0.10,
+  "direct_motif": {
+    "amide": {"weight": 0.1, "draws": 16, "every_updates": 4},
+    "aromatic": {"weight": 0.1, "draws": 48, "every_updates": 4}
+  },
+  "panel": {
+    "seed": 2026112609,
+    "prior_points": 4096,
+    "validation_points": 512,
+    "interval_updates": 10000000,
+    "early_updates": [],
+    "generated_roundtrip_points": 0,
+    "count_distinct_motifs": true
+  }
+}
