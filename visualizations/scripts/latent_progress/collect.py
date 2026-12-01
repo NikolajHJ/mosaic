@@ -267,6 +267,8 @@ def main():
                 seconds_per_iteration=seconds,
                 eta=ticks[-1] + seconds * (target - n) if seconds and n < target else None,
             )
+            if label == "br602" and "seed23" in retries and hws:
+                meta["runs"][label]["hardware_job"] = hws[-1].parent.name
             if sweep:
                 meta["runs"][label].update(rate_metadata[label])
             if label == "block-krylov16":

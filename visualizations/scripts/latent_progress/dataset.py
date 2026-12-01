@@ -236,7 +236,8 @@ def load_report(cache):
                 require(contract["arms"] == ["gradient"] and contract["native_batch_width"] == 4
                         and contract["native_gradient_mode"] == "batch4-duplicate",
                         "Unexpected rank-16 SGD baseline")
-        hardware = evidence(root / "segments" / str(info["job"]).split("[")[0] / "hardware.json")
+        hardware_job = info.get("hardware_job") or str(info["job"]).split("[")[0]
+        hardware = evidence(root / "segments" / hardware_job / "hardware.json")
         prev = dict.fromkeys(active_arms, founder)
         rows = {a: [] for a in active_arms}
         path = dict.fromkeys(active_arms, 0.0)
