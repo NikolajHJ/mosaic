@@ -1,3 +1,7 @@
+### 2026-12-02 — Completed the matched cooling fork
+
+L40S job `30545776` finished all four 12-update trajectories from the same valid seed-17 state. Cooled rank-16 Newton retained the valid starting molecule (one-hot loss −0.40067) at every update. Fixed-temperature Newton ended invalid at −0.20810. Both SGD arms ended at the starting molecule, and all four arms had the same best valid score. [Per-arm results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md#completed-seed-17-fork)
+
 ### 2026-12-02 — Measured decoder cooling on three rank-16 paths
 
 On 33 saved BRD4 latents, DTU CPU job `30545502` found that lowering the decoder temperature from 1 to 0.35 reduced median element mismatch from 4.083% to 1.255% and bond-presence mismatch from 0.744% to 0.227%. Typical atom-logit sensitivities fell substantially, while the maximum rose in 25/33 states. L40S replay `30545647` then narrowed the actual absolute score gap in all 33 states (median 0.07111 to 0.00939). The median cosine between the warm and cooled latent gradients was 0.219. The four-arm optimizer fork moved from the never-started V100 job to L40S job `30545776`. [Protocol and measured results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md)

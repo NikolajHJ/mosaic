@@ -26,6 +26,19 @@ DTU job `30545776` requests an exclusive L40S for up to 30 minutes. It replaces 
 
 The primary readouts are best valid one-hot loss including the fork and endpoint validity and one-hot loss. Count distinct valid graphs to distinguish discovering an improvement from keeping the starting molecule. Compare the absolute one-hot/scheduled loss gap alongside the warm replay and hard score. Cooling alone can narrow the gap without discovering a better molecule.
 
+### Completed seed-17 fork
+
+Job `30545776` finished all 48 update attempts on an L40S in 8 minutes 12 seconds of allocation time. All four arms started at the same valid graph, with one-hot contact loss −0.40067. Each arm visited exactly one distinct valid graph including the fork.
+
+| Arm | Accepted | Valid after update | Final relaxed loss at scheduled temperature | Final one-hot loss | Final decode |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Rank-16 Newton, fixed | 12/12 | 11/12 | −0.49887 | −0.20810 | Invalid |
+| Rank-16 Newton, cooled | 11/12 | 12/12 | −0.45375 | −0.40067 | Starting molecule |
+| SGD, fixed | 8/12 | 12/12 | −0.47635 | −0.40067 | Starting molecule |
+| SGD, cooled | 9/12 | 10/12 | −0.45520 | −0.40067 | Starting molecule |
+
+Cooling preserved the starting graph through all 12 Newton attempts. Fixed-temperature Newton lost validity on the last update, and cooled SGD visited invalid graphs at updates 4 and 5 before returning. The best valid one-hot loss stayed at the fork score for every arm. All four arms clipped and backtracked on every attempt. At the fork, the directional finite difference at latent offset ±0.0025 was close to the native gradient norm at T=1 and 0.35. It differed substantially at T=0.7 and had the opposite sign at T=0.5. This pilot supports a smaller score gap and better Newton endpoint retention on this selected trajectory. Discovery of a better valid molecule remains unproven.
+
 ## Native scorer replay
 
 DTU job `30545647` requests an exclusive L40S for up to 20 minutes. Each of the 33 saved latents receives one native four-lane call with warm, cold, mixed and one-hot inputs. It records scores and differentiates the first three back to the original latent. All four lanes share the native key, model and pocket. Compare absolute gaps, gradient norms and direction cosines state by state. This readout evaluates existing molecules. The optimizer fork tests the effect on the trajectory.
