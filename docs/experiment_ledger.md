@@ -1,3 +1,7 @@
+### 2026-12-02 — Queued 100 more saddle-free Newton updates
+
+DTU job `30541648[3]` resumes the completed seed-29 saddle-free run from update 100 at relaxed loss −0.48740095. It requests one exclusive A40 for up to 12 hours and targets update 200 with the original clipping and backtracking. [Continuation settings and report](../training/vae/experiments/vae/protenix_stability/hessian/curvature-seed29.md#saddle-free-continuation-to-update-200)
+
 ### 2026-12-02 — Docked the saved optimizer trajectories
 
 The local Vina screen scored 203 of 209 distinct valid argmax decodes. Four failed conformer generation and two failed ligand preparation. On the three rank-16 repeats, the best visited Vina score was effectively tied on seed 17, favored rank 16 on seed 18, and favored SGD on seed 29. [Docking protocol and report](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#vina-screening-of-visited-molecules)

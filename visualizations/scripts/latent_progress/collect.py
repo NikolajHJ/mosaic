@@ -28,6 +28,8 @@ INITIALIZATION_ARRAYS = (
      (("30466025", "L40S"), ("30466026", "V100"), ("30466027", "A40"))),
 )
 VARIANTS = {"saddle-free": ("30466380[3]", "A40"), "trust-region": ("30466381[3]", "L40S")}
+SADDLE_CONTINUATION = "saddle-free-200"
+SADDLE_RESUME_UPDATE = 100
 RANK16_REPEATS = {"block-krylov16-18": (1, "30482612[1]", "A100"), "block-krylov16-29": (3, "30482613[3]", "L40S")}
 ARGMAX_RUNS = {"block-krylov16", "block-krylov16-sgd", *RANK16_REPEATS}
 ARGMAX_FOLDER = "20261202-vae-rank16-argmax-01"
@@ -36,6 +38,9 @@ for prefix, folder, target, allocations in INITIALIZATION_ARRAYS:
         RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", target, f"{job}[{index}]", ("hessian", "gradient"))
 for method, (job, _) in VARIANTS.items():
     RUNS[method] = (f"20261129-vae-curvature-seed29-01/initial-3/{method}", 100, job, ("hessian",))
+RUNS[SADDLE_CONTINUATION] = (
+    "20261202-vae-saddlefree-continue-01/initial-3/saddle-free", 200, "30541648[3]", ("hessian",)
+)
 for label, (index, job, _) in RANK16_REPEATS.items():
     RUNS[label] = (f"20261130-vae-krylov16-multistart-01/initial-{index}/block-krylov16", 100, job, ("hessian", "gradient"))
 RATE_ARRAYS = (
@@ -229,6 +234,7 @@ def main():
         cases = {f"{prefix}{case['index']}": {**case, "gpu_family": allocations[case["index"] - 1][1]}
                  for prefix, _, _, allocations in INITIALIZATION_ARRAYS for case in founder_cases}
         cases.update({method: {**founder_cases[2], "gpu_family": gpu} for method, (_, gpu) in VARIANTS.items()})
+        cases[SADDLE_CONTINUATION] = cases["saddle-free"]
         cases.update({label: {**founder_cases[index - 1], "gpu_family": gpu}
                       for label, (index, _, gpu) in RANK16_REPEATS.items()})
         rate_metadata = {}
@@ -274,6 +280,8 @@ def main():
             for p in hws:
                 include(label, root, p)
             recent = list(histories.values())[-1][:n]
+            if label == SADDLE_CONTINUATION:
+                recent = recent[SADDLE_RESUME_UPDATE:]
             ticks = [p.stat().st_mtime for p in recent[-21:]]
             seconds = (ticks[-1] - ticks[0]) / (len(ticks) - 1) if len(ticks) > 1 else None
             scheduler_id = hws[-1].parent.name if hws and not (sweep or initialization) else job
@@ -292,6 +300,8 @@ def main():
             )
             if label == "br602" and "seed23" in retries and hws:
                 meta["runs"][label]["hardware_job"] = hws[-1].parent.name
+            if label == SADDLE_CONTINUATION:
+                meta["runs"][label].update(hardware_job=hws[-1].parent.name, resume_at=SADDLE_RESUME_UPDATE)
             if sweep:
                 meta["runs"][label].update(rate_metadata[label])
             if label == "block-krylov16":
@@ -308,6 +318,8 @@ def main():
                     meta["runs"][label]["krylov_rank"] = 8
                 if label in VARIANTS:
                     meta["runs"][label]["hessian_proposal"] = label
+                if label == SADDLE_CONTINUATION:
+                    meta["runs"][label]["hessian_proposal"] = "saddle-free"
                 if label in RANK16_REPEATS:
                     meta["runs"][label].update(krylov_rank=16, hessian_proposal="block-krylov16")
         bundle.writestr("capture.json", json.dumps(meta))

@@ -77,7 +77,8 @@ function renderOverview(run) {
     const loss = run.rows[arm].at(-1)?.loss ?? run.founder;
     return loss == null ? "" : " · " + armLabel(arm) + " " + fmt(loss, 5);
   });
-  $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
+  const resume = run.resume_at == null ? "" : " · Resumes after update " + run.resume_at;
+  $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + resume + rate
     + terminal.join("");
 }
 const measureNotes = {
@@ -1039,7 +1040,8 @@ const uncapped = data.rateSweep.map((pair) => pair.key).sort((a, b) =>
 const runKeys = Object.keys(data.runs);
 const runGroups = [
   ["Matched step lengths", ["matched"]],
-  ["Backtracking", ["backtrack60", ...runKeys.filter(key => key.startsWith("br60") || key in proposalNames)]],
+  ["Backtracking", ["backtrack60", ...runKeys.filter(key =>
+    key.startsWith("br60") || runs[key].hessian_proposal in proposalNames)]],
   ["Low-rank approximations", runKeys.filter(key => runs[key].krylov_rank)],
   ["Learning-rate sweep", uncapped],
   ["Independent starts", ["original", ...runKeys.filter(key => key.startsWith("init"))]],

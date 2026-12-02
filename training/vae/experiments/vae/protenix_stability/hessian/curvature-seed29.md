@@ -17,3 +17,11 @@ Both variants use the LR 60 worker's clipping guard and radius update with maxim
 At 10:34 CET on November 29, 2026, the two new jobs were pending. The control had saved three iterations. Report relaxed loss at equal update counts and record the hardware alongside timing. The trust-region arm uses a different GPU family from the control.
 
 The sealed launcher runs `run_fixed.sh` in `backtracked-multistart` mode with the method as its fifth argument. Its directory is `~/dbmol-control/protenix-vae-curvature-seed29-20261129a/`. The source snapshot and submission receipts are copied to `~/mosaic-artifacts/protenix-vae-curvature-seed29-20261129a/`. The variant records are under `/work3/s234818/mosaic/runs/20261129-vae-curvature-seed29-01/initial-3/`. CPU job `30466382` runs [compare_curvature.py](compare_curvature.py) after all three GPU jobs end and writes `comparison.csv` and `comparison.json` at the run root. The JSON records whether all four arms reached 100 updates.
+
+## Saddle-free continuation to update 200
+
+The original saddle-free job completed 100 updates in about 8.1 hours on an A40. Its last ten attempts all moved the latent, taking the relaxed loss from −0.48606068 to −0.48740095. The additional 100 attempts measure whether this trend persists.
+
+DTU accepted job `30541648[3]` at 11:23 CET on December 2, 2026, with a 12-hour limit on an exclusive A40. The continuation starts at update 101 from the saved latent, accepted-update count and radius of 0.5. It uses the original worker and a new sealed rate plan with the update ceiling raised from 100 to 200. It keeps LR 328.47411083182004, fresh full Hessians, clipping and eight backtracking halvings. The suffix budgets at most 52,202 scorer calls including founder setup.
+
+The control directory is `~/dbmol-control/protenix-vae-saddlefree-continue-20261202a/`. The new trajectory is under `/work3/s234818/mosaic/runs/20261202-vae-saddlefree-continue-01/initial-3/saddle-free/`. The staged prefix is a byte-for-byte copy, and the worker checks the full expected contract before writing update 101. [Continuation in the interactive report](http://127.0.0.1:8798/?run=saddle-free-200&measure=loss#trajectory)

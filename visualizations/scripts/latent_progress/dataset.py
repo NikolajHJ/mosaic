@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 from statistics import fmean, median, pvariance
 
-from collect import ARGMAX_RUNS
+from collect import ARGMAX_RUNS, SADDLE_CONTINUATION, SADDLE_RESUME_UPDATE
 from molecules import decode_key, saved_decodes
 from source import read
 
@@ -30,6 +30,7 @@ NAMES = {
     "br602": "Clipped and backtracked · SGD LR 60",
     "br603": "Clipped and backtracked · SGD LR 60",
     "saddle-free": "Saddle-free Newton · clipped and backtracked",
+    SADDLE_CONTINUATION: "Saddle-free Newton · 200-update continuation",
     "trust-region": "Trust-region Newton · clipped and backtracked",
 }
 REPO = Path(__file__).resolve().parents[3]
@@ -168,6 +169,7 @@ def load_report(cache):
         initialization = info.get("initialization_seed")
         krylov_rank = info.get("krylov_rank")
         proposal = info.get("hessian_proposal")
+        continuation = key == SADDLE_CONTINUATION
         rank16_sgd = key == "block-krylov16-sgd"
         paired_rank16 = proposal == "block-krylov16" and initialization is not None
         backtracked = key == "backtrack60" or key.startswith("br60") or proposal is not None or rank16_sgd
@@ -180,6 +182,9 @@ def load_report(cache):
             else:
                 expected_key = proposal if proposal else f"{prefix}{case['index']}"
             expected_target = reference_backtracked["updates"] if backtracked else founder_panel["updates"]
+            if continuation:
+                expected_key = SADDLE_CONTINUATION
+                expected_target = 200
             require(key == expected_key and info["target"] == expected_target
                     and (not proposal or paired_rank16 or initialization == 29),
                     "Unexpected initialization study registration")
@@ -192,6 +197,16 @@ def load_report(cache):
             continue
         contract = evidence(root / "contract.json")
         founder = evidence(root / "founder.json")
+        if continuation:
+            inherited = cache / "saddle-free"
+            original_contract = read(inherited / "contract.json")
+            changes = {"source", "updates", "rate_plan_sha256"}
+            require(set(contract) == set(original_contract)
+                    and all(contract[k] == original_contract[k] for k in contract.keys() - changes)
+                    and original_contract["updates"] == info.get("resume_at") == SADDLE_RESUME_UPDATE
+                    and info["n"] >= SADDLE_RESUME_UPDATE
+                    and (root / "founder.json").read_bytes() == (inherited / "founder.json").read_bytes(),
+                    "Saddle-free continuation differs from the original protocol or founder")
         replay_path = root / "argmax.json"
         replay = evidence(replay_path) if key in ARGMAX_RUNS and replay_path.is_file() else None
         if replay:
@@ -238,8 +253,10 @@ def load_report(cache):
             if key == "backtrack60":
                 reference_backtracked = contract
             else:
-                require(all(contract[k] == reference_backtracked[k] for k in
-                            ("learning_rates", "trust_radius", "scales", "rate_plan_sha256", "coordinate_step")),
+                settings = ("learning_rates", "trust_radius", "scales", "coordinate_step")
+                if not continuation:
+                    settings += ("rate_plan_sha256",)
+                require(all(contract[k] == reference_backtracked[k] for k in settings),
                         "Backtracked run differs from the LR 60 reference")
             if proposal:
                 scale = 1. if proposal == "trust-region" else contract["learning_rates"]["hessian"]
@@ -275,6 +292,9 @@ def load_report(cache):
             for a in active_arms:
                 state_path = root / a / name
                 r = pair["arms"][a] if pair else evidence(state_path)
+                if continuation and i <= SADDLE_RESUME_UPDATE:
+                    require(state_path.read_bytes() == (inherited / a / name).read_bytes(),
+                            f"Copied saddle-free update {i} differs")
                 before = prev[a]
                 acc = r["accepted"]
                 require(
