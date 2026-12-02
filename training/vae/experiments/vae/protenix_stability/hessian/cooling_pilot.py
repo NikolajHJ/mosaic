@@ -41,6 +41,48 @@ def feature_errors(graph, hard, active, spec):
                 bond_presence_mean_abs=bonds[i, j].mean().item())
 
 
+def cooling_readouts(model, scorer, active):
+    def decode(z, temperature):
+        return graph_from_decoder(model.decode(z), model.spec, temperature=temperature, fixed_active=active)
+
+    @torch.no_grad()
+    def observe(z, temperature):
+        x = torch.tensor(z, dtype=torch.float32).reshape(1, 256)
+        graph = decode(x, temperature)
+        warm = decode(x, 1.) if temperature != 1. else graph
+        labels, reference_labels = hard_from_graph(graph), hard_from_graph(warm)
+        fields = ("atoms", "charges", "bonds")
+        if any(not torch.equal(getattr(labels, k), getattr(reference_labels, k)) for k in fields):
+            raise ValueError("Argmax changed when temperature was applied to the same latent")
+        hard = labels.to_relaxed(model.spec)
+        cold_loss, warm_loss, hard_loss = score_batch(scorer, [graph, warm, hard])
+        key = hashlib.sha256(b"".join(getattr(labels, k).numpy().tobytes() for k in fields)).hexdigest()
+        return dict(temperature=temperature, scheduled_contact=cold_loss, warm_contact=warm_loss,
+                    hard_contact=hard_loss, hard_graph_sha256=key, gap=hard_loss-cold_loss,
+                    warm_gap=hard_loss-warm_loss, **feature_errors(graph, hard, active, model.spec))
+
+    @torch.no_grad()
+    def trial(point, settings):
+        graph = decode(torch.from_numpy(point[None]), settings["temperature"])
+        value = float(scorer.value(graph))
+        if not math.isfinite(value):
+            raise FloatingPointError("Nonfinite trial")
+        return dict(binding=value, chemistry=0., graph=graph, schedule=settings)
+
+    return observe, trial
+
+
+def cooling_update(method, previous, step, temperature, model, scorer, active, design, rates, out, observe, trial):
+    settings = replace(design, temperature_initial=temperature, temperature_final=temperature)
+    row = one_iteration(method, previous, step, model, scorer, active, settings, out,
+                        rates=rates, hessian_proposal="block-krylov16",
+                        evaluate_trials=trial, save_matrix=False, batch_width=4)
+    row.update(observe(row["latent"], temperature))
+    if not math.isclose(row["contact"], row["scheduled_contact"], abs_tol=2e-5):
+        raise ValueError("Rescored relaxed contact differs from the committed point")
+    return row
+
+
 def run(args):
     started = time.monotonic()
     job = os.environ["LSB_JOBID"]
@@ -69,9 +111,6 @@ def run(args):
         ["nvidia-smi", "--query-gpu=name,memory.total,compute_mode", "--format=csv,noheader"], text=True).strip()
     args.output.mkdir(parents=True, exist_ok=False)
 
-    def decode(z, temperature):
-        return graph_from_decoder(model.decode(z), model.spec, temperature=temperature, fixed_active=active)
-
     with TimedProtenix(
         model.spec, active, command=[plan["mosaic_python"], "-m", __package__ + ".batch_native", "--batched-scalar-four"],
         config=read_state(args.native), stderr_path=args.output / "native.log", startup_timeout=480, timeout=300,
@@ -79,29 +118,7 @@ def run(args):
         if scorer.identity != contract["native"]:
             raise ValueError("Scorer differs from the original run")
 
-        @torch.no_grad()
-        def observe(z, temperature):
-            x = torch.tensor(z, dtype=torch.float32).reshape(1, 256)
-            graph = decode(x, temperature)
-            warm = decode(x, 1.) if temperature != 1. else graph
-            labels, reference_labels = hard_from_graph(graph), hard_from_graph(warm)
-            fields = ("atoms", "charges", "bonds")
-            if any(not torch.equal(getattr(labels, k), getattr(reference_labels, k)) for k in fields):
-                raise ValueError("Argmax changed when temperature was applied to the same latent")
-            hard = labels.to_relaxed(model.spec)
-            cold_loss, warm_loss, hard_loss = score_batch(scorer, [graph, warm, hard])
-            key = hashlib.sha256(b"".join(getattr(labels, k).numpy().tobytes() for k in fields)).hexdigest()
-            return dict(temperature=temperature, scheduled_contact=cold_loss, warm_contact=warm_loss,
-                        hard_contact=hard_loss, hard_graph_sha256=key, gap=hard_loss-cold_loss,
-                        warm_gap=hard_loss-warm_loss, **feature_errors(graph, hard, active, model.spec))
-
-        @torch.no_grad()
-        def trial(point, settings):
-            graph = decode(torch.from_numpy(point[None]), settings["temperature"])
-            value = float(scorer.value(graph))
-            if not math.isfinite(value):
-                raise FloatingPointError("Nonfinite trial")
-            return dict(binding=value, chemistry=0., graph=graph, schedule=settings)
+        observe, trial = cooling_readouts(model, scorer, active)
 
         x = torch.tensor(original["latent"], dtype=torch.float32).reshape(1, 256)
         screen = []
@@ -146,14 +163,9 @@ def run(args):
         for i in range(1, UPDATES+1):
             for method, policy in arms:
                 temperature = schedule(i) if policy == "cooled" else 1.
-                settings = replace(design, temperature_initial=temperature, temperature_final=temperature)
                 out = args.output / f"{method}-{policy}"
-                row = one_iteration(method, states[method, policy], i, model, scorer, active, settings, out,
-                                    rates=contract["learning_rates"], hessian_proposal="block-krylov16",
-                                    evaluate_trials=trial, save_matrix=False, batch_width=4)
-                row.update(observe(row["latent"], temperature))
-                if not math.isclose(row["contact"], row["scheduled_contact"], abs_tol=2e-5):
-                    raise ValueError("Rescored relaxed contact differs from the committed point")
+                row = cooling_update(method, states[method, policy], i, temperature, model, scorer, active,
+                                     design, contract["learning_rates"], out, observe, trial)
                 write_json(out / f"step-{i:04d}.json", row)
                 states[method, policy] = row
                 print(i, method, policy, temperature, row["contact"], row["hard_contact"], row["valid"], flush=True)

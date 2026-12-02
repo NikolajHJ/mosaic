@@ -1,3 +1,7 @@
+### 2026-12-02 — Submitted delayed cooling from unscreened random starts
+
+Three matched 100-update experiments compare fixed and cooled rank-16 Newton and SGD from initial seeds 2101, 2102 and 2103. Each method forks at update 30 and reaches T=0.35 on its cooled branch at update 100. DTU accepted V100 jobs `30553443`, `30553444` and L40S job `30553445`. [Settings and comparison outputs](../training/vae/experiments/vae/protenix_stability/hessian/prior-cooling.md)
+
 ### 2026-12-02 — Completed the matched cooling fork
 
 L40S job `30545776` finished all four 12-update trajectories from the same valid seed-17 state. Cooled rank-16 Newton retained the valid starting molecule (one-hot loss −0.40067) at every update. Fixed-temperature Newton ended invalid at −0.20810. Both SGD arms ended at the starting molecule, and all four arms had the same best valid score. [Per-arm results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md#completed-seed-17-fork)
