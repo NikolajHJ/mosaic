@@ -30,3 +30,17 @@ The two runs use saved founders from the three-seed full-Hessian panel. Seeds 18
 | 29 | `30482613[3]` | L40S | −0.55324 |
 
 Both jobs were queued at the 10:24 CET submission on November 30, 2026. The two GPU families allow separate queues. Differences in hardware or native arithmetic can influence the trajectories. The sealed launcher uses `run_fixed.sh ROOT OUTPUT MANIFEST backtracked-multistart block-krylov16`. The runs write to `/work3/s234818/mosaic/runs/20261130-vae-krylov16-multistart-01/initial-{1,3}/block-krylov16/`. Source and receipts are under `~/mosaic-artifacts/protenix-vae-krylov16-multistart-20261130a/`. [Three-seed comparison](http://127.0.0.1:8797/?run=block-krylov16#blockRepeats)
+
+## Argmax contact-loss replay
+
+DTU job `30537427` replayed the 600 saved post-attempt states from the three rank-16 and SGD pairs. It decoded each archived latent with checkpoint 633116 at the original temperature and 25 occupied slots. It evaluated the one-hot atom, charge and bond argmax with the same frozen Protenix contact scorer on a V100, including chemically invalid graphs. The replay checked the archived founder and sampled relaxed losses on the same GPU. Deduplication used the categorical labels in native slot order, yielding 55 graph scores across the four source runs. LSF recorded 3 min 35 s of wall time for the replay and setup.
+
+| Seed | Rank-16 final relaxed | Rank-16 final argmax | Rank-16 gap | SGD gap |
+| --- | ---: | ---: | ---: | ---: |
+| 17 | −0.58635 | −0.17440 | +0.41195 | +0.02562 |
+| 18 | −0.37624 | −0.34960 | +0.02665 | −0.00026 |
+| 29 | −0.44159 | −0.22713 | +0.21445 | +0.11781 |
+
+All three rank-16 terminal argmax graphs failed chemical validation. The best hard contact scores among valid visited rank-16 graphs were −0.40067, −0.34884 and −0.31845 for seeds 17, 18 and 29. The corresponding SGD scores were −0.21765, −0.22497 and −0.29830. The timed benchmarks retained relaxed scores and decoded SMILES without per-update latent states, so they lack this fixed-slot replay.
+
+The [replay module](rescore_argmax.py) ran via `~/dbmol-control/protenix-vae-rank16-argmax-20261202a/job.sh`. Score files in `/work3/s234818/mosaic/runs/20261202-vae-rank16-argmax-01/` bind each score to the corresponding archived step SHA-256. [Interactive argmax comparison](http://127.0.0.1:8797/?run=block-krylov16#trajectory)

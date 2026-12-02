@@ -29,6 +29,8 @@ INITIALIZATION_ARRAYS = (
 )
 VARIANTS = {"saddle-free": ("30466380[3]", "A40"), "trust-region": ("30466381[3]", "L40S")}
 RANK16_REPEATS = {"block-krylov16-18": (1, "30482612[1]", "A100"), "block-krylov16-29": (3, "30482613[3]", "L40S")}
+ARGMAX_RUNS = {"block-krylov16", "block-krylov16-sgd", *RANK16_REPEATS}
+ARGMAX_FOLDER = "20261202-vae-rank16-argmax-01"
 for prefix, folder, target, allocations in INITIALIZATION_ARRAYS:
     for index, (job, _) in enumerate(allocations, 1):
         RUNS[f"{prefix}{index}"] = (f"{folder}/initial-{index}", target, f"{job}[{index}]", ("hessian", "gradient"))
@@ -296,6 +298,9 @@ def main():
                 meta["runs"][label].update(krylov_rank=16, hessian_proposal=label, gpu_family="A100")
             if label == "block-krylov16-sgd":
                 meta["runs"][label]["gpu_family"] = "A100"
+            replay = base / ARGMAX_FOLDER / f"{label}.json"
+            if label in ARGMAX_RUNS and replay.is_file():
+                bundle.writestr(f"{label}/argmax.json", replay.read_bytes())
             if initialization:
                 meta["runs"][label]["initialization_seed"] = initialization["seed"]
                 meta["runs"][label]["gpu_family"] = initialization["gpu_family"]

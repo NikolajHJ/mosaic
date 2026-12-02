@@ -266,6 +266,7 @@ small {
 }
 .legend {
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
   font-size: 12px;
   color: var(--mute);
@@ -280,7 +281,10 @@ small {
   margin-right: 6px;
 }
 .legend .g:before {
-  border-top: 3px dashed var(--g);
+  border-top-color: var(--g);
+}
+.legend .dashed:before {
+  border-top-style: dashed;
 }
 .plot {
   width: 100%;

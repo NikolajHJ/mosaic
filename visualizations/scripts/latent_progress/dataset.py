@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 from statistics import fmean, median, pvariance
 
+from collect import ARGMAX_RUNS
 from source import read
 
 ARMS = ("hessian", "gradient")
@@ -185,6 +186,15 @@ def load_report(cache):
             continue
         contract = evidence(root / "contract.json")
         founder = evidence(root / "founder.json")
+        replay_path = root / "argmax.json"
+        replay = evidence(replay_path) if key in ARGMAX_RUNS and replay_path.is_file() else None
+        if replay:
+            require(replay["run"] == key and replay["founder_contact"] == founder["hard_contact"]
+                    and replay["contract_sha256"] == hashlib.sha256((root / "contract.json").read_bytes()).hexdigest()
+                    and replay["founder_sha256"] == hashlib.sha256((root / "founder.json").read_bytes()).hexdigest()
+                    and set(replay["rows"]) == set(active_arms)
+                    and all(len(replay["rows"][a]) == info["target"] for a in active_arms),
+                    f"{key} argmax replay differs from the frozen trajectory")
         fingerprint = [
             contract["checkpoint"],
             contract["vae"],
@@ -257,7 +267,8 @@ def load_report(cache):
                     if len(ok) == 1:
                         one_sided[ok[0]] += 1
             for a in active_arms:
-                r = pair["arms"][a] if pair else evidence(root / a / name)
+                state_path = root / a / name
+                r = pair["arms"][a] if pair else evidence(state_path)
                 before = prev[a]
                 acc = r["accepted"]
                 require(
@@ -340,6 +351,14 @@ def load_report(cache):
                 )
                 if backtracked:
                     row.update(unclipped=r["unclipped_step_norm"], clipped=r["clipped"])
+                if key in ARGMAX_RUNS:
+                    row.update(argmaxLoss=None, argmaxValid=r["valid"])
+                    if replay:
+                        scored = replay["rows"][a][i - 1]
+                        require(scored["step"] == i and math.isfinite(scored["contact"])
+                                and scored["sha256"] == hashlib.sha256(state_path.read_bytes()).hexdigest(),
+                                f"{key} argmax score differs from {a} update {i}")
+                        row["argmaxLoss"] = scored["contact"]
                 rows[a].append(row)
                 prev[a] = r
             if pair and pair["accepted"]:
@@ -389,6 +408,7 @@ def load_report(cache):
             rows=rows,
             founder=founder["contact"],
             founderSmiles=founder["smiles"],
+            argmaxFounder=founder["hard_contact"] if key in ARGMAX_RUNS else None,
             stats=stats,
             backtrackedRates=contract["learning_rates"] if backtracked else None,
             clipRadius=contract["trust_radius"] if backtracked else None,

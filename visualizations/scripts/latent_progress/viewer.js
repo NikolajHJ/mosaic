@@ -41,6 +41,7 @@ if (rank16?.n && baseline?.n === rank16.n) {
     rows: { ...rank16.rows, gradient: baseline.rows.gradient },
     stats: { ...rank16.stats, gradient: baseline.stats.gradient },
     armFounders: { gradient: baseline.founder },
+    armArgmaxFounders: { gradient: baseline.argmaxFounder ?? null },
     sgdHardware: baseline.hardware,
     elapsed: rank16.elapsed + baseline.rows.gradient.reduce((sum, row) => sum + row.timing.total, 0),
   };
@@ -105,14 +106,23 @@ const explanations = {
   cosine_negative_gradient:
     "Cosine of the safeguarded Hessian direction with the negative gradient at that same Hessian center.",
 };
+function argmaxFounder(run, arm) {
+  return run.armArgmaxFounders && arm in run.armArgmaxFounders
+    ? run.armArgmaxFounders[arm] : run.argmaxFounder;
+}
+
+function trajectoryValue(row, metric) {
+  if (metric === "argmax") return row.argmaxLoss;
+  if (metric === "argmaxGap") return row.argmaxLoss == null ? null : row.argmaxLoss - row.loss;
+  return curvature.has(metric) ? row.curvature[metric] : row[metric];
+}
+
 function chart() {
   const r = current(),
     metric = $("measure").value,
     axis = $("axis").value;
   const visible = curvature.has(metric) || metric === "build" ? ["hessian"] : runArms(r);
-  $("legend").innerHTML = visible
-    .map((a) => "<span class='" + a[0] + "'>" + armLabel(a) + "</span>")
-    .join("");
+  const overlay = metric === "argmax", gap = metric === "argmaxGap";
   const w = Math.max($("plot").clientWidth, 260),
     h = $("plot").clientHeight,
     L = w < 480 ? 50 : 70,
@@ -121,22 +131,31 @@ function chart() {
     B = 43;
   const plotW = w - L - R,
     plotH = h - T - B;
-  const series = {};
   const windowSize = Number($("windowSize").value);
   const start = windowSize ? Math.max(1, r.n - windowSize + 1) : 0;
-  for (const a of visible) {
-    series[a] = r.rows[a]
+  const series = visible.flatMap(arm => (overlay ? ["loss", "argmax"] : [metric]).map(field => {
+    const points = r.rows[arm]
       .filter((row) => row.step >= start)
       .map((row) => ({
         i: row.step,
         x: row[axis],
-        y: curvature.has(metric) ? row.curvature[metric] : row[metric],
+        y: trajectoryValue(row, field),
+        invalid: (field === "argmax" || field === "argmaxGap") && row.argmaxValid === false,
       }));
-    if (!start && ["loss", "move", "path"].includes(metric))
-      series[a].unshift({ i: 0, x: 0, y: metric === "loss" ? r.armFounders?.[a] ?? r.founder : 0 });
-  }
-  const all = Object.values(series)
-    .flat()
+    if (!start && ["loss", "argmax", "argmaxGap", "move", "path"].includes(field)) {
+      const relaxed = r.armFounders?.[arm] ?? r.founder;
+      const hard = argmaxFounder(r, arm);
+      const initial = { loss: relaxed, argmax: hard, argmaxGap: hard == null ? null : hard - relaxed };
+      points.unshift({ i: 0, x: 0, y: field in initial ? initial[field] : 0 });
+    }
+    const label = armLabel(arm) + (overlay ? field === "loss" ? " · Relaxed" : " · Argmax" : "");
+    return { arm, label, points, dashed: overlay ? field === "argmax" : arm === "gradient" };
+  }));
+  $("legend").innerHTML = series.map(({arm, label, dashed}) =>
+    "<span class='" + arm[0] + (dashed ? " dashed" : "") + "'>" + escapeHtml(label) + "</span>"
+  ).join("");
+  const all = series
+    .flatMap(s => s.points)
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
   if (!all.length) {
     $("plot").textContent = r.n ? "No measured values for this selection." : "Waiting for saved updates.";
@@ -153,7 +172,10 @@ function chart() {
   const padding = (hi - lo) * 0.08 || Math.max(0.001, Math.abs(hi) * 0.05);
   lo -= padding;
   hi += padding;
-  if (ys.every((y) => y >= 0)) lo = Math.max(0, lo);
+  if (gap) {
+    lo = Math.min(0, lo);
+    hi = Math.max(0, hi);
+  } else if (ys.every((y) => y >= 0)) lo = Math.max(0, lo);
   const X = (x) => L + ((x - xMin) / (xMax - xMin)) * plotW,
     Y = (y) => T + ((hi - y) / (hi - lo)) * plotH;
   function tick(n, span) {
@@ -217,29 +239,29 @@ function chart() {
     "' text-anchor='middle'>" +
     escapeHtml($("axis").selectedOptions[0].text) +
     "</text>";
-  if (lo < 0 && hi > 0) s += line(L, Y(0), w - R, Y(0), "#8d9f98", "3 4");
+  if (lo <= 0 && hi >= 0) s += line(L, Y(0), w - R, Y(0), "#8d9f98", "3 4");
   plotted = [];
-  for (const a of visible) {
+  for (const { arm, label, points: path, dashed } of series) {
     let points = "",
       pen = false;
-    for (const p of series[a]) {
+    for (const p of path) {
       if (!Number.isFinite(p.y)) {
         pen = false;
         continue;
       }
       points += (pen ? "L" : "M") + X(p.x).toFixed(2) + "," + Y(p.y).toFixed(2) + " ";
       pen = true;
-      plotted.push({ x: X(p.x), y: Y(p.y), arm: a, ...{ step: p.i, value: p.y } });
+      plotted.push({ x: X(p.x), y: Y(p.y), label, step: p.i, value: p.y, invalid: p.invalid });
     }
     s +=
       "<path d='" +
       points +
       "' fill='none' stroke='" +
-      colors[a] +
+      colors[arm] +
       "' stroke-width='2.5' stroke-linejoin='round' " +
-      (a === "gradient" ? "stroke-dasharray='6 3'" : "") +
+      (dashed ? "stroke-dasharray='6 3'" : "") +
       "/>";
-    const selected = series[a].find((p) => p.i === iteration);
+    const selected = path.find((p) => p.i === iteration);
     if (selected && Number.isFinite(selected.y))
       s +=
         "<circle cx='" +
@@ -247,10 +269,25 @@ function chart() {
         "' cy='" +
         Y(selected.y) +
         "' r='4' fill='" +
-        colors[a] +
+        colors[arm] +
         "' stroke='white' stroke-width='1.5'/>";
   }
   $("plot").innerHTML = s + "</svg>";
+  if (overlay || gap) {
+    const selected = visible.map(arm => {
+      const row = r.rows[arm][iteration - 1];
+      const hard = row ? row.argmaxLoss : argmaxFounder(r, arm);
+      const relaxed = row ? row.loss : r.armFounders?.[arm] ?? r.founder;
+      const score = hard == null ? "score unavailable"
+        : "argmax " + fmt(hard, 4) + ", relaxed " + fmt(relaxed, 4) + ", gap " + signed(hard - relaxed)
+          + (row?.argmaxValid === false ? " (invalid decode)" : "");
+      return armLabel(arm) + " · " + score;
+    }).join(" | ");
+    $("plotnote").textContent = "The same Protenix contact scorer evaluates the relaxed probabilities and the "
+      + "one-hot argmax graph at each saved state. Positive gaps mean a worse loss after argmax. "
+      + "Scores include raw graphs that fail chemical validation. Update " + iteration + " · " + selected;
+    return;
+  }
   const text = r.rates ? {
     loss: "Relaxed loss after each saved update. Uncapped runs keep uphill moves.",
     change: "Relaxed loss change from the previous saved point. Positive values are uphill.",
@@ -277,7 +314,8 @@ function nearest(e) {
 }
 $("plot").onpointermove = (e) => {
   const p = nearest(e);
-  if (p) $("plot").title = armLabel(p.arm) + " · Iteration " + p.step + " · " + small(p.value);
+  if (p) $("plot").title = p.label + " · Iteration " + p.step + " · " + small(p.value)
+    + (p.invalid ? " · Invalid decode" : "");
 };
 $("plot").onclick = (e) => {
   const p = nearest(e);
@@ -534,11 +572,17 @@ function selectRun(key, recordSelection = true) {
     url.searchParams.set("run", key);
     history.replaceState(null, "", url);
   }
-  $("measure").value = "loss";
   $("axis").value = "step";
   $("windowSize").value = "0";
   const uncappedMeasures = ["loss", "change", "move", "path", "calls"];
-  for (const option of $("measure").options) option.disabled = !!r.rates && !uncappedMeasures.includes(option.value);
+  const showArgmax = r.argmaxFounder != null;
+  for (const option of $("measure").options) {
+    const argmaxMeasure = ["argmax", "argmaxGap"].includes(option.value);
+    option.hidden = argmaxMeasure && !showArgmax;
+    option.disabled = option.hidden || (!!r.rates && !uncappedMeasures.includes(option.value));
+  }
+  const scored = showArgmax && Object.values(r.rows).some(rows => rows.some(row => row.argmaxLoss != null));
+  $("measure").value = scored ? "argmax" : "loss";
   $("moleculeMode").value = "all";
   updateMoleculeSteps();
   renderOverview(r);

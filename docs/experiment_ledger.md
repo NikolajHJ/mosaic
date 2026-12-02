@@ -1,3 +1,7 @@
+### 2026-12-02 — Measured the rank-16 argmax loss gap
+
+DTU V100 job `30537427` rescored the 600 saved rank-16 and paired SGD states on Protenix seeds 17, 18 and 29. Rank-16 final argmax-minus-relaxed gaps were +0.41195, +0.02665 and +0.21445. All three final rank-16 argmax graphs failed chemical validation. [Replay settings and report](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#argmax-contact-loss-replay)
+
 ### 2026-11-30 — Submitted the compute-time and Nesso‑1 comparisons
 
 DTU arrays `30488871` and `30489002` compare rank 16 batch 4, full Hessian batch 4 and SGD for 20 optimizer minutes per method. Nesso arrays `30489003–30489005` add nine clipped and backtracked 100-update runs across three seeds. Nesso objective scaling uses the latent gradient norms from matched founders. [Settings, dependencies and report](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md)
