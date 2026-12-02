@@ -22,7 +22,7 @@ A second candidate mixes the probabilities before one native scorer pass, using 
 
 The original seed-17 rank-16 path went from a valid update-10 graph (relaxed −0.454210, one-hot −0.400673) to an invalid update-20 graph (relaxed −0.497257, one-hot −0.208708). This is a deliberately selected stress case. It supplies one shared latent and radius for all four arms.
 
-DTU job `30542591` requests an exclusive 32 GB V100 for up to 55 minutes. It compares rank-16 block-4 damped Newton and SGD at constant T=1 and with a geometric ramp from T=1 on the first update to T=0.35 on update 8. Updates 9–12 keep T=0.35. SGD uses LR 60 and Newton uses 328.47411, projected eigenvalue floor 0.5 and central gradient differences at ±0.0025. The latent displacement cap is 0.5 and the trial ladder allows eight halvings. The center, gradient, curvature probes and line search use one temperature within each update. Each step independently measures the scheduled, T=1 and one-hot losses on its resulting latent. The run stores actual gradients' norms, accepted displacements, rejected trials, validity and graph identity. At the fork it also checks the true latent gradient against a directional finite difference at five temperatures.
+DTU job `30545776` requests an exclusive L40S for up to 30 minutes. It replaces the never-started V100 allocation `30542591`, which was blocked by the account’s three running V100s. It compares rank-16 block-4 damped Newton and SGD at constant T=1 and with a geometric ramp from T=1 on the first update to T=0.35 on update 8. Updates 9–12 keep T=0.35. SGD uses LR 60 and Newton uses 328.47411, projected eigenvalue floor 0.5 and central gradient differences at ±0.0025. The latent displacement cap is 0.5 and the trial ladder allows eight halvings. The center, gradient, curvature probes and line search use one temperature within each update. Each step independently measures the scheduled, T=1 and one-hot losses on its resulting latent. The run stores actual gradients' norms, accepted displacements, rejected trials, validity and graph identity. At the fork it also checks the true latent gradient against a directional finite difference at five temperatures.
 
 The primary readouts are best valid one-hot loss including the fork and endpoint validity and one-hot loss. Count distinct valid graphs to distinguish discovering an improvement from keeping the starting molecule. Compare the absolute one-hot/scheduled loss gap alongside the warm replay and hard score. Cooling alone can narrow the gap without discovering a better molecule.
 
@@ -30,10 +30,20 @@ The primary readouts are best valid one-hot loss including the fork and endpoint
 
 DTU job `30545647` requests an exclusive L40S for up to 20 minutes. Each of the 33 saved latents receives one native four-lane call with warm, cold, mixed and one-hot inputs. It records scores and differentiates the first three back to the original latent. All four lanes share the native key, model and pocket. Compare absolute gaps, gradient norms and direction cosines state by state. This readout evaluates existing molecules. The optimizer fork tests the effect on the trajectory.
 
+The replay completed on one L40S in 144 seconds of allocation time (118 seconds inside the experiment). The one-hot scores agreed with the independent earlier replay within 4.5 × 10⁻⁷.
+
+| Input | Median absolute score gap | States closer to one-hot than T=1 | Median cosine to warm latent gradient | Median latent gradient norm relative to warm |
+| --- | ---: | ---: | ---: | ---: |
+| T=1 | 0.07111 | Reference | 1.000 | 1.00× |
+| T=0.35 | 0.00939 | 33/33 | 0.219 | 1.79× |
+| 90% T=0.35 + 10% T=1 | 0.01637 | 32/33 | 0.275 | 2.06× |
+
+For T=0.35, gradient norm ratios ranged from 0.046× to 21.4×, and 11/33 cosine similarities were negative. The median absolute gaps for seeds 17, 18 and 29 fell from 0.3526, 0.0139 and 0.1021 to 0.0271, 0.0036 and 0.0336. The saved latents stay fixed in this test, so every change here comes from the representation. A scalar learning-rate adjustment cannot restore a rotated direction. The small warm component preserved slightly more directional alignment in the aggregate, at the cost of a larger median score gap.
+
 ## Reproduction and artifacts
 
-The trajectories, native scores and CPU measurements live under `/work3/s234818/mosaic/runs/20261202-vae-cooling-01`, with suffixes `-native` and `-archive` for the two screens. The three staged commands and LSF receipts live under `~/dbmol-control/protenix-vae-cooling-20261202a` with the same suffixes. The local artifact directory is `~/mosaic-artifacts/protenix-vae-cooling-20261202a/`. The CPU results are in `input-screen.json` and the rendered figure is `cooling-inputs.png`.
+The optimizer trajectories live at `/work3/s234818/mosaic/runs/20261202-vae-cooling-01-l40s/`. The native and decoder-only screens use that base path with `-native` and `-archive` in place of `-l40s`. The three staged commands and LSF receipts live under `~/dbmol-control/protenix-vae-cooling-20261202a` with no suffix for the optimizer and the screen-specific suffixes for the other two commands. The local artifact directory is `~/mosaic-artifacts/protenix-vae-cooling-20261202a/`. The CPU results are in `input-screen.json` and the rendered figure is `cooling-inputs.png`.
 
 Run `summarize_cooling.py --archive input-screen.json --output .` to rebuild the input figure. Add `--fork PATH` and `--native PATH` for the completed GPU directories to produce the optimization curves, per-arm summary and state-by-state native scores. [Input measurements](cooling_archive.py) · [Native score and gradient replay](cooling_rescore.py) · [Optimizer fork](cooling_pilot.py)
 
-DTU CPU job `30545744` runs the summarizer when both GPU jobs end. It writes the completed comparisons to `/work3/s234818/mosaic/runs/20261202-vae-cooling-01-summary/` and returns a failure status if either GPU completion record is missing.
+DTU CPU job `30545784` runs the summarizer when both GPU jobs end. It writes the completed comparisons to `/work3/s234818/mosaic/runs/20261202-vae-cooling-01-summary-l40s/` and returns a failure status if either GPU completion record is missing.

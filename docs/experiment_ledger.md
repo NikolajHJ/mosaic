@@ -1,6 +1,6 @@
 ### 2026-12-02 — Measured decoder cooling on three rank-16 paths
 
-On 33 saved BRD4 latents, DTU CPU job `30545502` found that lowering the decoder temperature from 1 to 0.35 reduced median element mismatch from 4.083% to 1.255% and bond-presence mismatch from 0.744% to 0.227%. Typical atom-logit sensitivities fell substantially, while the maximum rose in 25/33 states. DTU accepted the four-arm seed-17 optimizer fork (`30542591`, V100) and the three-seed native gradient and score replay (`30545647`, L40S). [Protocol and measured results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md)
+On 33 saved BRD4 latents, DTU CPU job `30545502` found that lowering the decoder temperature from 1 to 0.35 reduced median element mismatch from 4.083% to 1.255% and bond-presence mismatch from 0.744% to 0.227%. Typical atom-logit sensitivities fell substantially, while the maximum rose in 25/33 states. L40S replay `30545647` then narrowed the actual absolute score gap in all 33 states (median 0.07111 to 0.00939). The median cosine between the warm and cooled latent gradients was 0.219. The four-arm optimizer fork moved from the never-started V100 job to L40S job `30545776`. [Protocol and measured results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md)
 
 ### 2026-12-02 — Queued 100 more saddle-free Newton updates
 

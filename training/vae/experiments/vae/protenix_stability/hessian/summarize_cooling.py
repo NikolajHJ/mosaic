@@ -90,6 +90,27 @@ def summarize_native(root, output):
         writer = csv.DictWriter(f, fieldnames=data[0])
         writer.writeheader()
         writer.writerows(data)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(9.5, 4.1), layout="constrained")
+    for seed, color in zip(sorted({r["seed"] for r in rows}), ("#126773", "#ac5119", "#6a5490")):
+        subset = [r for r in rows if r["seed"] == seed]
+        left.scatter([abs(r["warm"]["gap"]) for r in subset], [abs(r["cold"]["gap"]) for r in subset],
+                     color=color, alpha=.8, s=24, label=f"Seed {seed}")
+        aligned = [r for r in subset if r["cold"]["cosine_to_warm"] is not None]
+        right.scatter([r["cold"]["gradient_norm"] / r["warm"]["gradient_norm"] for r in aligned],
+                      [r["cold"]["cosine_to_warm"] for r in aligned], color=color, alpha=.8, s=24)
+    upper = max(abs(r[k]["gap"]) for r in rows for k in ("warm", "cold")) * 1.05
+    left.plot([0, upper], [0, upper], "--", color="#777", linewidth=1)
+    left.set(xlabel="Absolute score gap at T=1", ylabel="Absolute score gap at T=0.35",
+             title="Relaxed versus one-hot contact loss", xlim=(-.008, upper), ylim=(-.008, upper))
+    left.legend(frameon=False)
+    right.axvline(1, color="#888", linestyle="--", linewidth=1)
+    right.axhline(0, color="#888", linewidth=1)
+    right.set(xscale="log", xlabel="Cooled / warm latent gradient norm", ylabel="Cosine to warm gradient",
+              title="Effect on the Protenix latent gradient", ylim=(-1.05, 1.05))
+    for ax in (left, right):
+        ax.spines[["top", "right"]].set_visible(False)
+    fig.savefig(output / "cooling-native.png", dpi=180)
+    plt.close(fig)
     for key in ("warm", "cold", "mixed"):
         print(key, dict(median_abs_gap=median(abs(r[key]["gap"]) for r in rows),
                         narrower_than_warm=sum(abs(r[key]["gap"]) < abs(r["warm"]["gap"]) for r in rows),
