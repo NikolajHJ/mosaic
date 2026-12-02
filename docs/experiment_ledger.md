@@ -1,3 +1,7 @@
+### 2026-12-02 — Converted the seed-17 optimizer comparisons to attempted updates
+
+The benchmark now targets 100 attempts per method. DTU accepted Protenix rank 16 on V100 (`30555523[1]`), Protenix full Newton on A100 (`30555524[2]`) and Nesso‑1 serial rank 16 on L40S (`30555525[1]`). Four existing trajectories supply their first 100 attempts. At the archived Nesso‑1 shared update 37, rank 16 scored 0.34991 and SGD scored 0.45453. [Protocol and run records](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md)
+
 ### 2026-12-02 — Submitted delayed cooling from unscreened random starts
 
 Three matched 100-update experiments compare fixed and cooled rank-16 Newton and SGD from initial seeds 2101, 2102 and 2103. Each method forks at update 30 and reaches T=0.35 on its cooled branch at update 100. DTU accepted V100 jobs `30553443`, `30553444` and L40S job `30553445`. [Settings and comparison outputs](../training/vae/experiments/vae/protenix_stability/hessian/prior-cooling.md)

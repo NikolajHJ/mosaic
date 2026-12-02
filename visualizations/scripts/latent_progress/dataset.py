@@ -480,6 +480,14 @@ def load_report(cache):
     compute = capture.get("computeBenchmarks")
     if compute:
         digest.update(json.dumps(compute, sort_keys=True, allow_nan=False).encode())
+        if "point_axis" not in compute:
+            # Older captures stored one ordered record per attempt, with seconds in column zero.
+            groups = [*compute["timed"].values(), compute["standard"]]
+            for group in groups:
+                for run in group:
+                    run["points"] = [[i, loss, valid] for i, (_, loss, valid) in enumerate(run["points"], 1)]
+            compute["point_axis"] = "update"
+        require(compute["point_axis"] == "update", "Unsupported optimizer comparison axis")
     return dict(
         captured=capture["captured"],
         runs=runs,

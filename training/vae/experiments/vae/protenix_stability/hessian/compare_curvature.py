@@ -23,7 +23,6 @@ def compare(baseline, variants, block_krylov=False):
                      "minimum_eigenvalue", "repair_target")
     native_keys = ("context_digest", "model_digest", "pocket_sha256")
     histories = {}
-    time_histories = {}
     runs = {}
     methods = [("damped", baseline, "hessian"), ("sgd", baseline, "gradient")]
     if block_krylov:
@@ -59,10 +58,6 @@ def compare(baseline, variants, block_krylov=False):
             raise ValueError(f"Invalid update record for {method}")
         history = [start["contact"], *(r["contact"] for r in rows)]
         histories[method] = history
-        times = [0.]
-        for row in rows:
-            times.append(times[-1] + row["seconds"]["total"])
-        time_histories[method] = times
         accepted = [r["trials"][-1] for r in rows if r["accepted"]]
         latest_hardware = sorted((root / "segments").glob("*/hardware.json"))[-1]
         runs[method] = dict(
@@ -96,10 +91,6 @@ def compare(baseline, variants, block_krylov=False):
         norm_product = np.linalg.norm(full) * np.linalg.norm(approx)
         runs["block-krylov16"]["founder_direction_cosine_to_dense"] = (
             float(full @ approx / norm_product) if norm_product else None)
-        budget = runs["block-krylov16"]["optimizer_seconds"]
-        for method, times in time_histories.items():
-            step = max(i for i, seconds in enumerate(times) if seconds <= budget)
-            runs[method].update(step_within_krylov_time=step, loss_within_krylov_time=histories[method][step])
     return dict(captured=datetime.now(timezone.utc).isoformat(), seed=reference.get("initialization_seed", 17),
                 target_updates=target, common_updates=common, complete=common == target,
                 runs=runs, relaxed_contact_loss=histories)

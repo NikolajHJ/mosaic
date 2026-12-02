@@ -12,7 +12,7 @@ The [decoder cooling pilot](cooling.md) measures the input mismatch and gradient
 
 The [delayed cooling comparison](prior-cooling.md) starts Newton and SGD at three unscreened random latents and forks each method into fixed and cooled arms after update 30.
 
-The [compute-time benchmark](compute-time.md) compares both Hessian methods with SGD on Protenix and Nesso‑1, then repeats the Nesso comparison for 100 updates on three starts.
+The seed-17 benchmark compares optimizer losses at equal attempted updates on Protenix and Nesso‑1. A separate Nesso‑1 study uses three starts. [Protocol and job receipts](compute-time.md)
 
 The [seven-level learning-rate sweep](proportional-rates.md) calibrates the learning rates on saved direction norms and lets the realized step lengths vary. The earlier [fixed-length array](fixed-lengths.md) was canceled with zero completed updates.
 

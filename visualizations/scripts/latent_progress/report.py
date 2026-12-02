@@ -25,7 +25,7 @@ from source import atomic, fetch
 
 DEFAULT_OUT = Path.home() / "mosaic-artifacts/latent-optimization-report"
 HERE = Path(__file__).resolve().parent
-PORT = 8796
+PORT = 8798
 
 
 @contextmanager

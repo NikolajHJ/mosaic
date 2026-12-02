@@ -100,6 +100,8 @@ def compute_benchmarks(base, retries):
         if history.is_file():
             # Ignore a possible partial final line while the worker is appending.
             rows = [json.loads(line) for line in history.read_bytes().split(b"\n")[:-1]]
+        if any(r["update"] != i for i, r in enumerate(rows, 1)):
+            raise ValueError(f"Nonconsecutive attempted updates in {history}")
         if rows:
             if settings is None or settings["method"] != method:
                 raise ValueError("Timed trajectory differs from its registered method")
@@ -110,7 +112,7 @@ def compute_benchmarks(base, retries):
                 raise ValueError("Timed trajectory differs from its registered founder or batch width")
         return dict(job=job, status="DONE" if (path / "finished.json").is_file() else scheduler_status(job),
                     method=method, seed=seed, width=width, settings=settings,
-                    points=[[r["elapsed_seconds"], r["relaxed_loss"], r["valid"]] for r in rows])
+                    points=[[r["update"], r["relaxed_loss"], r["valid"]] for r in rows])
 
     methods = ("rank16", "dense", "sgd")
     timed = {}
@@ -143,6 +145,25 @@ def compute_benchmarks(base, retries):
                 if method == "dense" and retries.get("dense_deferred"):
                     arm["outcome"] = "Deferred"
                 timed["nesso"].append(arm)
+    control = Path.home() / "dbmol-control/protenix-vae-update100-20261202a"
+    update_root = base / "20261202-vae-update100-01"
+    for scorer, method, width in (("protenix", "rank16", 4), ("protenix", "dense", 4), ("nesso", "rank16", 1)):
+        receipt_path = control / f"{scorer}-{method}.receipt.json"
+        if not receipt_path.is_file():
+            continue
+        receipt = json.loads(receipt_path.read_bytes())
+        path = update_root / scorer / method
+        if (receipt["seed"], receipt["updates"], receipt["output"]) != (17, 100, str(path)):
+            raise ValueError(f"Unexpected update-run registration in {receipt_path}")
+        job = f"{receipt['job']}[{receipt['index']}]"
+        new = run(path, job, method, 17, width)
+        settings = new["settings"]
+        if settings and (settings["source"], settings["scorer"], settings["budget_unit"], settings["updates"]) != (
+                receipt["manifest"], scorer, "attempted_updates", 100):
+            raise ValueError(f"Update-run contract differs from receipt for {job}")
+        new["queued_gpu"] = receipt["gpu"]
+        original = next(r for r in timed[scorer] if (r["method"], r["width"]) == (method, width))
+        original["replacement"] = new
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):
@@ -159,7 +180,7 @@ def compute_benchmarks(base, retries):
                 if method == "dense" and retries.get("dense_deferred"):
                     arm["outcome"] = "Deferred"
                 standard.append(arm)
-    return dict(timed=timed, standard=standard)
+    return dict(point_axis="update", timed=timed, standard=standard)
 
 
 def initialization_studies(base):

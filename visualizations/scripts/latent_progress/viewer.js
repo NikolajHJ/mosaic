@@ -333,10 +333,6 @@ function metrics() {
     ["Rejected scored proposals", (a) => num(s[a].rejected)],
     ["Largest rejected relaxed loss rise", (a) => signed(s[a].maxRejected)],
     ["Optimizer scorer calls", (a) => num(s[a].calls)],
-    ...(r.sgdHardware ? [["Optimizer minutes", (a) =>
-      fmt(r.rows[a].reduce((sum, row) => sum + row.timing.total, 0) / 60, 2)]] : []),
-    ...(backtracked ? [["Trial scoring share of optimizer time", (a) =>
-      s[a].trialTimeShare == null ? "—" : fmt(100 * s[a].trialTimeShare, 1) + "%"]] : []),
   ];
   if (study === "matched") metrics.push(["Trials where only this arm qualified", (a) => num(r.oneSided[a])]);
   $("metrics").innerHTML = table(
@@ -348,11 +344,7 @@ function metrics() {
       " and halve rejected steps until relaxed loss decreases or the trial ladder ends. " : "") +
     "Optimizer calls include centers, " +
     (r.krylov_rank ? "up to " + (2 * r.krylov_rank) + " probes per Krylov build" : "512 probes per full Hessian") +
-    ", and all scored trials. Setup and hard readouts are excluded. Recorded optimization time totals " +
-    fmt(r.elapsed / 3600, 2) +
-    " h, including " +
-    fmt(r.construction / 3600, 2) +
-    " h for curvature construction." +
+    ", and all scored trials. Each completed trial ladder counts as one attempted update." +
     (study === "matched" && r.maxGap != null
       ? " Maximum realized length mismatch across accepted pairs was " +
         fmt(100 * r.maxGap, 4) +
@@ -577,9 +569,15 @@ const live =
   !data.portable &&
   location.protocol === "http:" &&
   location.hostname === "127.0.0.1" &&
-  ["8796", "8797"].includes(location.port);
+  ["8796", "8797", "8798", "8799"].includes(location.port);
 if (live) {
   $("refresh").onclick = async () => {
+    if (["8796", "8797"].includes(location.port)) {
+      const currentViewer = new URL(location.href);
+      currentViewer.port = "8798";
+      location.assign(currentViewer);
+      return;
+    }
     $("refresh").disabled = true;
     $("syncmsg").textContent = "Reading committed DTU records…";
     try {
@@ -587,16 +585,7 @@ if (live) {
       if (!resp.ok) throw new Error(await resp.text());
       location.reload();
     } catch (e) {
-      if (location.port === "8796" && e.message.includes("Expected one cached prefix length per run")) {
-        const next = new URL(location.href);
-        next.port = "8797";
-        const link = document.createElement("a");
-        link.href = next.href;
-        link.textContent = "Open the updated live report to refresh all runs.";
-        $("syncmsg").replaceChildren(link);
-      } else {
-        $("syncmsg").textContent = "Refresh failed. " + e.message;
-      }
+      $("syncmsg").textContent = "Refresh failed. " + e.message;
       $("refresh").disabled = false;
     }
   };
@@ -644,20 +633,17 @@ const runLink = (key, label) => "<a href='?run=" + encodeURIComponent(key) + "#t
 if (guardedStarts.length) {
   $("lr60").hidden = false;
   if (rank16 && runs.backtrack60) {
-    const shared = Math.min(rank16.n, runs.backtrack60.n);
     const comparisons = [[rank16, rank16Key, "hessian", "Rank-16 block Krylov"],
       [runs.backtrack60, "backtrack60", "hessian", "Full damped Newton"],
       [runs.backtrack60, "backtrack60", "gradient", "SGD reference"]];
     if (directSgd) comparisons.splice(2, 0, [directSgd, rank16Key, "gradient", "SGD (matched A100 scorer)"]);
+    const shared = Math.min(...comparisons.map(([run, , arm]) => run.rows[arm].length));
     $("blockComparison").hidden = false;
-    $("blockLosses").innerHTML = table(["Method", "GPU", "Progress", "Relaxed loss at update " + shared,
-      "Latest relaxed loss", "Optimizer minutes through update " + shared],
+    $("blockLosses").innerHTML = table(["Method", "GPU", "Progress", "Relaxed loss at update " + shared],
       comparisons.map(([run, key, arm, label]) => {
-        const rows = run.rows[arm], prefix = rows.slice(0, shared);
-        const atShared = shared ? rows[shared - 1]?.loss : run.founder;
+        const atShared = shared ? run.rows[arm][shared - 1].loss : run.founder;
         return [runLink(key, label), escapeHtml(run.hardware ?? run.gpu_family ?? "—"), statusLabel(run) + " · " + run.n + " / " + run.target,
-          fmt(atShared, 5), fmt(rows.at(-1)?.loss ?? run.founder, 5),
-          shared && prefix.length === shared ? fmt(prefix.reduce((sum, row) => sum + row.timing.total, 0) / 60, 1) : "—"];
+          fmt(atShared, 5)];
       }));
   }
   const rank16Repeats = Object.entries(runs).filter(([, run]) => run.krylov_rank === 16 && run.initialization_seed);
@@ -750,7 +736,9 @@ const computeColors = { rank16: "#006e63", dense: "#315c9b", sgd: "#b14a29",
   lbfgs: "#91457d", "rank16-reuse": "#7c650c" };
 const computeLabel = run => computeMethods[run.method] + (run.width === 1 ? " · serial" : run.width ? " · batch " + run.width : "");
 
-function computePlot(runs) {
+const comparisonTarget = 100;
+
+function computePlot(runs, selected) {
   const series = runs.filter(run => run.settings).map(run => ({
     run, points: [[0, run.settings.founder_loss], ...run.points],
   }));
@@ -759,11 +747,11 @@ function computePlot(runs) {
   const bottom = Math.min(...scores), top = Math.max(...scores);
   const pad = .08 * (top - bottom) || .01;
   const low = bottom - pad, high = top + pad;
-  const x = seconds => 70 + 464 * seconds / 1200;
+  const x = update => 70 + 464 * update / comparisonTarget;
   const y = loss => 220 - 198 * (loss - low) / (high - low);
-  const grid = [0, 5, 10, 15, 20].map(minute => {
-    const px = x(minute * 60);
-    return `<path d="M${px} 22 V220" stroke="#e0e7e3"/><text x="${px}" y="241" text-anchor="middle">${minute}</text>`;
+  const grid = [0, 25, 50, 75, 100].map(update => {
+    const px = x(update);
+    return `<path d="M${px} 22 V220" stroke="#e0e7e3"/><text x="${px}" y="241" text-anchor="middle">${update}</text>`;
   }).join("") + Array.from({length: 5}, (_, i) => {
     const score = low + i * (high - low) / 4;
     const py = y(score);
@@ -771,35 +759,58 @@ function computePlot(runs) {
   }).join("");
   const curves = series.map(({run, points}) => {
     const color = computeColors[run.method];
-    const [time, loss] = points.at(-1);
+    const [last, loss] = points.at(-1);
     let segments = `M${x(0)} ${y(points[0][1])}`;
-    for (const [seconds, value] of points.slice(1)) segments += ` H${x(seconds)} V${y(value)}`;
-    if (run.status === "DONE") segments += ` H${x(1200)}`;
+    for (const [update, value] of points.slice(1)) segments += ` L${x(update)} ${y(value)}`;
+    const selectedPoint = points[selected];
     return `<path d="${segments}" fill="none" stroke="${color}" stroke-width="2"/>
-      <circle cx="${x(time)}" cy="${y(loss)}" r="3" fill="${color}"><title>${computeLabel(run)} at ${fmt(time/60, 1)} min, loss ${fmt(loss, 5)}</title></circle>`;
+      <circle cx="${x(last)}" cy="${y(loss)}" r="2" fill="${color}"><title>${computeLabel(run)}, update ${last}, loss ${fmt(loss, 5)}</title></circle>
+      ${selectedPoint ? `<circle cx="${x(selected)}" cy="${y(selectedPoint[1])}" r="4" fill="${color}"/>` : ""}`;
   }).join("");
-  return `<svg viewBox="0 0 550 270" role="img" aria-label="Relaxed loss versus optimizer minutes">
-    ${grid}${curves}<text x="302" y="263" text-anchor="middle">Optimizer minutes</text>
+  return `<svg viewBox="0 0 550 270" role="img" aria-label="Relaxed loss by attempted update">
+    ${grid}<path d="M${x(selected)} 22 V220" stroke="#62716a" stroke-dasharray="3 4"/>${curves}
+    <text x="302" y="263" text-anchor="middle">Attempted update</text>
     <text x="-121" y="13" text-anchor="middle" transform="rotate(-90)">Relaxed loss</text></svg>`;
 }
 
 function renderComputeBenchmarks() {
   const dataSet = data.computeBenchmarks;
   if (!dataSet || !Object.keys(dataSet.timed).length) return;
-  $("compute-time").hidden = false;
+  $("optimizer-updates").hidden = false;
   const status = run => run.outcome ?? statusLabel({ n: run.status === "DONE" ? 1 : 0, target: 1, scheduler: run.status });
-  for (const [name, runs] of Object.entries(dataSet.timed)) {
+  for (const [name, archived] of Object.entries(dataSet.timed)) {
+    const runs = archived.map(old => {
+      const fresh = old.replacement;
+      const useFresh = fresh?.points.length > 0 && fresh.points.length >= Math.min(comparisonTarget, old.points.length);
+      const source = useFresh ? fresh : old;
+      return {...source, points: source.points.slice(0, comparisonTarget),
+        origin: useFresh ? "100-update run" : "Archived run", fresh};
+    });
+    const lengths = runs.map(run => run.points.length).filter(n => n > 0);
+    const shared = lengths.length ? Math.min(...lengths) : 0;
     const section = document.createElement("article");
     section.innerHTML = `<h3>${name === "nesso" ? "Nesso‑1 affinity loss" : "Protenix relaxed contact loss"}</h3>
-      ${computePlot(runs)}<div class="tablescroll"><table>${table(
-        ["Method", "GPU", "Status", "Updates", "Latest loss", "Best loss at valid decode"],
+      <label>Compare at update <select>${Array.from({length: comparisonTarget + 1}, (_, i) =>
+        `<option value="${i}" ${i === shared ? "selected" : ""}>${i}${i === shared && lengths.length ? " · latest shared" : ""}</option>`).join("")}</select></label>
+      <div class="comparisonChart"></div><div class="tablescroll"><table></table></div>`;
+    const selector = section.querySelector("select");
+    const render = () => {
+      const selected = Number(selector.value);
+      section.querySelector(".comparisonChart").innerHTML = computePlot(runs, selected);
+      section.querySelector("table").innerHTML = table(
+        ["Method", "Loss at " + selected, "Updates shown", "Trajectory", "100-update run"],
         runs.map(run => {
-          const valid = run.points.filter(point => point[2]).map(point => point[1]);
-          return [`<span style="color:${computeColors[run.method]}">${computeLabel(run)}</span>`,
-            escapeHtml(run.settings?.hardware?.split(",")[0] ?? run.queued_gpu ?? "—"), status(run),
-            run.points.length, fmt(run.points.at(-1)?.[1], 5), valid.length ? fmt(Math.min(...valid), 5) : "—"];
-        }),
-      )}</table></div>`;
+          const loss = selected === 0 ? run.settings?.founder_loss : run.points[selected - 1]?.[1];
+          const gpu = run.settings?.hardware?.split(",")[0];
+          const trajectory = run.points.length || run.settings ? run.origin + (gpu ? " · " + gpu : "") : status(run);
+          const progress = run.fresh ? status(run.fresh) + " · " + run.fresh.points.length + "/100 · " + run.fresh.queued_gpu
+            : run.points.length === comparisonTarget ? "100 saved" : "—";
+          return [`<span style="color:${computeColors[run.method]}">${computeLabel(run)}</span>`, fmt(loss, 5),
+            run.points.length, escapeHtml(trajectory), escapeHtml(progress)];
+        }));
+    };
+    selector.addEventListener("change", render);
+    render();
     $("computePlots").append(section);
   }
   if (dataSet.standard.length) {

@@ -6,7 +6,7 @@ root=$1
 output=$2
 manifest=$3
 scorer=$4
-mode=${5:-timed}
+mode=${5:-comparison}
 study=$HOME/dbmol-control/protenix-vae-stability-20261126a
 sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
 seven=$HOME/dbmol-control/protenix-vae-seven-replay-20261126a
@@ -15,7 +15,7 @@ methods=(rank16 dense sgd)
 method=${methods[$LSB_JOBINDEX-1]}
 block=$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz
 reference=/work3/s234818/mosaic/runs/20261128-vae-backtrack60-01
-options=(--seconds 1200)
+options=(--updates 100)
 if [[ "$mode" == "alternatives" ]]; then
     [[ "$scorer" == "protenix" && "$LSB_JOBINDEX" =~ ^[12]$ ]]
     methods=(lbfgs rank16-reuse)
@@ -41,7 +41,7 @@ elif [[ "$mode" == "standard" ]]; then
         options+=(--founders "$root/founders/founders.json" --founder-index "$index")
     fi
 else
-    [[ "$mode" == "timed" ]]
+    [[ "$mode" == "comparison" || "$mode" == "timed" ]]
     output=$output/$scorer/$method
 fi
 cd "$root"

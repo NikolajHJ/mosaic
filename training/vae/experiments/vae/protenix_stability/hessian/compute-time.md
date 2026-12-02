@@ -1,13 +1,31 @@
-# Loss versus compute time on BRD4
+# BRD4 optimizer comparisons by attempted update
 
-The 20-minute comparison starts all three methods from the same seed-17 latent and frozen VAE checkpoint 633116. Rank-16 Krylov and full damped Newton use four independent gradient probes per native batch. SGD uses the negative gradient. All three use loss-only backtracking and a maximum latent L2 displacement of 0.5. Warmup and model loading precede the timer and are recorded separately. A trial or incomplete curvature build at the deadline cannot become a committed point. The plots retain the latest completed loss through the cutoff.
+The seed-17 benchmark now uses 100 attempted updates per method. The founder is update 0. A rejected trial ladder retains the previous latent and consumes one update. The report compares losses at the selected update and defaults to the latest shared update among methods with saved steps. A missing score appears as a dash. [Live comparison](http://127.0.0.1:8798/#optimizer-updates)
+
+| Scorer | Method | Archived updates | Source for the 100-update comparison |
+| --- | --- | ---: | --- |
+| Protenix | Rank 16, batch 4 | 89 | Fresh V100 run `30555523[1]` |
+| Protenix | Full damped Newton, batch 4 | 6 | Fresh A100 run `30555524[2]` |
+| Protenix | SGD | 538 | First 100 saved updates |
+| Protenix | L-BFGS | 580 | First 100 saved updates |
+| Protenix | Rank 16 with reuse | 145 | First 100 saved updates |
+| Nesso‑1 | Rank 16, serial | 37 | Fresh L40S run `30555525[1]` |
+| Nesso‑1 | SGD | 275 | First 100 saved updates |
+
+The three shorter archives contain scores and decoded molecules at each update. Only the founder has a saved latent, so each new run starts there. The scorer, founder, learning rates, probe width, clipping and backtracking match the corresponding archive. The Protenix rank-16 rerun moves from A100 to V100. Its numerical trajectory may differ. The report displays the archived prefix until the replacement reaches at least the same number of updates, then displays the new trajectory in full. At update 37 the archived Nesso‑1 rank-16 run had relaxed affinity loss 0.34991 and SGD had 0.45453.
+
+The new output root is `/work3/s234818/mosaic/runs/20261202-vae-update100-01`. The control directory is `~/dbmol-control/protenix-vae-update100-20261202a` and the local snapshot and receipts are in `~/mosaic-artifacts/protenix-vae-update100-20261202a`.
+
+## Original 20-minute protocol
+
+The original comparison started all three methods from the same seed-17 latent and frozen VAE checkpoint 633116. Rank-16 Krylov and full damped Newton used four gradient probes per native batch. SGD used the negative gradient. All three used loss-only backtracking and a maximum latent L2 displacement of 0.5. The timer started after warmup and model loading. The worker saved completed updates.
 
 | Scorer | DTU array | Index 1 | Index 2 | Index 3 |
 | --- | --- | --- | --- | --- |
 | Protenix-Tiny | `30488871` | Rank 16 batch 4 | Full Hessian batch 4 | SGD |
 | Nesso‑1 | `30489002` | Rank 16 batch 4 | Full Hessian batch 4 | SGD |
 
-Both arrays request one exclusive A100 per element with a 40-minute allocation covering setup, the 20-minute benchmark and teardown. The plot uses optimizer wall time. Protenix reports relaxed contact loss and Nesso reports raw fixed-crop predicted affinity loss, each on its own axis. [Compute-time report](http://127.0.0.1:8797/#compute-time)
+Both original arrays requested one exclusive A100 per element with a 40-minute allocation covering setup, the 20-minute benchmark and teardown. Protenix reports relaxed contact loss and Nesso‑1 reports raw fixed-crop predicted affinity loss.
 
 ## Nesso‑1 at 100 updates
 

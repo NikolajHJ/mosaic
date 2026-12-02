@@ -1,4 +1,4 @@
-"""Compare committed relaxed losses under a common GPU wall-clock budget."""
+"""Compare committed relaxed losses at equal numbers of attempted updates."""
 
 import argparse
 import contextlib
@@ -25,10 +25,6 @@ from .trajectory import check_model, initial_state, one_iteration, read_state
 METHODS = ("rank16", "dense", "sgd", "lbfgs", "rank16-reuse")
 
 
-class BudgetExpired(Exception):
-    pass
-
-
 class TimedProtenix(MosaicProtenixScorer):
     def value(self, graph):
         active = self.active
@@ -48,11 +44,11 @@ def run(args):
             raise ValueError("Changed founder panel or index")
         expected_block, expected_smiles, seed = case["block_sha256"], case["smiles"], case["seed"]
     alternative = args.method in ("lbfgs", "rank16-reuse")
-    if alternative and (args.scorer != "protenix" or seed != 17 or args.seconds != 1200 or args.batch_width != 4):
+    if alternative and (args.scorer != "protenix" or seed != 17 or args.batch_width != 4):
         raise ValueError("Alternative optimizer configuration differs from the matched controls")
     curvature = args.method in ("rank16", "dense", "rank16-reuse")
     if (file_sha256(args.plan) != args.plan_sha256 or file_sha256(args.checkpoint) != plan["checkpoint_sha256"]
-            or file_sha256(args.block) != expected_block or (args.seconds > 0) == (args.updates > 0)):
+            or file_sha256(args.block) != expected_block or args.updates < 1):
         raise ValueError("Invalid budget, founder or frozen checkpoint")
     torch.set_num_threads(4)
     model, checkpoint = load_model(args.checkpoint, "cpu")
@@ -113,7 +109,7 @@ def run(args):
                 raise FloatingPointError("Nonfinite objective in the loss-only trial")
             return dict(binding=value, chemistry=0., graph=graph, schedule=schedule)
 
-        # Warm the exact call shapes before starting the common timer, including gradients and trial scoring.
+        # Warm the exact call shapes used for gradients and trial scoring.
         warm = trial(point, {"temperature": 1.})["binding"]
         if not math.isclose(warm, state["contact"], abs_tol=5e-6, rel_tol=2e-5):
             raise ValueError("Trial scoring disagrees with the gradient path at the founder")
@@ -128,7 +124,7 @@ def run(args):
         write_json(args.output / "contract.json", dict(
             job=os.environ["LSB_JOBID"], source=args.source_sha256, founder_sha256=expected_block, seed=seed,
             checkpoint=plan["checkpoint_sha256"], frozen_vae=before, hardware=hardware,
-            scorer=args.scorer, worker=scorer.identity, method=args.method, budget_seconds=args.seconds,
+            scorer=args.scorer, worker=scorer.identity, method=args.method, budget_unit="attempted_updates",
             updates=args.updates, batch_width=args.batch_width if curvature else None,
             loss_scale=factor, learning_rates=rates, radius=design.max_step_norm, setup_seconds=time.monotonic()-setup_start,
             trajectory_file="steps.jsonl", first_order_trial="value_only", founder_loss=state["contact"]/factor,
@@ -137,26 +133,13 @@ def run(args):
         arm = "hessian" if curvature else "gradient"
         proposal = "block-krylov16" if args.method == "rank16" else "damped"
         start = time.monotonic()
-        deadline = start + args.seconds if args.seconds else math.inf
-
-        def check_budget():
-            if time.monotonic() >= deadline:
-                raise BudgetExpired
-
         with (args.output / "steps.jsonl").open("x", encoding="utf-8", buffering=1) as stream:
-            while not args.updates or state["step"] < args.updates:
-                index = state["step"] + 1
-                try:
-                    check_budget()
-                    row = one_iteration(arm, state, index, model, scorer, active, design, args.output,
-                                        rates=rates, hessian_proposal=proposal, batch_dense=args.method == "dense",
-                                        evaluate_trials=trial, check_budget=check_budget, save_matrix=False,
-                                        batch_width=args.batch_width, direction_provider=direction_provider)
-                    elapsed = time.monotonic() - start
-                    if args.seconds and elapsed >= args.seconds:
-                        break
-                except BudgetExpired:
-                    break
+            for index in range(1, args.updates + 1):
+                row = one_iteration(arm, state, index, model, scorer, active, design, args.output,
+                                    rates=rates, hessian_proposal=proposal, batch_dense=args.method == "dense",
+                                    evaluate_trials=trial, save_matrix=False, batch_width=args.batch_width,
+                                    direction_provider=direction_provider)
+                elapsed = time.monotonic() - start
                 sample = dict(update=index, elapsed_seconds=elapsed, relaxed_loss=row["contact"]/factor,
                               valid=row["valid"], smiles=row["smiles"], accepted=row["accepted"],
                               seconds=row["seconds"], calls=row["calls"])
@@ -188,8 +171,7 @@ if __name__ == "__main__":
     parser.add_argument("--founder-index", type=int, choices=(1, 3))
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--source-sha256", required=True)
-    parser.add_argument("--seconds", type=int, default=0)
-    parser.add_argument("--updates", type=int, default=0)
+    parser.add_argument("--updates", type=int, default=100)
     parser.add_argument("--batch-width", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--scorer", choices=("protenix", "nesso"), required=True)

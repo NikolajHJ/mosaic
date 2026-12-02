@@ -15,7 +15,7 @@
         <nav aria-label="Sections">
           <a href="#trajectory">Trajectory</a><a href="#molecules">Molecules</a><a href="#audit">Diagnostics</a
           ><a href="#replication">Initializations</a><a href="#lr60">Clipped LR 60</a><a href="#rate-sweep">Rate sweep</a><a href="#step-variation">Step variation</a
-          ><a href="#initialization-pilots">Noise and ligand recovery</a><a href="#compute-time">Loss vs compute time</a
+          ><a href="#initialization-pilots">Noise and ligand recovery</a><a href="#optimizer-updates">Loss by update</a
           ><a href="#benchmark">Hessian benchmark</a><a href="#directions">Directions</a
           ><a href="#exports">Export</a>
         </nav>
@@ -174,9 +174,10 @@
           <div class="tablescroll"><table id="ligandResults"></table></div>
         </div>
       </section>
-      <section id="compute-time" class="panel" hidden>
-        <div class="sectionHead"><h2>Loss vs compute time</h2></div>
-        <p class="note">Each optimizer has 20 minutes after warmup. The runs use clipping and loss-only backtracking. A curve changes when an update completes.</p>
+      <section id="optimizer-updates" class="panel" hidden>
+        <span id="compute-time"></span>
+        <div class="sectionHead"><h2>Loss by attempted update</h2></div>
+        <p class="note">Each method starts from seed 17 with clipping and backtracking. Update 0 is the founder. Each proposal counts once, including a proposal for which every trial was rejected. Choose an update to compare the saved losses at that point. Lower is better.</p>
         <div id="computePlots" class="computePlots"></div>
         <div id="nesso100" hidden>
           <h3>Nesso‑1 at 100 updates</h3>
