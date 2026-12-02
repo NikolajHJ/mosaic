@@ -69,12 +69,16 @@ def retry_jobs():
                 jobs[arm] = job
     for arm, receipt in (("sgd", "sgd-v100"), ("batch2_rank16", "batch2_rank16-v100"),
                          ("sgd", "sgd-v100-quota"), ("sgd", "sgd-a100-fallback"),
-                         ("batch2_rank16", "batch2-rank16-l40s"), ("sgd", "sgd-a100-followup")):
+                         ("batch2_rank16", "batch2-rank16-l40s"), ("sgd", "sgd-a100-followup"),
+                         ("reuse", "reuse-v100-fast"), ("serial", "serial-rank16-l40s-profile"),
+                         ("batch2_rank16", "batch2-rank16-l40s-profile")):
         path = root / f"{receipt}.release.json"
         if path.is_file():
             moved = json.loads(path.read_bytes())
             for index in moved["indices"]:
                 jobs[f"{arm}[{index}]"] = moved["job"]
+    if (root / "nesso-dense-deferred.json").is_file():
+        jobs["dense_deferred"] = True
     return jobs
 
 
@@ -113,8 +117,10 @@ def compute_benchmarks(base, retries):
         if receipt["job"] and receipt["methods"] == ["lbfgs", "rank16-reuse"]:
             output = base / "20261130-vae-timed20-alternatives-01"
             for i, (method, width) in enumerate((("lbfgs", None), ("rank16-reuse", 4)), 1):
-                job = retries.get("reuse", receipt["job"]) if method == "rank16-reuse" else receipt["job"]
-                timed["protenix"].append(run(output / method, f"{job}[{i}]", method, 17, width))
+                job = retries.get("reuse[2]", retries.get("reuse", receipt["job"])) if method == "rank16-reuse" else receipt["job"]
+                arm = run(output / method, f"{job}[{i}]", method, 17, width)
+                arm["queued_gpu"] = "V100" if method == "rank16-reuse" and "reuse[2]" in retries else "A100"
+                timed["protenix"].append(arm)
     serial_receipt = Path.home() / "dbmol-control/protenix-vae-timed20-nesso-serial-20261130a/submission.receipt.json"
     failed_methods = ()
     if "nesso" in timed and serial_receipt.is_file():
@@ -124,8 +130,12 @@ def compute_benchmarks(base, retries):
             output = base / "20261130-vae-timed20-nesso-serial-01"
             for i, method in enumerate(failed_methods, 1):
                 timed["nesso"][i - 1].update(status="EXIT", outcome="GPU out of memory")
-                timed["nesso"].append(run(output / method, f"{retries.get('serial', receipt['job'])}[{i}]",
-                                          method, 17, 1))
+                new = retries.get(f"serial[{i}]")
+                arm = run(output / method, f"{new or retries.get('serial', receipt['job'])}[{i}]", method, 17, 1)
+                arm["queued_gpu"] = "L40S" if new else "A100"
+                if method == "dense" and retries.get("dense_deferred"):
+                    arm["outcome"] = "Deferred"
+                timed["nesso"].append(arm)
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):
@@ -139,6 +149,8 @@ def compute_benchmarks(base, retries):
                         arm["outcome"] = "Blocked by original pilot"
                     elif not (base / "20261130-vae-timed20-nesso-serial-01" / method / "finished.json").is_file():
                         arm["outcome"] = "Waiting for serial pilot"
+                if method == "dense" and retries.get("dense_deferred"):
+                    arm["outcome"] = "Deferred"
                 standard.append(arm)
     return dict(timed=timed, standard=standard)
 

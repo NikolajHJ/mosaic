@@ -804,10 +804,11 @@ function renderComputeBenchmarks() {
     const section = document.createElement("article");
     section.innerHTML = `<h3>${name === "nesso" ? "Nesso‑1 affinity loss" : "Protenix relaxed contact loss"}</h3>
       ${computePlot(runs)}<div class="tablescroll"><table>${table(
-        ["Method", "Status", "Updates", "Latest loss", "Best loss at valid decode"],
+        ["Method", "GPU", "Status", "Updates", "Latest loss", "Best loss at valid decode"],
         runs.map(run => {
           const valid = run.points.filter(point => point[2]).map(point => point[1]);
-          return [`<span style="color:${computeColors[run.method]}">${computeLabel(run)}</span>`, status(run),
+          return [`<span style="color:${computeColors[run.method]}">${computeLabel(run)}</span>`,
+            escapeHtml(run.settings?.hardware?.split(",")[0] ?? run.queued_gpu ?? "—"), status(run),
             run.points.length, fmt(run.points.at(-1)?.[1], 5), valid.length ? fmt(Math.min(...valid), 5) : "—"];
         }),
       )}</table></div>`;
