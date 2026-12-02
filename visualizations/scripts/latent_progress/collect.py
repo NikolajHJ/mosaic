@@ -67,6 +67,14 @@ def retry_jobs():
             job = json.loads(path.read_bytes())["job"]
             if isinstance(job, str) and job.isdecimal():
                 jobs[arm] = job
+    for arm, receipt in (("sgd", "sgd-v100"), ("batch2_rank16", "batch2_rank16-v100"),
+                         ("sgd", "sgd-v100-quota"), ("sgd", "sgd-a100-fallback"),
+                         ("batch2_rank16", "batch2-rank16-l40s"), ("sgd", "sgd-a100-followup")):
+        path = root / f"{receipt}.release.json"
+        if path.is_file():
+            moved = json.loads(path.read_bytes())
+            for index in moved["indices"]:
+                jobs[f"{arm}[{index}]"] = moved["job"]
     return jobs
 
 
@@ -121,8 +129,9 @@ def compute_benchmarks(base, retries):
     standard = []
     if (root / "nesso100").is_dir():
         for method, array in zip(methods, ("30489003", "30489004", "30489005")):
-            retry = retries.get(method if method == "sgd" else "batch2_" + method)
+            retry_key = method if method == "sgd" else "batch2_" + method
             for i, seed in enumerate((17, 18, 29), 1):
+                retry = retries.get(f"{retry_key}[{i}]", retries.get(retry_key))
                 arm = run(root / "nesso100" / f"seed-{seed}" / method, f"{retry or array}[{i}]", method, seed,
                           2 if method != "sgd" else None)
                 if method in failed_methods and arm["status"] == "PEND":

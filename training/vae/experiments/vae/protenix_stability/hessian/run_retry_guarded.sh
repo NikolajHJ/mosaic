@@ -12,7 +12,9 @@ shift 4
 
 python3 - "$guard_dir" "$reserve_mib" "$output_mib" "$pilot" <<'PY'
 import json
+import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +25,16 @@ from storage_accounting import exploratory_quota
 root = Path("/work3/s234818")
 quota, notes = exploratory_quota(root)
 headroom = quota["available_bytes"] if quota else None
+if headroom is None:
+    command = ["beegfs-ctl", "--getquota", "--uid", str(os.getuid()), "--storagepoolid=6",
+               "--csv", "--cfgFile=/etc/beegfs/beegfs-client4.conf"]
+    try:
+        reply = subprocess.run(command, capture_output=True, text=True, timeout=20, check=True)
+        name, uid, used, limit, *_ = reply.stdout.splitlines()[-1].split(",")
+        if uid == str(os.getuid()) and limit.isdecimal() and used.isdecimal():
+            headroom = int(limit) - int(used)
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError) as error:
+        notes.append(f"Direct pool 6 quota check failed: {error}")
 required = (int(reserve) + int(output)) * 1024**2
 print(json.dumps(dict(work3_headroom_bytes=headroom, work3_required_bytes=required, notes=notes)), flush=True)
 if headroom is None or min(headroom, shutil.disk_usage(root).free) < required:
