@@ -41,7 +41,8 @@ if (rank16?.n && baseline?.n === rank16.n) {
     rows: { ...rank16.rows, gradient: baseline.rows.gradient },
     stats: { ...rank16.stats, gradient: baseline.stats.gradient },
     armFounders: { gradient: baseline.founder },
-    armArgmaxFounders: { gradient: baseline.argmaxFounder ?? null },
+    gradientMetricFounders: { argmaxLoss: baseline.argmaxFounder, vina: baseline.vinaFounder,
+      ipsae: baseline.ipsaeFounder, pae: baseline.paeFounder },
     sgdHardware: baseline.hardware,
     elapsed: rank16.elapsed + baseline.rows.gradient.reduce((sum, row) => sum + row.timing.total, 0),
   };
@@ -79,50 +80,27 @@ function renderOverview(run) {
   $("runOverview").textContent = statusLabel(run) + " · " + run.n + " / " + run.target + " updates" + rate
     + terminal.join("");
 }
-const curvature = new Set([
-  "asymmetry_frobenius_ratio",
-  "negative_eigenvalues",
-  "diagonal_shift",
-  "shifted_condition",
-  "cosine_negative_gradient",
-]);
-const explanations = {
-  loss: "Committed states include the founder at iteration 0. A stalled iteration retains its latent.",
-  change:
-    "Relaxed loss at the committed endpoint minus the rescored center. A stalled iteration has zero change.",
-  first:
-    "Relaxed loss at the first proposed endpoint minus its center. Positive values are uphill, including proposals later rejected.",
-  move: "Actual latent L2 distance between successive committed states. Zero indicates a stall.",
-  path: "Sum of realized latent L2 displacements since the founder.",
-  calls: "Per-arm center, finite-difference probe and trial calls for this iteration.",
-  radius: "Trust radius before backtracking. The accepted step can be much shorter.",
-  build: "Measured wall time for curvature construction.",
-  asymmetry_frobenius_ratio:
-    "Relative Frobenius asymmetry of the raw finite-difference matrix before symmetrization.",
-  negative_eigenvalues:
-    "Number of negative eigenvalues in the symmetrized 256 × 256 Hessian before shifting.",
-  diagonal_shift: "Scalar added to the diagonal for the safeguarded Newton solve.",
-  shifted_condition: "Ratio of largest to smallest eigenvalue after the diagonal shift.",
-  cosine_negative_gradient:
-    "Cosine of the safeguarded Hessian direction with the negative gradient at that same Hessian center.",
+const measureNotes = {
+  loss: "Relaxed contact loss at each saved state.",
+  argmaxLoss: "Protenix contact loss for the one-hot argmax graph. Raw scores may include chemically invalid graphs.",
+  vina: "AutoDock Vina screening scores in the archived BRD4/JQ1 pocket (exhaustiveness 1). Lower is better. Gaps mark unavailable scores.",
+  ipsae: "Interface predicted score from aligned errors.",
+  pae: "BRD4–ligand interface predicted aligned error in ångströms.",
 };
-function argmaxFounder(run, arm) {
-  return run.armArgmaxFounders && arm in run.armArgmaxFounders
-    ? run.armArgmaxFounders[arm] : run.argmaxFounder;
-}
+const confidenceMissing = {
+  ipsae: "ipSAE needs paired structural confidence data. These contact-scoring runs did not produce it.",
+  pae: "Interface PAE needs a confidence prediction for a BRD4–ligand structure. These runs saved no PAE matrices.",
+};
 
-function trajectoryValue(row, metric) {
-  if (metric === "argmax") return row.argmaxLoss;
-  if (metric === "argmaxGap") return row.argmaxLoss == null ? null : row.argmaxLoss - row.loss;
-  return curvature.has(metric) ? row.curvature[metric] : row[metric];
+function graphFounder(run, arm, metric) {
+  if (metric === "loss") return run.armFounders?.[arm] ?? run.founder;
+  if (arm === "gradient" && run.gradientMetricFounders) return run.gradientMetricFounders[metric];
+  return {argmaxLoss: run.argmaxFounder, vina: run.vinaFounder, ipsae: run.ipsaeFounder, pae: run.paeFounder}[metric];
 }
 
 function chart() {
-  const r = current(),
-    metric = $("measure").value,
-    axis = $("axis").value;
-  const visible = curvature.has(metric) || metric === "build" ? ["hessian"] : runArms(r);
-  const overlay = metric === "argmax", gap = metric === "argmaxGap";
+  const r = current(), metric = $("measure").value;
+  const visible = runArms(r);
   const w = Math.max($("plot").clientWidth, 260),
     h = $("plot").clientHeight,
     L = w < 480 ? 50 : 70,
@@ -133,24 +111,14 @@ function chart() {
     plotH = h - T - B;
   const windowSize = Number($("windowSize").value);
   const start = windowSize ? Math.max(1, r.n - windowSize + 1) : 0;
-  const series = visible.flatMap(arm => (overlay ? ["loss", "argmax"] : [metric]).map(field => {
+  const series = visible.map(arm => {
     const points = r.rows[arm]
-      .filter((row) => row.step >= start)
-      .map((row) => ({
-        i: row.step,
-        x: row[axis],
-        y: trajectoryValue(row, field),
-        invalid: (field === "argmax" || field === "argmaxGap") && row.argmaxValid === false,
-      }));
-    if (!start && ["loss", "argmax", "argmaxGap", "move", "path"].includes(field)) {
-      const relaxed = r.armFounders?.[arm] ?? r.founder;
-      const hard = argmaxFounder(r, arm);
-      const initial = { loss: relaxed, argmax: hard, argmaxGap: hard == null ? null : hard - relaxed };
-      points.unshift({ i: 0, x: 0, y: field in initial ? initial[field] : 0 });
-    }
-    const label = armLabel(arm) + (overlay ? field === "loss" ? " · Relaxed" : " · Argmax" : "");
-    return { arm, label, points, dashed: overlay ? field === "argmax" : arm === "gradient" };
-  }));
+      .filter(row => row.step >= start)
+      .map(row => ({i: row.step, x: row.step, y: row[metric],
+        invalid: metric === "argmaxLoss" && row.argmaxValid === false}));
+    if (!start) points.unshift({i: 0, x: 0, y: graphFounder(r, arm, metric)});
+    return {arm, label: armLabel(arm), points, dashed: arm === "gradient"};
+  });
   $("legend").innerHTML = series.map(({arm, label, dashed}) =>
     "<span class='" + arm[0] + (dashed ? " dashed" : "") + "'>" + escapeHtml(label) + "</span>"
   ).join("");
@@ -160,22 +128,19 @@ function chart() {
   if (!all.length) {
     $("plot").textContent = r.n ? "No measured values for this selection." : "Waiting for saved updates.";
     $("plot").title = "";
-    $("plotnote").textContent = "";
+    $("plotnote").textContent = confidenceMissing[metric] ?? measureNotes[metric];
     plotted = [];
     return;
   }
   const xMin = start ? Math.min(...all.map((p) => p.x)) : 0;
-  const xMax = Math.max(...all.map((p) => p.x), xMin + (axis === "step" ? 1 : 1e-9));
+  const xMax = Math.max(...all.map((p) => p.x), xMin + 1);
   const ys = all.map((p) => p.y);
   let lo = Math.min(...ys),
     hi = Math.max(...ys);
   const padding = (hi - lo) * 0.08 || Math.max(0.001, Math.abs(hi) * 0.05);
   lo -= padding;
   hi += padding;
-  if (gap) {
-    lo = Math.min(0, lo);
-    hi = Math.max(0, hi);
-  } else if (ys.every((y) => y >= 0)) lo = Math.max(0, lo);
+  if (ys.every((y) => y >= 0)) lo = Math.max(0, lo);
   const X = (x) => L + ((x - xMin) / (xMax - xMin)) * plotW,
     Y = (y) => T + ((hi - y) / (hi - lo)) * plotH;
   function tick(n, span) {
@@ -185,7 +150,7 @@ function chart() {
   }
   let s =
     "<svg role='img' aria-label='" +
-    escapeHtml($("measure").selectedOptions[0].text + " by " + $("axis").selectedOptions[0].text) +
+    escapeHtml($("measure").selectedOptions[0].text + " by iteration") +
     "' viewBox='0 0 " +
     w +
     " " +
@@ -218,10 +183,10 @@ function chart() {
       tick(v, (hi - lo) / 4) +
       "</text>";
   }
-  const ticks = Math.min(w < 500 ? 3 : 5, axis === "step" ? xMax - xMin : Infinity);
+  const ticks = Math.min(w < 500 ? 3 : 5, xMax - xMin);
   for (let j = 0; j <= ticks; j++) {
     const raw = xMin + ((xMax - xMin) * j) / ticks,
-      v = axis === "step" ? Math.round(raw) : raw;
+      v = Math.round(raw);
     s +=
       "<text x='" +
       X(v) +
@@ -237,19 +202,22 @@ function chart() {
     "' y='" +
     (h - 4) +
     "' text-anchor='middle'>" +
-    escapeHtml($("axis").selectedOptions[0].text) +
+    "Iteration" +
     "</text>";
   if (lo <= 0 && hi >= 0) s += line(L, Y(0), w - R, Y(0), "#8d9f98", "3 4");
   plotted = [];
   for (const { arm, label, points: path, dashed } of series) {
     let points = "",
       pen = false;
-    for (const p of path) {
+    for (const [index, p] of path.entries()) {
       if (!Number.isFinite(p.y)) {
         pen = false;
         continue;
       }
       points += (pen ? "L" : "M") + X(p.x).toFixed(2) + "," + Y(p.y).toFixed(2) + " ";
+      if (!pen && !Number.isFinite(path[index + 1]?.y)) {
+        s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="2.5" fill="${colors[arm]}"/>`;
+      }
       pen = true;
       plotted.push({ x: X(p.x), y: Y(p.y), label, step: p.i, value: p.y, invalid: p.invalid });
     }
@@ -273,35 +241,14 @@ function chart() {
         "' stroke='white' stroke-width='1.5'/>";
   }
   $("plot").innerHTML = s + "</svg>";
-  if (overlay || gap) {
-    const selected = visible.map(arm => {
-      const row = r.rows[arm][iteration - 1];
-      const hard = row ? row.argmaxLoss : argmaxFounder(r, arm);
-      const relaxed = row ? row.loss : r.armFounders?.[arm] ?? r.founder;
-      const score = hard == null ? "score unavailable"
-        : "argmax " + fmt(hard, 4) + ", relaxed " + fmt(relaxed, 4) + ", gap " + signed(hard - relaxed)
-          + (row?.argmaxValid === false ? " (invalid decode)" : "");
-      return armLabel(arm) + " · " + score;
-    }).join(" | ");
-    $("plotnote").textContent = "The same Protenix contact scorer evaluates the relaxed probabilities and the "
-      + "one-hot argmax graph at each saved state. Positive gaps mean a worse loss after argmax. "
-      + "Scores include raw graphs that fail chemical validation. Update " + iteration + " · " + selected;
-    return;
-  }
-  const text = r.rates ? {
-    loss: "Relaxed loss after each saved update. Uncapped runs keep uphill moves.",
-    change: "Relaxed loss change from the previous saved point. Positive values are uphill.",
-    move: "Actual latent L2 distance between successive saved states.",
-    calls: "Per-arm center, Hessian probe and endpoint scorer calls.",
-  }[metric] : null;
-  const projected = r.krylov_rank ? {
-    build: "Measured wall time for the directional gradient probes used to build the Krylov model.",
-    asymmetry_frobenius_ratio: "Relative Frobenius asymmetry of the projected matrix before symmetrization.",
-    negative_eigenvalues: "Number of negative eigenvalues in the symmetrized projected matrix before shifting.",
-    diagonal_shift: "Scalar added to the projected Hessian for the safeguarded Newton solve.",
-  }[metric] : null;
-  $("plotnote").textContent = (text ?? projected ?? explanations[metric])
-    + " Select a point or use the slider to see the molecules at that iteration.";
+  const summaries = visible.map(arm => {
+    const row = r.rows[arm][iteration - 1];
+    const value = row ? row[metric] : graphFounder(r, arm, metric);
+    const invalid = metric === "argmaxLoss" && row?.argmaxValid === false;
+    return armLabel(arm) + " · " + (value == null ? "score unavailable" : fmt(value, 4))
+      + (invalid ? " (invalid decode)" : "");
+  });
+  $("plotnote").textContent = measureNotes[metric] + " Update " + iteration + " · " + summaries.join(" | ");
 }
 function nearest(e) {
   const box = $("plot").getBoundingClientRect(),
@@ -572,17 +519,7 @@ function selectRun(key, recordSelection = true) {
     url.searchParams.set("run", key);
     history.replaceState(null, "", url);
   }
-  $("axis").value = "step";
   $("windowSize").value = "0";
-  const uncappedMeasures = ["loss", "change", "move", "path", "calls"];
-  const showArgmax = r.argmaxFounder != null;
-  for (const option of $("measure").options) {
-    const argmaxMeasure = ["argmax", "argmaxGap"].includes(option.value);
-    option.hidden = argmaxMeasure && !showArgmax;
-    option.disabled = option.hidden || (!!r.rates && !uncappedMeasures.includes(option.value));
-  }
-  const scored = showArgmax && Object.values(r.rows).some(rows => rows.some(row => row.argmaxLoss != null));
-  $("measure").value = scored ? "argmax" : "loss";
   $("moleculeMode").value = "all";
   updateMoleculeSteps();
   renderOverview(r);
@@ -604,8 +541,14 @@ function selectRun(key, recordSelection = true) {
   metrics();
   setIteration(r.n);
 }
-$("axis").onchange = chart;
-$("measure").onchange = chart;
+$("measure").onchange = () => {
+  if (!data.portable && location.protocol === "http:") {
+    const url = new URL(location.href);
+    url.searchParams.set("measure", $("measure").value);
+    history.replaceState(null, "", url);
+  }
+  chart();
+};
 $("windowSize").onchange = () =>
   setIteration(
     Math.max(iteration, Number($("windowSize").value) ? current().n - Number($("windowSize").value) + 1 : 0),
@@ -1132,5 +1075,7 @@ $("moleculeMode").onchange = () => {
   setIteration(moleculeSteps.findLast((i) => i <= iteration) ?? 0);
 };
 moleculeSlider.oninput = () => setIteration(moleculeSteps[Number(moleculeSlider.value)]);
+const linkedMeasure = new URLSearchParams(location.search).get("measure");
+if ([...$("measure").options].some(o => o.value === linkedMeasure)) $("measure").value = linkedMeasure;
 const linkedRun = new URLSearchParams(location.search).get("run");
 selectRun(runGroups.some(group => group.keys.includes(linkedRun)) ? linkedRun : "matched", false);

@@ -44,3 +44,13 @@ DTU job `30537427` replayed the 600 saved post-attempt states from the three ran
 All three rank-16 terminal argmax graphs failed chemical validation. The best hard contact scores among valid visited rank-16 graphs were −0.40067, −0.34884 and −0.31845 for seeds 17, 18 and 29. The corresponding SGD scores were −0.21765, −0.22497 and −0.29830. The timed benchmarks retained relaxed scores and decoded SMILES without per-update latent states, so they lack this fixed-slot replay.
 
 The [replay module](rescore_argmax.py) ran via `~/dbmol-control/protenix-vae-rank16-argmax-20261202a/job.sh`. Score files in `/work3/s234818/mosaic/runs/20261202-vae-rank16-argmax-01/` bind each score to the corresponding archived step SHA-256. [Interactive argmax comparison](http://127.0.0.1:8797/?run=block-krylov16#trajectory)
+
+## Vina screening of visited molecules
+
+The standard trajectory selector offers relaxed contact loss, argmax contact loss, Vina, ipSAE, and interface PAE. The Vina screen uses the archived 3MXF BRD4 receptor and JQ1 box, AutoDock Vina 1.2.7, exhaustiveness 1, three modes, and seed 42. Each distinct valid argmax SMILES is embedded and docked independently on local CPUs. Repeated visits use the same score. Invalid decodes and failed docking attempts leave gaps in the curves. The screen also uses valid molecules decoded by the report's frozen VAE replay for the uncapped sweep. These are exploratory docking energies in kcal/mol.
+
+The local run scored 203 of 209 distinct valid molecules. Four failed ETKDG conformer generation and two produced nonfinite Meeko charges. Among scored post-update molecules, the best rank-16 versus SGD Vina energies were −4.569 versus −4.568 on seed 17, −5.474 versus −3.433 on seed 18, and −4.439 versus −4.917 on seed 29.
+
+The contact trajectories did not produce structure confidence matrices. The ipSAE and interface PAE views show the missing evidence. Fresh ligand-complex prediction would provide interface PAE, and any small-molecule adaptation of protein-chain ipSAE would need an explicit definition.
+
+Run `py visualizations/scripts/latent_progress/dock_saved.py --help` for the incremental local docking command. The score cache is `records/vina.json` in the report directory. Refreshing the report picks up the cache and binds it to the report's evidence digest. [Interactive Vina screen](http://127.0.0.1:8798/?run=block-krylov16&measure=vina#trajectory)

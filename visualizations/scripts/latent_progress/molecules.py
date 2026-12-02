@@ -16,6 +16,18 @@ from rdkit.Chem.Draw import rdMolDraw2D
 from source import atomic, read
 
 
+def saved_decodes(cache, contract):
+    replay_cache = cache.parent / "molecule-replay.json"
+    protocol = {k: contract[k] for k in ("archive", "checkpoint", "block")}
+    prior = read(replay_cache) if replay_cache.exists() else {}
+    return prior["states"] if prior.get("protocol") == protocol else {}
+
+
+def decode_key(latent, block, reference_block):
+    key = hashlib.sha256(np.asarray(latent, dtype="<f4").tobytes()).hexdigest()
+    return key if block == reference_block else f"{block}:{key}"
+
+
 def circular_layout(mol):
     # Degenerate invalid graphs can defeat RDKit's layout. Keep every atom and bond.
     count = mol.GetNumAtoms()
@@ -131,8 +143,7 @@ def molecule_view(cache, data):
     replay_cache = cache.parent / "molecule-replay.json"
     contract = read(cache / "original/contract.json")
     protocol = {k: contract[k] for k in ("archive", "checkpoint", "block")}
-    prior = read(replay_cache) if replay_cache.exists() else {}
-    decoded = prior["states"] if prior.get("protocol") == protocol else {}
+    decoded = saved_decodes(cache, contract)
     previous_count = len(decoded)
     with ExitStack() as stack:
         decoders = {}
@@ -146,9 +157,7 @@ def molecule_view(cache, data):
 
         def replay(arm_contract, founder, latent):
             block = arm_contract["block"]
-            key = hashlib.sha256(np.asarray(latent, dtype="<f4").tobytes()).hexdigest()
-            if block != contract["block"]:
-                key = f"{block}:{key}"
+            key = decode_key(latent, block, contract["block"])
             if key not in decoded:
                 if block not in decoders:
                     decoders[block] = stack.enter_context(frozen_decoder(arm_contract, founder))

@@ -1,3 +1,7 @@
+### 2026-12-02 — Docked the saved optimizer trajectories
+
+The local Vina screen scored 203 of 209 distinct valid argmax decodes. Four failed conformer generation and two failed ligand preparation. On the three rank-16 repeats, the best visited Vina score was effectively tied on seed 17, favored rank 16 on seed 18, and favored SGD on seed 29. [Docking protocol and report](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#vina-screening-of-visited-molecules)
+
 ### 2026-12-02 — Measured the rank-16 argmax loss gap
 
 DTU V100 job `30537427` rescored the 600 saved rank-16 and paired SGD states on Protenix seeds 17, 18 and 29. Rank-16 final argmax-minus-relaxed gaps were +0.41195, +0.02665 and +0.21445. All three final rank-16 argmax graphs failed chemical validation. [Replay settings and report](../training/vae/experiments/vae/protenix_stability/hessian/krylov16-batched.md#argmax-contact-loss-replay)

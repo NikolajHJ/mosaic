@@ -63,7 +63,7 @@ def build(out, online):
         for p in sorted(HERE.glob("*")):
             if p.suffix in (".py", ".css", ".js", ".html"):
                 code.update(p.read_bytes())
-        version = stamp + "-" + code.hexdigest()[:8]
+        version = stamp + "-" + code.hexdigest()[:8] + "-" + data["sourceSha256"][:8]
         assets = out / "exports"
         assets.mkdir(exist_ok=True)
         dest = assets / version

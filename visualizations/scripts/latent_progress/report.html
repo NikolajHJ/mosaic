@@ -50,28 +50,11 @@
           <div class="controls">
             <label
               >Measure<select id="measure">
-                <option value="loss">Relaxed contact loss</option>
-                <option value="argmax" hidden>Argmax vs. relaxed contact loss</option>
-                <option value="argmaxGap" hidden>Argmax − relaxed loss</option>
-                <option value="change">Committed loss change</option>
-                <option value="first">First-proposal loss change</option>
-                <option value="move">Realized step length</option>
-                <option value="path">Cumulative path length</option>
-                <option value="calls">Scorer calls per iteration</option>
-                <option value="radius">Trust radius</option>
-                <option value="cosine_negative_gradient">Direction cosine at Hessian center</option>
-                <option value="asymmetry_frobenius_ratio">Raw Hessian asymmetry</option>
-                <option value="negative_eigenvalues">Negative eigenvalue count</option>
-                <option value="diagonal_shift">Diagonal shift</option>
-                <option value="shifted_condition">Shifted condition number</option>
-                <option value="build">Hessian construction time (s)</option>
-              </select></label
-            >
-            <label
-              >Horizontal axis<select id="axis">
-                <option value="step">Iteration</option>
-                <option value="path">Cumulative latent L2</option>
-                <option value="cumCalls">Cumulative scorer calls</option>
+                <option value="loss">Relaxed loss</option>
+                <option value="argmaxLoss">Argmax loss</option>
+                <option value="vina">Vina score (kcal/mol)</option>
+                <option value="ipsae">ipSAE</option>
+                <option value="pae">Interface PAE (Å)</option>
               </select></label
             ><label
               >Window<select id="windowSize">

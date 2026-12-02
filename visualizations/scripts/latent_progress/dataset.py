@@ -8,6 +8,7 @@ from pathlib import Path
 from statistics import fmean, median, pvariance
 
 from collect import ARGMAX_RUNS
+from molecules import decode_key, saved_decodes
 from source import read
 
 ARMS = ("hessian", "gradient")
@@ -143,6 +144,11 @@ def load_report(cache):
     identity = None
     reference_backtracked = None
     digest = hashlib.sha256()
+    vina_path = cache / "vina.json"
+    vina = read(vina_path)["molecules"] if vina_path.is_file() else {}
+    if vina_path.is_file():
+        digest.update(digest_file(vina_path, cache))
+    decoded = saved_decodes(cache, read(cache / "original/contract.json"))
     founder_path = cache / "init1/founders.json"
     founder_panel = read(founder_path) if founder_path.exists() else None
     if founder_panel:
@@ -351,14 +357,15 @@ def load_report(cache):
                 )
                 if backtracked:
                     row.update(unclipped=r["unclipped_step_norm"], clipped=r["clipped"])
-                if key in ARGMAX_RUNS:
-                    row.update(argmaxLoss=None, argmaxValid=r["valid"])
-                    if replay:
-                        scored = replay["rows"][a][i - 1]
-                        require(scored["step"] == i and math.isfinite(scored["contact"])
-                                and scored["sha256"] == hashlib.sha256(state_path.read_bytes()).hexdigest(),
-                                f"{key} argmax score differs from {a} update {i}")
-                        row["argmaxLoss"] = scored["contact"]
+                row.update(argmaxLoss=r.get("hard_contact"), argmaxValid=r["valid"],
+                           ipsae=r.get("ipsae"), pae=r.get("interface_pae"),
+                           vina=vina.get(r.get("smiles"), {}).get("score") if r["valid"] else None)
+                if replay:
+                    scored = replay["rows"][a][i - 1]
+                    require(scored["step"] == i and math.isfinite(scored["contact"])
+                            and scored["sha256"] == hashlib.sha256(state_path.read_bytes()).hexdigest(),
+                            f"{key} argmax score differs from {a} update {i}")
+                    row["argmaxLoss"] = scored["contact"]
                 rows[a].append(row)
                 prev[a] = r
             if pair and pair["accepted"]:
@@ -408,7 +415,10 @@ def load_report(cache):
             rows=rows,
             founder=founder["contact"],
             founderSmiles=founder["smiles"],
-            argmaxFounder=founder["hard_contact"] if key in ARGMAX_RUNS else None,
+            argmaxFounder=founder.get("hard_contact"),
+            ipsaeFounder=founder.get("ipsae"),
+            paeFounder=founder.get("interface_pae"),
+            vinaFounder=vina.get(founder.get("smiles"), {}).get("score") if founder["valid"] else None,
             stats=stats,
             backtrackedRates=contract["learning_rates"] if backtracked else None,
             clipRadius=contract["trust_radius"] if backtracked else None,
@@ -440,7 +450,7 @@ def load_report(cache):
         plan, plan_sha = plans[name]
         require(info["rates"] == plan["rates"][int(key[4:]) - 1] and info["target"] == plan["updates"],
                 "Collected rates or update count differ from launch plan")
-        sweep.append(rate_series(cache, key, info, identity, digest, plan, plan_sha))
+        sweep.append(rate_series(cache, key, info, identity, digest, plan, plan_sha, vina, decoded))
     variation = calibration_variation(calibration) if calibration else None
     if variation:
         digest.update(digest_file(CALIBRATION_NORMS, REPO))
@@ -467,7 +477,7 @@ def load_report(cache):
     )
 
 
-def rate_series(cache, key, info, identity, digest, plan, calibration_sha):
+def rate_series(cache, key, info, identity, digest, plan, calibration_sha, vina, decoded):
     root = cache / key
     rows = []
     founder = None
@@ -502,6 +512,8 @@ def rate_series(cache, key, info, identity, digest, plan, calibration_sha):
         require(pair["step"] == step and pair["length"] is None, "Sweep mode or iteration differs")
         for arm in ARMS:
             r = pair["arms"][arm]
+            replay = decoded.get(decode_key(r["latent"], contract["block"], contract["block"]), {})
+            smiles = r.get("smiles") if r.get("valid") else replay.get("smiles")
             distance = math.dist(r["latent"], last[arm]["latent"])
             change = r["contact"] - last[arm]["contact"]
             require(
@@ -523,6 +535,11 @@ def rate_series(cache, key, info, identity, digest, plan, calibration_sha):
                     step=step,
                     arm=arm,
                     loss=r["contact"],
+                    argmaxLoss=r.get("hard_contact"),
+                    argmaxValid=r.get("valid", bool(smiles)),
+                    ipsae=r.get("ipsae"),
+                    pae=r.get("interface_pae"),
+                    vina=vina.get(smiles, {}).get("score"),
                     change=change,
                     length=distance,
                     step_length_cv=cv,
@@ -537,6 +554,10 @@ def rate_series(cache, key, info, identity, digest, plan, calibration_sha):
             )
             last[arm] = r
     return dict(**info, key=key, founder=founder["contact"] if founder else None, rows=rows,
+                argmaxFounder=founder.get("hard_contact") if founder else None,
+                ipsaeFounder=founder.get("ipsae") if founder else None,
+                paeFounder=founder.get("interface_pae") if founder else None,
+                vinaFounder=vina.get(founder.get("smiles"), {}).get("score") if founder and founder["valid"] else None,
                 stepLimit=plan["trust_radius"], backtracking=False)
 
 
