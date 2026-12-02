@@ -40,6 +40,8 @@ The replay completed on one L40S in 144 seconds of allocation time (118 seconds 
 
 For T=0.35, gradient norm ratios ranged from 0.046× to 21.4×, and 11/33 cosine similarities were negative. The median absolute gaps for seeds 17, 18 and 29 fell from 0.3526, 0.0139 and 0.1021 to 0.0271, 0.0036 and 0.0336. The saved latents stay fixed in this test, so every change here comes from the representation. A scalar learning-rate adjustment cannot restore a rotated direction. The small warm component preserved slightly more directional alignment in the aggregate, at the cost of a larger median score gap.
 
+Fifteen sampled states decoded to valid graphs. Their median absolute gap fell from 0.01391 to 0.00381. Among the 18 invalid decodes it fell from 0.25150 to 0.03058. At the extreme seed-17 update-100 example, the fixed-latent warm, cold and hard scores were −0.58635, −0.21906 and −0.17440. Cooling exposed most of the optimistic relaxed score while leaving that graph invalid.
+
 ## Reproduction and artifacts
 
 The optimizer trajectories live at `/work3/s234818/mosaic/runs/20261202-vae-cooling-01-l40s/`. The native and decoder-only screens use that base path with `-native` and `-archive` in place of `-l40s`. The three staged commands and LSF receipts live under `~/dbmol-control/protenix-vae-cooling-20261202a` with no suffix for the optimizer and the screen-specific suffixes for the other two commands. The local artifact directory is `~/mosaic-artifacts/protenix-vae-cooling-20261202a/`. The CPU results are in `input-screen.json` and the rendered figure is `cooling-inputs.png`.
