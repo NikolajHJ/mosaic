@@ -1,0 +1,37 @@
+# Decoder cooling on the BRD4 rank-16 runs
+
+Does making the input to Protenix closer to the one-hot decode lead to better **valid, decoded molecules**? Temperature divides the element, formal-charge and symmetric bond logits before their respective softmaxes. The 25 occupied slots, VAE checkpoint 633116 and BRD4 context are fixed. At a fixed latent, cooling preserved the argmax labels in every archived case tested.
+
+## What cooling changed at fixed latents
+
+DTU CPU job `30545502` evaluated all three archived rank-16 trajectories (initialization seeds 17, 18 and 29) at updates 0, 10, …, 100. At each of these 33 states it decoded at five temperatures. The table gives medians across the 33 states. Element mismatch is the mean total variation from the one-hot atom across occupied slots. Bond mismatch is the mean absolute error in bond-presence probability over the 300 unordered occupied pairs. The scorer sees expected charge and bond presence.
+
+| Temperature | Element mismatch | Bond mismatch | Median atom sensitivity | Most sensitive atom |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.00 | 4.083% | 0.744% | 1.28 × 10⁻⁴ | 0.404 |
+| 0.70 | 2.891% | 0.471% | 2.27 × 10⁻⁶ | 0.580 |
+| 0.50 | 2.021% | 0.336% | 9.38 × 10⁻⁹ | 0.797 |
+| 0.35 | 1.255% | 0.227% | 2.85 × 10⁻¹² | 0.926 |
+| 0.20 | 0.434% | 0.118% | 3.29 × 10⁻²¹ | 0.769 |
+
+Sensitivity is the Frobenius norm of the element-probability Jacobian with respect to the element logits at one slot. We take the median and maximum over the 25 slots before summarizing across latents. From 1.0 to 0.35 the median sensitivity fell in 33/33 latents and the maximum rose in 25/33. This measures a factor in the chain rule. The Protenix gradient with respect to all 256 latent dimensions also depends on the decoder and scorer.
+
+A second candidate mixes the probabilities before one native scorer pass, using 90% of the T=0.35 distribution and 10% of T=1. The atom and bond mismatches for this mixture can be calculated exactly from the two fixed-latent measurements because both have the same discrete target. The medians are 1.670% and 0.272%. For an atom, the two element-softmax Jacobians are positive semidefinite, so the mixture retains at least 10% of the warm Jacobian's Frobenius norm. The resulting latent score gradient can still be small or point in a different direction.
+
+## Matched optimizer fork
+
+The original seed-17 rank-16 path went from a valid update-10 graph (relaxed −0.454210, one-hot −0.400673) to an invalid update-20 graph (relaxed −0.497257, one-hot −0.208708). This is a deliberately selected stress case. It supplies one shared latent and radius for all four arms.
+
+DTU job `30542591` requests an exclusive 32 GB V100 for up to 55 minutes. It compares rank-16 block-4 damped Newton and SGD at constant T=1 and with a geometric ramp from T=1 on the first update to T=0.35 on update 8. Updates 9–12 keep T=0.35. SGD uses LR 60 and Newton uses 328.47411, projected eigenvalue floor 0.5 and central gradient differences at ±0.0025. The latent displacement cap is 0.5 and the trial ladder allows eight halvings. The center, gradient, curvature probes and line search use one temperature within each update. Each step independently measures the scheduled, T=1 and one-hot losses on its resulting latent. The run stores actual gradients' norms, accepted displacements, rejected trials, validity and graph identity. At the fork it also checks the true latent gradient against a directional finite difference at five temperatures.
+
+The primary readouts are best valid one-hot loss including the fork and endpoint validity and one-hot loss. Count distinct valid graphs to distinguish discovering an improvement from keeping the starting molecule. Compare the absolute one-hot/scheduled loss gap alongside the warm replay and hard score. Cooling alone can narrow the gap without discovering a better molecule.
+
+## Native scorer replay
+
+DTU job `30545647` requests an exclusive L40S for up to 20 minutes. Each of the 33 saved latents receives one native four-lane call with warm, cold, mixed and one-hot inputs. It records scores and differentiates the first three back to the original latent. All four lanes share the native key, model and pocket. Compare absolute gaps, gradient norms and direction cosines state by state. This readout evaluates existing molecules. The optimizer fork tests the effect on the trajectory.
+
+## Reproduction and artifacts
+
+The trajectories, native scores and CPU measurements live under `/work3/s234818/mosaic/runs/20261202-vae-cooling-01`, with suffixes `-native` and `-archive` for the two screens. The three staged commands and LSF receipts live under `~/dbmol-control/protenix-vae-cooling-20261202a` with the same suffixes. The local artifact directory is `~/mosaic-artifacts/protenix-vae-cooling-20261202a/`. The CPU results are in `input-screen.json` and the rendered figure is `cooling-inputs.png`.
+
+Run `summarize_cooling.py --archive input-screen.json --output .` to rebuild the input figure. Add `--fork PATH` and `--native PATH` for the completed GPU directories to produce the optimization curves, per-arm summary and state-by-state native scores. [Input measurements](cooling_archive.py) · [Native score and gradient replay](cooling_rescore.py) · [Optimizer fork](cooling_pilot.py)

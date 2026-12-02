@@ -8,6 +8,8 @@ The [200-iteration equal-length comparison](equal200.md) matches realized latent
 
 The [batched rank-16 comparison](krylov16-batched.md) uses the same seed-17 founder and 100-update clipped LR60 settings as the full-Hessian reference.
 
+The [decoder cooling pilot](cooling.md) measures the input mismatch and gradient sensitivity on three rank-16 paths and compares annealed Newton and SGD against fixed-temperature controls.
+
 The [compute-time benchmark](compute-time.md) compares both Hessian methods with SGD on Protenix and Nesso‑1, then repeats the Nesso comparison for 100 updates on three starts.
 
 The [seven-level learning-rate sweep](proportional-rates.md) calibrates the learning rates on saved direction norms and lets the realized step lengths vary. The earlier [fixed-length array](fixed-lengths.md) was canceled with zero completed updates.

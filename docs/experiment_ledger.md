@@ -1,3 +1,7 @@
+### 2026-12-02 — Measured decoder cooling on three rank-16 paths
+
+On 33 saved BRD4 latents, DTU CPU job `30545502` found that lowering the decoder temperature from 1 to 0.35 reduced median element mismatch from 4.083% to 1.255% and bond-presence mismatch from 0.744% to 0.227%. Typical atom-logit sensitivities fell substantially, while the maximum rose in 25/33 states. DTU accepted the four-arm seed-17 optimizer fork (`30542591`, V100) and the three-seed native gradient and score replay (`30545647`, L40S). [Protocol and measured results](../training/vae/experiments/vae/protenix_stability/hessian/cooling.md)
+
 ### 2026-12-02 — Queued 100 more saddle-free Newton updates
 
 DTU job `30541648[3]` resumes the completed seed-29 saddle-free run from update 100 at relaxed loss −0.48740095. It requests one exclusive A40 for up to 12 hours and targets update 200 with the original clipping and backtracking. [Continuation settings and report](../training/vae/experiments/vae/protenix_stability/hessian/curvature-seed29.md#saddle-free-continuation-to-update-200)
