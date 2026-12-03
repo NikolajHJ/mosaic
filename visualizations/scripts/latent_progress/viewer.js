@@ -838,6 +838,35 @@ function renderComputeBenchmarks() {
     select.addEventListener("change", plot);
     plot();
   }
+  const joint = dataSet.jointPairs ?? {};
+  if (Object.keys(joint).length) {
+    $("jointPairs").hidden = false;
+    const seedSelect = $("jointSeed"), stepSelect = $("jointUpdate");
+    seedSelect.innerHTML = Object.keys(joint).map(seed => `<option>${seed}</option>`).join("");
+    stepSelect.innerHTML = Array.from({length: 101}, (_, i) => `<option>${i}</option>`).join("");
+    const render = () => {
+      const pair = joint[seedSelect.value], arms = [pair.rank16, pair.sgd], at = Number(stepSelect.value);
+      $("jointChart").innerHTML = computePlot(arms, at);
+      $("jointResults").innerHTML = table(["Method", "Updates", "Joint loss", "Protenix loss", "Nesso‑1 loss",
+        "Nesso‑1 / Protenix gradient norm"], arms.map(arm => {
+        const f = arm.settings?.founder_metrics;
+        const row = at ? arm.points[at - 1] : [0, arm.settings?.founder_loss, null, f?.protenix_loss,
+          f?.nesso_loss, f?.weighted_nesso_to_protenix];
+        return [computeLabel(arm), arm.points.length + "/100", fmt(row?.[1], 5), fmt(row?.[3], 5),
+          fmt(row?.[4], 5), fmt(row?.[5], 3)];
+      }));
+      $("jointStatus").textContent = status({status: pair.status}) + " · " + pair.gpu +
+        ". The ratio at the latest point becomes available when its gradient is measured.";
+    };
+    const chooseSeed = () => {
+      const pair = joint[seedSelect.value];
+      stepSelect.value = String(Math.min(pair.sgd.points.length, pair.rank16.points.length));
+      render();
+    };
+    seedSelect.addEventListener("change", chooseSeed);
+    stepSelect.addEventListener("change", render);
+    chooseSeed();
+  }
   if (dataSet.standard.length) {
     $("nesso100").hidden = false;
     $("nesso100Results").innerHTML = table(

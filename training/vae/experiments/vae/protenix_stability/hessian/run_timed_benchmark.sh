@@ -25,14 +25,18 @@ elif [[ "$mode" == "serial" ]]; then
     [[ "$scorer" == "nesso" && "$LSB_JOBINDEX" =~ ^[12]$ ]]
     output=$output/$method
     options+=(--batch-width 1)
-elif [[ "$mode" == "replication" ]]; then
-    [[ "$scorer" == "nesso" ]]
+elif [[ "$mode" == "replication" || "$mode" == "joint" ]]; then
     seeds=(18 23 29)
     index=$LSB_JOBINDEX
     seed=${seeds[$index-1]}
     method=$6
     width=$7
-    [[ "$method" == "rank16" && "$width" =~ ^[12]$ || "$method" == "sgd" && "$width" == 1 ]]
+    if [[ "$mode" == "joint" ]]; then
+        [[ "$scorer" == "joint" && "$method" == "paired" && "$width" == 1 ]]
+    else
+        [[ "$scorer" == "nesso" ]]
+        [[ "$method" == "rank16" && "$width" =~ ^[12]$ || "$method" == "sgd" && "$width" == 1 ]]
+    fi
     block=$root/founders/initial-$index.npz
     reference=/work3/s234818/mosaic/runs/20261129-vae-backtrack60-multistart-01/initial-$index
     output=$output/seed-$seed/$method
@@ -75,11 +79,14 @@ if [[ "$mode" == "alternatives" ]]; then
     cp timed_directions.py "$package/"
 fi
 extra=()
-if [[ "$scorer" == "nesso" ]]; then
+if [[ "$scorer" == "nesso" || "$scorer" == "joint" ]]; then
     export COMBINED_NESSO_LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}"
     printf '%s  %s\n' f9732f23f68483423e4059f80f56753a63dbf28b14f1a5d1ea65229be6aafaf4 "$seven/source.tar.gz" | sha256sum -c -
     tar -xzf "$seven/source.tar.gz" -C "$stage" nesso_runtime experiments/vae/protenix_stability/ensemble_replay.py
     cp timed_nesso.py "$package/"
+    if [[ "$scorer" == "joint" ]]; then
+        cp joint_benchmark.py "$package/"
+    fi
     nesso=$stage/nesso_runtime/experiments/latent-design/direct-jump
     mv "$nesso/combined_nesso_worker.py" "$nesso/_archived_nesso_worker.py"
     cp timed_nesso_native.py "$nesso/combined_nesso_worker.py"

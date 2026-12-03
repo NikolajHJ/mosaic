@@ -186,6 +186,15 @@
           <label>Plot seed <select id="nessoPairSeed"></select></label>
           <div class="computePlots"><div id="nessoPairChart"></div></div>
         </div>
+        <div id="jointPairs" hidden>
+          <h3>Protenix and Nesso‑1 combined</h3>
+          <p>Each seed has one fixed objective. At its starting latent the weighted Nesso‑1 gradient norm is 2.5 times the Protenix norm. The ratio column tracks how that balance changes. Both methods use clipping and backtracking.</p>
+          <label>Seed <select id="jointSeed"></select></label>
+          <label>Compare at update <select id="jointUpdate"></select></label>
+          <div class="computePlots"><div id="jointChart"></div></div>
+          <div class="tablescroll"><table id="jointResults"></table></div>
+          <p id="jointStatus" class="note"></p>
+        </div>
         <div id="nesso100" hidden>
           <h3>Nesso‑1 at 100 updates</h3>
           <div class="tablescroll"><table id="nesso100Results"></table></div>

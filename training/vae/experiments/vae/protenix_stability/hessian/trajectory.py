@@ -71,7 +71,8 @@ def check_model(model, expected):
 
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
                   rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
-                  evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None):
+                  evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None,
+                  evaluate_center=None):
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -84,7 +85,11 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         return evaluate_point(model, scorer, torch.from_numpy(point).reshape(1, 256), active,
                               design, step - 1, target_bundle=target)
 
-    center = evaluate(z, "center", NO_REPAIR if rates is not None else None)
+    if evaluate_center is None:
+        center = evaluate(z, "center", NO_REPAIR if rates is not None else None)
+    else:
+        calls["center"] += 1
+        center = evaluate_center(z, step - 1)
     target = center["target_bundle"]
     if target[0] is not None or (rates is None and center["repair"]["status"] != "already_valid"):
         raise ValueError("A committed state lost hard validity")

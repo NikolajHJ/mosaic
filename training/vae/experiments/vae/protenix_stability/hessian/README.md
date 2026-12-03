@@ -14,6 +14,8 @@ The [delayed cooling comparison](prior-cooling.md) starts Newton and SGD at thre
 
 The seed-17 benchmark compares optimizer losses at equal attempted updates on Protenix and Nesso‑1. A separate Nesso‑1 study uses three starts. [Protocol and job receipts](compute-time.md)
 
+The joint-objective study compares rank-16 Newton and SGD on two seeds with Nesso‑1 contributing 2.5 times the Protenix gradient norm at initialization. [Weights and paired run records](joint-objective.md)
+
 The [seven-level learning-rate sweep](proportional-rates.md) calibrates the learning rates on saved direction norms and lets the realized step lengths vary. The earlier [fixed-length array](fixed-lengths.md) was canceled with zero completed updates.
 
 ## JQ1 ligand recovery pilot

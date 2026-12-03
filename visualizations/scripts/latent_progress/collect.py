@@ -215,7 +215,49 @@ def compute_benchmarks(base, retries):
                     "founder_sha256", "checkpoint", "learning_rates", "radius", "updates", "scorer")):
                 raise ValueError(f"Different founders or optimizer protocols for Nesso seed {seed}")
             pairs[seed] = dict(newton=n, sgd=g)
-    return dict(point_axis="update", timed=timed, standard=standard, replicationPairs=pairs)
+    return dict(point_axis="update", timed=timed, standard=standard, replicationPairs=pairs,
+                jointPairs=joint_pairs(base))
+
+
+def joint_pairs(base):
+    control = Path.home() / "dbmol-control/protenix-vae-joint25-20261203a"
+    pairs = {}
+    for seed in (18, 29):
+        registration = control / f"seed-{seed}.receipt.json"
+        if not registration.is_file():
+            continue
+        receipt = json.loads(registration.read_bytes())
+        root = base / f"20261203-vae-joint25-01/seed-{seed}/paired"
+        if (receipt["seed"], receipt["output"], receipt["updates"]) != (seed, str(root), 100):
+            raise ValueError(f"Unexpected joint registration in {registration}")
+        job = f"{receipt['job']}[{receipt['index']}]"
+        contract = root / "contract.json"
+        settings = json.loads(contract.read_bytes()) if contract.is_file() else None
+        if settings and (settings["source"], settings["founder_sha256"], settings["calibration"],
+                        settings["target_ratio"], settings["updates"]) != (
+                receipt["manifest"], receipt["founder_sha256"], "fixed_at_founder", 2.5, 100):
+            raise ValueError(f"Joint objective contract differs from receipt for {job}")
+        pair = dict(gpu=receipt["gpu"], status="DONE" if (root / "finished.json").is_file() else scheduler_status(job))
+        for method in ("sgd", "rank16"):
+            path = root / method
+            history = path / "steps.jsonl"
+            rows = ([json.loads(line) for line in history.read_bytes().split(b"\n")[:-1]]
+                    if history.is_file() else [])
+            if rows and (not settings or len(rows) > 100 or
+                         any(r["update"] != i for i, r in enumerate(rows, 1))):
+                raise ValueError(f"Invalid joint update sequence in {history}")
+            finish = path / "finished.json"
+            endpoint = json.loads(finish.read_bytes())["endpoint"] if finish.is_file() else {}
+            points = []
+            for i, row in enumerate(rows):
+                # Row i+1 measured its input gradient. The final state is measured separately.
+                metrics = rows[i+1]["center"] if i+1 < len(rows) else endpoint
+                points.append([row["update"], row["relaxed_loss"], row["valid"], row["protenix_loss"],
+                               row["nesso_loss"], metrics.get("weighted_nesso_to_protenix")])
+            pair[method] = dict(method=method, width=1 if method == "rank16" else None,
+                                points=points, settings=settings)
+        pairs[seed] = pair
+    return pairs
 
 
 def initialization_studies(base):

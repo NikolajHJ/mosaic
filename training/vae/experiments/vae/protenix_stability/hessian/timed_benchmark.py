@@ -35,6 +35,8 @@ class TimedProtenix(MosaicProtenixScorer):
 
 def run(args):
     setup_start = time.monotonic()
+    if (args.scorer == "joint") != (args.method == "paired"):
+        raise ValueError("The joint objective uses a paired SGD and rank-16 run")
     plan = read_state(args.plan)
     expected_block, expected_smiles, seed = BLOCK_SHA, FOUNDER, 17
     if args.founder_index is not None:
@@ -80,6 +82,11 @@ def run(args):
         raise ValueError("Changed founder mask or latent")
 
     args.output.mkdir(parents=True, exist_ok=False)
+    if args.scorer == "joint":
+        from .joint_benchmark import run_pair
+
+        return run_pair(args, plan, model, design, rates, point, active, labels, upper,
+                        expected_smiles, expected_block, seed, before)
     with contextlib.ExitStack() as stack:
         if args.scorer == "protenix":
             worker = TimedProtenix(model.spec, active,
@@ -197,6 +204,6 @@ if __name__ == "__main__":
     parser.add_argument("--updates", type=int, default=100)
     parser.add_argument("--batch-width", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--serial-on-batch-oom", action="store_true")
-    parser.add_argument("--method", choices=METHODS, required=True)
-    parser.add_argument("--scorer", choices=("protenix", "nesso"), required=True)
+    parser.add_argument("--method", choices=(*METHODS, "paired"), required=True)
+    parser.add_argument("--scorer", choices=("protenix", "nesso", "joint"), required=True)
     run_with_batch_fallback(parser.parse_args())

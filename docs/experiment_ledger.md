@@ -1,3 +1,7 @@
+### 2026-12-03 — Submitted paired Newton and SGD on the combined Protenix and Nesso‑1 loss
+
+DTU accepted seed 18 on L40S (`30568405[1]`) and seed 29 on A100 80 GB (`30568408[3]`). Each seed has 100 attempted updates per method, serial probes, clipping and backtracking. The fixed loss weights target a Nesso‑1-to-Protenix gradient norm ratio of 2.5 at the founder. The experiment records subsequent ratio drift and both raw losses. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/joint-objective.md)
+
 ### 2026-12-03 — Submitted paired Nesso‑1 rank-16 replications
 
 At update 100 on seed 17, Nesso‑1 rank-16 Newton reached 0.34905 versus 0.45415 for SGD. DTU accepted Newton for three additional seeds, 18 (`30564477[1]`), 23 (`30564478[2]`) and 29 (`30564480[3]`), and the missing seed-23 SGD control (`30564479[2]`). Seeds 18 and 29 already have complete SGD controls. Each pair uses clipping, backtracking and 100 attempts. [Protocol, batching and endpoints](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md#nesso1-paired-seed-replication)
