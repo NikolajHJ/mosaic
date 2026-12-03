@@ -18,7 +18,7 @@ from latentmol.experiments import file_sha256, write_json
 from latentmol.graph_policy import graph_from_decoder
 from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
 
-from .one_update import BLOCK_SHA, FOUNDER, STEP
+from .one_update import BLOCK_SHA, FOUNDER, SCALES, STEP
 from .trajectory import check_model, initial_state, one_iteration, read_state
 
 
@@ -119,6 +119,10 @@ def run(args):
             if any(not np.isfinite(g).all() or not math.isclose(f, warm, abs_tol=5e-6, rel_tol=2e-5)
                    for g, f in warm_batch):
                 raise ValueError("Warm batch does not reproduce the founder score")
+            if args.scorer == "nesso":
+                scalar = scorer.founder_gradient.astype(np.float64)
+                optimizer_settings["founder_batch_gradient_relative_error"] = [
+                    float(np.linalg.norm(g - scalar) / np.linalg.norm(scalar)) for g, _ in warm_batch]
         hardware = subprocess.check_output(
             ["nvidia-smi", "--query-gpu=name,memory.total,compute_mode", "--format=csv,noheader"], text=True).strip()
         write_json(args.output / "contract.json", dict(
@@ -128,7 +132,7 @@ def run(args):
             updates=args.updates, batch_width=args.batch_width if curvature else None,
             loss_scale=factor, learning_rates=rates, radius=design.max_step_norm, setup_seconds=time.monotonic()-setup_start,
             trajectory_file="steps.jsonl", first_order_trial="value_only", founder_loss=state["contact"]/factor,
-            optimizer_settings=optimizer_settings,
+            optimizer_settings=optimizer_settings, clipping=True, backtracking_scales=SCALES,
         ))
         arm = "hessian" if curvature else "gradient"
         proposal = "block-krylov16" if args.method == "rank16" else "damped"
@@ -142,10 +146,10 @@ def run(args):
                 elapsed = time.monotonic() - start
                 sample = dict(update=index, elapsed_seconds=elapsed, relaxed_loss=row["contact"]/factor,
                               valid=row["valid"], smiles=row["smiles"], accepted=row["accepted"],
-                              seconds=row["seconds"], calls=row["calls"])
+                              seconds=row["seconds"], calls=row["calls"], clipped=row["clipped"],
+                              scored_trials=len(row["trials"]))
                 if alternative:
                     sample["diagnostics"] = row["diagnostics"]
-                    sample["clipped"] = row["clipped"]
                     sample["accepted_scale"] = next((t["scale"] for t in row["trials"] if t["accepted"]), None)
                 if args.method == "rank16-reuse" and not row["accepted"]:
                     direction_provider.invalidate()
@@ -160,6 +164,25 @@ def run(args):
                elapsed_seconds=elapsed, relaxed_loss=state["contact"]/factor, native_shutdown=scorer.shutdown_status))
 
 
+def run_with_batch_fallback(args):
+    if not args.serial_on_batch_oom:
+        return run(args)
+    if (args.scorer, args.method, args.batch_width) != ("nesso", "rank16", 2):
+        raise ValueError("Serial fallback requires paired Nesso rank-16 probes")
+    try:
+        return run(args)
+    except RuntimeError as error:
+        # A failed native request terminates the worker. Restart from the same
+        # founder with a fresh worker and retain any partial batched trajectory.
+        if not str(error).startswith("Nesso batch_gradient failed: OutOfMemoryError: CUDA out of memory"):
+            raise
+        write_json(args.output / "batch-oom.json", dict(reason=str(error), requested_width=2, retry_width=1))
+    serial = argparse.Namespace(**vars(args))
+    serial.output = args.output / "serial-retry"
+    serial.batch_width = 1
+    return run(serial)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("plan", "checkpoint", "design", "native", "block", "rate-plan", "output"):
@@ -168,11 +191,12 @@ if __name__ == "__main__":
     parser.add_argument("--nesso-plan", type=Path)
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--founders", type=Path)
-    parser.add_argument("--founder-index", type=int, choices=(1, 3))
+    parser.add_argument("--founder-index", type=int, choices=(1, 2, 3))
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--source-sha256", required=True)
     parser.add_argument("--updates", type=int, default=100)
     parser.add_argument("--batch-width", type=int, choices=(1, 2, 4), default=4)
+    parser.add_argument("--serial-on-batch-oom", action="store_true")
     parser.add_argument("--method", choices=METHODS, required=True)
     parser.add_argument("--scorer", choices=("protenix", "nesso"), required=True)
-    run(parser.parse_args())
+    run_with_batch_fallback(parser.parse_args())

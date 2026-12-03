@@ -813,6 +813,31 @@ function renderComputeBenchmarks() {
     render();
     $("computePlots").append(section);
   }
+  const pairs = Object.entries(dataSet.replicationPairs ?? {});
+  if (pairs.length) {
+    $("nessoPairs").hidden = false;
+    const shared = ({newton, sgd}) => Math.min(newton.points.length, sgd.points.length);
+    const progress = run => `${status(run)} · ${run.points.length}/100`;
+    $("nessoPairResults").innerHTML = table(
+      ["Seed", "Rank-16 probes", "Newton progress", "SGD progress", "Shared update", "Newton loss", "SGD loss", "Gap"],
+      pairs.map(([seed, pair]) => {
+        const {newton, sgd} = pair, count = shared(pair);
+        const a = newton.points[count - 1]?.[1], b = sgd.points[count - 1]?.[1];
+        const probes = (newton.width === 1 ? "Serial" : "Batch " + newton.width) +
+          (newton.serial_retry ? " after batch OOM" : "") + " · " +
+          (newton.settings?.hardware?.split(",")[0] ?? newton.queued_gpu);
+        return [seed, escapeHtml(probes), progress(newton), progress(sgd), count || "—",
+          fmt(a, 5), fmt(b, 5), count ? signed(b - a) : "—"];
+      }));
+    const select = $("nessoPairSeed");
+    select.innerHTML = pairs.map(([seed]) => `<option value="${seed}">${seed}</option>`).join("");
+    const plot = () => {
+      const pair = dataSet.replicationPairs[select.value];
+      $("nessoPairChart").innerHTML = computePlot([pair.newton, pair.sgd], shared(pair));
+    };
+    select.addEventListener("change", plot);
+    plot();
+  }
   if (dataSet.standard.length) {
     $("nesso100").hidden = false;
     $("nesso100Results").innerHTML = table(

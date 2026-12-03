@@ -1,3 +1,7 @@
+### 2026-12-03 — Submitted paired Nesso‑1 rank-16 replications
+
+At update 100 on seed 17, Nesso‑1 rank-16 Newton reached 0.34905 versus 0.45415 for SGD. DTU accepted Newton for three additional seeds, 18 (`30564477[1]`), 23 (`30564478[2]`) and 29 (`30564480[3]`), and the missing seed-23 SGD control (`30564479[2]`). Seeds 18 and 29 already have complete SGD controls. Each pair uses clipping, backtracking and 100 attempts. [Protocol, batching and endpoints](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md#nesso1-paired-seed-replication)
+
 ### 2026-12-02 — Converted the seed-17 optimizer comparisons to attempted updates
 
 The benchmark now targets 100 attempts per method. DTU accepted Protenix rank 16 on V100 (`30555523[1]`), Protenix full Newton on A100 (`30555524[2]`) and Nesso‑1 serial rank 16 on L40S (`30555525[1]`). Four existing trajectories supply their first 100 attempts. At the archived Nesso‑1 shared update 37, rank 16 scored 0.34991 and SGD scored 0.45453. [Protocol and run records](../training/vae/experiments/vae/protenix_stability/hessian/compute-time.md)

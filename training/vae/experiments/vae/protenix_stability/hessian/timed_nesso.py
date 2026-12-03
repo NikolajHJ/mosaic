@@ -35,6 +35,7 @@ class TimedNesso:
             if not math.isfinite(norm) or norm <= 0 or not math.isfinite(reference_norm) or reference_norm <= 0:
                 raise FloatingPointError("Calibration needs positive finite latent gradient norms")
             self.factor = reference_norm / norm
+            self.founder_gradient = gradient.detach().flatten().numpy().copy() * self.factor
             self.identity = dict(self.worker.identity, loss_multiplier=self.factor,
                                  nesso_founder_gradient_norm=norm, protenix_founder_gradient_norm=reference_norm)
         except BaseException:

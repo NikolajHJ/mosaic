@@ -179,6 +179,13 @@
         <div class="sectionHead"><h2>Loss by attempted update</h2></div>
         <p class="note">Each method starts from seed 17 with clipping and backtracking. Update 0 is the founder. Each proposal counts once, including a proposal for which every trial was rejected. Choose an update to compare the saved losses at that point. Lower is better.</p>
         <div id="computePlots" class="computePlots"></div>
+        <div id="nessoPairs" hidden>
+          <h3>Nesso‑1 across seeds</h3>
+          <p>Both methods use clipping and backtracking. Each row compares raw relaxed affinity loss at the latest shared update. A positive gap favors rank‑16 Newton.</p>
+          <div class="tablescroll"><table id="nessoPairResults"></table></div>
+          <label>Plot seed <select id="nessoPairSeed"></select></label>
+          <div class="computePlots"><div id="nessoPairChart"></div></div>
+        </div>
         <div id="nesso100" hidden>
           <h3>Nesso‑1 at 100 updates</h3>
           <div class="tablescroll"><table id="nesso100Results"></table></div>

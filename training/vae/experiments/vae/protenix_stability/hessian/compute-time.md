@@ -16,6 +16,23 @@ The three shorter archives contain scores and decoded molecules at each update. 
 
 The new output root is `/work3/s234818/mosaic/runs/20261202-vae-update100-01`. The control directory is `~/dbmol-control/protenix-vae-update100-20261202a` and the local snapshot and receipts are in `~/mosaic-artifacts/protenix-vae-update100-20261202a`.
 
+## Nesso‑1 paired seed replication
+
+The seed-17 comparison finished at 0.34905 for rank-16 Newton and 0.45415 for SGD after 100 attempts. The follow-up tests the same optimizers on the saved initializations for seeds 18, 23 and 29. These were the first three distinct valid decodes in the original Protenix founder panel. The seeds were fixed before testing their Nesso‑1 Newton outcomes.
+
+| Seed | Rank-16 Newton | SGD |
+| --- | --- | --- |
+| 17 | Completed on L40S, serial probes | Completed on A100, 0.45415 |
+| 18 | `30564477[1]`, A100 80 GB, two probes per batch | Completed on A100, 0.49110 |
+| 23 | `30564478[2]`, L40S, serial probes | `30564479[2]`, L40S |
+| 29 | `30564480[3]`, A100 80 GB, two probes per batch | Completed on A100, 0.20026 |
+
+Each pair uses the identical saved 256-dimensional latent, frozen VAE checkpoint and founder-derived Nesso‑1 crop. The SGD and Newton rates in scaled loss units are 60 and 328.47411. The founder-gradient calibration follows the seed-17 protocol. Both arms clip the proposed latent L2 displacement to a maximum of 0.5 and try up to eight halvings. A rejected ladder keeps the latent and counts once toward the 100 attempts. The primary comparison is SGD minus Newton raw relaxed affinity loss at update 100 for each seed. The report also shows losses at the latest shared update while runs are in progress. [Paired seed report](http://127.0.0.1:8798/#nessoPairs)
+
+Each Newton update rebuilds the same rank-16 approximation. Probe batching changes how the 32 native gradient evaluations are scheduled. Width two previously exhausted memory on all three 48 GB L40S attempts. The new width-two jobs request 80 GB A100s and record the founder loss and gradient checks against scalar scoring. If a batched gradient exhausts CUDA memory, the job records the error, retains the partial attempt, and starts a fresh 100-update scalar run from the same founder in `serial-retry/`. Earlier V100 trials exhausted memory on a single gradient.
+
+The command is `run_timed_benchmark.sh ROOT OUTPUT MANIFEST nesso replication METHOD WIDTH` with indices 1, 2 and 3 for seeds 18, 23 and 29. The receipts and source snapshot are under `~/dbmol-control/protenix-vae-nesso-seeds100-20261203a/` and locally under `~/mosaic-artifacts/protenix-vae-nesso-seeds100-20261203a/`. The DTU output root is `/work3/s234818/mosaic/runs/20261203-vae-nesso-seeds100-01/`. The two existing SGD controls came from `20261130-vae-timed20-01/nesso100/` and completed all 100 attempts with matching founder, checkpoint, rates and clipping radius.
+
 ## Original 20-minute protocol
 
 The original comparison started all three methods from the same seed-17 latent and frozen VAE checkpoint 633116. Rank-16 Krylov and full damped Newton used four gradient probes per native batch. SGD used the negative gradient. All three used loss-only backtracking and a maximum latent L2 displacement of 0.5. The timer started after warmup and model loading. The worker saved completed updates.

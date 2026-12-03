@@ -25,6 +25,21 @@ elif [[ "$mode" == "serial" ]]; then
     [[ "$scorer" == "nesso" && "$LSB_JOBINDEX" =~ ^[12]$ ]]
     output=$output/$method
     options+=(--batch-width 1)
+elif [[ "$mode" == "replication" ]]; then
+    [[ "$scorer" == "nesso" ]]
+    seeds=(18 23 29)
+    index=$LSB_JOBINDEX
+    seed=${seeds[$index-1]}
+    method=$6
+    width=$7
+    [[ "$method" == "rank16" && "$width" =~ ^[12]$ || "$method" == "sgd" && "$width" == 1 ]]
+    block=$root/founders/initial-$index.npz
+    reference=/work3/s234818/mosaic/runs/20261129-vae-backtrack60-multistart-01/initial-$index
+    output=$output/seed-$seed/$method
+    options+=(--batch-width "$width" --founders "$root/founders/founders.json" --founder-index "$index")
+    if [[ "$width" == 2 ]]; then
+        options+=(--serial-on-batch-oom)
+    fi
 elif [[ "$mode" == "standard" ]]; then
     seeds=(17 18 29)
     seed=${seeds[$LSB_JOBINDEX-1]}

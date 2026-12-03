@@ -180,7 +180,42 @@ def compute_benchmarks(base, retries):
                 if method == "dense" and retries.get("dense_deferred"):
                     arm["outcome"] = "Deferred"
                 standard.append(arm)
-    return dict(point_axis="update", timed=timed, standard=standard)
+    replication = Path.home() / "dbmol-control/protenix-vae-nesso-seeds100-20261203a"
+    replication_root = base / "20261203-vae-nesso-seeds100-01"
+    pairs = {}
+    if replication.is_dir():
+        sgd = {r["seed"]: r for r in standard if r["method"] == "sgd"}
+        newton = {17: r["replacement"] for r in timed.get("nesso", [])
+                  if r["method"] == "rank16" and "replacement" in r}
+        for seed, method in ((18, "rank16"), (23, "rank16"), (23, "sgd"), (29, "rank16")):
+            receipt_path = replication / f"seed-{seed}-{method}.receipt.json"
+            if not receipt_path.is_file():
+                continue
+            receipt = json.loads(receipt_path.read_bytes())
+            path = replication_root / f"seed-{seed}" / method
+            if (receipt["seed"], receipt["method"], receipt["updates"], receipt["output"]) != (
+                    seed, method, 100, str(path)):
+                raise ValueError(f"Unexpected Nesso seed registration in {receipt_path}")
+            width = receipt["width"]
+            fallback = (path / "batch-oom.json").is_file()
+            if fallback:
+                path, width = path / "serial-retry", 1
+            job = f"{receipt['job']}[{receipt['index']}]"
+            arm = run(path, job, method, seed, width)
+            settings = arm["settings"]
+            if settings and (settings["source"], settings["founder_sha256"], settings["budget_unit"],
+                             settings["updates"], settings["scorer"]) != (
+                    receipt["manifest"], receipt["founder_sha256"], "attempted_updates", 100, "nesso"):
+                raise ValueError(f"Nesso seed contract differs from receipt for {job}")
+            arm.update(queued_gpu=receipt["gpu"], serial_retry=fallback)
+            (sgd if method == "sgd" else newton)[seed] = arm
+        for seed in sorted(sgd.keys() & newton.keys()):
+            n, g = newton[seed], sgd[seed]
+            if n["settings"] and g["settings"] and any(n["settings"][k] != g["settings"][k] for k in (
+                    "founder_sha256", "checkpoint", "learning_rates", "radius", "updates", "scorer")):
+                raise ValueError(f"Different founders or optimizer protocols for Nesso seed {seed}")
+            pairs[seed] = dict(newton=n, sgd=g)
+    return dict(point_axis="update", timed=timed, standard=standard, replicationPairs=pairs)
 
 
 def initialization_studies(base):
