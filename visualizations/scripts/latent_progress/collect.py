@@ -89,6 +89,48 @@ def retry_jobs():
     return jobs
 
 
+def identities(path, rows):
+    founder = path / "founder.json"
+    first = json.loads(founder.read_bytes()) if founder.is_file() else {}
+    return [[r.get("smiles") if r.get("valid") else None, r.get("accepted"), r.get("clipped")]
+            for r in [first, *rows]]
+
+
+def blend_pairs(base):
+    control = Path.home() / "dbmol-control/protenix-vae-hardmix-20261204a"
+    pairs = {}
+    for seed in (17, 18, 29):
+        registration = control / f"{seed}.receipt.json"
+        if not registration.is_file():
+            continue
+        receipt = json.loads(registration.read_bytes())
+        root = base / f"20261204-vae-hardmix-01/seed-{seed}"
+        if receipt["output"] != str(root):
+            raise ValueError("Unexpected argmax blend registration")
+        settings = None
+        if (root / "contract.json").is_file():
+            settings = json.loads((root / "contract.json").read_bytes())
+            if (settings["source"], settings["initialization_seed"], settings["updates"]) != (receipt["manifest"], seed, 100):
+                raise ValueError("Unexpected argmax blend contract")
+            first = json.loads((root / "founder.json").read_bytes())
+            settings.update(founder_loss=first["contact"], founder_hard=first["hard_contact"])
+        status = "DONE" if (root / "finished.json").is_file() else scheduler_status(receipt["job"])
+        for policy in ("fixed", "blended"):
+            pair = dict(status=status, gpu=receipt["gpu"], seed=seed, policy=policy)
+            for arm, method in (("hessian", "rank16"), ("gradient", "sgd")):
+                rows = []
+                for file in sorted((root / f"{arm}-{policy}").glob("step-*.json")) if settings else ():
+                    row = json.loads(file.read_bytes())
+                    if row["step"] != len(rows)+1 or row["arm"] != arm:
+                        raise ValueError(f"Invalid blend update at {file}")
+                    rows.append(row)
+                pair[method] = dict(job=receipt["job"], width=4, settings=settings, identities=identities(root, rows),
+                    points=[[r["step"], r["contact"], r["valid"], r["hard_contact"], r["warm_contact"],
+                             r["hard_fraction"]] for r in rows])
+            pairs[f"{seed}-{policy}"] = pair
+    return pairs
+
+
 def compute_benchmarks(base, retries):
     root = base / "20261130-vae-timed20-01"
 
@@ -112,6 +154,7 @@ def compute_benchmarks(base, retries):
                 raise ValueError("Timed trajectory differs from its registered founder or batch width")
         return dict(job=job, status="DONE" if (path / "finished.json").is_file() else scheduler_status(job),
                     method=method, seed=seed, width=width, settings=settings,
+                    identities=identities(path, rows) if settings and settings.get("updates") == 100 else [],
                     points=[[r["update"], r["relaxed_loss"], r["valid"]] for r in rows])
 
     methods = ("rank16", "dense", "sgd")
@@ -216,7 +259,7 @@ def compute_benchmarks(base, retries):
                 raise ValueError(f"Different founders or optimizer protocols for Nesso seed {seed}")
             pairs[seed] = dict(newton=n, sgd=g)
     return dict(point_axis="update", timed=timed, standard=standard, replicationPairs=pairs,
-                jointPairs=joint_pairs(base))
+                jointPairs=joint_pairs(base), blendPairs=blend_pairs(base))
 
 
 def joint_pairs(base):
@@ -255,7 +298,7 @@ def joint_pairs(base):
                 points.append([row["update"], row["relaxed_loss"], row["valid"], row["protenix_loss"],
                                row["nesso_loss"], metrics.get("weighted_nesso_to_protenix")])
             pair[method] = dict(method=method, width=1 if method == "rank16" else None,
-                                points=points, settings=settings)
+                                points=points, settings=settings, job=job, identities=identities(root, rows))
         pairs[seed] = pair
     return pairs
 

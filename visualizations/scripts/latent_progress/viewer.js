@@ -60,7 +60,7 @@ const current = () => runs[study];
 const runArms = (run = current()) => Object.keys(run.rows);
 const armLabel = (arm) => arm === "hessian"
   ? proposalNames[current().hessian_proposal] ?? (current().krylov_rank ? "Rank-" + current().krylov_rank + " Krylov" : armNames[arm])
-  : current().sgdHardware ? "SGD · " + current().sgdHardware.replace("NVIDIA ", "") : armNames[arm];
+  : current().pair ? "SGD" : current().sgdHardware ? "SGD · " + current().sgdHardware.replace("NVIDIA ", "") : armNames[arm];
 const statusLabel = (run) => run.n === run.target ? "Complete"
   : { RUN: "Running", PEND: "Queued", DONE: "Ended", EXIT: "Exited" }[run.scheduler] || "Status unconfirmed";
 const parisTime = (date) =>
@@ -70,6 +70,15 @@ const parisTime = (date) =>
     timeZone: "Europe/Paris",
   }).format(date);
 function renderOverview(run) {
+  if (run.pair) {
+    $("runOverview").textContent = run.objective + " · " + arms.map(a => {
+      const rows = run.rows[a], last = rows.at(-1);
+      return armLabel(a) + " " + rows.length + "/100 · " +
+        statusLabel({n: rows.length, target: 100, scheduler: run.pair[a].status ?? run.scheduler}) +
+        (last ? " · " + fmt(last.loss, 5) + (last.valid ? " (valid)" : " (invalid)") : "");
+    }).join("  |  ");
+    return;
+  }
   const rates = run.rates ?? run.backtrackedRates;
   const rate = run.hessian_proposal === "trust-region" ? " · Radius-constrained solve"
     : rates ? " · Hessian LR " + small(rates.hessian) : "";
@@ -94,6 +103,7 @@ const confidenceMissing = {
 };
 
 function graphFounder(run, arm, metric) {
+  if (run.pair) return run.initial[arm]?.[metric];
   if (metric === "loss") return run.armFounders?.[arm] ?? run.founder;
   if (arm === "gradient" && run.gradientMetricFounders) return run.gradientMetricFounders[metric];
   return {argmaxLoss: run.argmaxFounder, vina: run.vinaFounder, ipsae: run.ipsaeFounder, pae: run.paeFounder}[metric];
@@ -101,6 +111,9 @@ function graphFounder(run, arm, metric) {
 
 function chart() {
   const r = current(), metric = $("measure").value;
+  const note = !r.pair ? measureNotes[metric] : metric === "loss" ? r.objective + ". Lower is better."
+    : metric === "argmaxLoss" && r.kind !== "blend" ? "No argmax loss trajectory was recorded for this objective."
+    : measureNotes[metric];
   const visible = runArms(r);
   const w = Math.max($("plot").clientWidth, 260),
     h = $("plot").clientHeight,
@@ -129,7 +142,7 @@ function chart() {
   if (!all.length) {
     $("plot").textContent = r.n ? "No measured values for this selection." : "Waiting for saved updates.";
     $("plot").title = "";
-    $("plotnote").textContent = confidenceMissing[metric] ?? measureNotes[metric];
+    $("plotnote").textContent = confidenceMissing[metric] ?? note;
     plotted = [];
     return;
   }
@@ -244,12 +257,12 @@ function chart() {
   $("plot").innerHTML = s + "</svg>";
   const summaries = visible.map(arm => {
     const row = r.rows[arm][iteration - 1];
-    const value = row ? row[metric] : graphFounder(r, arm, metric);
-    const invalid = metric === "argmaxLoss" && row?.argmaxValid === false;
+    const value = iteration ? row?.[metric] : graphFounder(r, arm, metric);
+    const invalid = (r.pair || metric === "argmaxLoss") && row?.argmaxValid === false;
     return armLabel(arm) + " · " + (value == null ? "score unavailable" : fmt(value, 4))
       + (invalid ? " (invalid decode)" : "");
   });
-  $("plotnote").textContent = measureNotes[metric] + " Update " + iteration + " · " + summaries.join(" | ");
+  $("plotnote").textContent = note + " Update " + iteration + " · " + summaries.join(" | ");
 }
 function nearest(e) {
   const box = $("plot").getBoundingClientRect(),
@@ -272,6 +285,24 @@ $("plot").onclick = (e) => {
 function metrics() {
   const r = current(),
     s = r.stats;
+  if (r.pair) {
+    const n = Math.min(...arms.map(a => r.rows[a].length));
+    $("takeaway").textContent = n ? "At shared update " + n + ", SGD minus Newton loss is " +
+      signed(r.rows.gradient[n-1].loss - r.rows.hessian[n-1].loss) + ". Positive favors Newton."
+      : "Waiting for a shared update.";
+    $("metrics").innerHTML = table(["Method", "Job", "Probe batch", "Valid updates", "Accepted", "Best relaxed loss at valid update"],
+      arms.map(a => {
+        const history = r.rows[a], valid = history.filter(x => x.valid);
+        return [armLabel(a), escapeHtml(r.pair[a].job ?? "—"), a === "hessian" ? r.pair[a].width : "—",
+          valid.length + " / " + history.length, history.length && history[0].accepted != null
+            ? history.filter(x => x.accepted).length : "—", valid.length ? fmt(Math.min(...valid.map(x => x.loss)), 5) : "—"];
+      }));
+    $("budget").textContent = r.kind === "joint"
+      ? "Weights are fixed per seed. The starting Nesso‑1 to Protenix gradient norm ratio is 2.5. Compare joint losses within a seed."
+      : r.kind === "blend" ? "Both policies share updates 1–30. Compare valid argmax scores as the blend weight changes."
+      : "The chart reports unscaled Nesso‑1 affinity loss. Validity refers to the decoded molecule. A relaxed loss is not a discrete affinity measurement.";
+    return;
+  }
   if (r.founder == null && !r.rates) {
     $("takeaway").textContent = statusLabel(r) + " · Waiting for the first saved state.";
     $("metrics").innerHTML = "";
@@ -369,6 +400,20 @@ function detail() {
     activeArms = runArms(r),
     rows = activeArms.map((a) => r.rows[a][iteration - 1]);
   $("decisionNote").textContent = "";
+  if (r.pair) {
+    $("inspectTitle").textContent = "Selected update · " + iteration;
+    $("localInfo").textContent = "";
+    const extra = r.kind === "joint" ? ["Protenix", "Nesso‑1", "Weighted norm ratio"]
+      : r.kind === "blend" ? ["Argmax", "Original soft", "Hard fraction"] : [];
+    const flag = x => x == null ? "—" : x ? "Yes" : "No";
+    $("ladder").innerHTML = table(["Method", "Relaxed loss", "Valid", "Accepted", "Clipped", ...extra],
+      arms.map(a => {
+        const x = iteration ? r.rows[a][iteration-1] : r.initial[a];
+        return [armLabel(a), fmt(x?.loss, 5), flag(x?.valid), flag(x?.accepted), flag(x?.clipped),
+          ...extra.map((_, i) => fmt(x?.extra?.[i], 5))];
+      }));
+    return;
+  }
   if (r.rates && iteration > 0) {
     $("inspectTitle").textContent = "Scored endpoints · iteration " + iteration;
     $("localInfo").textContent = "";
@@ -827,7 +872,8 @@ function renderComputeBenchmarks() {
           (newton.serial_retry ? " after batch OOM" : "") + " · " +
           (newton.settings?.hardware?.split(",")[0] ?? newton.queued_gpu);
         return [seed, escapeHtml(probes), progress(newton), progress(sgd), count || "—",
-          fmt(a, 5), fmt(b, 5), count ? signed(b - a) : "—"];
+          fmt(a, 5) + (newton.points[count-1]?.[2] === false ? " (invalid)" : ""),
+          fmt(b, 5) + (sgd.points[count-1]?.[2] === false ? " (invalid)" : ""), count ? signed(b - a) : "—"];
       }));
     const select = $("nessoPairSeed");
     select.innerHTML = pairs.map(([seed]) => `<option value="${seed}">${seed}</option>`).join("");
@@ -1059,7 +1105,8 @@ let moleculeSteps = [];
 
 function drawMoleculePair() {
   const {arms: frames, replayed} = moleculeStudies[study];
-  const hasFrames = frames.hessian.length > 0;
+  const size = Math.max(...Object.values(frames).map(x => x.length));
+  const hasFrames = size > 0;
   $("moleculePair").hidden = !hasFrames;
   $("moleculeScrub").hidden = !hasFrames;
   $("moleculeMode").disabled = !hasFrames;
@@ -1069,7 +1116,7 @@ function drawMoleculePair() {
   }
   const i = iteration;
   moleculeSlider.value = moleculeSteps.indexOf(i);
-  $("moleculeIndex").textContent = i + " / " + (frames.hessian.length - 1);
+  $("moleculeIndex").textContent = i + " / " + (size - 1);
   moleculeSlider.setAttribute("aria-valuetext", "Iteration " + i);
   const navigation = $("moleculeMode").value === "changes"
     ? "The slider includes the starting molecule and each iteration with a decoded structure change."
@@ -1080,12 +1127,21 @@ function drawMoleculePair() {
     const history = frames[card.dataset.arm];
     card.hidden = !history;
     if (!history) continue;
-    const [id, loss] = history[i];
+    const [id, loss] = history[i] ?? [];
     const structure = structures[id];
     const img = card.querySelector("img");
+    img.hidden = !structure;
+    if (!structure) {
+      const invalid = current().rows[card.dataset.arm][i-1]?.valid === false;
+      card.querySelector(".moleculeCaption").textContent = !history[i] ? "Update unavailable"
+        : (invalid ? "Invalid decode" : "Structure unavailable") + " · Relaxed loss " + fmt(loss, 5);
+      card.querySelector("code").textContent = "No drawable structure in this snapshot.";
+      continue;
+    }
     const url = $("molecules").dataset.assets + "/" + structure.image;
     if (img.getAttribute("src") !== url) img.setAttribute("src", url);
-    const change = i === 0 ? "Starting molecule" : id === history[i - 1][0] ? "Same structure" : "Structure changed";
+    const change = i === 0 ? "Starting molecule" : !history[i-1]?.[0] ? "Valid structure"
+      : id === history[i - 1][0] ? "Same structure" : "Structure changed";
     card.querySelector(".moleculeCaption").textContent = change + " · Relaxed loss " + fmt(loss, 5)
       + (structure.reason ? " · Raw graph (" + structure.reason + ")" : "");
     card.querySelector("code").textContent = structure.smiles || "No valid canonical SMILES. The drawing shows the raw decoded graph.";
@@ -1095,15 +1151,51 @@ function drawMoleculePair() {
 function updateMoleculeSteps() {
   const frames = moleculeStudies[study].arms;
   const onlyChanges = $("moleculeMode").value === "changes";
-  moleculeSteps = frames.hessian.map((_, i) => i).filter((i) =>
-    !onlyChanges || i === 0 || Object.values(frames).some(history => history[i][0] !== history[i - 1][0]));
+  const size = Math.max(...Object.values(frames).map(x => x.length));
+  moleculeSteps = Array.from({length:size}, (_, i) => i).filter((i) =>
+    !onlyChanges || i === 0 || Object.values(frames).some(history => history[i]?.[0] !== history[i - 1]?.[0]));
   moleculeSlider.max = Math.max(0, moleculeSteps.length - 1);
   moleculeSlider.disabled = moleculeSteps.length < 2;
 }
 const uncapped = data.rateSweep.map((pair) => pair.key).sort((a, b) =>
   runs[b].target - runs[a].target || runs[a].rates.gradient - runs[b].rates.gradient);
 const runKeys = Object.keys(data.runs);
+function registerPairs(group, kind, objective, name) {
+  return Object.entries(data.computeBenchmarks?.[group] ?? {}).filter(([id]) =>
+    moleculeStudies[kind + "-" + id]).map(([id, source]) => {
+    const key = kind + "-" + id;
+    const pair = {hessian: source.newton ?? source.rank16, gradient: source.sgd};
+    const initial = {}, rows = {};
+    for (const arm of arms) {
+      const {settings: s, points, identities} = pair[arm];
+      const frames = moleculeStudies[key].arms[arm];
+      const point = ([step, loss, valid, ...extra]) => ({
+        step, loss, valid, extra, argmaxValid: valid, vina: frames[step]?.[2],
+        argmaxLoss: kind === "blend" ? extra[0] : null,
+        accepted: identities?.[step]?.[1], clipped: identities?.[step]?.[2]
+      });
+      if (s) {
+        const f = s.founder_metrics;
+        initial[arm] = point([0, s.founder_loss, frames[0]?.[0] ? true : null,
+          ...(f ? [f.protenix_loss, f.nesso_loss, f.weighted_nesso_to_protenix]
+                : kind === "blend" ? [s.founder_hard, s.founder_loss, 0] : [])]);
+      }
+      rows[arm] = points.map(point);
+    }
+    const s = pair.hessian.settings ?? pair.gradient.settings;
+    const policy = !source.policy ? "" : source.policy === "fixed" ? " · Soft control" : " · Ramp to 80% argmax";
+    runs[key] = {pair, kind, objective, initial, rows, krylov_rank:16, target:100,
+      title: name + " · Seed " + (source.seed ?? id) + policy, scheduler: source.status,
+      n: Math.max(...arms.map(a => rows[a].length)),
+      stepLimit: s?.clipping === false ? null : s?.radius ?? s?.trust_radius ?? .5,
+      backtracking: s?.backtracking ?? ((s?.backtracking_scales?.length ?? 9) > 1)};
+    return key;
+  });
+}
 const runGroups = [
+  ["Nesso‑1", registerPairs("replicationPairs", "nesso", "Nesso‑1 affinity loss", "Nesso‑1")],
+  ["Protenix + Nesso‑1", registerPairs("jointPairs", "joint", "Weighted joint loss", "Protenix + Nesso‑1")],
+  ["Argmax blending", registerPairs("blendPairs", "blend", "Protenix contact loss at scheduled blend", "Protenix")],
   ["Matched step lengths", ["matched"]],
   ["Backtracking", ["backtrack60", ...runKeys.filter(key =>
     key.startsWith("br60") || runs[key].hessian_proposal in proposalNames)]],

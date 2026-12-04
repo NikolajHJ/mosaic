@@ -72,14 +72,16 @@ def build(out, online):
                 stage = Path(temporary) / "snapshot"
                 stage.mkdir()
                 exports(data, stage)
-                for name, svg in drawings.items():
-                    (stage / name).write_text(svg, encoding="utf-8")
                 portable = html(data, "assets", portable=True)
                 files = list(stage.iterdir())
                 with zipfile.ZipFile(stage / "interactive-report.zip", "w", zipfile.ZIP_DEFLATED) as bundle:
                     bundle.writestr("index.html", portable)
                     for file in files:
                         bundle.write(file, "assets/" + file.name)
+                    for name, svg in drawings.items():
+                        raw = svg.encode("utf-8")
+                        (stage / name).write_bytes(raw)
+                        bundle.writestr("assets/" + name, raw)
                 stage.rename(dest)
         if os.name == "nt":
             launcher = (
@@ -166,7 +168,7 @@ def serve(out, open_browser=False):
                 # Pick up newly registered runs when this viewer stays open between launches.
                 refresh = subprocess.run(
                     [sys.executable, str(HERE / "report.py"), "refresh", "--output", str(out)],
-                    capture_output=True, text=True, timeout=210,
+                    capture_output=True, text=True, timeout=600,
                 )
                 if refresh.returncode:
                     raise RuntimeError(refresh.stderr.strip() or "Report refresh failed")

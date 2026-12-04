@@ -200,6 +200,24 @@ def molecule_view(cache, data):
                 for arm, frames in arms.items():
                     row = pair["arms"][arm]
                     frames.append(frame(replay(arm_contract, founder, row["latent"]), row["contact"]))
+    compute = data.get("computeBenchmarks") or {}
+    vina = read(cache / "vina.json")["molecules"] if (cache / "vina.json").exists() else {}
+    for group, prefix in (("replicationPairs", "nesso"), ("jointPairs", "joint"), ("blendPairs", "blend")):
+        for case, pair in compute.get(group, {}).items():
+            trajectories = {}
+            studies[f"{prefix}-{case}"] = dict(arms=trajectories)
+            for method, arm in (("newton" if prefix == "nesso" else "rank16", "hessian"), ("sgd", "gradient")):
+                run = pair[method]
+                settings = run["settings"]
+                frames = trajectories[arm] = []
+                if not settings:
+                    continue
+                losses = [settings["founder_loss"], *(row[1] for row in run["points"])]
+                ids = run.get("identities") or [[None]] * len(losses)
+                for identity, loss in zip(ids, losses, strict=True):
+                    smiles = identity[0]
+                    picture = frame(dict(smiles=smiles), loss) if smiles else [None, loss]
+                    frames.append([*picture, vina.get(smiles, {}).get("score")])
     if len(decoded) != previous_count:
         atomic(replay_cache, json.dumps(dict(protocol=protocol, states=decoded), allow_nan=False).encode())
     return dict(studies=studies, structures=structures), images
