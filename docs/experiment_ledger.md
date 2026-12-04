@@ -1,3 +1,7 @@
+### 2026-12-04 — Submitted ten matched Base Newton runs
+
+DTU accepted pilot 30583717[1] and dependent V100 array 30583718[2-10]%8. Compare 60 updates with slots 1–10 of the original Tiny cohort. See the [protocol](../training/vae/experiments/vae/protenix_stability/hessian/base10.md).
+
 ### 2026-12-04 — Submitted the Protenix Base gap pilot
 
 DTU accepted Base pilot 30583441, historical Tiny replay 30583442 and dependent Base jobs 30583443–30583445. Each seed compares four arms over 30 attempted updates. See the [protocol and receipt locations](../training/vae/experiments/vae/protenix_stability/hessian/base-gap.md).

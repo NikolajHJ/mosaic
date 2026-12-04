@@ -64,6 +64,14 @@ class TestPilotGate(unittest.TestCase):
             bad["arms"][m][59][k] = v
             with self.assertRaises(ValueError):
                 validate(bad, cfg, "abc", "42")
+        base = copy.deepcopy(pilot)
+        base.update(config=dict(cfg, scorer="base", seeds=10), gpu_batch=1,
+                    native={"model": {"model_alias": "protenix_base_default_v1.0.0"}},
+                    arms={"newton": pilot["arms"]["newton"]})
+        self.assertEqual(list(validate(base, base["config"], "abc", "42")), ["newton"])
+        base["native"]["model"]["model_alias"] = "protenix_tiny_default_v0.5.0"
+        with self.assertRaises(ValueError):
+            validate(base, base["config"], "abc", "42")
         pilot["arms"]["plain"].pop()
         with self.assertRaises(ValueError):
             validate(pilot, cfg, "abc", "42")

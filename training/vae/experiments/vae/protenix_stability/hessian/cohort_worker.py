@@ -1,4 +1,4 @@
-"""One LSF array element owns one matched triplet and one frozen Protenix worker."""
+"""Run a historical Tiny triplet or its matched Base Newton arm."""
 
 import argparse
 import base64
@@ -56,6 +56,10 @@ def founder(model, config, index):
 def run(args):
     start = time.monotonic()
     config = read_state(args.config)
+    is_base = config.get("scorer") == "base"
+    if "scorer" in config and not is_base:
+        raise ValueError("Unsupported cohort scorer")
+    methods = ("newton",) if is_base else METHODS
     index = int(os.environ["LSB_JOBINDEX"])
     if not 1 <= index <= config["seeds"]:
         raise ValueError("Unregistered array index")
@@ -94,7 +98,7 @@ def run(args):
         "seed": seed,
         "job": os.environ["LSB_JOBID"],
         "slots": torch.where(mask)[0].tolist(),
-        "arms": {m: [] for m in METHODS},
+        "arms": {m: [] for m in methods},
         "errors": {},
         "finished": False,
         "hardware": subprocess.check_output(
@@ -113,16 +117,26 @@ def run(args):
         __package__ + ".batch_native",
         "--batched-scalar-four",
     ]
+    native = read_state(args.native)
+    if is_base:
+        from .model_assets import verify_base
+
+        native.pop("expected_model_digest")
+        native["cache_dir"] = config["cache_dir"]
+        cmd = [plan["mosaic_python"], "-m", __package__ + ".base_native"]
     with TimedProtenix(
         model.spec,
         mask,
         command=cmd,
-        config=read_state(args.native),
+        config=native,
         stderr_path=root / "native.log",
         startup_timeout=480,
-        timeout=300,
+        timeout=900 if is_base else 300,
     ) as scorer:
-        if scorer.identity != ref["native"]:
+        if is_base:
+            verify_base(scorer.identity, ref["native"])
+            record.update(native=scorer.identity, gpu_batch=1)
+        elif scorer.identity != ref["native"]:
             raise ValueError("Changed pocket or scorer")
 
         @torch.no_grad()
@@ -172,10 +186,10 @@ def run(args):
         if initial["smiles"] != smiles or not initial["valid"]:
             raise ValueError("Founder replay mismatch")
         record.update(founder=initial, setup_seconds=time.monotonic() - start)
-        states = {m: (z, config["step_cap"]) for m in METHODS}
+        states = {m: (z, config["step_cap"]) for m in methods}
         persist(path, record)
         for i in range(1, config["updates"] + 1):
-            for method in METHODS:
+            for method in methods:
                 if method in record["errors"]:
                     continue
                 t = time.monotonic()

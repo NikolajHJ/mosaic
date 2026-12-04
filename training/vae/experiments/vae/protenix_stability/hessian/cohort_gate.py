@@ -1,4 +1,4 @@
-"""Audit one completed matched triplet before any other GPU worker may start."""
+"""Audit the registered pilot arms before any other GPU worker may start."""
 
 import argparse
 import base64
@@ -49,6 +49,10 @@ def validate(record, config, manifest, job):
         return z
 
     methods = ("newton", "guarded", "plain")
+    if config.get("scorer") == "base":
+        require(record["native"]["model"]["model_alias"] == "protenix_base_default_v1.0.0"
+                and record["gpu_batch"] == 1, "Unexpected Base scorer")
+        methods = ("newton",)
     require(set(record["arms"]) == set(methods), "Unexpected method set")
     summary = {}
     for method in methods:
@@ -157,7 +161,7 @@ def main():
     )
     with marker.open("x") as f:
         json.dump(approval, f, allow_nan=False)
-    print("Validated all three pilot arms", json.dumps(approval), flush=True)
+    print("Validated registered pilot arms", json.dumps(approval), flush=True)
 
 
 if __name__ == "__main__":

@@ -8,15 +8,7 @@ from .argmax_blend import (
     decode, evaluate_point, file_sha256, graph_id, hard_from_graph, initial_state,
     one_iteration, read_state, score_batch, write_json,
 )
-from .model_assets import BASE, BASE_WEIGHTS
-
-
-def verify_base(native, reference):
-    expected = dict(reference, model_digest=native["model_digest"], model=dict(
-        reference["model"], model_alias=BASE, model_eqx_sha256=BASE_WEIGHTS[BASE+".eqx"],
-        model_skeleton_sha256=BASE_WEIGHTS[BASE+".skeleton.pkl"]))
-    if native != expected or native["model_digest"] == reference["model_digest"]:
-        raise ValueError("Expected only a change from Tiny to the pinned Base weights")
+from .model_assets import verify_base
 
 
 def sharpen(graph):

@@ -2,6 +2,8 @@
 
 **Use Protenix Base (`protenix_base_default_v1.0.0`) for new small-molecule benchmarks and results used in the final report.** Reserve Tiny for fast iteration, smoke tests and explicitly labeled historical replays. Keep existing runs and their original manifests unchanged. Report the scorer version and compare methods within the same model. See the [Base gap study](base-gap.md).
 
+The [ten-seed Base study](base10.md) repeats the Newton arm for the first ten Tiny cohort starts.
+
 The [matched seed study](cohort.md) prepares 50–100 three-method comparisons and an interactive distribution report. Preparation does not submit jobs.
 
 The [Vina pilot](vina-balance.md) balances Protenix and a differentiable docking predictor, then redocks the valid molecules.

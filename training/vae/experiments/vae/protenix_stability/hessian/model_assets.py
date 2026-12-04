@@ -13,3 +13,11 @@ def assets_for(alias, historical):
     if alias != BASE:
         raise ValueError(f"Unsupported Protenix model: {alias}")
     return {k: v for k, v in historical.items() if not k.startswith(TINY)} | BASE_WEIGHTS
+
+
+def verify_base(native, reference):
+    expected = dict(reference, model_digest=native["model_digest"], model=dict(
+        reference["model"], model_alias=BASE, model_eqx_sha256=BASE_WEIGHTS[BASE+".eqx"],
+        model_skeleton_sha256=BASE_WEIGHTS[BASE+".skeleton.pkl"]))
+    if native != expected or native["model_digest"] == reference["model_digest"]:
+        raise ValueError("Expected only a change from Tiny to the pinned Base weights")
