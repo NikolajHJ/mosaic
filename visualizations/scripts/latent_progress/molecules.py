@@ -202,7 +202,8 @@ def molecule_view(cache, data):
                     frames.append(frame(replay(arm_contract, founder, row["latent"]), row["contact"]))
     compute = data.get("computeBenchmarks") or {}
     vina = read(cache / "vina.json")["molecules"] if (cache / "vina.json").exists() else {}
-    for group, prefix in (("replicationPairs", "nesso"), ("jointPairs", "joint"), ("blendPairs", "blend")):
+    for group, prefix in (("replicationPairs", "nesso"), ("jointPairs", "joint"), ("blendPairs", "blend"),
+                          ("vinaPairs", "dock")):
         for case, pair in compute.get(group, {}).items():
             trajectories = {}
             studies[f"{prefix}-{case}"] = dict(arms=trajectories)

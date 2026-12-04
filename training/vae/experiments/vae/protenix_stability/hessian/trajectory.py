@@ -72,7 +72,9 @@ def check_model(model, expected):
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
                   rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
                   evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None,
-                  evaluate_center=None, probe_transform=None, derivative_scale=1.):
+                  evaluate_center=None, probe_transform=None, derivative_scale=1., evaluate_probe_batch=None):
+    if evaluate_probe_batch is not None and (batch_width < 2 or probe_transform is not None):
+        raise ValueError("Custom batched probes require an untransformed batch")
     if probe_transform is not None and (batch_width < 2 or hessian_proposal != "block-krylov16"):
         raise ValueError("Transformed probes require batched block Newton")
     if derivative_scale != 1. and (rates is None or hessian_proposal != "block-krylov16" or
@@ -124,6 +126,9 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                 check_budget()
             group = points[offset:offset + batch_width]
             calls["probes"] += len(group)
+            if evaluate_probe_batch is not None:
+                yield from evaluate_probe_batch(group)
+                continue
             yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"],
                                     transform=probe_transform)
 

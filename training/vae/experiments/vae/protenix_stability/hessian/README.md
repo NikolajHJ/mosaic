@@ -1,5 +1,7 @@
 # One full-Hessian latent update on BRD4
 
+The [Vina pilot](vina-balance.md) balances Protenix and a differentiable docking predictor, then redocks the valid molecules.
+
 The [argmax blending experiment](argmax-blend.md) compares hardening with the original soft input under rank-16 Newton and SGD.
 
 How long does one dense curvature estimate take, and does its proposed update lower the frozen Protenix-Tiny objective?

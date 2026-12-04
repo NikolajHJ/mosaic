@@ -112,7 +112,9 @@ function graphFounder(run, arm, metric) {
 function chart() {
   const r = current(), metric = $("measure").value;
   const note = !r.pair ? measureNotes[metric] : metric === "loss" ? r.objective + ". Lower is better."
-    : metric === "argmaxLoss" && r.kind !== "blend" ? "No argmax loss trajectory was recorded for this objective."
+    : metric === "argmaxLoss" && !["blend","dock"].includes(r.kind) ? "No argmax loss trajectory was recorded for this objective."
+    : metric === "vina" && r.kind === "dock" ? "Actual Vina redocking of valid molecules · " + r.source.dockStatus +
+      ". Proxy estimates are in Diagnostics. Missing values indicate pending, invalid or failed docking."
     : measureNotes[metric];
   const visible = runArms(r);
   const w = Math.max($("plot").clientWidth, 260),
@@ -297,7 +299,15 @@ function metrics() {
           valid.length + " / " + history.length, history.length && history[0].accepted != null
             ? history.filter(x => x.accepted).length : "—", valid.length ? fmt(Math.min(...valid.map(x => x.loss)), 5) : "—"];
       }));
-    $("budget").textContent = r.kind === "joint"
+    const validation = r.source.validation?.soft;
+    $("budget").textContent = r.kind === "dock"
+      ? "The loss chart shows raw Protenix. The Vina chart shows fresh docking only. " +
+        (r.source.policy === "control" ? "Protenix-only control. " :
+          "Adaptive weights for updates 1–10. Locked Protenix / proxy weights from 11 · " +
+          (r.source.locked?.map(small).join(" / ") ?? "pending") + ". ") +
+        (validation ? "Held-out soft proxy MAE " + fmt(validation.mae,3) + " kcal/mol, median baseline " +
+          fmt(validation.baseline_mae,3) + ", Spearman " + fmt(validation.spearman,3) + "." : "Validation pending.")
+      : r.kind === "joint"
       ? "Weights are fixed per seed. The starting Nesso‑1 to Protenix gradient norm ratio is 2.5. Compare joint losses within a seed."
       : r.kind === "blend" ? "Both policies share updates 1–30. Compare valid argmax scores as the blend weight changes."
       : "The chart reports unscaled Nesso‑1 affinity loss. Validity refers to the decoded molecule. A relaxed loss is not a discrete affinity measurement.";
@@ -403,7 +413,9 @@ function detail() {
   if (r.pair) {
     $("inspectTitle").textContent = "Selected update · " + iteration;
     $("localInfo").textContent = "";
-    const extra = r.kind === "joint" ? ["Protenix", "Nesso‑1", "Weighted norm ratio"]
+    const extra = r.kind === "dock" ? ["Hard Protenix", "Soft Vina proxy", "Hard Vina proxy", "Docked Vina",
+      "Input norm ratio V/P", "Input gradient cosine", "Proxy weight"]
+      : r.kind === "joint" ? ["Protenix", "Nesso‑1", "Weighted norm ratio"]
       : r.kind === "blend" ? ["Argmax", "Original soft", "Hard fraction"] : [];
     const flag = x => x == null ? "—" : x ? "Yes" : "No";
     $("ladder").innerHTML = table(["Method", "Relaxed loss", "Valid", "Accepted", "Clipped", ...extra],
@@ -1170,21 +1182,22 @@ function registerPairs(group, kind, objective, name) {
       const {settings: s, points, identities} = pair[arm];
       const frames = moleculeStudies[key].arms[arm];
       const point = ([step, loss, valid, ...extra]) => ({
-        step, loss, valid, extra, argmaxValid: valid, vina: frames[step]?.[2],
-        argmaxLoss: kind === "blend" ? extra[0] : null,
+        step, loss, valid, extra, argmaxValid: valid, vina: kind === "dock" ? extra[3] : frames[step]?.[2],
+        argmaxLoss: ["blend","dock"].includes(kind) ? extra[0] : null,
         accepted: identities?.[step]?.[1], clipped: identities?.[step]?.[2]
       });
       if (s) {
         const f = s.founder_metrics;
-        initial[arm] = point([0, s.founder_loss, frames[0]?.[0] ? true : null,
+        initial[arm] = point(s.initial_point ?? [0, s.founder_loss, frames[0]?.[0] ? true : null,
           ...(f ? [f.protenix_loss, f.nesso_loss, f.weighted_nesso_to_protenix]
                 : kind === "blend" ? [s.founder_hard, s.founder_loss, 0] : [])]);
       }
       rows[arm] = points.map(point);
     }
     const s = pair.hessian.settings ?? pair.gradient.settings;
-    const policy = !source.policy ? "" : source.policy === "fixed" ? " · Soft control" : " · Ramp to 80% argmax";
-    runs[key] = {pair, kind, objective, initial, rows, krylov_rank:16, target:100,
+    const policy = {fixed:" · Soft control", blended:" · Ramp to 80% argmax",
+      joint:" · Balanced gradients", control:" · Protenix only"}[source.policy] ?? "";
+    runs[key] = {pair, source, kind, objective, initial, rows, krylov_rank:16, target:100,
       title: name + " · Seed " + (source.seed ?? id) + policy, scheduler: source.status,
       n: Math.max(...arms.map(a => rows[a].length)),
       stepLimit: s?.clipping === false ? null : s?.radius ?? s?.trust_radius ?? .5,
@@ -1196,6 +1209,7 @@ const runGroups = [
   ["Nesso‑1", registerPairs("replicationPairs", "nesso", "Nesso‑1 affinity loss", "Nesso‑1")],
   ["Protenix + Nesso‑1", registerPairs("jointPairs", "joint", "Weighted joint loss", "Protenix + Nesso‑1")],
   ["Argmax blending", registerPairs("blendPairs", "blend", "Protenix contact loss at scheduled blend", "Protenix")],
+  ["Protenix + Vina", registerPairs("vinaPairs", "dock", "Raw Protenix contact loss", "Vina pilot")],
   ["Matched step lengths", ["matched"]],
   ["Backtracking", ["backtrack60", ...runKeys.filter(key =>
     key.startsWith("br60") || runs[key].hessian_proposal in proposalNames)]],

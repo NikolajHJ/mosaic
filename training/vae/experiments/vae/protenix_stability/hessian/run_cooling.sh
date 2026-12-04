@@ -25,6 +25,7 @@ if [[ "$seed" == blend ]]; then
     experiment=argmax_blend
     initial=(--case "$4" --runs "$(dirname "$reference")" --founders "$control/founders"
              --manifest "$5" --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz")
+    if [[ "${6:-}" == vina ]]; then initial+=(--vina-labels "$control/labels.json"); fi
 elif [[ -n "$seed" ]]; then
     experiment=prior_cooling
     initial=(--seed "$seed" --reference "$reference/contract.json")

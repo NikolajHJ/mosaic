@@ -186,7 +186,12 @@ def run(args):
             raise ValueError("Native Protenix context changed")
         contract = dict(job=os.environ["LSB_JOBID"], hardware=hardware, source=args.manifest, plan=args.plan_sha256,
                         checkpoint=plan["checkpoint_sha256"], vae=identity, native=scorer.identity)
-        if args.case == "screen":
+        if args.vina_labels:
+            from .vina_balance import optimize
+            design = LatentDesignConfig(**c["design"])
+            founder = initial_state(model, design, scorer, z, active, labels, upper, expected_smiles=start["smiles"])
+            result = optimize(args, contract, c, founder, model, active, scorer, design)
+        elif args.case == "screen":
             write_json(args.output / "contract.json", dict(contract, fractions=FRACTIONS))
             result = screen(args, model, scorer, refs)
         else:
@@ -210,7 +215,7 @@ def run(args):
             result = dict(logical_updates=4*UPDATES, physical_updates=count)
         check_model(model, identity)
     write_json(args.output / "finished.json", dict(result, native_shutdown=scorer.shutdown_status))
-    if args.case != "screen":
+    if args.case != "screen" and not args.vina_labels:
         write_json(args.output / "comparison.json", dict(arms=compare_seed(args.output)))
 
 
@@ -221,4 +226,5 @@ if __name__ == "__main__":
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--case", choices=("screen", "17", "18", "29"), required=True)
+    parser.add_argument("--vina-labels", type=Path)
     run(parser.parse_args())

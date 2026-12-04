@@ -131,6 +131,48 @@ def blend_pairs(base):
     return pairs
 
 
+def vina_pairs(base):
+    control = Path.home() / "dbmol-control/protenix-vina-balance-20261204a"
+    if not (control / "opt.receipt.json").exists():
+        return {}
+    def optional(path):
+        return json.loads(path.read_bytes()) if path.exists() else {}
+    receipt = optional(control / "opt.receipt.json")
+    root = base / "20261204-vae-vina-balance-01/seed-18"
+    if receipt["output"] != str(root):
+        raise ValueError("Unexpected Vina run registration")
+    founder = optional(root / "founder.json")
+    settings = optional(root / "contract.json") if founder else None
+    if settings and (settings["source"], settings["seed"], settings["updates"]) != (receipt["manifest"], 18, 100):
+        raise ValueError("Vina pilot contract differs from receipt")
+    docking = optional(root / "docking.json")
+    dock_job = optional(control / "dock.receipt.json").get("job")
+    status = "DONE" if (root / "finished.json").exists() else scheduler_status(receipt["job"])
+    dock_status = "DONE" if docking else scheduler_status(dock_job) if dock_job else "Unregistered"
+    validation = optional(root / "validation.json").get("metrics")
+    locked = optional(root / "locked.json").get("weights")
+    def point(r):
+        actual = docking.get("molecules", {}).get(r["smiles"], {}).get("score") if r["valid"] else None
+        return [r["step"], r["protenix"], r["valid"], r["hard_contact"], r["vina_proxy"], r["hard_proxy"],
+                actual, r.get("weighted_ratio"), r.get("cosine"), r.get("weights", [None,None])[1]]
+    if settings:
+        settings.update(founder_loss=founder["protenix"], initial_point=point(founder))
+    result = {}
+    for policy in ("joint", "control"):
+        pair = dict(status=status, seed=18, policy=policy, validation=validation, locked=locked, dockStatus=dock_status)
+        for arm, method in (("hessian", "rank16"), ("gradient", "sgd")):
+            rows = []
+            for file in sorted((root / f"{policy}-{arm}").glob("step-*.json")) if settings else ():
+                r = json.loads(file.read_bytes())
+                if r["step"] != len(rows)+1 or r["arm"] != arm:
+                    raise ValueError(f"Invalid Vina pilot update at {file}")
+                rows.append(r)
+            pair[method] = dict(job=receipt["job"], width=4, settings=settings, identities=identities(root, rows),
+                                points=[point(r) for r in rows])
+        result["18-"+policy] = pair
+    return result
+
+
 def compute_benchmarks(base, retries):
     root = base / "20261130-vae-timed20-01"
 
@@ -259,7 +301,7 @@ def compute_benchmarks(base, retries):
                 raise ValueError(f"Different founders or optimizer protocols for Nesso seed {seed}")
             pairs[seed] = dict(newton=n, sgd=g)
     return dict(point_axis="update", timed=timed, standard=standard, replicationPairs=pairs,
-                jointPairs=joint_pairs(base), blendPairs=blend_pairs(base))
+                jointPairs=joint_pairs(base), blendPairs=blend_pairs(base), vinaPairs=vina_pairs(base))
 
 
 def joint_pairs(base):

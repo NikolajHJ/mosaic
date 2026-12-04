@@ -1,3 +1,7 @@
+### 2026-12-04 — Submitted gradient-balanced Protenix and Vina pilot
+
+DTU accepted a four-arm comparison on seed 18 (`30581067`, V100) and dependent real Vina docking (`30581068`, CPU). The joint SGD and rank-16 arms adapt to equal latent gradient norms for ten attempts, then lock shared weights through attempt 100. Each has a Protenix-only control. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/vina-balance.md)
+
 ### 2026-12-04 — Submitted Protenix argmax blending tests
 
 DTU accepted a 39-point fixed-latent screen (`30580942`) and four-arm comparisons on seeds 17, 18 and 29 (`30580943`–`30580945`) on V100s. SGD and rank-16 Newton each compare a soft control against a ramp to 80% one-hot input over 100 attempted updates. Best valid hard loss and both score gaps distinguish molecule improvement from a change in representation. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/argmax-blend.md)
