@@ -142,6 +142,10 @@ docking predictor and schedules separate redocking of valid molecules. Selecting
 here leaves the YAML's scoring objective unchanged. The pilots used step
 clipping. The separate gradient cap is a new safeguard in this runner.
 
+The [local BRD4 example](../../../examples/brd4_hessian/README.md) runs
+this optimizer with the archived BRD4 pocket and prepared Protenix context.
+It includes a CPU installation check and a GPU command that runs without LSF.
+
 #### Replace the VAE
 
 To replace the bundled model, put the `vae` settings in either YAML. Relative

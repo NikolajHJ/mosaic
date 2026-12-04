@@ -1,0 +1,15 @@
+{
+  "seeds": 100,
+  "updates": 60,
+  "seed_base": 10000,
+  "draws_per_slot": 256,
+  "reference_sha": "00c31e7f9de39a12d0efd026c80bff3837ebecc9f2d680d395533b348664f509",
+  "gradient_cap": 1.0,
+  "step_cap": 0.5,
+  "sgd_lr": 60.0,
+  "newton_lr": 328.47411083182004,
+  "fd_step": 0.0025,
+  "floor": 0.5,
+  "rank": 16,
+  "batch": 4
+}

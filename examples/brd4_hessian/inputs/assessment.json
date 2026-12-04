@@ -1,0 +1,329 @@
+{
+  "arm": "protenix",
+  "config_sha256": "5b1739f0c9c82e97c05d1fee4fe2b26b8efdacb96d2f4152cd873d96b4464959",
+  "context_digest": "b28dfad8e5ede565071c70a61695f6a38f5cb6bd591705e32979e59050ff5ce4",
+  "context_files": {
+    "prepared_context.json": "694234feda0b6abaa7e7ed8a7f4b8367165e4326392041457236e994689df9e3",
+    "prepared_context.npz": "a0a52d66ba86619474ceed50f2fc380238ed7b4227599d71a4b50a75c50513dc"
+  },
+  "diffusion_gradient": false,
+  "initialization_sha256": "351789aa62d3ff111a4d2050a062cf844a1f29a87a7e352af465ff4299fd1bbf",
+  "model_digest": "8d6926d5390fe682e193089f790ce53aa4011a6d5509ddb452a55db3d89b0ab2",
+  "n_atoms": 25,
+  "pocket_definition_sha256": "9376c715eaf5b48689fb3e995b00d7820601a7776970df66bd7e7cff3b13ee43",
+  "pocket_validation_status": "passed",
+  "proofs": [
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/context/prepared_context.json",
+      "sha256": "694234feda0b6abaa7e7ed8a7f4b8367165e4326392041457236e994689df9e3"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/context/prepared_context.npz",
+      "sha256": "a0a52d66ba86619474ceed50f2fc380238ed7b4227599d71a4b50a75c50513dc"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.001-+1.npz",
+      "sha256": "0a00a72f8318c7d63f787a221e057ae63645ab929a7125a8f1830efcef6c26f7"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.001--1.npz",
+      "sha256": "c2d144aa045a6e15d5d14d59293edc3728670ac93548ee82f7662d62dd3a071b"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.003-+1.npz",
+      "sha256": "6117929239ac9d3eba8f43546daaf707cca15a6050a18bb8b7929d5a840ac279"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.003--1.npz",
+      "sha256": "b94ff5c09eb6039cc5b8408dba573f3ed432fae9024f01302270d9b1a41ed328"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.01-+1.npz",
+      "sha256": "4690b71112671f315709a9cb5be32dc38b62619447328533a1b3fafc84f2b93c"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/atoms-0.01--1.npz",
+      "sha256": "db8158da1770cdbf1a6408d17f5f98384d1e4e067a25a6e2cb76f873f807522f"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.001-+1.npz",
+      "sha256": "ab9e1f5e366f20cd3c03e025fe1f100db3f96530e7d83ce38bcc80148735d667"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.001--1.npz",
+      "sha256": "9f71062733edf08c819ca2ff3df6ea9eab7f12c3671e88c6d1ce5b75961e9b82"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.003-+1.npz",
+      "sha256": "628d4c289007ba40b6c75ae9287c159afd608d5fe3c6c1327951d46b5e0bff78"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.003--1.npz",
+      "sha256": "43a97e6ae5f15c7f2cb6f26361815b97ad293f2ba42a5b6711bd2f02413871b0"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.01-+1.npz",
+      "sha256": "b689db5dc78d2deb58d157c45ea4968891f64090fe0b37d7fbf861e540d3b631"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/bonds-0.01--1.npz",
+      "sha256": "cc53b68e5983e0a797e1893f0fe31bc954fdf7beb6aa9b4c09a42bbdfe2004fe"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/current_probe.npz",
+      "sha256": "8cf7fe78d1454250b4edd0f6aeb17209f626253566388731d982d80899fe1993"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/combined_initial_checks/report.json",
+      "sha256": "8580fdf6e6d473ab34ee29f9d7df10199b5978e4a038c33615a6a00d5f14d255"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/current_trial.npz",
+      "sha256": "25664718b379fea8c4f92fbee7280d786bcec82ff13624e9c3c3897571a294df"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0000.json",
+      "sha256": "9199c0bac9faded526ebd8d7b18ee5b0709a15971720f6af9c501609253e0c31"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0001.json",
+      "sha256": "e1f1be93ec69d46fdabccd6a8ba8b5557a26dd0c8d9dbf22edc28935d67ddc28"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0002.json",
+      "sha256": "173157d88ec80b47f435bfbcc1c9251cf07b50ee4ab4d4bebb5e45184ed8b576"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0003.json",
+      "sha256": "61e617f972f6cac7a5cf2b167d8635fe335c2b71cfa867f8b309d6ef186a3ea4"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0004.json",
+      "sha256": "597c34be62ef3743fb68b98d1cad1b064fe49e41907c0206a26da793762a99a9"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0005.json",
+      "sha256": "2af008e746d960963a52d768dee7882859750b9b931e95d70c5b7f1fa476fa19"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0006.json",
+      "sha256": "143414bc4097938b76dbf2e7b4abe07f08a7e54737b57664805367785d7151ec"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0007.json",
+      "sha256": "4898755f6f8bf9711b0304b4a8c8764159a5e5f02e074afc9989823562282ec0"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0008.json",
+      "sha256": "e86784835b3a9708b3d622f97ece7ef0bbf86ac0c4dc6e25d32e0199e776fcbe"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0009.json",
+      "sha256": "d36da3c264b15e3b95c552760a797d61d8920d3d22dc8b52520c5abf1f2be03a"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/references/step-0010.json",
+      "sha256": "bd57c12b6edecebd4682dedcab04ad2b33b2f81ae7a7d14e1b653cfef49b0e4b"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/report.json",
+      "sha256": "639515b5470fb730a7d8f80c3a8bbc6ea982b0c2de9cbfe83b565a3d6b3b015e"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0000.npz",
+      "sha256": "029707d662047e15d0d13e9f4f3646f349cde679de040cc65e4da2f5c034a98d"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0001.npz",
+      "sha256": "e2f1cbb59ae073b3a48563165f5698a84f883189dd53422f6aff5145b84653cd"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0002.npz",
+      "sha256": "8c23003e52b48d30b4d6ab24cf47b6710d8b63a3642724767fe7215b7b45a9db"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0003.npz",
+      "sha256": "b36dfd4e47d0a329165991268bf617cbe307133ac797001acf4604470e7fd83f"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0004.npz",
+      "sha256": "7c4f0d3e099fecf6ec0fc2bd3e6dbde911e538fd2cb7cc4dbf987f60073aab0a"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0005.npz",
+      "sha256": "d1a5647106a7e16c8c8070d116ebba0b671a0e46aa2d48125c55dc835fa63e49"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0006.npz",
+      "sha256": "39fa87a1f8142d83aa2376a39a58c2c50e48a4be6dd0161cf42e6cfbb2727af8"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0007.npz",
+      "sha256": "0150ac2fb59c52881d976c6fcaf3d23dd67e83f6e6e4c4d1e1569eae1b7753ac"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0008.npz",
+      "sha256": "30bb23b0c2cf3d5cd68e6f75d6ef600a8b4191df040d22d007288b8934bac084"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0009.npz",
+      "sha256": "120e7ff5b1972c94bc4a215e73a8ebb6e405497557f96a9e4707a524728ecada"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/snapshots/step-0010.npz",
+      "sha256": "f5db53ab2fe1bbd4e413d4ab94d67c4d641dc7b9bc65409753dc61677446567f"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0000.npz",
+      "sha256": "3bba6f376c84d0060c01345d5b91ef73855eec982778373612dbf2cf20dc68d1"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0001.npz",
+      "sha256": "69c0c0118bec754e9de025996277a7edd72abe3bb92f508561087b26aea215b3"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0002.npz",
+      "sha256": "b040bdebc60a610aa4f21c5bffae56790572cb9b8a80e15dbfb60285ffb13d30"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0003.npz",
+      "sha256": "9d9f73dc39ff439a08c7e1faae779f4f870b2ba5eabaa07ad3c95a50f53a33a3"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0004.npz",
+      "sha256": "45a84a11b4a4c65fd860228485e226d608238900080d3d8fe255ec895ec1ddf5"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0005.npz",
+      "sha256": "f8cb4fe18a08de740dc5eee891400f6b62bb4305c6fb8256c9147e81400968da"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0006.npz",
+      "sha256": "45612fe2bec3ed05922043eab5e2ba5918692c0ad02af86e7279c3ac91f0e74a"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0007.npz",
+      "sha256": "f287e1adc388a293fe8bf3461d4a5b788168c7207419ba6809108544c822d36e"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0008.npz",
+      "sha256": "5a84aaa301d9f56029421af032e228c7793d05b8af18c12d00004294eeb32396"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/early_pilot/trials/step-0009.npz",
+      "sha256": "27a532adc48a44551b979aecd6b4fe5afda17e4b5bb08e8cfa7d3cd077995129"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/initialization.npz",
+      "sha256": "351789aa62d3ff111a4d2050a062cf844a1f29a87a7e352af465ff4299fd1bbf"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-0-minus.npz",
+      "sha256": "8fe96c21d2040e61b7f0bf2b81e4a020ec0409b97045dbd51ebdde435f093629"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-0-plus.npz",
+      "sha256": "0925f21ec11a88cfc1a3c6ac6cff9e9f022e7ac1152a5ebca67a6de5cfc2788e"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-1-minus.npz",
+      "sha256": "dd8e762af3a489b489cde92f92c29d5635bdedf438f2bf784796138bb5f6fe29"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-1-plus.npz",
+      "sha256": "e7075113606373ce5d885b7e6e1bf5ace381deb6f0125c2a7fffbb1998bcb384"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-2-minus.npz",
+      "sha256": "41e6634f7aecea45c7cf3a6ddcc554b3de3019ff5c4f223d782a62066454454e"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/E_upper-2-plus.npz",
+      "sha256": "fcb73cfb9f5bd2bd9e3e191791f542d18034f31c768ddeb9f889d51e8a1bd67f"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-0-minus.npz",
+      "sha256": "686f8814b8b0e92e3dcbc47baeaeeded83c91ca1ad0dcabd3cdd1b584e7ada71"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-0-plus.npz",
+      "sha256": "b678768c4acf0488f1ab6d27b7d2be359e6dfd8fcbf7c3a69ce515eca188d12e"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-1-minus.npz",
+      "sha256": "155a71815c6879fe79d3895a477b1928dcf5457f936b9f428487f18b30e75fd5"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-1-plus.npz",
+      "sha256": "2c740460672f3d77b10192fb846efa95e904b81b8d14d9a66b893fda7d2ff9de"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-2-minus.npz",
+      "sha256": "731496e1a0992bf2be51fd84433e2b6c31b198d186cb473aca3a5d9964cd5d0f"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/X-2-plus.npz",
+      "sha256": "0d8c30c61322414ff9578e6ef7b291ebb3bfef872e0b87c5750b50ec5359137a"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/baseline-primal.npz",
+      "sha256": "9f0b66743a161ea852b8aaf49da663a874c7c307a2e400dcf86074c9b588fa14"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/bond-order-null.npz",
+      "sha256": "7536f7a0b7237285fa29b95def4de7856b57adeee644664b9027aa4047ef2776"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/final.npz",
+      "sha256": "cf7de0407d89c05a024780a89338b435e82430d6a1745bd5aa915b03360f4f20"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/final_graph.npz",
+      "sha256": "222e78443047ed3596ff63faa29a64efa2ceab58db5bcc50b59566d2350e994d"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/final_primal.npz",
+      "sha256": "aac9d7f6d150808f348a455e5be694b22c68f01f30e042d1db897ded33e8e639"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/initial.npz",
+      "sha256": "d36400f92a4d9d2ac9f87ed3d4c003ed846a1b4c934d0c9653bb0a7d6a51f985"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/primal-step-0-trial-0.npz",
+      "sha256": "e53d3047daa37b169d126fc13a02cbdb5bfef56f311b737c30b0fdcef9ac9243"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/report.json",
+      "sha256": "6599904a215ae1edb24f416c7131217003642a8feaf8ddc1bc96f3689344a273"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/native_gradient_checks/step-0-trial-0.npz",
+      "sha256": "111ebf58feff6f05f54390d94126246b26bf93fbb43d8ecb063f43432d368906"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/pocket_definition.json",
+      "sha256": "9376c715eaf5b48689fb3e995b00d7820601a7776970df66bd7e7cff3b13ee43"
+    },
+    {
+      "path": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/restart-lrreset-04/validate-protenix/payload/study/summary.json",
+      "sha256": "6e7e6da35cce2e8fd750815f5f2ff1cfa7173dd84b176f8930b72d29d0dd2194"
+    }
+  ],
+  "runtime_gate": {
+    "allocation_seconds": 82800,
+    "conservative_projected_seconds": 34393.43104652362,
+    "mean_update_seconds": [
+      2.172895403101575
+    ],
+    "scope": "empirical pilots, not a worst-case guarantee",
+    "status": "passed"
+  },
+  "source_manifest_sha256": "c2628d08f7224f3b572ab456f4113d8a66b587a5d69f85a072877052fc09a057",
+  "status": "passed",
+  "storage_projection": {
+    "maximum_pilot_update_bytes": 20989,
+    "policy": "twice largest saved pilot update plus 1 GiB for metadata/context; fresh campaign-wide quota gate before submission",
+    "projected_bytes": 1493521824
+  }
+}

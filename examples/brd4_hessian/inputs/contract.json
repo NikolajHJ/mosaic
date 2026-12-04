@@ -1,0 +1,102 @@
+{
+  "archive": "3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc",
+  "arms": [
+    "hessian"
+  ],
+  "backtracking": true,
+  "block": "81a5ae7fa4050ecbf8a3217a6aeb81f03b0c6b11f8fca92800e77b7a7595f165",
+  "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+  "coordinate_step": 0.0025,
+  "design": {
+    "chemistry_final": 1.0,
+    "chemistry_initial": 1.0,
+    "learning_rate": 4.64159,
+    "max_step_norm": 0.5,
+    "noise_initial": 0.0,
+    "occupied_atoms": 25,
+    "seed": 17,
+    "temperature_final": 1.0,
+    "temperature_initial": 1.0,
+    "updates": 250
+  },
+  "hessian_proposal": "block-krylov16",
+  "hessian_step_scale": 328.47411083182004,
+  "krylov_block_size": 4,
+  "krylov_rank": 16,
+  "learning_rates": {
+    "gradient": 60.0,
+    "hessian": 328.47411083182004
+  },
+  "method": "proportional-clipped-backtracking",
+  "minimum_eigenvalue": 0.5,
+  "native": {
+    "atomic_numbers": [
+      6,
+      7,
+      8,
+      9,
+      15,
+      16,
+      17,
+      35,
+      53
+    ],
+    "context_digest": "b28dfad8e5ede565071c70a61695f6a38f5cb6bd591705e32979e59050ff5ce4",
+    "context_ready_sha256": "9674aacd7c8601f755fcad31df6efb9877dc39cd5114d9b1fe3ee867c1dc55dd",
+    "diffusion": false,
+    "feature_map": "native128_elements_expected_formal_charge_bond_presence",
+    "formal_charges": [
+      -2,
+      -1,
+      0,
+      1,
+      2
+    ],
+    "geometry_mode": "off",
+    "limitations": [
+      "bond order/aromaticity collapse to presence",
+      "fixed occupied slots, names and protein context",
+      "contact surrogate is not affinity",
+      "new full-vocabulary feature map requires native pilot evidence"
+    ],
+    "model": {
+      "asset_revision": "81a257b61a82a17c41a7c20638460c04c29d97ad",
+      "evaluation_mode": "native MSA training=False; frozen pretrained weights",
+      "hook_version": "mosaic-protenij-reference-geometry-v1",
+      "model_alias": "protenix_tiny_default_v0.5.0",
+      "model_eqx_sha256": "19f5f7af00cda104e8b059289e7e641cecc03309d7e960e6e53d82ad6e3f1f57",
+      "model_skeleton_sha256": "d2192a547d471ed132e1b051b496baf5e9eb60dca1519ae12a78de124808aa1e",
+      "upstream_revision": "97cf8172f61829681582f06de7052485bc94eae4"
+    },
+    "model_digest": "8d6926d5390fe682e193089f790ce53aa4011a6d5509ddb452a55db3d89b0ab2",
+    "model_key": 17,
+    "n_atoms": 25,
+    "objective": "negative_mean_ligand_max_pocket_probability_distance_below8A",
+    "pocket_sha256": "9376c715eaf5b48689fb3e995b00d7820601a7776970df66bd7e7cff3b13ee43",
+    "protocol": "mosaic-protenix-probability-vjp-v1",
+    "source": "/work3/s234818/mosaic/runs/20261102-sparse-annealed-50k-01/source01/source/src"
+  },
+  "native_batch_width": 4,
+  "native_gradient_mode": "distinct-probes-duplicated-center-and-trials",
+  "objective": "relaxed_contact_only",
+  "plan": "89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b",
+  "rate_plan_sha256": "cd41603a2acfa075ec459dcc2fa132afefbe63c604bd38175dfa6f6d50cf3301",
+  "repair_target": false,
+  "scales": [
+    1.0,
+    0.5,
+    0.25,
+    0.125,
+    0.0625,
+    0.03125,
+    0.015625,
+    0.0078125,
+    0.00390625
+  ],
+  "source": "39efc43af93e153a26fa6ea883fe359f31656e2a3ec9cafe742312e96a2e369f",
+  "starting_block_rng": 17,
+  "trust_radius": 0.5,
+  "updates": 100,
+  "vae": "966b9490aebfe9c661878e430dcd74de3af7e11f9dc95e4c2744b8e359bfb0da",
+  "validity_gate": false
+}

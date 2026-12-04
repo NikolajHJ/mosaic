@@ -8,6 +8,8 @@ installation instructions below for the standard library.
 The reusable [small-molecule pipeline](src/mosaic/small_molecule/README.md) supports
 [VAE latent optimization](src/mosaic/small_molecule/README.md#optimize-a-vae-latent)
 and optional [Stage 3 DeFoG guidance](src/mosaic/small_molecule/Stage3/README.md).
+[Run rank-16 Newton on the BRD4 pocket](examples/brd4_hessian/README.md)
+with the bundled VAE or a compatible checkpoint.
 BRD4/JQ1 experiments, HPC workflows, and historical research records live on
 [`codex/mosaic-experiments`](https://github.com/NikolajHJ/mosaic/tree/codex/mosaic-experiments).
 Use that branch for the research workflow.

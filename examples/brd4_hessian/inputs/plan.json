@@ -1,0 +1,7 @@
+{
+  "cuda_ownership_helper": "/work3/s234818/mosaic/runs/20261022-brd4-jq1-lrboost-analysis-01/nonchem-precision-release-26/source/scripts/cuda_ownership.py",
+  "cuda_ownership_sha256": "578d2b6c9453ad14ce6778d306aa6c1d926acb442dcf8ae9f9a75bccc6b2e3cb",
+  "mosaic_python": "/work3/s234818/mosaic/envs/protenix-tiny/bin/python",
+  "checkpoint_sha256": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+  "wall_seconds": 5100
+}
