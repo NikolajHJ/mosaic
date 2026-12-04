@@ -1,3 +1,7 @@
+### 2026-12-04 — Submitted the Protenix Base gap pilot
+
+DTU accepted Base pilot 30583441, historical Tiny replay 30583442 and dependent Base jobs 30583443–30583445. Each seed compares four arms over 30 attempted updates. See the [protocol and receipt locations](../training/vae/experiments/vae/protenix_stability/hessian/base-gap.md).
+
 ### 2026-12-04 — Submitted 100 matched Protenix triplets with a one-seed pilot
 
 DTU accepted the 60-update V100 pilot `30582456[1]` and the dependent array `30582458[2-100]%8`. Remaining seeds become eligible only after rank-16 Newton, guarded SGD and plain SGD pass the [pilot checks](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md#submitted-study).

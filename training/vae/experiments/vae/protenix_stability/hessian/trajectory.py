@@ -26,8 +26,9 @@ ARMS = ("hessian", "gradient")
 UPDATES = 500
 
 
-def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial, *, relaxed_only=False):
+def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial, *, relaxed_only=False, rank_trial=None):
     trials = []
+    eligible = []
     for scale in SCALES:
         point = (z + scale * direction).astype(np.float32)
         delta = point.astype(np.float64) - z
@@ -41,7 +42,17 @@ def trial_ladder(z, direction, gradient, symmetric, center_loss, evaluate_trial,
         trials.append(dict(scale=scale, step_norm=float(np.linalg.norm(delta)), actual=change,
                            linear=linear, predicted=prediction, accepted=accepted, **terms, **obs))
         if accepted:
-            return trials, point, candidate
+            if rank_trial is None:
+                return trials, point, candidate
+            score = rank_trial(candidate) if obs["valid"] else None
+            trials[-1].update(accepted=False, eligible=True, hard_trial=score)
+            eligible.append((float("inf") if score is None else score, len(trials)-1, point, candidate))
+        if eligible and len(trials) >= 4:
+            break
+    if eligible:
+        _, index, point, candidate = min(eligible, key=lambda item: item[:2])
+        trials[index]["accepted"] = True
+        return trials, point, candidate
     return trials, z, None
 
 
@@ -72,7 +83,7 @@ def check_model(model, expected):
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
                   rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
                   evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None,
-                  evaluate_center=None, probe_transform=None, derivative_scale=1., evaluate_probe_batch=None):
+                  evaluate_center=None, probe_transform=None, derivative_scale=1., evaluate_probe_batch=None, rank_trial=None):
     if evaluate_probe_batch is not None and (batch_width < 2 or probe_transform is not None):
         raise ValueError("Custom batched probes require an untransformed batch")
     if probe_transform is not None and (batch_width < 2 or hessian_proposal != "block-krylov16"):
@@ -214,7 +225,7 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         return value, _observe(value["graph"], center["graph"], active, model.spec), losses(value)
 
     trials, point, selected = trial_ladder(
-        z, direction, gradient, matrix, center_loss, evaluate_trial, relaxed_only=rates is not None)
+        z, direction, gradient, matrix, center_loss, evaluate_trial, relaxed_only=rates is not None, rank_trial=rank_trial)
     trial_end = time.monotonic()
     value = center if selected is None else selected
     obs = _observe(value["graph"], center["graph"], active, model.spec)

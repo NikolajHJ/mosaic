@@ -1,5 +1,7 @@
 ## Functional, multi-objective protein design using continuous relaxation.
 
+**Use Protenix Base (`protenix_base_default_v1.0.0`) for new small-molecule benchmarks and results used in the final report.** Reserve Tiny for fast iteration, smoke tests and explicitly labeled historical replays. Keep existing runs and their original manifests unchanged. Report the scorer version and compare methods within the same model. See the [Base gap study](training/vae/experiments/vae/protenix_stability/hessian/base-gap.md).
+
 ### This fork
 
 `main` tracks the upstream Mosaic library, examples, and tests. Use the

@@ -178,15 +178,29 @@ def run(args):
     args.output.mkdir(parents=True, exist_ok=False)
     hardware = subprocess.check_output(["nvidia-smi", "--query-gpu=name,memory.total,compute_mode",
                                         "--format=csv,noheader"], text=True).strip()
+    config = read_state(args.native)
+    gap = getattr(args, "gap", None)
+    worker = [__package__ + ".batch_native", "--batched-scalar-four"]
+    if gap == "base":
+        config.pop("expected_model_digest")
+        config["cache_dir"] = str(args.founders.parent / "cache")
+        worker = [__package__ + ".base_native"]
     with TimedProtenix(model.spec, active,
-                       command=[plan["mosaic_python"], "-m", __package__ + ".batch_native", "--batched-scalar-four"],
-                       config=read_state(args.native), stderr_path=args.output / "native.log",
-                       startup_timeout=480, timeout=300) as scorer:
-        if any(scorer.identity != contract["native"] for _, contract, _ in refs.values()):
+                       command=[plan["mosaic_python"], "-m", *worker],
+                       config=config, stderr_path=args.output / "native.log",
+                       startup_timeout=600, timeout=900) as scorer:
+        if gap == "base":
+            from .base_gap import verify_base
+            for _, ref, _ in refs.values():
+                verify_base(scorer.identity, ref["native"])
+        elif any(scorer.identity != contract["native"] for _, contract, _ in refs.values()):
             raise ValueError("Native Protenix context changed")
         contract = dict(job=os.environ["LSB_JOBID"], hardware=hardware, source=args.manifest, plan=args.plan_sha256,
                         checkpoint=plan["checkpoint_sha256"], vae=identity, native=scorer.identity)
-        if args.vina_labels:
+        if gap:
+            from .base_gap import experiment
+            result = experiment(args, model, scorer, refs, contract, selected, founders[selected])
+        elif args.vina_labels:
             from .vina_balance import optimize
             design = LatentDesignConfig(**c["design"])
             founder = initial_state(model, design, scorer, z, active, labels, upper, expected_smiles=start["smiles"])
@@ -215,7 +229,7 @@ def run(args):
             result = dict(logical_updates=4*UPDATES, physical_updates=count)
         check_model(model, identity)
     write_json(args.output / "finished.json", dict(result, native_shutdown=scorer.shutdown_status))
-    if args.case != "screen" and not args.vina_labels:
+    if args.case != "screen" and not args.vina_labels and not gap:
         write_json(args.output / "comparison.json", dict(arms=compare_seed(args.output)))
 
 
@@ -226,5 +240,6 @@ if __name__ == "__main__":
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--case", choices=("screen", "17", "18", "29"), required=True)
+    parser.add_argument("--gap", choices=("base", "tiny"))
     parser.add_argument("--vina-labels", type=Path)
     run(parser.parse_args())
