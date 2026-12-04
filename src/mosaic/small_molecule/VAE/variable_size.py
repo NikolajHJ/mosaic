@@ -42,9 +42,10 @@ class SizePolicy:
 class VariableLatentOptimization(LatentOptimization):
     """Update the latent, then choose which decoder slots are physically present."""
 
-    def __init__(self, provider, z, slots, identity, rate, *, policy, saved_slot_order=None):
+    _allows_size_changes = True
+
+    def __init__(self, provider, z, slots, identity, rate, settings, *, policy, saved_slot_order=None):
         self.policy = policy
-        self.last_resize = None
         # A stable slot order lets candidates reuse the compact scorer by count.
         # Keep a SMILES start's native atom order as the initial prefix.
         all_slots = torch.arange(provider.capacity)
@@ -57,7 +58,7 @@ class VariableLatentOptimization(LatentOptimization):
                     or not torch.equal(order[torch.isin(order, slots)], slots)):
                 raise ValueError("Invalid VAE slot order in the variable-size checkpoint.")
             self.slot_order = order
-        super().__init__(provider, z, slots, identity, rate)
+        super().__init__(provider, z, slots, identity, rate, settings)
 
     @property
     def optimizer_record(self):
@@ -66,61 +67,54 @@ class VariableLatentOptimization(LatentOptimization):
     def arrays(self):
         return super().arrays() | {"vae_slot_order": self.slot_order.numpy()}
 
-    def _decode(self, z):
-        self.z = z.detach().requires_grad_(True)
-        logits = self.provider.decode_logits(self.z)
-        self._presence_log_odds = self.provider.occupancy_log_odds(
-            logits[0], temperature=self.identity["temperature"],
-        )
-        self._set_outputs(self.provider.decode_slots(*logits, self.slots, self.identity["temperature"]))
+    def _logits_and_presence(self, z):
+        logits = self.provider.decode_logits(z)
+        presence = self.provider.occupancy_log_odds(logits[0], self.identity["temperature"])
+        return logits, presence
+
+    def _point_from_logits(self, z, logits, presence, slots):
+        outputs = self.provider.decode_slots(*logits, slots, self.identity["temperature"])
+        return self._make_point(z, outputs, slots, presence.sigmoid().sum())
+
+    def _point(self, z):
+        z = z.detach().requires_grad_(True)
+        logits, presence = self._logits_and_presence(z)
+        return self._point_from_logits(z, logits, presence, self.slots)
 
     def _size_penalty(self, count):
         return self.policy.size_penalty_weight * (count - self.identity["n_atoms"]) ** 2
 
-    def _expected_count(self):
-        return self._presence_log_odds.sigmoid().sum()
+    def _penalty(self, point):
+        if not self.policy.size_penalty_weight:
+            return 0.0
+        count = point.expected_atom_count if self.policy.mode == "threshold" else len(point.slots)
+        return self._size_penalty(count)
 
     def state_metrics(self, contact_loss):
-        expected = float(self._expected_count().detach())
-        count = expected if self.policy.mode == "threshold" else len(self.slots)
-        penalty = self._size_penalty(count)
+        penalty = self._penalty(self._current)
+        if torch.is_tensor(penalty):
+            penalty = float(penalty.detach())
         return {
             "loss": contact_loss + penalty,
             "contact_loss": contact_loss,
             "size_penalty": penalty,
-            "expected_atom_count": expected,
+            "expected_atom_count": float(self._current.expected_atom_count.detach()),
             "active_vae_slots": self.slots.tolist(),
         }
 
-    def _occupancy_penalty(self, presence):
-        if self.policy.mode == "threshold" and self.policy.size_penalty_weight:
-            return self._size_penalty(presence.sigmoid().sum())
-        return None
-
-    def _probe_outputs(self, z):
-        if self.policy.mode != "threshold" or not self.policy.size_penalty_weight:
-            return super()._probe_outputs(z)
-        temperature = self.identity["temperature"]
-        logits = self.provider.decode_logits(z)
-        presence = self.provider.occupancy_log_odds(logits[0], temperature)
-        return self.provider.decode_slots(*logits, self.slots, temperature), self._occupancy_penalty(presence)
-
-    def step(self, evaluation, *, score_candidate, evaluate_probe=None):
-        proposed = self._propose(
-            evaluation, self._occupancy_penalty(self._presence_log_odds), evaluate_probe=evaluate_probe,
-        )
-        next_z = proposed.detach().requires_grad_(True)
-        logits = self.provider.decode_logits(next_z)
-        presence = self.provider.occupancy_log_odds(logits[0], self.identity["temperature"])
+    def _trial(self, z, score):
+        z = z.detach().requires_grad_(True)
+        logits, presence = self._logits_and_presence(z)
         if self.policy.mode == "threshold":
             slots, report = self._threshold_slots(presence.detach())
+            point = self._point_from_logits(z, logits, presence, slots)
+            value = self._loss_value(point, score(point.graph)) if self.settings.backtracking else None
         else:
-            slots, report = self._score_candidates(logits, presence.detach(), score_candidate)
-        self.z, self.slots = next_z, slots
-        self._presence_log_odds = presence
-        self._set_outputs(self.provider.decode_slots(*logits, slots, self.identity["temperature"]))
-        self.last_resize = report
-        return self.graph()
+            if score is None:
+                raise ValueError("VAE add/remove requires a graph scoring callback.")
+            slots, value, report = self._score_candidates(logits, presence.detach(), score)
+            point = self._point_from_logits(z, logits, presence, slots)
+        return point, value, report
 
     def _threshold_slots(self, presence):
         # Use log odds directly to keep a stable decision near the cutoff.
@@ -170,7 +164,7 @@ class VariableLatentOptimization(LatentOptimization):
                 chosen, best_loss = (action, slots), total
         if chosen is None:
             raise FloatingPointError("All VAE resize candidates have nonfinite losses.")
-        return chosen[1], {"chosen": chosen[0], "candidates": results}
+        return chosen[1], best_loss, {"chosen": chosen[0], "candidates": results}
 
 
 def save_variable_trajectory(path, atoms, bonds, slots):

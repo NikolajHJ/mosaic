@@ -50,24 +50,20 @@ existing stacked format. The existing viewer is for stacked trajectories.
 
 ## Optional Hessian update
 
-Set `vae_hessian.enabled: true` in the same VAE.yaml. The default uses
-first-order latent updates. The [VAE Hessian module](../../../src/mosaic/small_molecule/VAE/hessian.py)
-reuses the dense central differences and damped Newton solve from
-`codex/protenix-latent-full-hessian` at
-`dee6428936dcfa70f9cdd5fdbde9409ce604e970`. Probes use the current occupied
-slots and model key. The differentiable expected-count penalty, when used
-in threshold mode, participates in the probe gradients. Discrete resizing
-happens after the displacement.
+Uncomment the `vae` block in [VAE.yaml](../../../configs/VAE.yaml) and
+set `optimizer: hessian`. Keep the sizing choice under `vae_size`. The
+default optimizer is SGD. The [latent optimizer guide](../../../src/mosaic/small_molecule/README.md#choose-the-latent-optimizer)
+documents rank, clipping and backtracking. The earlier `vae_hessian`
+configuration belongs to the sealed historical runs.
 
-The default finite-difference offset is 0.0025. The configured learning rate
-scales the gradient in the damped solve, with a default L2 step limit of 0.5.
-The trace records the number of probes, diagonal shift, and spectrum
-diagnostics. With `vae_hessian.method: dense`, a 256-dimensional update
-requires 512 extra gradient evaluations. Select `block_krylov16` to use the
-source branch's rank-16 approximation with the same damped solve in the
-projected space. It uses 32 gradient evaluations for a nonzero center
-gradient. The current scorer evaluates those probes serially. The branch's
-experimental trial ladder and repair policy are outside this integration.
+Krylov probes keep the current occupied slots and share a frozen scoring
+objective and model key. In threshold mode they include the gradient of
+the expected-count penalty. Each backtracking trial applies the selected
+resize policy to the proposed latent. Its acceptance test uses the resized
+graph's contact loss plus the size penalty. If all trials fail, the latent
+and occupied slots stay at the previous state. With backtracking disabled,
+the resize policy is applied once per update. The trace saves the latent
+update diagnostics and the accepted resize decision.
 
 ## Status
 

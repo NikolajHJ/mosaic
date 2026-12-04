@@ -77,18 +77,8 @@ def optimize(
             raise ValueError("Fixed VAE sizing accepts only vae_size.mode.")
         size_options = None
 
-    if "vae_hessian" in general:
-        raise ValueError("Put vae_hessian in the Stage 1 config.")
-    hessian = None
-    if "vae_hessian" in stage:
-        from mosaic.small_molecule.VAE.hessian import HessianOptions
-
-        hessian = HessianOptions.from_config(stage["vae_hessian"])
-    if hessian is not None and not (
-        use_vae and model_name == "protenix-tiny"
-        and stage["stage"].lower() in ("stage1", "vae") and prepare_loss is None
-    ):
-        raise ValueError("VAE Hessian requires Stage 1 with a fixed Protenix-Tiny objective.")
+    if "vae_hessian" in general or "vae_hessian" in stage:
+        raise ValueError("Replace the legacy vae_hessian block with vae.optimizer and vae.rank.")
 
     contact_scope = general.get("contact_scope", "whole_target")
     if contact_scope not in ("whole_target", "pocket"):
@@ -223,17 +213,11 @@ def optimize(
     else:
         graph = initialize_graph(n_atoms, init_key, **initialization["random"])
 
-    if hessian is not None:
-        latent.hessian = hessian
     loss_for_state = prepare_loss(loss, epochs) if prepare_loss is not None else None
 
     def score_candidate(candidate):
         candidate_loss, _, _ = loss_for_atom_count(candidate.n_atoms)
         return candidate_loss(candidate, key=model_key)[0]
-
-    def evaluate_probe(probe):
-        probe_loss, _, _ = loss_for_atom_count(probe.n_atoms)
-        return evaluate_graph(probe_loss, probe, model_key)
 
     manifest = {
         "status": "running",
@@ -315,12 +299,13 @@ def optimize(
                     )
                 if variable_size:
                     row.update(latent.state_metrics(float(evaluation.value)))
-                    if latent.last_resize is not None:
-                        row["previous_resize"] = latent.last_resize
                 if use_vae and latent.last_gradient_norm is not None:
                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
-                    if latent.last_hessian is not None:
-                        row["previous_hessian"] = latent.last_hessian
+                    update = latent.last_update.copy()
+                    resize = update.pop("resize", None)
+                    row["previous_latent_update"] = update
+                    if resize is not None:
+                        row["previous_resize"] = resize
                 if model_name == "boltz2":
                     row.update({name: float(value) for name, value in evaluation.aux.items()
                                 if name.startswith("affinity_")})
@@ -367,12 +352,12 @@ def optimize(
                     checkpoint.replace(output / "checkpoint.npz")
 
                 if state < epochs:
-                    if variable_size:
+                    if use_vae:
                         graph = latent.step(
-                            evaluation, score_candidate=score_candidate, evaluate_probe=evaluate_probe,
+                            evaluation,
+                            lambda trial: evaluate_graph(current_loss, trial, model_key),
+                            score=score_candidate if variable_size else None,
                         )
-                    elif use_vae:
-                        graph = latent.step(evaluation, evaluate_probe=evaluate_probe)
                     else:
                         graph = projected_step(evaluation, eta_X=eta_X, eta_E=eta_E).next_graph
                     if after_update is not None:
