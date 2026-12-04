@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRD4 · Matched optimizer study</title>
+<style>
+:root{font:15px/1.55 system-ui,sans-serif;color:#192e39;background:#eff3f4}
+*{box-sizing:border-box} body{max-width:1150px;margin:auto;padding:30px 4vw 70px}
+header,section{padding:24px 28px;border:1px solid #d7e0e3;border-radius:16px;background:white;margin-bottom:16px}
+header{background:#163448;color:white}h1,h2,h3,p{margin:0 0 9px}h1{font-size:clamp(25px,4vw,37px);letter-spacing:-.04em}
+h2{font-size:21px}h3{font-size:16px}.tag{font-size:12px;letter-spacing:.14em;font-weight:bold;color:#94e0d6}
+#progress{color:#deebf5} .bar,#legend{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#legend{position:sticky;top:0;z-index:1;background:#eff3f4;padding:9px 1px}
+#legend span{border-left:5px solid;padding:0 11px;font-weight:650}
+button,select,input{font:inherit;accent-color:#187069}button,select{background:white;border:1px solid #abc0c7;border-radius:7px;padding:6px 10px;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#163448;color:white}button:disabled{opacity:.5;cursor:default}
+small,.muted{color:#506775}label{font-weight:550}svg{width:100%;display:block;font:13px system-ui;fill:#405663}
+.plot{min-width:540px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{white-space:nowrap;text-align:right;border-bottom:1px solid #dae4e7;padding:8px}td:first-child,th:first-child{text-align:left}
+#cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}article{min-width:0;border:1px solid #dae4e7;border-top:4px solid;border-radius:9px;padding:14px}
+img{width:100%;height:176px;object-fit:contain}code,summary{overflow-wrap:anywhere}summary{cursor:pointer}input[type=range]{min-width:160px;flex:1}
+.empty{text-align:center;padding:36px;color:#587181;background:#f6f9fa;border-radius:10px}.invalid{color:#a02f28}
+#note{font-size:14px} @media(max-width:700px){#cards{grid-template-columns:1fr}header,section{padding:16px}#legend{position:static}}
+</style></head><body>
+<header><div class="tag">MOSAIC &nbsp; / &nbsp; BRD4 &nbsp; / &nbsp; PROTENIX</div>
+<h1>Matched optimizer study</h1><div id="progress"></div></header>
+<div id="legend"></div>
+<section><h2>Loss by update</h2>
+<p class="muted">Lines show the seed mean. Shading shows ±1 sample standard deviation. Every curve uses the same completed triplets, including invalid decodes.</p>
+<div class="bar"><label>Loss <select id="loss"><option value="0">Relaxed</option><option value="1">Argmax</option></select></label>
+<label><input id="band" type="checkbox" checked> Show standard deviation</label>
+<button id="historyCsv">Download means and SD</button></div>
+<div class="scroll"><div id="trend" class="plot"></div></div>
+<div class="bar"><label for="iteration">Update <b id="at">0</b></label><input id="iteration" type="range" min="0"></div>
+<div class="scroll"><table id="trendStats"></table></div>
+<details><summary>Paired loss differences at this update, including invalid decodes</summary>
+<div class="scroll"><table id="updateDiff"></table></div></details></section>
+<section><h2>Distribution of selected molecules</h2>
+<div class="bar"><button id="best" aria-pressed="true">Best valid</button><button id="end" aria-pressed="false">End</button>
+<label>Best by <select id="rule"><option value="hard">Argmax loss</option><option value="soft">Relaxed loss</option></select></label>
+<label>Show <select id="measure"><option value="hard">Argmax loss</option><option value="soft">Relaxed loss</option>
+<option value="gap">Absolute loss gap</option><option value="mw">Molecular weight (Da)</option><option value="logp">Calculated logP</option>
+<option value="qed">QED</option><option value="vina">Docked Vina (kcal/mol)</option></select></label></div>
+<p id="note" class="muted"></p>
+<label><input type="checkbox" id="paired"> Only plot seeds with valid, measured selections for all three methods</label>
+<div class="scroll"><div id="distribution" class="plot"></div><table id="distStats"></table></div>
+<p class="muted">The vertical axis is the fraction of plotted seeds at or below each value. Each seed counts once, even if several yield the same molecule.</p>
+<div class="scroll"><table id="contrasts"></table></div>
+<small>Paired differences always use the intersection of all three valid, measured selections. Lower is better for loss, gap and Vina.</small></section>
+<section><h2>Inspect a matched seed</h2>
+<div class="bar"><label>Seed <select id="seed"></select></label><input id="scrub" aria-label="Browse matched seeds" type="range" min="0" value="0">
+<button id="export">Download selections CSV</button></div><p class="muted">The gallery and CSV include every completed seed, including invalid endpoints.</p><div id="cards"></div></section>
+<section><h2>Protocol &amp; coverage</h2><p id="settings"></p><p id="coverage"></p>
+<details><summary>Partial or failed triplets and source manifest</summary><div id="pending"></div><code id="hash"></code></details></section>
+<script id="payload" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {results,pending,settings,structures,manifest}=JSON.parse($("payload").textContent);
+const methods=["newton","guarded","plain"], names=["Rank-16 Newton · guarded","SGD · guarded","SGD · plain"];
+const colors=["#00796f","#ba491c","#6755ae"], dash=["","8 4","3 4"];
+const N=results.length, U=settings.updates, fmt=(x,d=4)=>Number.isFinite(x)?x.toFixed(d):"—";
+const esc=x=>String(x).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");
+const table=(id,labels,rows)=>$(id).innerHTML="<tr>"+labels.map(v=>"<th>"+esc(v)+"</th>").join("")+"</tr>"+
+ rows.map(row=>"<tr>"+row.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("");
+const empty=(id,msg)=>$(id).innerHTML='<div class="empty">'+msg+'</div>';
+function stats(values){
+ const n=values.length, a=values.slice().sort((a,b)=>a-b);
+ if(!n)return {n};
+ const mean=a.reduce((s,x)=>s+x,0)/n, sd=n<2?null:Math.sqrt(a.reduce((s,x)=>s+(x-mean)**2,0)/(n-1));
+ const quant=p=>{const x=(n-1)*p,k=Math.floor(x);return a[k]+(x-k)*(a[Math.ceil(x)]-a[k])};
+ return {n,mean,sd,median:quant(.5),lo:quant(.25),hi:quant(.75)};
+}
+function extent(values){
+ const low=Math.min(...values), high=Math.max(...values), pad=(high-low)*.07||Math.max(.001,Math.abs(low)*.05);
+ return [low-pad,high+pad];
+}
+function axes([l,h],[b,t],xlabel,ylabel){
+ const X=x=>85+780*(x-l)/(h-l), Y=y=>245-213*(y-b)/(t-b);
+ let svg='<svg viewBox="0 0 910 303" role="img" aria-label="'+ylabel+' by '+xlabel+'"><text x="85" y="17">'+ylabel+'</text>';
+ function tick(x){return Number(x.toPrecision(4))}
+ for(let j=0;j<=5;j++){
+   const x=l+(h-l)*j/5,y=b+(t-b)*j/5;
+   svg+='<path d="M85 '+Y(y)+'H865" stroke="#dce6e9"/><text x="75" y="'+(Y(y)+4)+'" text-anchor="end">'+tick(y)+'</text>';
+   svg+='<text x="'+X(x)+'" y="268" text-anchor="middle">'+tick(x)+'</text>';
+ }
+ svg+='<text x="475" y="295" text-anchor="middle">'+xlabel+'</text>';
+ return {X,Y,svg};
+}
+const line=(path,i)=>'<path fill="none" stroke="'+colors[i]+'" stroke-width="2.6" stroke-dasharray="'+dash[i]+'" d="'+path+'"/>';
+const historyStats=[0,1].map(k=>methods.map(m=>Array.from({length:U+1},(_,j)=>{
+ const h=results.map(s=>s.arms[m].history[j]);
+ return {...stats(h.map(p=>p[k])), valid:h.filter(p=>p[2]).length};
+})));
+function trend(){
+ const j=+$("iteration").value;
+ $("at").textContent=j;
+ if(!N)return empty("trend","Waiting for the first complete triplet.");
+ const k=+$("loss").value, series=historyStats[k], width=r=>$("band").checked?(r.sd??0):0;
+ const range=extent(series.flat().flatMap(r=>[r.mean-width(r),r.mean+width(r)]));
+ let {X,Y,svg}=axes([0,U],range,"Attempted update",k?"Argmax contact loss":"Relaxed contact loss");
+ const coords=(seq,m)=>seq.map((r,i)=>X(i)+","+Y(r.mean+m*width(r)));
+ series.forEach((s,i)=>svg+='<polygon fill="'+colors[i]+'" opacity=".12" points="'+[...coords(s,1),...coords(s,-1).reverse()].join(" ")+'"/>');
+ svg+='<path stroke="#61909d" d="M'+X(j)+' 32V245"/>';
+ series.forEach((s,i)=>svg+=line("M"+coords(s,0).join("L"),i)+'<circle r="4" fill="'+colors[i]+'" cx="'+X(j)+'" cy="'+Y(s[j].mean)+'"/>');
+ $("trend").innerHTML=svg+"</svg>";
+ table("trendStats",["Method","Seeds","Mean loss","Sample SD","Valid decodes"],series.map((s,i)=>
+   [names[i],N,fmt(s[j].mean),fmt(s[j].sd),s[j].valid+" / "+N]));
+ table("updateDiff",["Difference (A − B)","Seeds","Mean","Sample SD","A lower","Ties"],[[0,1],[0,2],[1,2]].map(([a,b])=>{
+   const diff=results.map(r=>r.arms[methods[a]].history[j][k]-r.arms[methods[b]].history[j][k]);
+   const q=stats(diff);
+   return [names[a]+" − "+names[b],N,fmt(q.mean),fmt(q.sd),diff.filter(x=>x<0).length,diff.filter(x=>x===0).length];
+ }));
+}
+let mode="best";
+const chosen=(seed,m)=>seed.arms[m].selected[mode==="best"?$("rule").value:"end"];
+function value(row){
+ if(!row.valid)return null;
+ const k=$("measure").value;
+ return k==="gap"?Math.abs(row.soft-row.hard):row[k]??structures[row.smiles]?.[k];
+}
+function distribution(){
+ $("rule").disabled=mode==="end";
+ for(const key of ["best","end"])$(key).setAttribute("aria-pressed",String(key===mode));
+ $("note").textContent=(mode==="best"?"Lowest selected loss among valid states, including update 0. Ties go to the earliest update."
+ : "Final attempted update only. Invalid endpoints remain in the gallery and validity count.")+
+ " The distribution omits invalid or unmeasured molecules. Changing the displayed property keeps the selected molecule.";
+ gallery();
+ if(!N)return empty("distribution","No measured molecules yet.");
+ const common=results.filter(s=>methods.every(m=>Number.isFinite(value(chosen(s,m)))));
+ const sample=$("paired").checked?common:results;
+ const sets=methods.map(m=>sample.map(s=>value(chosen(s,m))).filter(Number.isFinite).sort((a,b)=>a-b));
+ table("distStats",["Method","Valid / all","Unique valid","At update 0","Plotted","Mean","SD","Median","Q1","Q3"],methods.map((m,i)=>{
+   const valid=results.map(s=>chosen(s,m)).filter(r=>r.valid), s=stats(sets[i]);
+   return [names[i],valid.length+" / "+N,new Set(valid.map(r=>r.smiles)).size,valid.filter(r=>r.step===0).length,s.n,...["mean","sd","median","lo","hi"].map(k=>fmt(s[k]))];
+ }));
+ table("contrasts",["Difference (A − B)","Paired seeds","Mean difference","SD","A lower","Ties"],[[0,1],[0,2],[1,2]].map(([a,b])=>{
+   const diff=common.map(s=>value(chosen(s,methods[a]))-value(chosen(s,methods[b]))), q=stats(diff);
+   return [names[a]+" − "+names[b],q.n,fmt(q.mean),fmt(q.sd),diff.filter(x=>x<0).length,diff.filter(x=>x===0).length];
+ }));
+ if(!sets.flat().length)return empty("distribution","No valid measured selections for this view.");
+ const range=extent(sets.flat());
+ let {X,Y,svg}=axes(range,[0,1],$("measure").selectedOptions[0].text,"Fraction of seeds");
+ sets.forEach((a,i)=>{
+   if(a.length)svg+=line("M85 245"+a.map((x,j)=>"H"+X(x)+"V"+Y((j+1)/a.length)).join("")+"H865",i);
+ });
+ $("distribution").innerHTML=svg+"</svg>";
+}
+function gallery(){
+ if(!N)return;
+ const i=+$("seed").value,s=results[i]; $("scrub").value=i;
+ $("cards").innerHTML=methods.map((m,k)=>{
+   const r=chosen(s,m), a=s.arms[m], structure=structures[r.smiles];
+   const image=r.valid?'<img alt="Decoded molecule" src="data:image/svg+xml;base64,'+structure.svg+'">'
+     :'<p class="invalid">Invalid decode · '+esc(r.reason??"No canonical SMILES")+'</p>';
+   return '<article style="border-top-color:'+colors[k]+'"><h3>'+names[k]+'</h3>Update '+r.step+ ' · '+(r.valid?"Valid":"Invalid")+image+
+   '<p>Relaxed '+fmt(r.soft)+' · Argmax '+fmt(r.hard)+'<br>'+$("measure").selectedOptions[0].text+' '+fmt(value(r))+'</p>'+
+   '<small>Full run · '+a.accepted+' moves · '+a.gradclips+' gradient clips · '+a.caps+' step caps · '+a.backtracks+' backtracked attempts</small>'+
+   (r.valid?'<details><summary>SMILES</summary><code>'+esc(r.smiles)+'</code></details>':'')+'</article>';
+ }).join("");
+}
+$("export").onclick=()=>{
+ const rows=[["slot","seed","method","selection","step","valid","smiles","relaxed","argmax","vina","mw","logp","qed"]];
+ for(const s of results)for(const m of methods){
+  const r=chosen(s,m), d=structures[r.smiles]??{};
+  rows.push([s.index,s.seed,m,mode==="best"?"best_"+$("rule").value:"end",r.step,r.valid,r.smiles,r.soft,r.hard,d.vina,d.mw,d.logp,d.qed]);
+ }
+ download(rows,mode);
+};
+function download(rows,name){
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??"").replaceAll('"','""')+'"').join(",")).join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$("historyCsv").onclick=()=>{
+ const rows=[["measure","method","update","n","mean","sample_sd","valid"]];
+ historyStats.forEach((series,k)=>series.forEach((s,i)=>s.forEach((q,j)=>
+   rows.push([k?"argmax":"relaxed",methods[i],j,q.n,q.mean,q.sd,q.valid]))));
+ download(rows,"trajectory");
+};
+$("progress").textContent=N+" / "+settings.seeds+" complete triplets  ·  "+U+" updates per method  ·  "+(N?"Observed runtime "+fmt(results.reduce((s,r)=>s+r.seconds,0)/3600,2)+" GPU-hours for completed workers":"No completed measurements");
+$("legend").innerHTML=names.map((n,i)=>'<span style="border-color:'+colors[i]+'">'+n+'</span>').join("");
+$("settings").textContent="Frozen checkpoint 633116 · first valid prior draw per slot · no score screening. Guarded methods use L2 gradient cap 1, adaptive step cap 0.5 and up to eight halvings. Newton LR "+fmt(settings.newton_lr,3)+", rank 16, batch 4. Both SGD rates are "+settings.sgd_lr+". Plain SGD has neither cap nor backtracking.";
+$("coverage").textContent=pending.length+" partial or failed triplets excluded · "+(settings.seeds-N-pending.length)+" slots without a snapshot. Failed arms can bias complete-case comparisons. Vina requires separately supplied docking results.";
+$("pending").textContent=pending.map(p=>"Slot "+p.index+" ("+p.counts.join("/")+") "+JSON.stringify(p.errors)).join(" · ");
+$("hash").textContent=manifest;
+$("seed").replaceChildren(...results.map((s,i)=>new Option(s.seed,i)));
+for(const id of ["scrub","iteration","seed","export","historyCsv"])$(id).disabled=!N;
+$("scrub").max=Math.max(N-1,0);$("iteration").max=U;$("iteration").value=N?U:0;
+$("scrub").oninput=()=>{$("seed").value=$("scrub").value;gallery()};
+$("seed").onchange=gallery;
+for(const id of ["rule","measure","paired"])$(id).onchange=distribution;
+for(const id of ["best","end"])$(id).onclick=()=>{mode=id;distribution()};
+$("loss").onchange=$("band").onchange=trend;$("iteration").oninput=trend;
+trend();distribution();
+</script></body></html>

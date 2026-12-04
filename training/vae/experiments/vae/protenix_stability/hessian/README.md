@@ -1,5 +1,7 @@
 # One full-Hessian latent update on BRD4
 
+The [matched seed study](cohort.md) prepares 50–100 three-method comparisons and an interactive distribution report. Preparation does not submit jobs.
+
 The [Vina pilot](vina-balance.md) balances Protenix and a differentiable docking predictor, then redocks the valid molecules.
 
 The [argmax blending experiment](argmax-blend.md) compares hardening with the original soft input under rank-16 Newton and SGD.
