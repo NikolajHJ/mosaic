@@ -1,5 +1,7 @@
 # Run rank-16 Newton on BRD4
 
+**Use Protenix Base (`protenix_base_default_v1.0.0`) for new small-molecule benchmarks and results used in the final report.** Reserve Tiny for fast iteration, smoke tests and explicitly labeled historical replays. Keep existing runs and their original manifests unchanged. Report the scorer version and compare methods within the same model. The GPU example defaults to `--protenix base`. Use `--protenix tiny` to select the archived scorer. Both reuse the same pocket and input features. The printed scorer identity and saved NPZ record the weights actually used. The original contract describes Tiny. Its learning rates are starting values for Base and have not been tuned for Base.
+
 Run these commands from the root of your Mosaic checkout on `main`. Use Python 3.12. The example uses PyTorch for the frozen VAE on CPU and JAX for the scorer. You can start with the VAE already in the repository.
 
 ## Windows CPU check
@@ -27,7 +29,7 @@ uv pip install --python .venv-brd4-linux/bin/python 'jax[cuda12]==0.11.1' equino
 .venv-brd4-linux/bin/python examples/brd4_hessian/run.py --download-assets --updates 1
 ```
 
-The first GPU run downloads about 1 GB of [pinned Protenix assets](https://huggingface.co/nickrb/protenij/tree/81a257b61a82a17c41a7c20638460c04c29d97ad) to `~/.cache/mosaic/protenix` and verifies their hashes. Reuse that cache and omit `--download-assets` for later runs. Use `--cache PATH` for an existing cache.
+The first GPU run downloads about 2 GB for Base or 1 GB for Tiny in [pinned Protenix assets](https://huggingface.co/nickrb/protenij/tree/81a257b61a82a17c41a7c20638460c04c29d97ad) to `~/.cache/mosaic/protenix` and verifies their hashes. Reuse that cache and omit `--download-assets` for later runs. Use `--cache PATH` for an existing cache.
 
 Set `--optimizer hessian --rank 16` to select the example's default optimizer. Use `--optimizer sgd` for SGD. Use the same `--seed` for a matched starting point. The defaults use the historical learning rates and `--lr` overrides them. Hessian mode has gradient clipping, step clipping and backtracking. The example evaluates the 32 rank-16 probes serially. Pass `--save run.npz` to save the final latent and graph to a new file.
 
@@ -44,3 +46,5 @@ python models/dbmol-vae/export.py /path/to/checkpoint.pt /path/to/your-runtime.p
 The [input directory](inputs) contains the pocket definition, prepared context, reference contract, experiment plan and their original SHA-256 checksums. The example scores contacts to the 19 BRD4 residues within 6 Å of JQ1 in chain A of PDB 3MXF. The archived contract and native settings retain the DTU paths for reference.
 
 The [100-seed research protocol](https://github.com/NikolajHJ/mosaic/blob/7f05952/training/vae/experiments/vae/protenix_stability/hessian/cohort.md) uses a different decoder interface with formal charges and a larger element vocabulary, checkpoint 633116, and batched probes. This example uses the portable Mosaic runtime and its six neutral element categories. Use the research protocol and original checkpoint when reproducing those trajectories.
+
+The [Base gap study](https://github.com/NikolajHJ/mosaic/blob/6a1d214/training/vae/experiments/vae/protenix_stability/hessian/base-gap.md) uses that research decoder with three valid starts, a channel ablation and four optimization arms.

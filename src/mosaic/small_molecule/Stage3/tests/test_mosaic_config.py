@@ -112,7 +112,7 @@ def test_actual_stage2_yaml_hook_preserves_projection(
     assert calls == [True]
 
 
-@pytest.mark.parametrize("model_name", ["boltz2", "protenix-tiny"])
+@pytest.mark.parametrize("model_name", ["boltz2", "protenix-tiny", "protenix-base"])
 @pytest.mark.parametrize("use_guidance", [False, True])
 @pytest.mark.parametrize("use_hardening", [False, True])
 def test_actual_design_loop_keeps_native_scores_and_forward_budget(
@@ -156,11 +156,11 @@ def test_actual_design_loop_keeps_native_scores_and_forward_budget(
 
     @contextmanager
     def open_model(*args):
-        yield native, {"model": "CPU toy"}, {"context": "toy"}
+        yield native, {"model": "CPU toy", "model_alias": model_name}, {"context": "toy"}
 
     class Model:
         def __init__(self):
-            self.identities = {"model": "CPU toy"}
+            self.identities = {"model": "CPU toy", "model_alias": model_name}
 
         @classmethod
         def load(cls, **kwargs):
@@ -178,6 +178,7 @@ def test_actual_design_loop_keeps_native_scores_and_forward_budget(
     # assets, GPU setup and chemistry conversion are outside this regression.
     monkeypatch.setattr(boltz, "open_affinity", open_model)
     monkeypatch.setattr(protenix, "FrozenProtenixTiny", Model)
+    monkeypatch.setattr(protenix, "FrozenProtenix", Model)
     monkeypatch.setattr(protenix, "ligand_pae_gate_prerequisites", lambda *args: {})
     monkeypatch.setattr(features, "prepare_context", lambda *args, **kwargs: (
         SimpleNamespace(identities={"context": "toy"}), None
@@ -249,3 +250,21 @@ def test_actual_design_loop_keeps_native_scores_and_forward_budget(
     for row in readouts:
         assert row[f"soft_{score_name}"] == pytest.approx(float(scores[row["state"]]))
     assert json.loads((tmp_path / "out/manifest.json").read_text())["status"] == "complete"
+
+
+def test_base_assets_are_distinct_and_required(tmp_path, monkeypatch):
+    from mosaic.small_molecule.core import features
+    from mosaic.small_molecule.core.model_assets import BASE, TINY, assets_for
+
+    tiny = assets_for(TINY, features.ASSET_SHA256)
+    base = assets_for(BASE, features.ASSET_SHA256)
+    assert len(tiny) == len(base) == 5
+    assert len(set(base) & set(tiny)) == 3
+    with pytest.raises(ValueError):
+        assets_for("unrecognized", tiny)
+    for filename in tiny:
+        (tmp_path / filename).touch()
+    monkeypatch.setattr(features, "verify_native_source", lambda: None)
+    monkeypatch.setattr(features, "file_sha256", lambda path: tiny[path.name])
+    with pytest.raises(FileNotFoundError, match=BASE):
+        features.bootstrap_native_assets(tmp_path, include_model=True)

@@ -1,5 +1,5 @@
 # Shared settings for any stage. Paths are relative to this YAML file.
-model: protenix-tiny  # Or boltz2; see the Boltz2 guide for required paths.
+model: protenix-base  # Use protenix-tiny for quick tests or boltz2 for affinity.
 model_cache: ../cache/protenix
 
 protein:
@@ -17,7 +17,7 @@ n_atoms: 25
 # vae:
 #   checkpoint: ../models/dbmol-vae/epoch45-runtime.pt  # Optional replacement runtime.
 initialization:
-  # Stage 0 with Protenix-Tiny uses a prepared starting molecule or a SMILES string.
+  # Stage 0 with Protenix uses a prepared starting molecule or a SMILES string.
   input: null
   # smiles: "CCCC"  # If used, set n_atoms to the molecule's heavy-atom count.
   # Stage 1 and 2 use these random-start settings, or a saved checkpoint.

@@ -1,7 +1,7 @@
 # Stage 2: add chemistry after the model update
 
 `pipeline.py` uses the Stage 1 design loop, including the model selected in
-the general YAML. The objective stays the same: contacts for Protenix-Tiny
+the general YAML. The objective stays the same: contacts for Protenix
 or fixed-pose affinity for Boltz2. `operators.py` comes from the original
 `stage2/` folder on `codex/mosaic-experiments`. It acts after the usual
 gradient update and probability projection. It does not add a loss term.

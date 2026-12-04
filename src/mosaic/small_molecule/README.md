@@ -1,5 +1,7 @@
 # Small-molecule design
 
+**Use Protenix Base (`protenix_base_default_v1.0.0`) for new small-molecule benchmarks and results used in the final report.** Reserve Tiny for fast iteration, smoke tests and explicitly labeled historical replays. Keep existing runs and their original manifests unchanged. Report the scorer version and compare methods within the same model. Set `model: protenix-base` in the general YAML. Stage the five pinned assets with the [BRD4 example](../../../examples/brd4_hessian/README.md) and set `model_cache` to that directory. Explicit `model: protenix-tiny` still selects Tiny.
+
 Stage 0 starts with a ligand and tries to improve its predicted contacts with
 a protein pocket. The number of ligand atoms stays fixed, but the optimizer
 can change the type of each atom and the bonds between them.
@@ -20,7 +22,7 @@ share for preparing inputs, calling the models, and updating the molecule.
 | `core/state.py` | Defines the atom and bond probability arrays. Each possible bond is stored once, including pairs that currently have no bond. |
 | `core/features.py` | Prepares the model input once, then fills in the current ligand probabilities at each update. |
 | `core/contracts.py` | Defines what each step passes to the next, including which model positions are ligand atoms and which are protein residues. |
-| `core/protenix.py` | Runs the fixed Protenix-Tiny model and returns distance scores that the loss can use. |
+| `core/protenix.py` | Runs the fixed Protenix model and returns distance scores that the loss can use. |
 | `core/native_hook.py` | Keeps information from the starting ligand shape out of the design as atom and bond choices change. |
 | `core/losses.py` | Turns distance predictions into contact or pocket coverage scores. |
 | `core/optimizers.py` | Uses gradients and the learning rate to change the candidate while keeping its probabilities valid. |
@@ -30,7 +32,7 @@ the pocket residues or give a `reference_ligand` (chain, residue name and number
 Set `n_atoms` to the number of ligand atom slots. Put the starting molecule
 settings under `initialization` in the same general YAML.
 
-- **Stage 0, Protenix-Tiny** uses `initialization.smiles` for a clean molecule
+- **Stage 0, Protenix** uses `initialization.smiles` for a clean molecule
   or `initialization.input` for a folder with a prepared graph and its
   `initialization.json`. Set `n_atoms` to the number of heavy atoms.
 - **Stage 0, Boltz2** starts from the prepared chain or uses a graph from
@@ -42,7 +44,7 @@ settings under `initialization` in the same general YAML.
 Paths in the general YAML are relative to that file.
 
 On an allocated DTU HPC GPU, use an environment with the audited Protenij
-revision recorded in `core/native_hook.py` and the staged Protenix-Tiny assets.
+revision recorded in `core/native_hook.py` and the staged Protenix assets.
 Set `model_cache` to their directory if it differs from the Mosaic cache default.
 
 ```bash
@@ -161,6 +163,6 @@ See the [model guide](../../../models/dbmol-vae/README.md) for the export format
 
 To use **Boltz2**, set `model: boltz2` in the general YAML and supply a prepared
 context, affinity checkpoint, and GPU worker interpreter. Both Stage 0 and
-Stage 1 then use fixed-pose affinity instead of the Protenix-Tiny contact
+Stage 1 then use fixed-pose affinity instead of the Protenix contact
 score. See [the Boltz2 guide](../../../experiments/brd4/stage1-baseline/boltz2.md)
 for the example config and preparation steps.

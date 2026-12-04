@@ -2,7 +2,7 @@
 
 Start from a random state or a saved checkpoint selected in the general YAML.
 The optional frozen VAE also accepts a SMILES start and updates its latent.
-Protenix-Tiny scores whole-domain contacts. Boltz2 scores affinity with a
+Protenix scores whole-domain contacts. Boltz2 scores affinity with a
 prepared pose. Both update atom and bond probabilities.
 This baseline measures chemical problems in the resulting graphs without
 using them to guide the updates.
@@ -86,20 +86,20 @@ def optimize(
     else:
         from mosaic.small_molecule.core.features import prepare_context
         from mosaic.small_molecule.core.losses import NativeContactLoss
-        from mosaic.small_molecule.core.protenix import FrozenProtenixTiny, ligand_pae_gate_prerequisites
+        from mosaic.small_molecule.core.protenix import load_scorer, ligand_pae_gate_prerequisites
 
         if not any(device.platform == "gpu" for device in jax.devices()):
             raise RuntimeError("JAX cannot see an allocated GPU.")
         if protein.get("use_msa", False):
-            raise ValueError("Stage 1 Protenix-Tiny uses the target sequence without an MSA.")
+            raise ValueError("Stage 1 Protenix uses the target sequence without an MSA.")
         jax.config.update("jax_default_matmul_precision", "highest")
         cache = input_path(general["model_cache"]) if general.get("model_cache") else None
-        model = FrozenProtenixTiny.load(cache_dir=cache)
+        model = load_scorer(model_name, cache_dir=cache)
         # The chain sets up the slots. Its coordinates are disabled and the
         # graph below supplies the changing atom and bond probabilities.
         context, _ = prepare_context(
             "C" * n_atoms, protein_chains=(target["protein_sequence"],),
-            cache_dir=cache, input_name="stage1",
+            cache_dir=cache, model_alias=model.identities["model_alias"], input_name="stage1",
         )
         loss = model.build_loss(context=context, loss=NativeContactLoss(cutoff_angstrom=8.0))
         score_name, score_sign = "contact_score", -1
@@ -238,7 +238,7 @@ def optimize(
                         "hard_minus_soft_loss": float(hard_loss) - float(soft_loss),
                         **(
                             {"soft_minus_hard_score": soft_score - hard_score}
-                            if model_name == "protenix-tiny"
+                            if model_name.startswith("protenix-")
                             else {f"hard_{name}": float(value) for name, value in hard_metrics.items()}
                         ),
                         **report,

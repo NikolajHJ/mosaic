@@ -66,9 +66,9 @@ def main():
         if checkpoint := stage_config.get("start_checkpoint"):
             initialization.setdefault("checkpoint", stage_path.parent / Path(checkpoint).expanduser())
 
-    model = general["model"]
-    if model not in ("protenix-tiny", "boltz2"):
-        raise ValueError("Choose protenix-tiny or boltz2 in the general YAML.")
+    model = general.setdefault("model", "protenix-base")
+    if model not in ("protenix-base", "protenix-tiny", "boltz2"):
+        raise ValueError("Choose protenix-base, protenix-tiny or boltz2 in the general YAML.")
     # Boltz2 keeps its GPU memory in a separate PyTorch worker.
     if model == "boltz2":
         os.environ.setdefault("JAX_PLATFORMS", "cpu")

@@ -1,4 +1,4 @@
-"""Load the trained Protenix-Tiny model and score the current ligand.
+"""Load the trained Protenix model and score the current ligand.
 
 The model weights stay fixed. For each candidate, forward_trunk() puts
 the ligand's current probabilities into the prepared protein-ligand input
@@ -23,12 +23,12 @@ from .contracts import MolecularTrunkOutput, PreparedContext
 from .features import (
     ASSET_REVISION,
     ASSET_SHA256,
-    MODEL_ALIAS,
     bootstrap_native_assets,
     inject_graph,
     geometry_off_native_features,
     native_cache_dir,
 )
+from .model_assets import BASE, TINY, assets_for
 from .native_hook import HOOK_VERSION, UPSTREAM_REVISION, with_geometry_hook
 from .state import RelaxedGraph
 
@@ -74,7 +74,7 @@ def _native_trunk(model, features, key):
     return initial, TrunkEmbedding(s=s, z=z)
 
 
-class FrozenProtenixTiny(eqx.Module):
+class FrozenProtenix(eqx.Module):
     """Load once, sharing frozen weights between native and geometry-off views.
 
     Differentiate only a ``RelaxedGraph`` argument, holding this model and the
@@ -87,19 +87,20 @@ class FrozenProtenixTiny(eqx.Module):
     identities: dict[str, str] = eqx.field(static=True)
 
     @classmethod
-    def load(cls, *, cache_dir=None):
+    def load(cls, *, cache_dir=None, model_alias=BASE):
         """Authenticate staged source/data/weights; absent assets fail offline.
 
         All five assets must exist with the pinned hashes BEFORE native loading,
         so its implicit data/model download branches are never reachable. This
         is intentionally a local-cache loader; staging is a separate HPC action.
         """
-        bootstrap_native_assets(cache_dir, include_model=True)
+        assets = assets_for(model_alias, ASSET_SHA256)
+        bootstrap_native_assets(cache_dir, include_model=True, model_alias=model_alias)
         import protenix.backend as backend
 
         native_cache = native_cache_dir(cache_dir)
         backend._CACHE_DIR = str(native_cache)
-        model = backend.load_model(str(native_cache / MODEL_ALIAS))
+        model = backend.load_model(str(native_cache / model_alias))
         # Native MSA sampling uses a training flag. Evaluation keeps its supported
         # test cutoff while input derivatives remain enabled. There is no torch
         # no_grad or stop_gradient on the mutable element/bond channels.
@@ -108,12 +109,12 @@ class FrozenProtenixTiny(eqx.Module):
             native_model=model,
             model=with_geometry_hook(model),
             identities={
-                "model_alias": MODEL_ALIAS,
+                "model_alias": model_alias,
                 "upstream_revision": UPSTREAM_REVISION,
                 "asset_revision": ASSET_REVISION,
                 "hook_version": HOOK_VERSION,
-                "model_eqx_sha256": ASSET_SHA256[MODEL_ALIAS + ".eqx"],
-                "model_skeleton_sha256": ASSET_SHA256[MODEL_ALIAS + ".skeleton.pkl"],
+                "model_eqx_sha256": assets[model_alias + ".eqx"],
+                "model_skeleton_sha256": assets[model_alias + ".skeleton.pkl"],
                 "evaluation_mode": "native MSA training=False; frozen pretrained weights",
             },
         )
@@ -189,7 +190,7 @@ class FrozenProtenixTiny(eqx.Module):
 class GraphProtenixLoss(LossTerm):
     """Mosaic-style scalar+aux callable with a graph rather than sequence leaf."""
 
-    model: FrozenProtenixTiny
+    model: FrozenProtenix
     context: PreparedContext
     loss: Any
 
@@ -221,3 +222,16 @@ def ligand_pae_gate_prerequisites(context: PreparedContext) -> dict[str, Any]:
         "reason": "Geometry-off ligand frames are invalid; native confidence path has not been validated",
         "fallback": "NativeContactLoss with complete target context",
     }
+
+
+class FrozenProtenixTiny(FrozenProtenix):
+    """Explicit lightweight scorer for iteration and historical replay."""
+
+    @classmethod
+    def load(cls, *, cache_dir=None):
+        return super().load(cache_dir=cache_dir, model_alias=TINY)
+
+
+def load_scorer(name, cache_dir=None):
+    loader = {"protenix-base": FrozenProtenix, "protenix-tiny": FrozenProtenixTiny}[name]
+    return loader.load(cache_dir=cache_dir)

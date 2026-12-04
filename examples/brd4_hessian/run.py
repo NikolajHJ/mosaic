@@ -59,7 +59,7 @@ def load_context():
 
 
 def make_loss(args, context, pocket):
-    from mosaic.small_molecule.core.features import ASSET_REVISION, ASSET_SHA256
+    from mosaic.small_molecule.core.features import ASSET_REVISION, ASSET_SHA256, BASE, TINY, assets_for
 
     if args.smoke:
 
@@ -71,12 +71,13 @@ def make_loss(args, context, pocket):
     import jax
 
     from mosaic.small_molecule.core.losses import NativeContactLoss
-    from mosaic.small_molecule.core.protenix import FrozenProtenixTiny
+    from mosaic.small_molecule.core.protenix import load_scorer
 
     if not any(d.platform == "gpu" for d in jax.devices()):
         raise RuntimeError(
             "JAX needs a visible GPU. Use --smoke for the CPU installation check."
         )
+    alias = BASE if args.protenix == "base" else TINY
     if args.download_assets:
         from huggingface_hub import snapshot_download
 
@@ -84,11 +85,11 @@ def make_loss(args, context, pocket):
             "nickrb/protenij",
             revision=ASSET_REVISION,
             local_dir=args.cache,
-            allow_patterns=list(ASSET_SHA256),
+            allow_patterns=list(assets_for(alias, ASSET_SHA256)),
         )
     jax.config.update("jax_default_matmul_precision", "highest")
-    model = FrozenProtenixTiny.load(cache_dir=args.cache)
-    if model.identities != read("contract.json")["native"]["model"]:
+    model = load_scorer("protenix-" + args.protenix, cache_dir=args.cache)
+    if alias == TINY and model.identities != read("contract.json")["native"]["model"]:
         raise ValueError("Protenix model differs from the research contract")
     return model.build_loss(context=context, loss=NativeContactLoss(8.0, pocket))
 
@@ -120,6 +121,7 @@ def run(args):
     session = LatentOptimization.create(general, __file__, context.n_atoms)
     inject_graph(context, session.graph())
     loss = make_loss(args, context, pocket)
+    identity = None if args.smoke else loss.model.identities
     key = jax.random.key(read("contract.json")["native"]["model_key"])
 
     def evaluate(graph):
@@ -131,6 +133,7 @@ def run(args):
                 "objective": "analytic CPU check"
                 if args.smoke
                 else "BRD4 Protenix contact",
+                "scorer": identity,
                 "pocket_tokens": pocket,
                 "seed": args.seed,
                 "optimizer": session.optimizer_record,
@@ -164,6 +167,7 @@ def run(args):
                 X=session.graph().X,
                 E_upper=session.graph().E_upper,
                 state=args.updates,
+                scorer=json.dumps(identity),
                 **session.arrays(),
             )
 
@@ -184,6 +188,7 @@ def main():
         action="store_true",
         help="Fetch the five pinned Protenix assets",
     )
+    parser.add_argument("--protenix", choices=["base", "tiny"], default="base")
     parser.add_argument("--optimizer", choices=["hessian", "sgd"], default="hessian")
     parser.add_argument(
         "--rank", type=int, help="Defaults to 16 or the latent dimension if smaller"

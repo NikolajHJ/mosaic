@@ -1,6 +1,6 @@
 """Score and update a starting ligand with the model chosen in the general YAML.
 
-Protenix-Tiny scores contacts; Boltz2 scores affinity with a prepared pose
+Protenix scores contacts; Boltz2 scores affinity with a prepared pose
 held fixed. Both update the same atom and bond probabilities and save every
 state, including the initial graph.
 """
@@ -118,7 +118,7 @@ def optimize(general, stage, general_path, stage_path, output, resources):
     else:
         from mosaic.small_molecule.core.features import NATIVE_ELEMENT_INDICES, prepare_context
         from mosaic.small_molecule.core.losses import DBMolContactLoss, NativeContactLoss
-        from mosaic.small_molecule.core.protenix import FrozenProtenixTiny
+        from mosaic.small_molecule.core.protenix import load_scorer
         from mosaic.small_molecule.core.state import ELEMENTS
 
         if protein.get("use_msa", False):
@@ -127,13 +127,14 @@ def optimize(general, stage, general_path, stage_path, output, resources):
             raise RuntimeError("JAX cannot see an allocated GPU.")
         jax.config.update("jax_default_matmul_precision", "highest")
         cache = input_path(general["model_cache"]) if general.get("model_cache") else None
-        model = FrozenProtenixTiny.load(cache_dir=cache)
+        model = load_scorer(model_name, cache_dir=cache)
         # A random latent still needs fixed scorer slots. Their reference geometry is disabled.
         context_smiles = "C" * n_atoms if use_vae and not smiles and n_atoms else smiles
         if use_vae and not context_smiles:
             raise ValueError("A random Stage 0 VAE start requires n_atoms.")
         context, hard = prepare_context(
-            context_smiles, protein_chains=(target["protein_sequence"],), cache_dir=cache, input_name="stage0"
+            context_smiles, protein_chains=(target["protein_sequence"],), cache_dir=cache,
+            model_alias=model.identities["model_alias"], input_name="stage0",
         )
         if n_atoms is not None and hard.n_atoms != n_atoms:
             raise ValueError("The starting molecule must match n_atoms in the general YAML.")
@@ -157,7 +158,7 @@ def optimize(general, stage, general_path, stage_path, output, resources):
             elif name == "pocket_coverage":
                 terms[name] = DBMolContactLoss(pocket_tokens, cutoff)
             else:
-                raise ValueError("Protenix-Tiny Stage 0 supports contact and pocket_coverage.")
+                raise ValueError("Protenix Stage 0 supports contact and pocket_coverage.")
         identity = model.identities
 
         def score(graph, key):

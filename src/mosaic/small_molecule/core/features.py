@@ -20,6 +20,7 @@ import jax.numpy as jnp
 import numpy as np
 
 from .contracts import PreparedContext, validate_context
+from .model_assets import BASE, TINY, assets_for
 from .native_hook import (
     GEOMETRY_FEATURE,
     HOOK_VERSION,
@@ -32,7 +33,8 @@ from .state import BOND_STATES, ELEMENTS, RelaxedGraph, bond_existence, graph_fr
 # Native element indices are atomic number minus one, audited in
 # protenix/data/constants.py:get_all_elems and Featurizer.elem_onehot_encoded.
 NATIVE_ELEMENT_INDICES = (5, 6, 7, 15, 8, 16)
-MODEL_ALIAS = "protenix_tiny_default_v0.5.0"
+
+MODEL_ALIAS = TINY  # Legacy manifest key
 ASSET_REVISION = "81a257b61a82a17c41a7c20638460c04c29d97ad"
 ASSET_SHA256 = {
     "clusters-by-entity-40.txt": "4828f38172e9f6cc5b6c552c23012d5f1d73178c178a31482a1363991a16d3cf",
@@ -54,7 +56,7 @@ def native_cache_dir(cache_dir: Path | str | None = None) -> Path:
     return Path(cache_dir).expanduser().resolve()
 
 
-def bootstrap_native_assets(cache_dir=None, *, include_model=False) -> dict[str, str]:
+def bootstrap_native_assets(cache_dir=None, *, include_model=False, model_alias=BASE) -> dict[str, str]:
     """Authenticate staged files before CCD imports; never fetch missing assets.
 
     Native CCD captures paths at module import. A process which imported it from
@@ -63,13 +65,14 @@ def bootstrap_native_assets(cache_dir=None, *, include_model=False) -> dict[str,
     """
     verify_native_source()
     cache = native_cache_dir(cache_dir)
-    names = tuple(ASSET_SHA256) if include_model else tuple(ASSET_SHA256)[:3]
+    assets = assets_for(model_alias, ASSET_SHA256)
+    names = tuple(assets) if include_model else tuple(ASSET_SHA256)[:3]
     for name in names:
         path = cache / name
         if not path.is_file():
             raise FileNotFoundError(f"Pre-stage the pinned native asset on HPC: {path}")
         actual = file_sha256(path)
-        if actual != ASSET_SHA256[name]:
+        if actual != assets[name]:
             raise RuntimeError(f"Native asset checksum mismatch: {path}: {actual}")
     # Keep this explicit: the cluster file is NOT the CIF path.
     paths = {
@@ -163,6 +166,7 @@ def prepare_context(
     *,
     cache_dir=None,
     input_name="stage0",
+    model_alias=BASE,
     identities: dict[str, str] | None = None,
 ) -> tuple[PreparedContext, RelaxedGraph]:
     """Import one neutral ligand and native proteins outside JIT/optimization.
@@ -173,7 +177,7 @@ def prepare_context(
     conformer; its complete features are sealed by hash. Conformer regeneration
     is not promised identical, so restart uses the saved prepared context.
     """
-    paths = bootstrap_native_assets(cache_dir)
+    paths = bootstrap_native_assets(cache_dir, model_alias=model_alias)
     from rdkit import Chem
     from protenix.data.featurizer import Featurizer
     from protenix.data.json_to_feature import SampleDictToFeatures
@@ -296,7 +300,7 @@ def prepare_context(
         "native_features_sha256": _feature_hash(prepared_native),
         "base_features_sha256": _feature_hash(prepared_base),
         "native_precast_features_sha256": _feature_hash(native),
-        "model_alias": MODEL_ALIAS,
+        "model_alias": model_alias,
     }
     if any(
         name in binding and binding[name] != value for name, value in protected.items()
