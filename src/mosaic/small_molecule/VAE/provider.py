@@ -1,4 +1,4 @@
-"""Decode a frozen TorchScript VAE into Mosaic's fixed-count, neutral graph.
+"""Decode a frozen TorchScript VAE into Mosaic's compact neutral graph.
 
 An interchangeable archive carries its graph vocabulary in vae.json. Its
 encode method takes canonical padded integer labels for atoms, charges and
@@ -46,7 +46,8 @@ class GraphVAE:
         self.identity = {"format": metadata["format"], "sha256": digest,
                          "latent_dim": self.latent_dim, "max_nodes": self.capacity}
 
-    def _logits(self, z):
+    def decode_logits(self, z):
+        """Return full-capacity atom and conditional bond logits."""
         if z.shape != (1, self.latent_dim) or z.dtype != torch.float32 or not torch.isfinite(z).all():
             raise ValueError("VAE latent must be one finite float32 vector of the configured dimension")
         atoms, bonds = self.module.decode(z)
@@ -57,19 +58,25 @@ class GraphVAE:
             raise ValueError("VAE returned incompatible, nonfinite, or asymmetric graph logits")
         return atoms, bonds
 
+    @staticmethod
+    def occupancy_log_odds(atom_logits, temperature=1.0):
+        """Log odds for present versus absent across the full atom vocabulary."""
+        scaled = atom_logits[0] / temperature
+        return scaled[:, 1:].logsumexp(-1) - scaled[:, 0]
+
     @torch.no_grad()
     def initialize(self, n_atoms, seed, smiles=None):
-        """Create the latent and fix the native slot mapping for the whole run."""
+        """Create the latent and its initial native slot mapping."""
         if type(n_atoms) is not int or not 1 <= n_atoms <= self.capacity:
             raise ValueError(f"VAE n_atoms must be within 1..{self.capacity}")
         if smiles is not None:
             z, slots = self._encode_smiles(smiles, n_atoms)
-            self._logits(z)
+            self.decode_logits(z)
             return z, slots
         z = torch.randn(1, self.latent_dim, generator=torch.Generator().manual_seed(seed))
-        atoms, _ = self._logits(z)
+        atoms, _ = self.decode_logits(z)
         # Log odds retain the ranking even when the probabilities round to 1.
-        occupancy = atoms[0, :, 1:].logsumexp(-1) - atoms[0, :, 0]
+        occupancy = self.occupancy_log_odds(atoms)
         slots = occupancy.argsort(descending=True, stable=True)[:n_atoms].sort().values
         return z, slots
 
@@ -111,13 +118,16 @@ class GraphVAE:
         return self.module.encode(atoms, charges, bonds), torch.tensor(order).argsort()
 
     def decode(self, z, slots, temperature=1.0):
-        """Condition on occupied native slots and supported elements and bonds."""
+        """Decode a compact graph for the supplied ordered slots."""
+        return self.decode_slots(*self.decode_logits(z), slots, temperature)
+
+    def decode_slots(self, atoms, bonds, slots, temperature=1.0):
+        """Condition decoded logits on the supplied slots and supported vocabulary."""
         if (slots.ndim != 1 or slots.dtype != torch.int64 or not slots.numel()
                 or slots.min() < 0 or slots.max() >= self.capacity or len(slots.unique()) != len(slots)):
             raise ValueError("VAE slot map must contain distinct, in-range integer slots")
         if not math.isfinite(temperature) or temperature <= 0:
             raise ValueError("VAE temperature must be finite and positive")
-        atoms, bonds = self._logits(z)
         i, j = torch.triu_indices(len(slots), len(slots), 1)
         x = atoms[0, slots][:, self.element_indices]
         e = bonds[0, slots[i], slots[j]][:, self.bond_indices]

@@ -1,5 +1,6 @@
 """Update a latent using the existing scorer's atom and bond probability gradients."""
 
+from dataclasses import asdict
 import json
 import math
 from pathlib import Path
@@ -16,7 +17,7 @@ class LatentOptimization:
     """One frozen model, one latent vector, and a fixed set of occupied slots."""
 
     @classmethod
-    def create(cls, general, general_path, n_atoms, *, saved=None, smiles=None):
+    def create(cls, general, general_path, n_atoms, *, saved=None, smiles=None, size_options=None):
         options = general.get("vae", {})
         if not isinstance(options, dict) or options.keys() - {"checkpoint", "temperature"}:
             raise ValueError("vae accepts checkpoint and temperature.")
@@ -31,6 +32,14 @@ class LatentOptimization:
         if not all(math.isfinite(v) and v > 0 for v in (temperature, rate)):
             raise ValueError("VAE temperature and latent learning_rate must be finite and positive.")
         identity = {"provider": provider.identity, "temperature": temperature, "n_atoms": n_atoms}
+        policy = None
+        if size_options is not None:
+            from .variable_size import MIN_ATOMS, SizePolicy, VariableLatentOptimization
+
+            policy = SizePolicy.from_config(size_options)
+            if n_atoms < MIN_ATOMS:
+                raise ValueError(f"Variable-size VAE starts need at least {MIN_ATOMS} atoms.")
+            identity["size_policy"] = asdict(policy)
         if saved is None:
             init = general.get("initialization", {})
             smiles = smiles or init.get("smiles")
@@ -44,12 +53,23 @@ class LatentOptimization:
                 raise ValueError("Starting checkpoint uses a different VAE, temperature or atom count.")
             z = torch.from_numpy(saved["vae_z"])
             slots = torch.from_numpy(saved["vae_slots"])
+        slot_count = n_atoms
+        if policy is not None and saved is not None:
+            if "vae_slot_order" not in saved or not MIN_ATOMS <= slots.numel() <= provider.capacity:
+                raise ValueError("Invalid variable-size VAE checkpoint slots.")
+            slot_count = slots.numel()
         if (z.shape != (1, provider.latent_dim) or z.dtype != torch.float32
                 or not torch.isfinite(z).all() or slots.dtype != torch.int64
-                or slots.shape != (n_atoms,) or len(torch.unique(slots)) != n_atoms
+                or slots.shape != (slot_count,) or len(torch.unique(slots)) != slot_count
                 or (slots < 0).any() or (slots >= provider.capacity).any()):
             raise ValueError("Invalid VAE latent or occupied slot indices.")
-        session = cls(provider, z, slots, identity, rate)
+        if policy is None:
+            session = cls(provider, z, slots, identity, rate)
+        else:
+            session = VariableLatentOptimization(
+                provider, z, slots, identity, rate, policy=policy,
+                saved_slot_order=None if saved is None else saved["vae_slot_order"],
+            )
         if saved is not None:
             for field in ("X", "E_upper"):
                 graph_value = np.asarray(getattr(session.graph(), field))
@@ -65,20 +85,34 @@ class LatentOptimization:
         self.identity = identity
         self.learning_rate = rate
         self.last_gradient_norm = None
+        self.hessian = None
+        self.last_hessian = None
         self._decode(z)
 
     def _decode(self, z):
         self.z = z.detach().requires_grad_(True)
-        self._outputs = self.provider.decode(self.z, self.slots, temperature=self.identity["temperature"])
-        x, edges = self._outputs
-        if any(t.numel() and not t.requires_grad for t in self._outputs):
+        self._set_outputs(self.provider.decode(self.z, self.slots, temperature=self.identity["temperature"]))
+
+    @staticmethod
+    def _as_graph(outputs):
+        x, edges = outputs
+        graph = RelaxedGraph(jnp.asarray(x.detach().numpy()), jnp.asarray(edges.detach().numpy()))
+        validate_graph(graph)
+        return graph
+
+    def _set_outputs(self, outputs):
+        if any(t.numel() and not t.requires_grad for t in outputs):
             raise ValueError("VAE decoder detached the required atom or bond probability path.")
-        self._graph = RelaxedGraph(jnp.asarray(x.detach().numpy()), jnp.asarray(edges.detach().numpy()))
-        validate_graph(self._graph)
+        self._graph = self._as_graph(outputs)
+        self._outputs = outputs
 
     @property
     def optimizer_record(self):
-        return {"name": "latent_gradient", "learning_rate": self.learning_rate, "vae": self.identity}
+        record = {"name": "latent_gradient", "learning_rate": self.learning_rate, "vae": self.identity}
+        if self.hessian is not None:
+            name = "latent_full_hessian" if self.hessian.method == "dense" else "latent_block_krylov16"
+            record.update(name=name, hessian=asdict(self.hessian))
+        return record
 
     def arrays(self):
         return {"vae_z": self.z.detach().numpy(), "vae_slots": self.slots.numpy(),
@@ -87,21 +121,58 @@ class LatentOptimization:
     def graph(self):
         return self._graph
 
-    def step(self, evaluation):
-        if evaluation.graph is not self._graph:
-            raise ValueError("VAE update requires the evaluation of the current decoded graph.")
+    @staticmethod
+    def _latent_gradient(evaluation, z, outputs, latent_penalty):
         # JAX differentiated the scorer with respect to its two probability arrays.
         # Give those exact cotangents to the same Torch forward that produced them.
         active_outputs = []
         cotangents = []
-        for output, gradient in zip(self._outputs, (evaluation.gradients.X, evaluation.gradients.E_upper)):
+        for output, gradient in zip(outputs, (evaluation.gradients.X, evaluation.gradients.E_upper)):
             if output.numel():
                 active_outputs.append(output)
                 cotangents.append(torch.tensor(np.asarray(gradient), dtype=output.dtype))
-        grad, = torch.autograd.grad(active_outputs, self.z, grad_outputs=cotangents)
-        proposed = self.z.detach() - self.learning_rate * grad
-        if not torch.isfinite(grad).all() or not torch.isfinite(proposed).all():
-            raise FloatingPointError("Nonfinite VAE latent gradient or update.")
+        if latent_penalty is not None:
+            active_outputs.append(latent_penalty)
+            cotangents.append(torch.ones_like(latent_penalty))
+        grad, = torch.autograd.grad(active_outputs, z, grad_outputs=cotangents)
+        return grad
+
+    def _probe_outputs(self, z):
+        x_and_bonds = self.provider.decode(z, self.slots, temperature=self.identity["temperature"])
+        return x_and_bonds, None
+
+    def _propose(self, evaluation, latent_penalty=None, *, evaluate_probe=None):
+        if evaluation.graph is not self._graph:
+            raise ValueError("VAE update requires the evaluation of the current decoded graph.")
+        grad = self._latent_gradient(evaluation, self.z, self._outputs, latent_penalty)
+        if not torch.isfinite(grad).all():
+            raise FloatingPointError("Nonfinite VAE latent gradient.")
         self.last_gradient_norm = float(grad.double().norm())
-        self._decode(proposed)
+        origin = self.z.detach()
+        if self.hessian is None:
+            proposed = origin - self.learning_rate * grad
+        else:
+            if evaluate_probe is None:
+                raise ValueError("The Hessian update requires a latent probe evaluator.")
+
+            def probe(point):
+                z = torch.from_numpy(point).reshape_as(origin).requires_grad_(True)
+                outputs, penalty = self._probe_outputs(z)
+                measured = evaluate_probe(self._as_graph(outputs))
+                derivative = self._latent_gradient(measured, z, outputs, penalty)
+                value = float(measured.value)
+                if penalty is not None:
+                    value += float(penalty.detach())
+                return derivative.detach().numpy().ravel(), value
+
+            direction, self.last_hessian = self.hessian.displacement(
+                origin.numpy().ravel(), grad.detach().numpy().ravel(), probe, self.learning_rate,
+            )
+            proposed = origin + torch.from_numpy(direction).to(dtype=origin.dtype).reshape_as(origin)
+        if not torch.isfinite(proposed).all():
+            raise FloatingPointError("Nonfinite VAE latent update.")
+        return proposed
+
+    def step(self, evaluation, *, evaluate_probe=None):
+        self._decode(self._propose(evaluation, evaluate_probe=evaluate_probe))
         return self.graph()

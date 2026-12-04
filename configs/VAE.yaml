@@ -2,3 +2,19 @@
 stage: stage1
 use_vae: true
 readout_every: 5
+
+vae_size:
+  # Choices: fixed, threshold, add_remove.
+  mode: fixed
+  # Optional for threshold. Slots with P(absent) below this value are kept.
+  # absent_threshold: 0.50
+  # Optional for threshold and add_remove. The default is 0.0.
+  # size_penalty_weight: 0.001
+
+vae_hessian:
+  # Enable a finite-difference Hessian and damped Newton latent update.
+  enabled: false
+  # Choices: dense, block_krylov16.
+  method: dense
+  # difference_step: 0.0025
+  # max_step_norm: 0.5

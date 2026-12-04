@@ -2,13 +2,14 @@
 
 Start from a random state or a saved checkpoint selected in the general YAML.
 The optional frozen VAE also accepts a SMILES start and updates its latent.
-Protenix-Tiny scores whole-domain contacts. Boltz2 scores affinity with a
-prepared pose. Both update atom and bond probabilities.
+Protenix-Tiny scores contacts over the whole domain or a selected pocket.
+Boltz2 scores affinity with a prepared pose. Both update atom and bond probabilities.
 This baseline measures chemical problems in the resulting graphs without
 using them to guide the updates.
 """
 
 from contextlib import ExitStack
+from functools import cache
 import json
 import os
 from pathlib import Path
@@ -38,7 +39,10 @@ def optimize(
     import jax
     import numpy as np
 
-    from mosaic.small_molecule.core.experiment import file_sha256, resolve_target
+    from mosaic.small_molecule.core.experiment import (
+        file_sha256, pocket_token_indices, resolve_configured_target,
+    )
+    from mosaic.small_molecule.core.losses import validate_contact_residue_percent
     from mosaic.small_molecule.core.optimizers import evaluate_graph, projected_step
     from mosaic.small_molecule.core.state import RelaxedGraph, initialize_graph, validate_graph
 
@@ -56,8 +60,53 @@ def optimize(
         if after_update is not None:
             raise ValueError("VAE updates require operators.mode: none; a post-step graph edit has no latent state.")
 
+    model_name = general["model"]
+    if "vae_size" in general:
+        raise ValueError("Put vae_size in the Stage 1 config.")
+    size_options = stage.get("vae_size", {"mode": "fixed"})
+    if not isinstance(size_options, dict):
+        raise ValueError("vae_size must be a YAML mapping.")
+    variable_size = size_options.get("mode") != "fixed"
+    if variable_size:
+        if not (use_vae and model_name == "protenix-tiny"
+                and stage["stage"].lower() in ("stage1", "vae") and prepare_loss is None):
+            raise ValueError("Variable-size VAE requires Stage 1 with a fixed Protenix-Tiny objective.")
+        from mosaic.small_molecule.VAE.variable_size import save_variable_trajectory
+    else:
+        if size_options.keys() - {"mode"}:
+            raise ValueError("Fixed VAE sizing accepts only vae_size.mode.")
+        size_options = None
+
+    if "vae_hessian" in general:
+        raise ValueError("Put vae_hessian in the Stage 1 config.")
+    hessian = None
+    if "vae_hessian" in stage:
+        from mosaic.small_molecule.VAE.hessian import HessianOptions
+
+        hessian = HessianOptions.from_config(stage["vae_hessian"])
+    if hessian is not None and not (
+        use_vae and model_name == "protenix-tiny"
+        and stage["stage"].lower() in ("stage1", "vae") and prepare_loss is None
+    ):
+        raise ValueError("VAE Hessian requires Stage 1 with a fixed Protenix-Tiny objective.")
+
+    contact_scope = general.get("contact_scope", "whole_target")
+    if contact_scope not in ("whole_target", "pocket"):
+        raise ValueError("contact_scope must be whole_target or pocket.")
+    residue_percent = validate_contact_residue_percent(
+        general.get("contact_residue_percent", 0)
+    )
+    if residue_percent and contact_scope != "pocket":
+        raise ValueError("contact_residue_percent requires contact_scope: pocket.")
+    pocket = None
+    if contact_scope == "pocket":
+        if model_name != "protenix-tiny" or not general.get("pocket"):
+            raise ValueError("Pocket contact requires Protenix-Tiny and a pocket specification.")
+        pocket = general["pocket"]
     protein = general["protein"]
-    target = resolve_target(input_path(protein["structure"]), protein["chain"])
+    target = resolve_configured_target(
+        input_path(protein["structure"]), protein["chain"], pocket,
+    )
     n_atoms = general["n_atoms"]
     initialization = general.get("initialization", {})
     epochs = general["epochs"]
@@ -72,7 +121,6 @@ def optimize(
     (output / "stage_config.yaml").write_bytes(stage_path.read_bytes())
     write_json(output / "target.json", target)
 
-    model_name = general["model"]
     if model_name == "boltz2":
         from mosaic.small_molecule.core.boltz2.setup import open_affinity
 
@@ -93,23 +141,47 @@ def optimize(
         if protein.get("use_msa", False):
             raise ValueError("Stage 1 Protenix-Tiny uses the target sequence without an MSA.")
         jax.config.update("jax_default_matmul_precision", "highest")
-        cache = input_path(general["model_cache"]) if general.get("model_cache") else None
-        model = FrozenProtenixTiny.load(cache_dir=cache)
-        # The chain sets up the slots. Its coordinates are disabled and the
-        # graph below supplies the changing atom and bond probabilities.
-        context, _ = prepare_context(
-            "C" * n_atoms, protein_chains=(target["protein_sequence"],),
-            cache_dir=cache, input_name="stage1",
-        )
-        loss = model.build_loss(context=context, loss=NativeContactLoss(cutoff_angstrom=8.0))
+        cache_dir = input_path(general["model_cache"]) if general.get("model_cache") else None
+        model = FrozenProtenixTiny.load(cache_dir=cache_dir)
+        prepared_by_count = {}
+
+        @cache
+        def loss_for_atom_count(count):
+            # A compact chain sets up native slots. The geometry-off model sees
+            # the VAE graph's atom and bond probabilities in those slots.
+            prepared, _ = prepare_context(
+                "C" * count, protein_chains=(target["protein_sequence"],),
+                cache_dir=cache_dir, input_name="stage1",
+            )
+            tokens = pocket_token_indices(prepared, target) if pocket is not None else None
+            scorer = model.build_loss(
+                context=prepared,
+                loss=NativeContactLoss(
+                    cutoff_angstrom=8.0,
+                    pocket_token_indices=tokens,
+                    residue_percent=residue_percent,
+                ),
+            )
+            if variable_size:
+                prepared_by_count[str(count)] = {
+                    "prepared_input": prepared.identities,
+                    **({"pocket_token_indices": list(tokens)} if tokens is not None else {}),
+                }
+            return scorer, prepared, tokens
+
+        loss, context, pocket_tokens = loss_for_atom_count(n_atoms)
         score_name, score_sign = "contact_score", -1
-        objective = "whole_target_contact_8A"
+        objective = f"{contact_scope}_contact_8A"
         model_record = {
             "model": model.identities,
             "prepared_input": context.identities,
+            **({"pocket_token_indices": list(pocket_tokens)} if pocket_tokens is not None else {}),
             "pae_gate": ligand_pae_gate_prerequisites(context) | {"native_pae_trial": "not_run"},
         }
         rng_policy = "same model key at every state and for its hard readout"
+        if variable_size:
+            model_record["prepared_inputs_by_atom_count"] = prepared_by_count
+            rng_policy = "same model key for every state, resize candidate and hard readout"
 
     parent = None
     latent = None
@@ -119,17 +191,21 @@ def optimize(
         parent_target = json.loads((path.parent / "target.json").read_text())
         if (
             parent_manifest["objective"] != objective
+            or parent_manifest.get("contact_residue_percent", 0) != residue_percent
             or parent_manifest["model"] != model_record["model"]
             or parent_manifest["prepared_input"] != model_record["prepared_input"]
             or parent_target["structure_sha256"] != target["structure_sha256"]
             or parent_target["chain"] != target["chain"]
+            or (pocket is not None and parent_target["residues"] != target["residues"])
         ):
             raise ValueError("The starting checkpoint must use the same target, model and objective.")
         import jax.numpy as jnp
 
         with np.load(path, allow_pickle=False) as saved:
             if use_vae:
-                latent = LatentOptimization.create(general, general_path, n_atoms, saved=saved)
+                latent = LatentOptimization.create(
+                    general, general_path, n_atoms, saved=saved, size_options=size_options,
+                )
                 graph = latent.graph()
             else:
                 if "vae_z" in saved:
@@ -138,22 +214,34 @@ def optimize(
             model_key_data = saved["model_key"]
             parent = {"path": str(path), "sha256": file_sha256(path), "state": int(saved["state"])}
         validate_graph(graph)
-        if graph.n_atoms != n_atoms:
+        if not variable_size and graph.n_atoms != n_atoms:
             raise ValueError("The checkpoint must match n_atoms in the general YAML.")
         model_key = jax.random.wrap_key_data(jnp.asarray(model_key_data))
     elif use_vae:
-        latent = LatentOptimization.create(general, general_path, n_atoms)
+        latent = LatentOptimization.create(general, general_path, n_atoms, size_options=size_options)
         graph = latent.graph()
     else:
         graph = initialize_graph(n_atoms, init_key, **initialization["random"])
 
+    if hessian is not None:
+        latent.hessian = hessian
     loss_for_state = prepare_loss(loss, epochs) if prepare_loss is not None else None
+
+    def score_candidate(candidate):
+        candidate_loss, _, _ = loss_for_atom_count(candidate.n_atoms)
+        return candidate_loss(candidate, key=model_key)[0]
+
+    def evaluate_probe(probe):
+        probe_loss, _, _ = loss_for_atom_count(probe.n_atoms)
+        return evaluate_graph(probe_loss, probe, model_key)
+
     manifest = {
         "status": "running",
         "stage": stage["stage"].lower(),
         **(stage_details or {}),
         **({"starting_checkpoint": parent} if parent else {}),
         "objective": objective,
+        **({"contact_residue_percent": residue_percent} if residue_percent else {}),
         "model_name": model_name,
         **model_record,
         "seed": seed,
@@ -162,11 +250,19 @@ def optimize(
         "optimizer": latent.optimizer_record if use_vae else {
             "name": "projected_gradient", "eta_X": eta_X, "eta_E": eta_E,
         },
+        **({"trajectory_format": "variable_vae_v1"} if variable_size else {}),
         "updates_requested": epochs,
     }
     write_json(output / "manifest.json", manifest)
 
-    atoms, bonds = [], []
+    atoms, bonds, slot_maps = [], [], []
+
+    def write_trajectory(path):
+        if variable_size:
+            save_variable_trajectory(path, atoms, bonds, slot_maps)
+        else:
+            np.savez_compressed(path, X=atoms, E_upper=bonds)
+
     initial_bond_mass = 1 - np.asarray(graph.E_upper)[:, 0]
     # Track turnover among roughly as many edges as the initial expected bonds.
     n_strong_edges = max(1, round(float(initial_bond_mass.sum())))
@@ -180,7 +276,8 @@ def optimize(
             output / "hard_readouts.jsonl"
         ).open("w", encoding="utf-8") as readouts:
             for state in range(epochs + 1):
-                current_loss = loss_for_state(graph, state) if loss_for_state else loss
+                native_loss = loss_for_atom_count(graph.n_atoms)[0] if variable_size else loss
+                current_loss = loss_for_state(graph, state) if loss_for_state else native_loss
                 evaluation = evaluate_graph(current_loss, graph, model_key)
                 # A prepared loss may add a prior. Keep the model score separate
                 # from that combined objective, including between readouts.
@@ -188,24 +285,42 @@ def optimize(
                 soft_score = score_sign * float(native_value)
                 atoms.append(np.asarray(graph.X))
                 bonds.append(np.asarray(graph.E_upper))
-                current_mass = 1 - bonds[-1][:, 0]
-                current_strong = np.argsort(-current_mass, kind="stable")[:n_strong_edges]
+                if variable_size:
+                    slot_maps.append(latent.slots.numpy())
+                comparable_slots = not variable_size or np.array_equal(slot_maps[-1], slot_maps[0])
                 row = {
                     "state": state,
                     "loss": float(evaluation.value),
                     score_name: soft_score,
                     "atom_gradient_norm": float(np.linalg.norm(evaluation.gradients.X)),
                     "bond_gradient_norm": float(np.linalg.norm(evaluation.gradients.E_upper)),
-                    "atom_change_from_start": float(np.linalg.norm(atoms[-1] - atoms[0])),
-                    "bond_change_from_start": float(np.linalg.norm(bonds[-1] - bonds[0])),
-                    "initial_strong_edges_weakened": int(np.sum(
-                        current_mass[initial_mask] < initial_bond_mass[initial_mask] - 1e-6
-                    )),
-                    "new_edges_among_strongest": int(np.sum(~initial_mask[current_strong])),
                     **graph_metrics(graph),
                 }
+                if residue_percent:
+                    row.update({
+                        name: float(evaluation.aux[name])
+                        for name in ("atom_contact_score", "residue_contact_score")
+                        if name in evaluation.aux
+                    })
+                if comparable_slots:
+                    current_mass = 1 - bonds[-1][:, 0]
+                    current_strong = np.argsort(-current_mass, kind="stable")[:n_strong_edges]
+                    row.update(
+                        atom_change_from_start=float(np.linalg.norm(atoms[-1] - atoms[0])),
+                        bond_change_from_start=float(np.linalg.norm(bonds[-1] - bonds[0])),
+                        initial_strong_edges_weakened=int(np.sum(
+                            current_mass[initial_mask] < initial_bond_mass[initial_mask] - 1e-6
+                        )),
+                        new_edges_among_strongest=int(np.sum(~initial_mask[current_strong])),
+                    )
+                if variable_size:
+                    row.update(latent.state_metrics(float(evaluation.value)))
+                    if latent.last_resize is not None:
+                        row["previous_resize"] = latent.last_resize
                 if use_vae and latent.last_gradient_norm is not None:
                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
+                    if latent.last_hessian is not None:
+                        row["previous_hessian"] = latent.last_hessian
                 if model_name == "boltz2":
                     row.update({name: float(value) for name, value in evaluation.aux.items()
                                 if name.startswith("affinity_")})
@@ -221,17 +336,18 @@ def optimize(
                     # Score raw argmax choices with the same model inputs and key.
                     # RDKit validity is a report; it never changes the graph.
                     hard_graph, report = raw_readout(graph)
-                    hard_loss, hard_metrics = loss(hard_graph, key=model_key)
+                    hard_loss, hard_metrics = native_loss(hard_graph, key=model_key)
                     hard_score = score_sign * float(hard_loss)
                     # For a hardening comparison, measure the gap against the
                     # underlying soft graph, not the hardened model input.
                     soft_loss = (
-                        loss(graph, key=model_key)[0]
+                        native_loss(graph, key=model_key)[0]
                         if "forward_hardness" in evaluation.aux else native_value
                     )
                     soft_score = score_sign * float(soft_loss)
                     log_row(readouts, {
                         "state": state,
+                        **({"active_vae_slots": slot_maps[-1].tolist()} if variable_size else {}),
                         f"soft_{score_name}": soft_score,
                         f"hard_{score_name}": hard_score,
                         "hard_minus_soft_loss": float(hard_loss) - float(soft_loss),
@@ -251,21 +367,25 @@ def optimize(
                     checkpoint.replace(output / "checkpoint.npz")
 
                 if state < epochs:
-                    if use_vae:
-                        graph = latent.step(evaluation)
+                    if variable_size:
+                        graph = latent.step(
+                            evaluation, score_candidate=score_candidate, evaluate_probe=evaluate_probe,
+                        )
+                    elif use_vae:
+                        graph = latent.step(evaluation, evaluate_probe=evaluate_probe)
                     else:
                         graph = projected_step(evaluation, eta_X=eta_X, eta_E=eta_E).next_graph
                     if after_update is not None:
                         graph, operator_report = after_update(graph, state + 1)
                     completed += 1
 
-        np.savez_compressed(output / "trajectory.npz", X=atoms, E_upper=bonds)
+        write_trajectory(output / "trajectory.npz")
         write_json(output / "manifest.json", manifest | {
             "status": "complete", "updates_performed": completed, "states_written": len(atoms),
         })
     except Exception as error:
         if atoms:
-            np.savez_compressed(output / "trajectory.partial.npz", X=atoms, E_upper=bonds)
+            write_trajectory(output / "trajectory.partial.npz")
         write_json(output / "manifest.json", manifest | {
             "status": "failed", "updates_performed": completed, "states_written": len(atoms),
             "error": f"{type(error).__name__}: {error}",

@@ -59,6 +59,30 @@ def file_sha256(path: str | Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_configured_target(path: str | Path, chain_id: str, pocket: dict | None) -> dict:
+    """Translate the general YAML pocket specification for the target resolver."""
+    selection = None
+    if pocket and "reference_ligand" in pocket:
+        selection = {
+            "kind": "reference_ligand",
+            "ligand": pocket["reference_ligand"],
+            "cutoff_angstrom": pocket.get("cutoff_angstrom", 6.0),
+        }
+    elif pocket:
+        selection = {"kind": "residues", "residues": pocket["residues"]}
+    return resolve_target(path, chain_id, selection)
+
+
+def pocket_token_indices(context, target: dict) -> tuple[int, ...]:
+    """Translate the selected sequence positions to Protenix protein token IDs."""
+    import numpy as np
+
+    protein_tokens = np.asarray(context.protein_token_indices)
+    positions = np.asarray(context.base_features["residue_index"])[protein_tokens]
+    by_position = dict(zip(positions.tolist(), protein_tokens.tolist()))
+    return tuple(by_position[r["sequence_position"]] for r in target["residues"])
+
+
 def resolve_target(path: str | Path, chain_id: str, pocket: dict | None = None) -> dict:
     """Extract an observed protein chain and select pocket residues from a complex.
 

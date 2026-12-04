@@ -20,19 +20,30 @@ from .contracts import MolecularTrunkOutput
 from .state import RelaxedGraph
 
 
-class NativeContactLoss(LossTerm):
-    """Negative mean ligand best-target contact probability (debugging score).
+def validate_contact_residue_percent(value) -> float:
+    """Read the percentage share of residue contacts in the contact objective."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 100:
+        raise ValueError("contact_residue_percent must be a number from 0 to 100.")
+    return float(value)
 
-    ``S = mean_i_in_ligand max_j_in_protein sum_bins<cutoff softmax(logits_ij)``.
-    Optional fixed native ``pocket_token_indices`` restrict only the partner
-    set; no requirement to touch every pocket residue and no new coverage term.
-    The native-bin upper-edge convention excludes the cutoff-straddling class.
-    This is not an affinity, binding or chemical-validity prediction.
+
+class NativeContactLoss(LossTerm):
+    """Negative weighted mean of best contact probabilities in both directions.
+
+    Average the best residue contact for each ligand atom and the best ligand
+    contact for each selected pocket residue. The residue percentage sets the
+    second mean's share of the objective. Native bin upper edges must be strictly
+    below the cutoff to contribute.
     """
 
     cutoff_angstrom: float = eqx.field(static=True, default=8.0)
     pocket_token_indices: tuple[int, ...] | None = eqx.field(static=True, default=None)
+    residue_percent: float = eqx.field(static=True, default=0.0)
 
+    def __post_init__(self):
+        validate_contact_residue_percent(self.residue_percent)
+        if self.residue_percent and not self.pocket_token_indices:
+            raise ValueError("Residue contact weighting requires explicit pocket tokens.")
 
     def __call__(self, graph: RelaxedGraph, output: MolecularTrunkOutput, *, key):
         ligand = jnp.asarray(output.ligand_token_indices, dtype=jnp.int32)
@@ -45,8 +56,19 @@ class NativeContactLoss(LossTerm):
         contacts = jnp.sum(
             probabilities * (output.distogram_bins < self.cutoff_angstrom), axis=-1
         )
-        score = jnp.mean(jnp.max(contacts, axis=-1))
+        atom_score = jnp.mean(jnp.max(contacts, axis=1))
+        score = atom_score
+        components = {}
+        if self.residue_percent:
+            residue_score = jnp.mean(jnp.max(contacts, axis=0))
+            weight = self.residue_percent / 100
+            score = (1 - weight) * atom_score + weight * residue_score
+            components = {
+                "atom_contact_score": atom_score,
+                "residue_contact_score": residue_score,
+            }
         return -score, {
+            **components,
             "contact_score": score,
             "contact_cutoff_angstrom": jnp.asarray(self.cutoff_angstrom),
             "conservative_upper_edge_bins": jnp.asarray(True),
