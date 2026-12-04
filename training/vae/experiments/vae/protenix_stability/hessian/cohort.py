@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 METHODS = ("newton", "guarded", "plain")
 FILES = (
+    "cohort_gate.py",
     "cohort_worker.py",
     "cohort_step.py",
     "run_cohort.sh",
@@ -32,8 +33,8 @@ REFERENCE = "00c31e7f9de39a12d0efd026c80bff3837ebecc9f2d680d395533b348664f509"
 
 
 def config(seeds=100, updates=30):
-    if not 50 <= seeds <= 100 or updates not in (30, 100):
-        raise ValueError("Select 50–100 seeds and 30 or 100 updates")
+    if not 50 <= seeds <= 100 or updates not in (30, 60, 100):
+        raise ValueError("Select 50–100 seeds and 30, 60 or 100 updates")
     return {
         "seeds": seeds,
         "updates": updates,
@@ -77,7 +78,7 @@ def prepare(root, settings, parallel):
     # Deliberately write plain text. Preparing a plan never uploads or launches anything.
     out = "/work3/s234818/mosaic/runs/" + name
     worker = "$HOME/dbmol-control/protenix-vae-retries-20261201a/v100-quota-retry-20261202a/run_retry_guarded.sh"
-    limit = "00:30" if settings["updates"] == 30 else "01:15"
+    limit = {30: "00:30", 60: "00:50", 100: "01:15"}[settings["updates"]]
     command = (
         f"bsub -J '{name}[1-{settings['seeds']}]%{parallel}' -q gpuv100 "
         f"-gpu 'num=1:mode=exclusive_process:j_exclusive=yes:mps=no:gmem=30G' -W {limit} "

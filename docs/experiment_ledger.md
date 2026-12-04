@@ -1,3 +1,7 @@
+### 2026-12-04 — Submitted 100 matched Protenix triplets with a one-seed pilot
+
+DTU accepted the 60-update V100 pilot `30582456[1]` and the dependent array `30582458[2-100]%8`. Remaining seeds become eligible only after rank-16 Newton, guarded SGD and plain SGD pass the [pilot checks](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md#submitted-study).
+
 ### 2026-12-04 — Submitted gradient-balanced Protenix and Vina pilot
 
 DTU accepted a four-arm comparison on seed 18 (`30581067`, V100) and dependent real Vina docking (`30581068`, CPU). The joint SGD and rank-16 arms adapt to equal latent gradient norms for ten attempts, then lock shared weights through attempt 100. Each has a Protenix-only control. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/vina-balance.md)

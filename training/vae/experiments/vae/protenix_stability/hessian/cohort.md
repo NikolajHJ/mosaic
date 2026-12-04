@@ -1,6 +1,12 @@
 # Matched BRD4 optimizer comparison
 
-Prepared on 4 December 2026. No campaign or founder screen has been launched. The default plan uses 100 independent matched triplets, 30 attempted updates per arm, up to eight concurrent exclusive 32 GB V100s. A task loads both frozen models once and interleaves the three methods. The first 50 slots are identical in 50- and 100-seed plans.
+The original unsubmitted plan used 30 attempts. The registered DTU campaign uses **100 independent matched triplets, 60 attempted updates per method, up to eight exclusive 32 GB V100s**. A task loads both frozen models once and interleaves the three methods. The first 50 slots are identical in 50- and 100-seed plans.
+
+## Submitted study
+
+DTU accepted pilot `30582456[1]` and dependent array `30582458[2-100]%8` on 4 December 2026. Both use queue `gpuv100` with a 50-minute limit per seed. The pilot counts as slot 1. The dependency is `done(30582456[1])`. The pilot exits successfully only after an allocation-side audit verifies 60 finite updates per method, identical initial state, method-specific probes and safeguards, nonzero moves and graceful native shutdown. The other slots also verify the pilot evidence digest before loading the model. A failed pilot blocks the remaining array. A valid final molecule or a Newton win is not required.
+
+The study name is `brd4-optimizers-100x60-v1`. Its sealed manifest is `760184573363c39e54330fc453fc950634dcc5b5ea8326b1cc86f3296c022178`. Exact arguments are in `pilot.receipt.json` and `remaining.receipt.json` under `~/dbmol-control/brd4-optimizers-100x60-v1` on DTU, with local copies under `~/mosaic-artifacts/brd4-optimizers-100x60-v1`. Use the latter folder as the report root for refresh. The existing generic `submission.txt` is a plan, not a receipt. Do not execute it for this already registered study.
 
 ## Design
 
