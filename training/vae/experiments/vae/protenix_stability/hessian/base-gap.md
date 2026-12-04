@@ -30,3 +30,7 @@ One exclusive 32 GB V100 per GPU job. Scheduler limits exclude queue time. Each 
 The DTU bundle, submission scripts, receipts and logs are in `~/dbmol-control/protenix-basegap-20261204a`. The manifest SHA-256 is `75e61c9d73c784788a40388ef41034dbeb0b551de6ff0626f044d82e9db511ba`. Output is under `/work3/s234818/mosaic/runs/20261204-base-gap-01`. Check `finished.json` and job status before using results. Never restart an existing job to switch models.
 
 Run `python summarize_base_gap.py /path/to/20261204-base-gap-01` on completed outputs. Channel contributions average the incremental loss change over all six orders of hardening. They sum to the signed hard minus relaxed gap per state. The script also reports absolute magnitudes so opposite signs across states do not cancel. Update timings and logical evaluation counts exclude setup and founder scoring.
+
+## Preflight outcome
+
+Both Base asset hashes passed. CPU job 30583497 lacked `mosaic.common` in its partial upload. Retry 30583513 used the full package from main commit b6af743 and completed. It loaded actual Base weights and traced a scalar float32 loss with (25, 6) atom and (300, 5) bond derivatives on the portable BRD4 context. Shape tracing does not establish numerical accuracy, GPU memory fit or performance of the research decoder. The GPU pilot remains the release gate. The portable CPU smoke test, 24 configuration checks and two synthetic gap tests passed.
