@@ -20,8 +20,9 @@ from latentmol.guidance.mosaic_protenix import MosaicProtenixScorer
 from .trajectory import check_model, read_state
 
 
-def score_batch(scorer, graphs):
-    active = scorer.active
+def score_batch(scorer, graphs, active=None):
+    if active is None:
+        active = scorer.active
     inputs = [
         dict(atoms=g.atoms[0, active, 1:].tolist(), charges=g.charges[0, active].tolist(),
              bonds=g.bonds[0, active][:, active].tolist())

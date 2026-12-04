@@ -72,7 +72,13 @@ def check_model(model, expected):
 def one_iteration(name, previous, step, model, scorer, active, design, segment, *,
                   rates=None, krylov_rank=None, hessian_proposal="damped", batch_dense=False,
                   evaluate_trials=None, check_budget=None, save_matrix=True, batch_width=4, direction_provider=None,
-                  evaluate_center=None):
+                  evaluate_center=None, probe_transform=None, derivative_scale=1.):
+    if probe_transform is not None and (batch_width < 2 or hessian_proposal != "block-krylov16"):
+        raise ValueError("Transformed probes require batched block Newton")
+    if derivative_scale != 1. and (rates is None or hessian_proposal != "block-krylov16" or
+                                   direction_provider is not None or not np.isfinite(derivative_scale)
+                                   or derivative_scale <= 0):
+        raise ValueError("Derivative scaling requires proportional block Newton or SGD")
     t0 = time.monotonic()
     calls = Counter()
     z = np.asarray(previous["latent"], dtype=np.float32)
@@ -118,7 +124,8 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                 check_budget()
             group = points[offset:offset + batch_width]
             calls["probes"] += len(group)
-            yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"])
+            yield from batch_scorer(model, scorer, active, group, temperature=center["schedule"]["temperature"],
+                                    transform=probe_transform)
 
     if direction_provider is not None:
         direction, matrix, diagnostics = direction_provider(z, gradient, probe_batch)
@@ -140,8 +147,12 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
                 if rates is None:
                     step_in_basis, projected, spectrum, diagnostics = newton_direction(raw, subgradient, radius)
                 else:
+                    # A common scalar leaves the Krylov span unchanged. Apply it before damping,
+                    # then return the prediction matrix to the line search's original loss units.
                     step_in_basis, projected, spectrum, diagnostics = newton_direction(
-                        raw, subgradient, None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
+                        raw * derivative_scale, subgradient * derivative_scale, None,
+                        minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR)
+                    projected = projected / derivative_scale
                 direction = basis @ step_in_basis
                 matrix = basis @ projected @ basis.T
             else:
@@ -173,7 +184,7 @@ def one_iteration(name, previous, step, model, scorer, active, design, segment, 
         diagnostics[fd_name] = float(np.linalg.norm(fd_grad - derivative) / norm) if norm else None
     else:
         solve_start = time.monotonic()
-        direction = -gradient
+        direction = -gradient * derivative_scale
         if rates is None and norm:
             direction *= min(design.learning_rate, radius / norm)
     if rates is not None:

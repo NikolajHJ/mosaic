@@ -1,3 +1,7 @@
+### 2026-12-04 — Submitted Protenix argmax blending tests
+
+DTU accepted a 39-point fixed-latent screen (`30580942`) and four-arm comparisons on seeds 17, 18 and 29 (`30580943`–`30580945`) on V100s. SGD and rank-16 Newton each compare a soft control against a ramp to 80% one-hot input over 100 attempted updates. Best valid hard loss and both score gaps distinguish molecule improvement from a change in representation. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/argmax-blend.md)
+
 ### 2026-12-03 — Submitted paired Newton and SGD on the combined Protenix and Nesso‑1 loss
 
 DTU accepted seed 18 on L40S (`30568405[1]`) and seed 29 on A100 80 GB (`30568408[3]`). Each seed has 100 attempted updates per method, serial probes, clipping and backtracking. The fixed loss weights target a Nesso‑1-to-Protenix gradient norm ratio of 2.5 at the founder. The experiment records subsequent ratio drift and both raw losses. [Protocol and outputs](../training/vae/experiments/vae/protenix_stability/hessian/joint-objective.md)

@@ -22,18 +22,22 @@ def compare_seed(root):
     if finished["physical_updates"] != 4*updates-2*prefix or finished["logical_updates"] != 4*updates:
         raise ValueError(f"Incomplete physical or logical update count at {root}")
     result = []
+    blend = "hard_fractions" in contract
+    policy_name = "blended" if blend else "cooled"
+    setting = "hard_fraction" if blend else "temperature"
+    schedule = contract["hard_fractions" if blend else "cooling"]
     for method in ("gradient", "hessian"):
         fixed = root / f"{method}-fixed"
-        for policy in ("fixed", "cooled"):
+        for policy in ("fixed", policy_name):
             directory = root / f"{method}-{policy}"
             rows = [founder]
             for step in range(1, updates+1):
                 name = f"step-{step:04d}.json"
                 row = read(directory / name)
-                expected_temperature = 1. if policy == "fixed" else contract["cooling"][step-1]
-                if row["step"] != step or row["arm"] != method or row["temperature"] != expected_temperature:
+                expected = schedule[0] if policy == "fixed" else schedule[step-1]
+                if row["step"] != step or row["arm"] != method or row[setting] != expected:
                     raise ValueError(f"Unexpected step record at {directory / name}")
-                if policy == "cooled" and step <= prefix and (directory / name).read_bytes() != (fixed / name).read_bytes():
+                if policy == policy_name and step <= prefix and (directory / name).read_bytes() != (fixed / name).read_bytes():
                     raise ValueError(f"Different shared prefix at {directory / name}")
                 rows.append(row)
             warm_molecules = {r["smiles"] for r in rows[:prefix+1] if r["valid"]}
@@ -50,6 +54,11 @@ def compare_seed(root):
                 accepted_updates=end["accepted_updates"], endpoint_valid=end["valid"],
                 endpoint_argmax=end["hard_contact"], endpoint_relaxed=end["scheduled_contact"],
                 endpoint_relaxed_at_T1=end["warm_contact"], endpoint_abs_gap=abs(end["gap"])))
+            if blend:
+                result[-1].update(best_valid_smiles=best["smiles"] if best else None,
+                                  endpoint_soft_abs_gap=abs(end["warm_gap"]),
+                                  best_new_valid_update=new["step"] if new else None,
+                                  best_new_valid_smiles=new["smiles"] if new else None)
     return result
 
 

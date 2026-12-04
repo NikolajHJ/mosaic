@@ -13,7 +13,7 @@ RANKS = (4, 8, 16)
 BLOCK_SEED = 17
 
 
-def batch_scorer(model, worker, active, points, *, temperature=1.):
+def batch_scorer(model, worker, active, points, *, temperature=1., transform=None):
     """Evaluate distinct relaxed graphs together, then pull each derivative back to its latent."""
     import torch
     from latentmol.graph_policy import graph_from_decoder
@@ -22,6 +22,8 @@ def batch_scorer(model, worker, active, points, *, temperature=1.):
     for point in points:
         z = torch.from_numpy(point[None]).requires_grad_(True)
         graph = graph_from_decoder(model.decode(z), model.spec, temperature=temperature, fixed_active=active)
+        if transform is not None:
+            graph = transform(graph)
         inputs.append(z)
         features.append((graph.atoms[0, active, 1:], graph.charges[0, active], graph.bonds[0, active][:, active]))
     names = ("atoms", "charges", "bonds")

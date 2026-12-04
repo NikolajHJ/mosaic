@@ -36,10 +36,11 @@ def temperature_at(step):
     return MIN_TEMPERATURE ** (max(0, step - WARM_UPDATES) / (UPDATES - WARM_UPDATES))
 
 
-def run_arms(root, founder, advance):
+def run_arms(root, founder, advance, *, intervention="cooled", schedule=temperature_at):
     """Share the identical warm prefix within each method, including its trust radius."""
     methods = ("gradient", "hessian")
-    states = {(m, policy): founder for m in methods for policy in ("fixed", "cooled")}
+    policies = ("fixed", intervention)
+    states = {(m, policy): founder for m in methods for policy in policies}
     paths = {arm: root / "-".join(arm) for arm in states}
     for path in paths.values():
         path.mkdir()
@@ -47,20 +48,20 @@ def run_arms(root, founder, advance):
     for step in range(1, UPDATES + 1):
         name = f"step-{step:04d}.json"
         for method in methods:
-            for policy in ("fixed", "cooled"):
+            for policy in policies:
                 arm = (method, policy)
-                if policy == "cooled" and step <= WARM_UPDATES:
+                if policy == intervention and step <= WARM_UPDATES:
                     fixed = (method, "fixed")
                     os.link(paths[fixed] / name, paths[arm] / name)
                     states[arm] = states[fixed]
                     continue
-                temperature = temperature_at(step) if policy == "cooled" else 1.
-                row = advance(method, states[arm], step, temperature, paths[arm])
+                setting = schedule(step if policy == intervention else 1)
+                row = advance(method, states[arm], step, setting, paths[arm])
                 write_json(paths[arm] / name, row)
                 states[arm] = row
                 physical_updates += 1
                 if step in (1, WARM_UPDATES, WARM_UPDATES+1, UPDATES) or step % 10 == 0:
-                    print(step, *arm, temperature, row["contact"], row["hard_contact"], row["valid"], flush=True)
+                    print(step, *arm, setting, row["contact"], row["hard_contact"], row["valid"], flush=True)
     return physical_updates
 
 

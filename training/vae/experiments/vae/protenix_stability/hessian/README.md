@@ -1,5 +1,7 @@
 # One full-Hessian latent update on BRD4
 
+The [argmax blending experiment](argmax-blend.md) compares hardening with the original soft input under rank-16 Newton and SGD.
+
 How long does one dense curvature estimate take, and does its proposed update lower the frozen Protenix-Tiny objective?
 
 The [500-iteration follow-up](trajectory500.md) compares a fresh full Hessian at every iteration with backtracked gradient descent from the same founder.
