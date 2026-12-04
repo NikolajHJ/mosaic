@@ -7,6 +7,10 @@ protein:
   chain: A
   use_msa: false  # Enable once the chosen workflow supports protein MSAs.
 
+# For Stage 1 or 2 pocket contact scoring:
+# contact_scope: pocket
+# contact_residue_percent: 50  # Optional. 0 is atom-only, 100 is residue-only.
+
 pocket:
   # Fill in the target chain's residue numbers as recorded in the structure.
   # Each entry has the form {number: 42, insertion: ""}.

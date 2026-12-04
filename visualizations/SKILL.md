@@ -20,7 +20,8 @@ python3 -m venv .venv-visualizations
 
 The builder uses the model-free operators in `src/mosaic/small_molecule/Stage2/operators.py` on `main`; it does not need the experimental `stage2/` checkout.
 
-`build.py` accepts multiple run/study roots and adds them to one library. It exports every committed trace state, without downsampling. It reads original artifacts without changing them. Generated files go under ignored `results/`. `template.html` and `assets/` are the maintained source for the viewer. Rebuild after changing them.
+`build.py` accepts multiple run/study roots and adds them to one library. It exports every committed trace state, without downsampling. It also reads completed
+Stage 1 stacked trajectories with a matching manifest and saved hard readouts. It reads original artifacts without changing them. Generated files go under ignored `results/`. `template.html` and `assets/` are the maintained source for the viewer. Rebuild after changing them.
 
 For a standalone quantitative-affinity comparison, use `visualizations/scripts/plot_pair.py CONTROL TREATMENT --out results/figures/pair.png --control-label "Control" --treatment-label "Treatment"`. It exports PNG, SVG and a source-hash receipt. It requires matching initial probability arrays, context, learning rates and objective, and plots saved validity, proposal loss, explicitly scored changed valid readouts and recorded connectivity events. Set a title that describes the actual comparison. Inspect the PNG before sharing it; correlated states are not independent replicates.
 

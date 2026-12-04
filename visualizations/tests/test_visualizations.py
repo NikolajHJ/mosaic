@@ -22,6 +22,42 @@ service = load("serve")
 
 
 class ExportTests(unittest.TestCase):
+    def test_stacked_stage1_export_keeps_sparse_readouts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "attempt/stage1"
+            directory.mkdir(parents=True)
+            x = np.eye(6)[[0, 0]].astype(np.float32)
+            e = np.eye(5)[[1]].astype(np.float32)
+            np.savez(directory / "trajectory.npz", X=[x] * 3, E_upper=[e] * 3)
+            rows = [{"state": s, "loss": -0.2, "contact_score": 0.2} for s in range(3)]
+            trace = directory / "trace.jsonl"
+            trace.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+            readouts = [
+                {"state": s, "rdkit_sanitized": True, "element_indices": [0, 0],
+                 "bond_upper_indices": [1], "hard_contact_score": 0.21}
+                for s in (0, 2)
+            ]
+            raw_readouts = directory / "hard_readouts.jsonl"
+            raw_readouts.write_text("\n".join(map(json.dumps, readouts)), encoding="utf-8")
+            builder.write_json(directory / "manifest.json", {
+                "stage": "stage1", "status": "complete", "states_written": 3,
+                "model_name": "protenix-tiny", "seed": 17, "updates_performed": 2,
+                "optimizer": {"name": "latent_gradient", "learning_rate": 60},
+                "objective": "pocket_contact_8A",
+            })
+            self.assertEqual(list(builder.discover(directory.parent)), [directory])
+            payload = builder.export_run(directory, "Stacked run")
+            self.assertTrue(payload["complete"])
+            self.assertEqual(payload["config"]["backend"], "protenix-tiny")
+            first, middle, final = payload["frames"]
+            self.assertFalse(first["final"])
+            self.assertTrue(final["final"])
+            self.assertEqual(first["metrics"]["aux:hard_contact_score"], 0.21)
+            self.assertEqual(middle["metrics"]["aux:contact_score"], 0.2)
+            self.assertIsNone(middle["metrics"]["sanitized"])
+            self.assertNotIn("aux:hard_contact_score", middle["metrics"])
+            self.assertEqual(final["metrics"]["sanitized"], 1)
+
     def test_legacy_hardening_auxiliary_is_not_reported_as_relaxed_score(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = self.fixture(Path(tmp))

@@ -1,0 +1,23 @@
+model: protenix-tiny
+model_cache: ../../../../cache/protenix
+protein:
+  structure: ../../../../tests/data/brd4_3mxf/3MXF.pdb
+  chain: A
+  use_msa: false
+contact_scope: pocket
+pocket:
+  reference_ligand:
+    chain: A
+    residue_name: JQ1
+    number: 1
+  cutoff_angstrom: 6.0
+
+n_atoms: 25
+initialization: {}
+vae:
+  checkpoint: ../../../../models/dbmol-vae/epoch45-runtime.pt
+  temperature: 1.0
+seed: 17
+epochs: 100
+learning_rate: 60
+output_dir: ../../../../results/brd4/vae-stage1-pocket/20261126T094900Z-vae-stage1-02/stage1

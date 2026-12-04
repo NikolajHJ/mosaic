@@ -1,0 +1,19 @@
+{
+  "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+  "checkpoint": "../../../../models/dbmol-vae/epoch45-runtime.pt",
+  "seed": 17,
+  "directions": 10,
+  "distances": [
+    0.25,
+    0.5,
+    1,
+    2,
+    4,
+    8,
+    12,
+    16
+  ],
+  "reference_name": "Ibuprofen",
+  "expected_heavy_atoms": 15,
+  "pubchem_cid": 3672
+}

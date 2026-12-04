@@ -33,10 +33,15 @@ def write_json(path, value):
     tmp.replace(path)
 
 
+def is_stacked_run(directory):
+    return all((directory / name).is_file() for name in
+               ("trace.jsonl", "hard_readouts.jsonl", "trajectory.npz", "manifest.json"))
+
+
 def discover(root):
     """Stop at run boundaries; never walk large evaluations/report trees."""
     for base, dirs, _ in os.walk(root, followlinks=False):
-        if "trajectory" in dirs and (Path(base) / "trajectory/trace.jsonl").is_file():
+        if is_stacked_run(Path(base)) or ("trajectory" in dirs and (Path(base) / "trajectory/trace.jsonl").is_file()):
             yield Path(base)
             dirs[:] = []
         else:
@@ -180,13 +185,71 @@ def native_evaluation(directory, frames):
             "scope": "Rebuilt native features and poses, evaluated after candidate selection. These values may be tuning feedback and are not held out or experimental binding evidence. First-structure confidence and pre-affinity geometry do not validate the affinity-scored pose."}
 
 
+def stacked_frames(directory, trace):
+    arrays = read_arrays(directory / "trajectory.npz")
+    if any(len(arrays[key]) != len(trace) for key in ("X", "E_upper")):
+        raise ValueError("Stacked probabilities and saved trace have different state counts")
+    if [row["state"] for row in trace] != list(range(len(trace))):
+        raise ValueError("Stacked probabilities require a contiguous trace starting at state zero")
+    readouts = {}
+    for line in (directory / "hard_readouts.jsonl").read_text().splitlines():
+        if not line.strip():
+            continue
+        readout = json.loads(line)
+        state = readout["state"]
+        if state in readouts or not 0 <= state < len(trace):
+            raise ValueError(f"Unexpected or duplicate readout state {state}")
+        readouts[state] = {**readout, "sanitized": readout["rdkit_sanitized"],
+                           "error": readout.get("sanitization_error")}
+    for state, row in enumerate(trace):
+        readout = readouts.get(state, {})
+        z = {key: values[state] for key, values in arrays.items()}
+        if readout and (
+            z["X"].argmax(-1).tolist() != readout["element_indices"]
+            or z["E_upper"].argmax(-1).tolist() != readout["bond_upper_indices"]
+        ):
+            raise ValueError(f"Readout does not match the saved graph at state {state}")
+        aux = {key: value for key, value in row.items() if key not in {"state", "loss"}}
+        if "hard_contact_score" in readout:
+            aux["hard_contact_score"] = readout["hard_contact_score"]
+        yield {"evaluated_step": state, "final": state == len(trace) - 1,
+               "loss": row["loss"], "aux_metrics": aux,
+               "raw_gradient_norm_X": row.get("atom_gradient_norm"),
+               "raw_gradient_norm_E_upper": row.get("bond_gradient_norm")}, z, readout
+
+
 def export_run(directory, label, geometry=None):
-    trajectory = directory / "trajectory"
+    stacked = is_stacked_run(directory)
+    trajectory = directory if stacked else directory / "trajectory"
     raw_trace = (trajectory / "trace.jsonl").read_bytes()
     trace = [json.loads(line) for line in raw_trace.splitlines() if line.strip()]
     if not trace:
         raise ValueError("empty trace")
-    config = read_json(directory / "stage2_config.json", {})
+    config = read_json(directory / "manifest.json" if stacked else directory / "stage2_config.json", {})
+    if stacked:
+        config["backend"] = config.get("model_name")
+        if config["status"] != "complete" or config["states_written"] != len(trace):
+            raise ValueError("Stacked export needs a complete manifest matching the saved trace")
+        source_frames = stacked_frames(directory, trace)
+    else:
+        def saved_frames():
+            for row in trace:
+                name = row.get("evaluated_arrays")
+                if not name or not safe_artifact(trajectory, name).is_file():
+                    raise ValueError(f"missing evaluated arrays at step {row.get('evaluated_step')}")
+                z = read_arrays(safe_artifact(trajectory, name))
+                readout = row.get("readout")
+                ro = read_json(safe_artifact(trajectory, readout), {}) if readout else {}
+                yield row, z, ro
+        source_frames = saved_frames()
+    description = read_json(directory / "visualization.json", {}).get("description")
+    if stacked and not description:
+        optimizer = config["optimizer"]
+        settings = f"Learning rate {optimizer['learning_rate']}. " if "learning_rate" in optimizer else ""
+        description = (f"Saved {config['stage']} run using {optimizer['name']} and {config['objective']}. "
+                       f"{settings}Seed {config['seed']}. {config['updates_performed']} updates. "
+                       "The validity marks show the recorded raw graph checks.")
+    complete = stacked or read_json(directory / "run_summary.json", {}).get("complete") is True
     geometry = geometry or read_json(directory / "frozen_geometry.json", {})
     distances = np.asarray(geometry.get("ligand_pair_distances_angstrom", []))
     if distances.size and geometry.get("context_sha256") != config.get("context_sha256"):
@@ -199,13 +262,8 @@ def export_run(directory, label, geometry=None):
     radii = np.asarray([depiction.Chem.GetPeriodicTable().GetRcovalent(element) for element in ELEMENTS])
     frames = []
     previous = None
-    for index, row in enumerate(trace):
-        name = row.get("evaluated_arrays")
-        if not name or not safe_artifact(trajectory, name).is_file():
-            raise ValueError(f"missing evaluated arrays at step {row.get('evaluated_step')}")
-        z = read_arrays(safe_artifact(trajectory, name))
+    for index, (row, z, ro) in enumerate(source_frames):
         x, e = z["X"], z["E_upper"]
-        ro = read_json(safe_artifact(trajectory, row["readout"]), {}) if row.get("readout") else {}
         n = len(x)
         caps, _ = valence_ceiling(x, readout_caps=op.readout_caps)
         v = soft_valence(e, n, aromatic_order=op.aromatic_order)
@@ -335,7 +393,7 @@ def export_run(directory, label, geometry=None):
                 point["soft_score_note"] = "Legacy writer copied the hardened forward auxiliary score. Separate soft_loss and hard_loss remain valid; the raw source file is unchanged."
     return {"schema_version": 1, "name": label, "source": str(directory.resolve()),
             "trace_sha256": hashlib.sha256(raw_trace).hexdigest(), "config": config,
-            "description": read_json(directory / "visualization.json", {}).get("description") or describe(config, label),
+            "description": description or describe(config, label), "complete": complete,
             "elements": list(ELEMENTS), "bonds": list(BOND_STATES),
             "frozen_distances_angstrom": distances.tolist() if distances.size else None,
             "covalent_radii_angstrom": radii.tolist(), "covalent_stretch_threshold": 1.35,
@@ -364,7 +422,8 @@ def build(targets, output, geometry_paths=()):
         if curation.get(rid, {}).get("deleted"):
             print(f"skip trashed: {directory.name}", flush=True)
             continue
-        label = f"{directory.parent.name} / {directory.name}"
+        label_root = directory.parent if is_stacked_run(directory) else directory
+        label = f"{label_root.parent.name} / {label_root.name}"
         try:
             context = read_json(directory / "stage2_config.json", {}).get("context_sha256")
             payload = export_run(directory, label, geometries.get(context))
@@ -377,8 +436,9 @@ def build(targets, output, geometry_paths=()):
             entry = {"id": rid, "name": label, "source": payload["source"],
                      "frames": len(payload["frames"]), "description": payload["description"],
                      "backend": payload["config"].get("backend", "not recorded"),
-                     "mode": (payload["config"].get("stage2") or {}).get("mode", "not recorded"),
-                     "complete": read_json(directory / "run_summary.json", {}).get("complete") is True,
+                     "mode": (payload["config"].get("stage2") or {}).get("mode")
+                     or (payload["config"].get("optimizer") or {}).get("name", "not recorded"),
+                     "complete": payload["complete"],
                      "trace_sha256": payload["trace_sha256"]}
             entries[rid] = entry
             write_json(destination / "meta.json", entry)
@@ -391,7 +451,7 @@ def build(targets, output, geometry_paths=()):
     for name in ("viewer.js", "style.css"):
         shutil.copy2(HERE / "assets" / name, output / name)
     if not sources:
-        raise ValueError("no trajectory/trace.jsonl runs found")
+        raise ValueError("No supported saved trajectories found")
     if failed:
         raise SystemExit(f"{len(failed)} run(s) failed; details are in index.json")
 

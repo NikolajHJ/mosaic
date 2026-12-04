@@ -1,0 +1,14 @@
+#!/bin/bash
+#BSUB -J mosaic-aspirin-interpolation
+#BSUB -q hpcint
+#BSUB -n 1
+#BSUB -R "rusage[mem=4GB]"
+
+set -euo pipefail
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+export JAX_PLATFORMS=cpu
+root="$PWD"
+source="$root/results/releases/20261126T121135Z-aromatic-vae-01-source"
+export PYTHONPATH="$source/src"
+exec "$root/.venv/bin/python" -u "$root/results/releases/20261126T123255Z-aspirin-interpolation-01-source/build.py" \
+  --checkout "$root" --source "$source" --output "$root/results/vae/aspirin-interpolation/20261126T123255Z-aspirin-interpolation-01"

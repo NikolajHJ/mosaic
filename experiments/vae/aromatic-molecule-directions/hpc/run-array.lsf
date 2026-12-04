@@ -1,0 +1,23 @@
+#!/bin/bash
+#BSUB -J "mosaic-aromatic-vae[1-4]"
+#BSUB -q hpcint
+#BSUB -n 1
+#BSUB -R "rusage[mem=4GB]"
+
+set -euo pipefail
+
+case "${LSB_JOBINDEX:?Run as the declared LSF array}" in
+  1) molecule=ibuprofen ;;
+  2) molecule=doxylamine ;;
+  3) molecule=indomethacin ;;
+  4) molecule=fenofibrate ;;
+  *) printf 'Unexpected array index %s\n' "$LSB_JOBINDEX" >&2; exit 2 ;;
+esac
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+export JAX_PLATFORMS=cpu PYTHONPATH="$PWD/src"
+out="results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/$molecule"
+mkdir "$out"
+.venv/bin/python -u experiments/vae/aspirin-latent-directions/scripts/sample_latent.py \
+  --config "experiments/vae/aromatic-molecule-directions/configs/$molecule.json" --output "$out/samples"
+exec .venv/bin/python -u experiments/vae/aspirin-latent-directions/scripts/build_latent_viewer.py \
+  --parent "$out/samples" --output "$out/viewer"

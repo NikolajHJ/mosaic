@@ -1,0 +1,16 @@
+#!/bin/bash
+#BSUB -J "mosaic-brd4-residue[1-5]"
+#BSUB -q gpuv100
+#BSUB -n 4
+#BSUB -R "span[hosts=1] rusage[mem=12GB]"
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -W 00:15
+
+set -euo pipefail
+rates=(0 25 50 75 100)
+percent=${rates[$((LSB_JOBINDEX - 1))]}
+export OMP_NUM_THREADS=1 XLA_PYTHON_CLIENT_PREALLOCATE=false PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD/src"
+exec .venv/bin/python -u -m mosaic.small_molecule.generate_molecule \
+  --general-config "experiments/brd4/vae-stage1-pocket-residue-sweep/configs/residue-$percent.yaml" \
+  --stage-config "experiments/brd4/vae-stage1-pocket-residue-sweep/configs/VAE.yaml"

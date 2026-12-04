@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aspirin latent directions · Mosaic</title>
+<style>
+/* MOSAIC STYLE */
+main{max-width:1450px;margin:auto}
+#controls{margin-top:0;padding:12px 0}
+#distance{max-width:none}
+.viewer-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px}
+.viewer-top section{margin-top:12px}
+#values{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:5px 12px}
+#values div{padding:5px 7px;background:var(--surface);border:1px solid var(--line);border-radius:4px}
+#values strong{display:block;font-weight:600}
+#values span{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#atom-matrix{max-height:450px;overflow:auto}
+#atom-matrix thead{position:sticky;top:0;background:var(--paper);z-index:1}
+#bond-matrix{width:min(100%,520px)}
+#profile svg{max-height:260px}
+#graph-key{overflow-wrap:anywhere}
+@media(max-width:850px){.viewer-top{grid-template-columns:1fr;gap:8px}}
+</style>
+</head>
+<body>
+<header><h1>Aspirin latent directions</h1></header>
+<p id="error" role="alert" hidden></p>
+<main>
+<section id="controls" class="scrubber" aria-label="Latent-space controls">
+  <div class="toolbar">
+    <label for="direction">Direction</label><select id="direction"></select>
+    <button id="back" aria-label="Previous distance">←</button>
+    <button id="forward" aria-label="Next distance">→</button>
+    <label for="distance">L2 distance</label><strong id="distance-value" aria-live="polite"></strong>
+  </div>
+  <input id="distance" type="range" min="0" max="16" step="0.25" value="0">
+</section>
+<div class="viewer-top">
+<section>
+  <h3>Argmax molecule</h3>
+  <label><input id="numbers" type="checkbox" checked> Slot numbers</label>
+  <svg id="molecule" role="img" aria-label="Argmax molecular graph"></svg>
+  <p id="molecule-status"></p><code id="graph-key"></code>
+  <p class="small muted">Dashed bonds are aromatic. Only occupied slots are drawn. Click an atom or bond to inspect it.</p>
+</section>
+<section>
+  <h3>Selected probabilities</h3>
+  <div class="toolbar"><label for="atom-choice">Atom slot</label><select id="atom-choice"></select></div>
+  <div class="toolbar"><label for="pair-first">Bond slot</label><select id="pair-first"></select>
+    <label for="pair-second">to slot</label><select id="pair-second"></select></div>
+  <p id="selected-kind" class="muted"></p><div id="values"></div>
+  <div id="profile" class="chart"></div><div id="profile-legend" class="legend"></div>
+</section>
+</div>
+<section>
+  <h3>Probability matrices</h3>
+  <div class="two-col">
+    <div><h4>Atom type</h4><div id="atom-matrix"></div></div>
+    <div><h4>Bond type</h4><label for="bond-channel">Matrix values</label><select id="bond-channel"></select>
+      <canvas id="bond-matrix" role="img" aria-label="Bond probability matrix"></canvas>
+      <p class="small muted">Bond logits are conditional on both slots being occupied. Use the heatmap or the bond slot selectors to inspect any pair.</p></div>
+  </div>
+</section>
+</main>
+<script id="viewer-data" type="application/json">__RESULT_PAYLOAD__</script>
+<script>
+/* VIEWER SCRIPT */
+</script>
+</body>
+</html>

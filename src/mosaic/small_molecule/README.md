@@ -60,7 +60,26 @@ trace, and atom and bond probabilities for the initial state and every update.
 The stage uses the target sequence without a searched MSA or a coordinate
 template. Contact scores do not measure binding affinity.
 
-For the unconstrained **Stage 1** baseline, see the [BRD4 run guide](../../../experiments/brd4/stage1-baseline/README.md). Stage 1 scores contacts over the whole protein domain and measures the raw discrete molecule without changing it. See the [Stage 2 guide](Stage2/README.md) to add chemistry after each update. The [Stage 3 package](Stage3/README.md) adds optional DeFoG guidance through that same pipeline's `defog` block.
+For the unconstrained **Stage 1** baseline, see the [BRD4 run guide](../../../experiments/brd4/stage1-baseline/README.md). Stage 1 defaults to whole-domain contact scoring and measures the raw discrete graph. For Protenix-Tiny, set `contact_scope: pocket` in the general YAML and add a pocket specification. See the [BRD4 JQ1-pocket example](../../../experiments/brd4/vae-stage1-pocket/README.md). See the [Stage 2 guide](Stage2/README.md) to add chemistry after each update. The [Stage 3 package](Stage3/README.md) adds optional DeFoG guidance through that same pipeline's `defog` block.
+
+### Mix atom and pocket-residue contact scores
+
+In the general YAML, set `contact_residue_percent` to a number from 0 to 100.
+For Stage 1 or 2, use `contact_scope: pocket` and provide a pocket. For Stage 0,
+use the Protenix-Tiny `contact` term and provide a pocket.
+
+```yaml
+contact_scope: pocket
+contact_residue_percent: 50
+```
+
+[NativeContactLoss](core/losses.py) averages two reductions of the same
+atom-by-residue contact probabilities. The atom score averages each ligand
+atom's best residue contact. The residue score averages each pocket residue's
+best ligand-atom contact. The loss is the negative weighted average of the two.
+At 50 they have equal weight. Omit the percentage or set it to 0 for atom-only
+scoring. Set it to 100 for residue-only scoring. The separate Stage 0
+`pocket_coverage` term uses its own reduction and weight.
 
 ### Optimize a VAE latent
 

@@ -42,6 +42,13 @@ function selectionChanged() {
   $('select-all').indeterminate = ! $('select-all').checked && visible.some(r => state.selected.has(r.id));
 }
 function renderLibrary() {
+  const available = state.runs.filter(r => !r.deleted && !r.purged && r.kind !== 'molecule');
+  const picker = $('display-run');
+  const placeholder = new Option('Choose a run', '');
+  placeholder.disabled = true;
+  picker.replaceChildren(placeholder, ...available.map(r => new Option(r.name, r.id)));
+  picker.value = available.some(r => r.id === state.id) ? state.id : '';
+  $('run-picker').hidden = !available.length;
   $('runs').replaceChildren();
   const visible = visibleRuns();
   if($('filter').value==='starred')visible.sort((a,b)=>(a.kind==='molecule'?0:1)-(b.kind==='molecule'?0:1)||a.name.localeCompare(b.name));
@@ -50,11 +57,12 @@ function renderLibrary() {
   for (const r of visible) {
     const row = document.createElement('div'); row.className = `run-row${r.id === state.id ? ' active' : ''}`;
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = state.selected.has(r.id);
-    checkbox.setAttribute('aria-label', `Select ${r.name}`);
+    checkbox.setAttribute('aria-label', `Mark ${r.name} for bulk actions`);
     checkbox.onchange = () => { checkbox.checked ? state.selected.add(r.id) : state.selected.delete(r.id); selectionChanged(); };
     const pick = document.createElement('button'); pick.className = 'run-pick'; pick.disabled = r.deleted;
     const name = document.createElement('span'); name.textContent = r.name;
     const detail = document.createElement('span'); detail.className = 'small muted'; detail.textContent = r.kind==='molecule'?`${r.backend} · molecule result`:`${r.backend} · ${r.frames} states${r.complete ? '' : ' · incomplete'}`;
+    if (r.id === state.id) pick.setAttribute('aria-current', 'true');
     pick.append(name, detail); pick.onclick = handle(() => loadRun(r.id));
     const star = document.createElement('button'); star.className = 'star'; star.textContent = r.starred ? '★' : '☆';
     star.setAttribute('aria-label', `${r.starred ? 'Unstar' : 'Star'} ${r.name}`); star.setAttribute('aria-pressed', String(r.starred));
@@ -105,22 +113,24 @@ async function loadRun(id) {
     const row=$(`comparison-${meta.molecule_id}`);row?.classList.add('score-focus');row?.scrollIntoView({block:'center'});return;
   }
   stop(); const request = ++state.loading;
-  $('run-name').textContent = 'Loading saved steps…';
+  $('chart-tooltip').hidden = true;
   const response = await fetch(`/runs/${id}/data.json`);
   if (!response.ok) throw new Error('Could not load this run. Refresh the library.');
   const run = await response.json();
   if (request !== state.loading) return;
-  state.id = id; state.run = run; state.frame = 0; state.atom = 0; state.pair = [0,1]; state.probability = 'atom'; state.hiddenLoss.clear();
+  const previousStep = state.run?.frames[state.frame]?.step;
+  state.frame = Math.max(0, run.frames.findIndex(frame => frame.step === previousStep));
+  state.id = id; state.run = run; state.atom = 0; state.pair = [0,1]; state.probability = 'atom'; state.hiddenLoss.clear();
   for(const f of run.frames) for(const key of Object.keys(f.metrics)) if(key.startsWith('aux:')&&!key.includes('loss')) state.hiddenLoss.add(key);
   $('comparison').hidden = true; $('empty').hidden = true; $('experiment').hidden = false;
-  $('run-name').textContent = run.name;
-  $('run-mode').textContent = `${run.config.backend || 'Backend not recorded'} / ${run.config.stage2?.mode || 'Mode not recorded'}`;
+  $('run-name').textContent = meta?.name ?? run.name;
+  $('run-mode').textContent = `${run.config.backend || 'Backend not recorded'} / ${run.config.stage2?.mode || run.config.optimizer?.name || 'Mode not recorded'}`;
   $('description').value = currentMeta().description || '';
   $('description-status').textContent = '';
   $('source').textContent = `Source: ${run.source}\nTrace SHA-256: ${run.trace_sha256}`;
   $('config').textContent = JSON.stringify(run.config, null, 2);
   $('step').max = run.frames.length - 1;
-  renderLibrary(); nativeEvaluation(); setupCharts(); showFrame(0);
+  renderLibrary(); nativeEvaluation(); setupCharts(); showFrame(state.frame);
 }
 function nativeEvaluation() {
   const data=state.run.native_evaluation;
@@ -300,7 +310,11 @@ function chart(id, series, unit, options={}) {
     let path='',active=false;
     for(const f of frames){const value=s.get(f);if(!finite(value)){active=false;continue;}path+=`${active?'L':'M'}${x(f.step).toFixed(2)},${y(value).toFixed(2)}`;active=true;}
     svg.append(node('path',{d:path,fill:'none',stroke:s.color||palette[index%palette.length],'stroke-width':1.8,...(s.dash?{'stroke-dasharray':s.dash}:{})}));
-    if(frames.length===1){const f=frames[0];svg.append(node('circle',{cx:x(f.step),cy:y(s.get(f)),r:3,fill:s.color||palette[index%palette.length]}));}
+    frames.forEach((f,i)=>{
+      if(finite(s.get(f)) && !finite(frames[i-1] && s.get(frames[i-1])) && !finite(frames[i+1] && s.get(frames[i+1]))) {
+        svg.append(node('circle',{cx:x(f.step),cy:y(s.get(f)),r:3,fill:s.color||palette[index%palette.length]}));
+      }
+    });
   });
   const cursor=node('line',{x1:x(frames[state.frame].step),x2:x(frames[state.frame].step),y1:margin.top,y2:height-margin.bottom,class:'chart-cursor'});svg.append(cursor);
   const overlay=node('rect',{x:margin.left,y:margin.top,width:width-margin.left-margin.right,height:height-margin.top-margin.bottom,class:'chart-hit'});
@@ -320,6 +334,12 @@ const metric=(key,label,color,dash)=>({label,get:f=>f.metrics[key],color,dash});
 function setupCharts() {
   if(!state.run)return;
   const c=colors();state.charts=[];
+  const pointKeys=['aux:contact_score','aux:hard_contact_score'];
+  $('contact-section').hidden = !state.run.frames.some(f=>pointKeys.some(key=>finite(f.metrics[key])));
+  if(!$('contact-section').hidden) {
+    chart('contact-chart',[metric(pointKeys[0],'Soft graph',c[0]),metric(pointKeys[1],'Raw argmax',c[1])],
+      'Contact probability',{zero:true});
+  }
   const lossKeys=['loss',...new Set(state.run.frames.flatMap(f=>Object.keys(f.metrics).filter(k=>k.startsWith('aux:')&&k!=='aux:forward_hardness')))];
   $('loss-legend').replaceChildren();
   lossKeys.forEach((key,i)=>{const button=document.createElement('button');button.textContent=key.replace('aux:','');button.setAttribute('aria-pressed',String(!state.hiddenLoss.has(key)));
@@ -383,6 +403,11 @@ function valence(f) {
   const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Per-atom values';details.append(summary,table);$('valence-table').replaceChildren(details);
 }
 
+$('display-run').onchange = handle(async event => {
+  const id = event.target.value;
+  event.target.value = state.run ? state.id : '';
+  await loadRun(id);
+});
 $('search').oninput=()=>{state.selected.clear();renderLibrary();};
 $('filter').onchange=()=>{state.selected.clear();renderLibrary();};
 $('refresh').onclick=handle(refresh);

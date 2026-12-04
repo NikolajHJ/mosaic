@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aromatic molecules in VAE latent space · Mosaic</title>
+  <style>
+    :root{color-scheme:light dark;--surface:#fff;--line:#dce1e8;--ink:#1a2333}
+    @media(prefers-color-scheme:dark){:root{--surface:#18202c;--line:#354154;--ink:#e4eaf4}}
+    *{box-sizing:border-box}
+    body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);
+         color:var(--ink);background:var(--surface);font:14px/1.5 system-ui,sans-serif}
+    header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:12px 24px;
+           border-bottom:1px solid var(--line)}
+    h1{font-size:17px;margin:0}
+    label{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    select{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);
+           border-radius:5px;padding:7px;max-width:100%}
+    iframe{width:100%;height:100%;border:0}
+    #input-smiles{overflow-wrap:anywhere}
+    details p{margin:5px 0}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VAE latent directions</h1>
+    <label for="molecule">Molecule
+      <select id="molecule">
+        <option value="aspirin">Aspirin · 13 heavy atoms</option>
+        <option value="ibuprofen">Ibuprofen · 15 heavy atoms</option>
+        <option value="doxylamine">Doxylamine · 20 heavy atoms</option>
+        <option value="indomethacin">Indomethacin · 25 heavy atoms</option>
+        <option value="fenofibrate">Fenofibrate · 25 heavy atoms</option>
+      </select>
+    </label>
+    <details>
+      <summary>Input and center decode</summary>
+      <p>Input SMILES <code id="input-smiles"></code></p>
+      <p id="center-status"></p>
+    </details>
+  </header>
+  <iframe id="viewer" title="Aspirin latent directions" src="molecules/aspirin.html"></iframe>
+  <script id="catalog" type="application/json">__MOLECULE_CATALOG__</script>
+  <script>
+    const catalog = JSON.parse(document.getElementById('catalog').textContent);
+    const select = document.getElementById('molecule');
+    const viewer = document.getElementById('viewer');
+    let coordinates;
+    function describeInput() {
+      const row = catalog[select.value];
+      document.getElementById('input-smiles').textContent = row.reference_smiles;
+      document.getElementById('center-status').textContent = row.center_exact ?
+        'The center decode exactly matches the input connectivity.' :
+        row.center_valid ? 'The center decodes to a different connected molecule.' :
+        'The center decode failed the connected RDKit readout. The viewer shows the raw graph.';
+    }
+    describeInput();
+    function frameControls() {
+      const doc = viewer.contentDocument;
+      const direction = doc?.getElementById('direction');
+      const distance = doc?.getElementById('distance');
+      return direction && distance ? {direction, distance} : null;
+    }
+    select.addEventListener('change', () => {
+      const controls = frameControls();
+      if (controls) coordinates = [controls.direction.value, controls.distance.value];
+      viewer.title = select.options[select.selectedIndex].textContent + ' latent directions';
+      viewer.src = 'molecules/' + select.value + '.html';
+      describeInput();
+    });
+    viewer.addEventListener('load', () => {
+      const controls = frameControls();
+      if (!controls || !coordinates) return;
+      controls.direction.value = coordinates[0];
+      controls.direction.dispatchEvent(new Event('change'));
+      controls.distance.value = coordinates[1];
+      controls.distance.dispatchEvent(new Event('input'));
+    });
+  </script>
+</body>
+</html>

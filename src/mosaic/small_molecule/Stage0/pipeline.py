@@ -27,7 +27,10 @@ def optimize(general, stage, general_path, stage_path, output, resources):
     import jax.numpy as jnp
     import numpy as np
 
-    from mosaic.small_molecule.core.experiment import LossSchedule, file_sha256, resolve_target
+    from mosaic.small_molecule.core.experiment import (
+        LossSchedule, file_sha256, pocket_token_indices, resolve_configured_target,
+    )
+    from mosaic.small_molecule.core.losses import validate_contact_residue_percent
     from mosaic.small_molecule.core.optimizers import evaluate_graph, projected_step
     from mosaic.small_molecule.core.state import RelaxedGraph, graph_from_hard, validate_graph
 
@@ -35,17 +38,9 @@ def optimize(general, stage, general_path, stage_path, output, resources):
         return (general_path.parent / Path(value).expanduser()).resolve()
 
     protein = general["protein"]
-    pocket = general.get("pocket")
-    selection = None
-    if pocket and "reference_ligand" in pocket:
-        selection = {
-            "kind": "reference_ligand",
-            "ligand": pocket["reference_ligand"],
-            "cutoff_angstrom": pocket.get("cutoff_angstrom", 6.0),
-        }
-    elif pocket:
-        selection = {"kind": "residues", "residues": pocket["residues"]}
-    target = resolve_target(input_path(protein["structure"]), protein["chain"], selection)
+    target = resolve_configured_target(
+        input_path(protein["structure"]), protein["chain"], general.get("pocket"),
+    )
 
     n_atoms = general.get("n_atoms")
     init = general.get("initialization", {})
@@ -84,6 +79,11 @@ def optimize(general, stage, general_path, stage_path, output, resources):
     default_loss = "affinity" if model_name == "boltz2" else "contact"
     specs = stage.get("losses", [{"name": default_loss}])
     weights = {spec["name"]: spec.get("weight", 1.0) for spec in specs}
+    residue_percent = validate_contact_residue_percent(
+        general.get("contact_residue_percent", 0)
+    )
+    if residue_percent and (model_name != "protenix-tiny" or "contact" not in weights):
+        raise ValueError("contact_residue_percent requires the Protenix-Tiny contact term.")
     epochs = general["epochs"]
     schedule = (
         LossSchedule(tuple(weights), tuple(stage["weight_schedule"]))
@@ -145,15 +145,12 @@ def optimize(general, stage, general_path, stage_path, output, resources):
             if graph.n_atoms != len(expected) or not np.array_equal(actual, expected):
                 raise ValueError("Starting graph and model atom slots do not match.")
 
-        protein_tokens = np.asarray(context.protein_token_indices)
-        positions = np.asarray(context.base_features["residue_index"])[protein_tokens]
-        by_position = dict(zip(positions.tolist(), protein_tokens.tolist()))
-        pocket_tokens = tuple(by_position[r["sequence_position"]] for r in target["residues"])
+        pocket_tokens = pocket_token_indices(context, target)
         terms = {}
         for spec in specs:
             name, cutoff = spec["name"], spec.get("cutoff_angstrom", 8.0)
             if name == "contact":
-                terms[name] = NativeContactLoss(cutoff, pocket_tokens)
+                terms[name] = NativeContactLoss(cutoff, pocket_tokens, residue_percent)
             elif name == "pocket_coverage":
                 terms[name] = DBMolContactLoss(pocket_tokens, cutoff)
             else:
@@ -212,6 +209,7 @@ def optimize(general, stage, general_path, stage_path, output, resources):
         "status": "complete",
         "updates_performed": epochs,
         "states_written": len(trace),
+        **({"contact_residue_percent": residue_percent} if residue_percent else {}),
         "model": identity,
         "initial_smiles": encoded_start if use_vae else smiles,
         "initialization": metadata,

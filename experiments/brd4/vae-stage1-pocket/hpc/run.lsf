@@ -1,0 +1,15 @@
+#!/bin/bash
+#BSUB -J mosaic-vae-stage1-pocket
+#BSUB -q gpua100
+#BSUB -n 4
+#BSUB -R "span[hosts=1] rusage[mem=8GB]"
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -W 01:00
+
+set -euo pipefail
+
+export OMP_NUM_THREADS=4
+export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
+exec .venv/bin/python -u -m mosaic.small_molecule.generate_molecule \
+  --general-config "${1:-experiments/brd4/vae-stage1-pocket/configs/general.yaml}" \
+  --stage-config configs/VAE.yaml

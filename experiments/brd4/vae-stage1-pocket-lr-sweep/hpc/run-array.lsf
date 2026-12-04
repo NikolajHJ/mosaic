@@ -1,0 +1,22 @@
+#!/bin/bash
+#BSUB -J "mosaic-brd4-vae-lr[1-3]"
+#BSUB -q gpua100
+#BSUB -n 1
+#BSUB -R "span[hosts=1] rusage[mem=12GB]"
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -W 00:30
+
+set -euo pipefail
+
+case "${LSB_JOBINDEX:?Run as the declared LSF array}" in
+  1) arm=lr-10 ;;
+  2) arm=lr-1 ;;
+  3) arm=lr-0p1 ;;
+  *) printf 'Unexpected array index %s\n' "$LSB_JOBINDEX" >&2; exit 2 ;;
+esac
+
+export OMP_NUM_THREADS=1 XLA_PYTHON_CLIENT_PREALLOCATE=false PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD/src"
+exec .venv/bin/python -u -m mosaic.small_molecule.generate_molecule \
+  --general-config "experiments/brd4/vae-stage1-pocket-lr-sweep/configs/$arm.yaml" \
+  --stage-config configs/VAE.yaml

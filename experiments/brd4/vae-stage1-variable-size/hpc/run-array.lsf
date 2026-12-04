@@ -1,0 +1,17 @@
+#!/bin/bash
+#BSUB -J "mosaic-vae-size[1-12]"
+#BSUB -q gpul40s
+#BSUB -n 4
+#BSUB -R "span[hosts=1] rusage[mem=4096]"
+#BSUB -gpu "num=1:mode=exclusive_process"
+#BSUB -W 00:40
+
+set -euo pipefail
+arm=$(sed -n "${LSB_JOBINDEX:?Run as the declared LSF array}p" configs/vae-size/arms.txt)
+test -n "$arm"
+export OMP_NUM_THREADS=1 XLA_PYTHON_CLIENT_PREALLOCATE=false PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH="$PWD/src"
+printf 'Starting %s at %s\n' "$arm" "$(date -u +%FT%TZ)"
+exec .venv/bin/python -u -m mosaic.small_molecule.generate_molecule \
+  --general-config "configs/vae-size/$arm/general.yaml" \
+  --stage-config "configs/vae-size/$arm/VAE.yaml"

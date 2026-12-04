@@ -1,0 +1,19 @@
+{
+  "smiles": "CC1=C(C2=C(N1C(=O)C3=CC=C(C=C3)Cl)C=CC(=C2)OC)CC(=O)O",
+  "checkpoint": "../../../../models/dbmol-vae/epoch45-runtime.pt",
+  "seed": 17,
+  "directions": 10,
+  "distances": [
+    0.25,
+    0.5,
+    1,
+    2,
+    4,
+    8,
+    12,
+    16
+  ],
+  "reference_name": "Indomethacin",
+  "expected_heavy_atoms": 25,
+  "pubchem_cid": 3715
+}

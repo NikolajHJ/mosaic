@@ -1,0 +1,7 @@
+{
+  "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+  "checkpoint": "../../../../models/dbmol-vae/epoch45-runtime.pt",
+  "seed": 17,
+  "directions": 10,
+  "distances": [0.25, 0.5, 1, 2, 4, 8, 12, 16]
+}

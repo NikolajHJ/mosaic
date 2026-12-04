@@ -1,0 +1,14 @@
+#!/bin/bash
+#BSUB -J mosaic-vae-slot
+#BSUB -q hpcint
+#BSUB -n 1
+#BSUB -R "rusage[mem=4GB]"
+
+set -euo pipefail
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 JAX_PLATFORMS=cpu PYTHONDONTWRITEBYTECODE=1
+source_root="$PWD/results/releases/20261126T121135Z-aromatic-vae-01-source"
+input="$PWD/results/vae/encoder-slot-allocation/20261202T131054Z-vae-slot-01/source"
+export PYTHONPATH="$source_root/src"
+exec .venv/bin/python -u "$input/encode_slots.py" \
+  --checkpoint "$source_root/models/dbmol-vae/epoch45-runtime.pt" \
+  --molecules "$input/molecules.json" --output "$PWD/results/vae/encoder-slot-allocation/20261202T131054Z-vae-slot-01"

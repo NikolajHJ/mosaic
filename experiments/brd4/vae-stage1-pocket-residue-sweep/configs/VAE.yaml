@@ -1,0 +1,5 @@
+stage: stage1
+use_vae: true
+readout_every: 1
+vae_size:
+  mode: fixed

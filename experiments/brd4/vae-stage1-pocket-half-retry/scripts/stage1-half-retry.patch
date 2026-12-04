@@ -1,0 +1,81 @@
+--- a/src/mosaic/small_molecule/VAE/optimization.py
++++ b/src/mosaic/small_molecule/VAE/optimization.py
+@@ -66,4 +66,5 @@
+         self.learning_rate = rate
+         self.last_gradient_norm = None
++        self.last_step_report = None
+         self._decode(z)
+ 
+@@ -88,5 +89,6 @@
+         return self._graph
+ 
+-    def step(self, evaluation):
++    def step(self, evaluation, *, score_candidate=None):
++        """Update from the current gradient, optionally trying one half step."""
+         if evaluation.graph is not self._graph:
+             raise ValueError("VAE update requires the evaluation of the current decoded graph.")
+@@ -100,8 +102,25 @@
+                 cotangents.append(torch.tensor(np.asarray(gradient), dtype=output.dtype))
+         grad, = torch.autograd.grad(active_outputs, self.z, grad_outputs=cotangents)
+-        proposed = self.z.detach() - self.learning_rate * grad
++        origin = self.z.detach()
++        proposed = origin - self.learning_rate * grad
+         if not torch.isfinite(grad).all() or not torch.isfinite(proposed).all():
+             raise FloatingPointError("Nonfinite VAE latent gradient or update.")
+         self.last_gradient_norm = float(grad.double().norm())
++        self.last_step_report = None
+         self._decode(proposed)
++        if score_candidate is not None:
++            current_loss = float(evaluation.value)
++            full_step_loss = float(score_candidate(self.graph()))
++            finite = math.isfinite(full_step_loss)
++            halved = not finite or full_step_loss > current_loss
++            applied_rate = self.learning_rate
++            if halved:
++                applied_rate *= 0.5
++                self._decode(origin - applied_rate * grad)
++            self.last_step_report = {
++                "loss_before_update": current_loss,
++                "full_step_loss": full_step_loss if finite else None,
++                "applied_learning_rate": applied_rate,
++                "halved_once": halved,
++            }
+         return self.graph()
+--- a/src/mosaic/small_molecule/Stage1/pipeline.py
++++ b/src/mosaic/small_molecule/Stage1/pipeline.py
+@@ -51,4 +51,9 @@
+     if type(use_vae) is not bool:
+         raise ValueError("use_vae must be a YAML boolean.")
++    retry_half_step = stage.get("retry_half_step", False)
++    if type(retry_half_step) is not bool:
++        raise ValueError("retry_half_step must be a YAML boolean.")
++    if retry_half_step and (not use_vae or prepare_loss is not None):
++        raise ValueError("The half-step retry requires a VAE and a fixed objective.")
+     if use_vae:
+         from mosaic.small_molecule.VAE.optimization import LatentOptimization
+@@ -163,4 +168,5 @@
+             "name": "projected_gradient", "eta_X": eta_X, "eta_E": eta_E,
+         },
++        **({"vae_update_policy": "single_halving"} if retry_half_step else {}),
+         "updates_requested": epochs,
+     }
+@@ -207,4 +213,6 @@
+                 if use_vae and latent.last_gradient_norm is not None:
+                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
++                    if retry_half_step:
++                        row["previous_update"] = latent.last_step_report
+                 if model_name == "boltz2":
+                     row.update({name: float(value) for name, value in evaluation.aux.items()
+@@ -253,5 +261,11 @@
+                 if state < epochs:
+                     if use_vae:
+-                        graph = latent.step(evaluation)
++                        score_candidate = None
++                        if retry_half_step:
++                            def score_candidate(candidate):
++                                candidate_loss, _ = current_loss(candidate, key=model_key)
++                                return candidate_loss
++
++                        graph = latent.step(evaluation, score_candidate=score_candidate)
+                     else:
+                         graph = projected_step(evaluation, eta_X=eta_X, eta_E=eta_E).next_graph
