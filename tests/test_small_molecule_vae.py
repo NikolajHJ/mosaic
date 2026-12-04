@@ -1,9 +1,9 @@
 """Run the YAML optimizer with CPU graph derivatives and a swappable VAE archive."""
 
-from contextlib import contextmanager
 import json
-from pathlib import Path
 import sys
+from contextlib import contextmanager
+from pathlib import Path
 
 import jax.numpy as jnp
 import numpy as np
@@ -83,6 +83,95 @@ def run_yaml(tmp_path, monkeypatch):
 def saved(folder):
     with np.load(folder / "checkpoint.npz", allow_pickle=False) as data:
         return dict(data)
+
+
+def test_hessian_yaml_and_trace(run_yaml, archive):
+    config = {"use_vae": True, "vae": {"checkpoint": archive.name, "optimizer": "hessian", "rank": 2},
+              "initialization": {"smiles": "OCC"}, "learning_rate": 100, "epochs": 2}
+    folder = run_yaml("newton", config)
+    record = json.loads((folder / "manifest.json").read_bytes())["optimizer"]
+    assert record["rank"] == 2 and record["backtracking"]
+    assert record["gradient_clip"] == 1 and record["step_clip"] == 0.5
+    trace = [json.loads(line) for line in (folder / "trace.jsonl").read_text().splitlines()]
+    assert trace[-1]["loss"] < trace[0]["loss"]
+    for row in trace[1:]:
+        step = row["previous_latent_update"]
+        assert step["probes"] == 4 and step["step_norm"] <= 0.500001
+        assert step["step_clipped"]
+
+
+def test_rejected_steps_preserve_latent_and_resume_radius(archive, tmp_path):
+    from types import SimpleNamespace
+
+    from mosaic.small_molecule.VAE.optimization import LatentOptimization
+
+    config = {"learning_rate": 60, "vae": {"checkpoint": archive.name, "optimizer": "hessian",
+                                           "gradient_clip": 0.001}}
+    path = tmp_path / "general.yaml"
+    session = LatentOptimization.create(config, path, 3, smiles="CCO")
+    start = session.z.detach().clone()
+
+    def flat(graph):
+        # Supply a nonzero derivative but no realized improvement on any trial.
+        return SimpleNamespace(graph=graph, value=1., gradients=SimpleNamespace(
+            X=jnp.ones_like(graph.X).at[:, 1].set(0), E_upper=jnp.zeros_like(graph.E_upper)))
+
+    for _ in range(2):
+        session.step(flat(session.graph()), flat)
+        assert torch.equal(start, session.z)
+        assert session.last_update["gradient_clipped"]
+        assert session.last_update["trials"] == 9 and not session.last_update["accepted"]
+    np.savez(tmp_path / "checkpoint.npz", X=session.graph().X, E_upper=session.graph().E_upper, **session.arrays())
+    restored = LatentOptimization.create(config, path, 3, saved=saved(tmp_path))
+    assert restored.radius == 0.5 / 16
+
+    calls = 0
+
+    def accept_half(graph):
+        nonlocal calls
+        calls += 1
+        result = flat(graph)
+        # Six probes for rank 3, then a rejected full step and an accepted half step.
+        result.value = 0.9 if calls == 8 else 1.
+        return result
+
+    restored.step(flat(restored.graph()), accept_half)
+    assert restored.last_update["scale"] == 0.5 and calls == 8
+    assert restored.radius == 0.5 / 8
+
+
+def test_newton_settings_and_validation():
+    from mosaic.small_molecule.VAE.optimization import UpdateSettings
+
+    assert UpdateSettings.parse({}, 256) == UpdateSettings()
+    assert UpdateSettings.parse({"optimizer": "hessian"}, 256).rank == 16
+    assert UpdateSettings.parse({"optimizer": "hessian"}, 3).rank == 3
+    manual = {"optimizer": "hessian", "backtracking": False, "gradient_clip": None, "step_clip": None}
+    assert UpdateSettings.parse(manual, 3) == UpdateSettings("hessian", 3)
+    for option in ({"rank": True}, {"rank": 0}, {"rank": 4}, {"optimizer": "adam"},
+                   {"gradient_clip": -1}, {"backtracking": "false"}, {"step_clip": float("inf")}):
+        with pytest.raises(ValueError):
+            UpdateSettings.parse({"optimizer": "hessian", **option}, 3)
+
+
+@pytest.mark.parametrize("rank", [1, 5, 16, 19])
+def test_projected_newton_on_indefinite_quadratic(rank):
+    from mosaic.small_molecule.VAE.newton import newton_direction
+
+    z = np.zeros(19, dtype=np.float32)
+    diagonal = np.linspace(-2, 4, len(z))
+    gradient = np.ones(len(z))
+    probes = []
+
+    def evaluate(x):
+        probes.append(x)
+        return gradient + diagonal * x
+
+    step, info = newton_direction(z, gradient, rank, evaluate)
+    assert info["rank"] == rank and len(probes) == 2 * rank
+    assert gradient @ step < 0
+    if rank == len(z):
+        np.testing.assert_allclose(step, -gradient/(diagonal+2.5), rtol=1e-6)
 
 
 def test_yaml_swap_and_both_cotangents_reach_the_same_latent(run_yaml, archive):

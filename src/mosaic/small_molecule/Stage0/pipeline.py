@@ -187,7 +187,9 @@ def optimize(general, stage, general_path, stage_path, output, resources):
     for state in range(epochs + 1):
         factors = schedule.at(min(state + 1, epochs)) if schedule else dict.fromkeys(weights, 1.0)
         effective = {name: weights[name] * factors[name] for name in weights}
-        evaluation = evaluate_graph(make_loss(effective), graph, jax.random.fold_in(key, state))
+        current_loss = make_loss(effective)
+        model_key = jax.random.fold_in(key, state)
+        evaluation = evaluate_graph(current_loss, graph, model_key)
         trace.append({
             "state": state,
             "total_loss": float(evaluation.value),
@@ -200,8 +202,9 @@ def optimize(general, stage, general_path, stage_path, output, resources):
             if latent is None:
                 graph = projected_step(evaluation, eta_X=rate, eta_E=rate).next_graph
             else:
-                graph = latent.step(evaluation)
+                graph = latent.step(evaluation, lambda g: evaluate_graph(current_loss, g, model_key))
                 trace[-1]["latent_gradient_norm"] = latent.last_gradient_norm
+                trace[-1]["latent_update"] = latent.last_update
 
     write_json(output / "trace.json", trace)
     np.savez_compressed(output / "trajectory.npz", X=atoms, E_upper=bonds)

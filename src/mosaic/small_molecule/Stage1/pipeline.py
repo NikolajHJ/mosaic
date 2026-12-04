@@ -206,6 +206,7 @@ def optimize(
                 }
                 if use_vae and latent.last_gradient_norm is not None:
                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
+                    row["previous_latent_update"] = latent.last_update
                 if model_name == "boltz2":
                     row.update({name: float(value) for name, value in evaluation.aux.items()
                                 if name.startswith("affinity_")})
@@ -252,7 +253,7 @@ def optimize(
 
                 if state < epochs:
                     if use_vae:
-                        graph = latent.step(evaluation)
+                        graph = latent.step(evaluation, lambda g: evaluate_graph(current_loss, g, model_key))
                     else:
                         graph = projected_step(evaluation, eta_X=eta_X, eta_E=eta_E).next_graph
                     if after_update is not None:

@@ -86,6 +86,64 @@ it must match the heavy-atom count. Mosaic scores its six neutral element
 categories and five bond states. Raw hard readouts use this same graph.
 Stage 1 can resume a saved VAE `checkpoint.npz` with the same model and slots.
 
+#### Choose the latent optimizer
+
+Existing configurations use SGD. To try damped Newton, add the following
+block to the general YAML or the VAE stage YAML. Keep all `vae` settings
+in a single file. Both methods use the general YAML's `learning_rate`.
+
+```yaml
+use_vae: true
+vae:
+  optimizer: hessian
+  rank: 16  # Worked well in the BRD4 pilots. Tune for other models and losses.
+```
+
+To return to SGD, set `optimizer: sgd` and remove `rank`. To compare the
+methods with identical safeguards, explicitly set the same clipping limits
+and backtracking flag under `vae` for both runs.
+
+| Setting under `vae` | SGD default | Hessian default | Meaning |
+| --- | --- | --- | --- |
+| `rank` | Omit | 16 or the latent dimension if smaller | Subspace size from 1 to the latent dimension |
+| `gradient_clip` | `null` | `1.0` | L2 cap on the center gradient used for the direction |
+| `step_clip` | `null` | `0.5` | Maximum L2 displacement after learning-rate scaling |
+| `backtracking` | `false` | `true` | Try the proposal and up to eight halvings |
+
+Set either limit to `null` to disable it. SGD steps along the negative
+gradient. Hessian mode constructs a fresh block Krylov basis containing the
+gradient and estimates curvature from **unclipped** latent gradients at
+offsets of ±0.0025. It symmetrizes the projected Hessian and shifts the
+eigenvalues by a common amount until the smallest is at least the larger
+of 0.5 and 0.001 times the spectral radius. It solves the resulting Newton
+system in the subspace and maps the direction back to the full latent.
+Both methods then multiply by the learning rate and apply the step cap.
+
+Rank 16 costs 32 additional scorer evaluations per nonstationary update,
+plus any backtracking trials. The runner evaluates probes serially and
+uses the same prepared loss and random key throughout each update.
+Backtracking accepts the first trial that lowers the current total loss by
+more than `1e-7 * min(1, abs(current_loss))`. Scaling this tolerance down
+allows progress on small objectives. A rejected attempt keeps the latent and counts toward
+`epochs`. With a step cap, rejection quarters the radius and acceptance
+doubles it up to the cap. A changed schedule or random key at the next
+update can change the reported loss. A lower relaxed loss does not
+guarantee a valid or better-scoring discrete molecule.
+
+The manifest records the resolved settings. Inspect `latent_update` in
+Stage 0's trace or `previous_latent_update` in Stage 1 for the probe and
+trial counts, clipping flags, acceptance, step norm and damping shift.
+Stage 1 restores the radius when resuming with the same optimizer settings.
+Older checkpoints and changed optimizer settings start at the configured cap.
+
+The [BRD4 experiments and Vina pilot](https://github.com/NikolajHJ/mosaic/blob/codex/protenix-latent-full-hessian/training/vae/experiments/vae/protenix_stability/hessian/README.md)
+use a different VAE and scorer interface. The Vina pilot differentiates a
+docking predictor and schedules separate redocking of valid molecules. Selecting Hessian
+here leaves the YAML's scoring objective unchanged. The pilots used step
+clipping. The separate gradient cap is a new safeguard in this runner.
+
+#### Replace the VAE
+
 To replace the bundled model, put the `vae` settings in either YAML. Relative
 paths resolve beside the file containing the setting:
 
