@@ -1,3 +1,7 @@
+### 2026-12-05 - Requeued the 100 matched Tiny triplets after storage cleanup
+
+Pilot 30598874 and array 30598875 replace the quota-blocked submission. See the [study record](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md).
+
 ### 2026-12-05 — Completed gap and docking tests and retried both seed comparisons
 
 The three Base controls and interventions completed 30 attempts each. Bond sharpening improved best valid hard loss over standard Newton on seeds 17 and 18 but worsened it on 29. Tiny seed 29 reached valid hard loss −0.44229 at update 45 in the unblended arm. Joint Newton improved both hard contact and actual low-exhaustiveness Vina over the seed-18 founder for one distinct graph. Held-out hard Vina MAE was 0.785 kcal/mol versus 0.744 for the median baseline.
