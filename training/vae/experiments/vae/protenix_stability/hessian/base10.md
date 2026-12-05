@@ -1,5 +1,9 @@
 # Ten matched Protenix Base and Tiny starts
 
+## Active retry on 5 December 2026
+
+The v1 pilot failed before scoring because the launch command omitted the required plan SHA-256. DTU prohibits user changes to dependencies. After verifying replacement submissions, we cancelled the permanently blocked v1 array. The active pilot is `30594248[1]` and the dependent array is `30594249[2-10]%8`. Use `brd4-base10x60-v2` for the control, local and Work3 paths in place of v1. Receipts are `pilot.receipt.json` and `array.receipt.json`. New manifest SHA-256 is `965c23370acfba4c7deb550ad562e0a84164e5916b222961cfc31eccfd0cf981`. Only the launcher and worker checksum handling changed in the bundle. Original settings and pilot checks are unchanged. The v1 submissions below are historical.
+
 DTU accepted `30583717[1]` and `30583718[2-10]%8` on 4 December 2026. Each slot requests an exclusive 32 GB V100 for up to four hours. The first counts toward the ten. The other nine require its successful audit of 60 updates, nonzero movement, probe counts, safeguards, Base identity and clean shutdown. They verify the pilot evidence hash before starting. Neither submission changes or depends on the Tiny campaign or the separate bond study.
 
 The Base comparison uses the first ten slots of the [Tiny cohort](cohort.md), selected before outcomes. Slot i uses the first valid standard normal draw in the 256-seed block starting at 10000 + 256(i−1). The actual initialization seed is recorded when the task starts. Match the seed, 25 occupied slots, founder SMILES and exact latent bytes before comparing each pair. Distinct seeds do not guarantee distinct SMILES.

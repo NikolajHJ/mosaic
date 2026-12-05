@@ -23,7 +23,7 @@ def prepare(tiny, out, cache):
         if digest(data) != sha:
             raise ValueError(f"Changed Tiny input: {name}")
         files[name] = data
-    for name in ("cohort_worker.py", "cohort_gate.py", "base_native.py", "model_assets.py"):
+    for name in ("run_cohort.sh", "cohort_worker.py", "cohort_gate.py", "base_native.py", "model_assets.py"):
         files[name] = Path(__file__).with_name(name).read_bytes().replace(b"\r\n", b"\n")
     config = json.loads(files["cohort.json"])
     config.update(seeds=10, scorer="base", tiny_manifest=TINY_MANIFEST, cache_dir=cache)

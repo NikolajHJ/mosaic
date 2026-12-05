@@ -24,7 +24,8 @@ cd "$stage"
 export PYTHONDONTWRITEBYTECODE=1
 bash scripts/hpc/protenix_latent_run.sh /work3/s234818/latentmol/env/boltz311/bin/python \
     -m experiments.vae.protenix_stability.hessian.cohort_worker \
-    --plan "$study/plan.json" --checkpoint "$sweep/checkpoint-000633116.pt" \
+    --plan "$study/plan.json" --plan-sha256 89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b \
+    --checkpoint "$sweep/checkpoint-000633116.pt" \
     --reference /work3/s234818/mosaic/runs/20261129-vae-krylov16b4-seed17-01/contract.json \
     --native experiments/latent-design/protenix-vae/native-dtu.json \
     --manifest "$manifest" --config "$control/cohort.json" --output "$out"

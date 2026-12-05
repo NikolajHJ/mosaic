@@ -111,5 +111,10 @@ class TestCohort(unittest.TestCase):
             root = Path(d) / "trial"
             prepare(root, config(50, 100), 4)
             self.assertIn("[1-50]%4", (root / "submission.txt").read_text())
+            launch = (root / "run_cohort.sh").read_text()
+            self.assertEqual(launch.count("--plan-sha256"), 1)
+            self.assertIn("--plan-sha256 89108dfe8806c738b542efca1cf8ae29b0bb64d8e63bec58bdca77e53465639b", launch)
+            self.assertIn('add_argument("--plan-sha256", required=True)',
+                          (root / "cohort_worker.py").read_text())
             self.assertTrue((root / "index.html").exists())
             self.assertFalse(list(root.glob("slot-*")))

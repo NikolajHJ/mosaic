@@ -1,5 +1,9 @@
 # Matched BRD4 optimizer comparison
 
+## Active retry on 5 December 2026
+
+The v1 pilot failed before scoring because the launch command omitted the required plan SHA-256. DTU prohibits user changes to dependencies. After verifying replacement submissions, we cancelled the permanently blocked v1 array. The active pilot is `30594229[1]` and the dependent array is `30594245[2-100]%8`. Use `brd4-optimizers-100x60-v2` for the control, local and Work3 paths in place of v1. Receipts are `pilot.receipt.json` and `array.receipt.json`. New manifest SHA-256 is `e6197a447c5e38d0a5fc41bb6e978422bda4d0f83cb5a9d6135a77a32604cdca`. Only the launcher and worker checksum handling changed in the bundle. Original settings and pilot checks are unchanged. The v1 submissions below are historical.
+
 The original unsubmitted plan used 30 attempts. The registered DTU campaign uses **100 independent matched triplets, 60 attempted updates per method, up to eight exclusive 32 GB V100s**. A task loads both frozen models once and interleaves the three methods. The first 50 slots are identical in 50- and 100-seed plans.
 
 ## Submitted study

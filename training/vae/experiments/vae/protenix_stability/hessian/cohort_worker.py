@@ -67,7 +67,8 @@ def run(args):
     plan = read_state(args.plan)
     if (
         file_sha256(args.reference) != config["reference_sha"]
-        or file_sha256(args.plan) != ref["plan"]
+        or args.plan_sha256 != ref["plan"]
+        or file_sha256(args.plan) != args.plan_sha256
         or file_sha256(args.checkpoint) != ref["checkpoint"]
     ):
         raise ValueError("Changed frozen inputs")
@@ -225,5 +226,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("plan", "checkpoint", "reference", "config", "native", "output"):
         parser.add_argument("--" + field, type=Path, required=True)
+    parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--manifest", required=True)
     run(parser.parse_args())
