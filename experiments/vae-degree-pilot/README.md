@@ -35,3 +35,19 @@ one A10 and a one-hour wall limit. Its bundle SHA-256 is
 The first submission, 30617372, exited before scoring because the
 launcher did not load the native CUDA libraries. The retry loads CUDA
 and cuDNN inside the allocation and validates the scheduler's GPU map.
+
+## Result
+
+Job 30617426 finished in about nine minutes. Every arm completed
+33 optimization scorer calls per start. All 132 hard states in
+each decoder arm were valid. Only the motif parent produced
+distinct edits, both from the 35-atom start. Both improved on
+the fresh one-hot contact score, with changes of −0.00914 and
+−0.01768 relative to the shared founder. Three starts produced
+the same hard molecule for the full trajectory in both arms.
+The comparison establishes that the exported runtime works in
+Mosaic. The four encoded starts give limited evidence about
+relative optimization quality, especially at other step sizes.
+
+The downloaded archive is `results-30617426.tgz` with SHA-256
+`b4ca40946b56ef285ac982078875d8633b4a6d50b161f3a1c570cd9c5b4b4062`.
