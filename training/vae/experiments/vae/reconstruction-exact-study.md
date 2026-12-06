@@ -206,6 +206,36 @@ represent many targets its encoder misses. Using the true target and up to
 The 41–50 bin improved from 37/96 to 84/96. These numbers measure
 target-informed recoverability only. They are separate from one-pass results.
 
+## Single decoder with a fitted prior
+
+The [affine prior probe](reconstruction_slot_prior.py) used the relative
+width-five decoder without the frozen path. Among 512 draws per arm,
+standard normal, fitted diagonal Gaussian, and fitted full-covariance
+Gaussian each yielded zero valid graphs. The full-covariance Gaussians
+fitted separately in each size bin recovered the declared size range on
+all draws and still yielded zero valid graphs. Sampling around actual
+encoded points at one posterior standard deviation yielded 496/512 valid
+graphs and 491 exact anchor copies. Two standard deviations yielded
+162/512 valid and 135 exact anchor copies.
+
+The [nonlinear prior](reconstruction_slot_flow.py) fits a small invertible
+flow on 16,384 encoded graphs. The held-out code roundtrip had maximum
+absolute numerical error of 0.000014. The frozen slot decoder produced
+5/4,096 valid graphs when driven by the flow, versus zero directly from
+the Gaussian. None of the five valid outputs had an aromatic ring or amide.
+Fitted prior samples spanned all four size bins, with valence and
+kekulization accounting for most failures. Held-out likelihood peaked early
+while training likelihood continued improving. These results identify a
+remaining generation problem even when the local graph representation has
+high reconstruction and the learned prior captures output size.
+
+A follow-up used all 49,152 fit graphs, a shorter training schedule and
+checkpoint selection by held-out density loss. The reported held-out
+loss fell to −0.540 per coordinate, compared with −0.238 at the final
+checkpoint of the smaller fit, with the same omitted normalizing constant.
+The larger fit produced 0/4,096 valid graphs from fresh draws. Better
+density loss was insufficient for raw graph validity in this comparison.
+
 ## Run index
 
 | Resource | Purpose | Result files |
@@ -215,21 +245,27 @@ target-informed recoverability only. They are separate from one-pass results.
 | DTU 30622046 | Longer two-arm suffix comparison | `suffix/` |
 | DTU 30622232 | Independent shorter slot training with larger fit panel | `slot/` |
 | DTU 30622449 | Relative rows, width five, 256-coordinate code | `slot-relative/` |
-| DTU 30622479 | Relative rows, larger fit panel and 36,000 total updates | `slot-relative-continued/` |
-| DTU 30622602 | Dependent compact confirmation using validation-only selection | `slot-relative-locked/` |
+| DTU 30622479 → 30622762 | Relative rows, larger fit panel and 36,000 total updates | `slot-relative-continued/` |
+| DTU 30622602 → 30622764 | Dependent compact confirmation using validation-only selection | `slot-relative-locked/` |
 | DTU 30622461 | Original scaffold build, failed because the appended PubChem test has no eligible 41–50 examples | `scaffold-build.30622461.err` |
 | DTU 30622462 | Canceled dependent of the failed builder | Scheduler record |
 | DTU 30622485 | PubChem scaffold cohort, explicitly 11–40 heavy atoms | `scaffold-cohorts-v2/test.json` |
-| DTU 30622486 | Independent fixed width-32 checkpoint scaffold test | `slot-scaffold/` |
+| DTU 30622486 → 30622763 | Independent fixed width-32 checkpoint scaffold test | `slot-scaffold/` |
+| DTU 30622760 | Invertible learned prior for an independently decoded slot graph | `slot-flow/` |
+| DTU 30622811 | Larger learned prior fit with validation checkpoint selection | `slot-flow-large/` |
 | Runpod `ibbqpeg86kujpm` | A40 fit, ablations and locked 50,000-draw confirmation | Local archives below |
 
 The DTU files are under `/work3/s234818/mosaic/vae-exact-session-20261206a`.
-Local assets are under `C:/Users/nikol/mosaic-artifacts/vae-exact-session-20261206a`.
+The three pending V100 allocations were canceled and then submitted once
+to the A10 queue, where the compact fit started. Local assets are under
+`C:/Users/nikol/mosaic-artifacts/vae-exact-session-20261206a`.
 The `interim-runpod.tgz` SHA-256 is
 `628ba9c3b7103db800bbd16848f047da6b213e3e169ab35d0f68fabb53911b3a`.
 The `completed-runpod.tgz` SHA-256 is
 `72e9afe1f5c68b1272c7db459fcb906fe410967239302cd76a80d93fe85c6fce`.
 The DTU `suffix-relative-dtu.tgz` SHA-256 is
 `eb8c36e6cf326a9d1151eab26895556952d105c53373bb65acb9294418912b1c`.
+The local DTU archives `slot-dtu-independent.tgz`, `slot-flow-dtu.tgz` and
+`slot-flow-large-dtu.tgz` contain the supporting validation and prior runs.
 The A40 started at 22:31:08 UTC and its deletion was confirmed at 23:11:47
 UTC on 6 December. The live rate was US$0.59/hour, for an estimated US$0.40.
