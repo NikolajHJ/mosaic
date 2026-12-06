@@ -31,8 +31,8 @@ Choose the first two slots after the 30 used for the offline analysis, slots 31 
 
 | Cohort slot | Seed | Status | Attempts, original / blend | Original fresh gain | Blend fresh gain |
 |---|---:|---|---:|---:|---:|
-| 31 | 17681 | Awaiting results | 0 / 0 | — | — |
-| 32 | 17937 | Partial | 3 / 10 | — | — |
+| 31 | 17681 | Partial | 9 / 0 | — | — |
+| 32 | 17937 | Complete | 10 / 10 | -0.00345 | -0.00010 |
 
 The independent units are starts. The 12 atom assignments for each fixed selection measure sensitivity to slot placement.
 
@@ -77,9 +77,9 @@ As a separate check, replay 15 valid saved Tiny Newton states at hard weights 0,
 
 Initial matched jobs 30616671, 30616672 and 30616805 ran once each. The two unused seed-29 submissions 30616673 and 30616755 were replaced while pending. The equal-length check ran as 30616894. Later replication jobs were submitted after the initial study and selected by slot index, without tuning the method.
 
-At the session snapshot, job 30617028 for slot 31 was queued on an exclusive A100. Job 30617175 for slot 32 was running on an exclusive A10. Its previous A100 submission 30617029 was replaced before scoring.
+The replication snapshot was taken after the main session. Job 30617028 for slot 31 was running on an exclusive A100. Job 30617175 for slot 32 finished on an exclusive A10. Its previous A100 submission 30617029 was replaced before scoring. On slot 32, the blend beat the ordinary Newton direction by 0.00336 on fresh assignments. Both final selections had slightly worse mean hard scores than their founder on those assignments.
 
-The three primary allocations and the direction check used 2,389 GPU-seconds (0.664 GPU-hours), including setup and shutdown. This sum covers the four jobs with recorded completion times.
+The three primary allocations and the direction check used 2,389 GPU-seconds. Including the completed slot 32 adds 1,058 seconds for 0.958 GPU-hours across the five finished jobs, including setup and shutdown.
 
 The fixed-rank analysis uses the same Protenix Base and VAE checkpoint across the new trajectories, with a different scorer size in the clearly labeled archived Tiny replays. The objective here is contact. Validation on other decoders and against measured activity is a separate benchmark.
 
