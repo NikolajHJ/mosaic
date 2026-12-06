@@ -219,6 +219,11 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
         if pooled is not None and start in pooled.samples:
             objective = objective + motif_policy["weight"] * pooled.surrogate(start, decoded, model.spec)
         if start == 0:
+            if "verified_repair_mode" in config:
+                from latentmol.guidance.verified_validity import verified_margin
+                penalty, coverage = verified_margin(decoded, model.spec, config["verified_repair_mode"])
+                objective = objective + config["verified_repair_weight"] * penalty
+                motif_metrics["verified_repair"] = dict(coverage, margin=float(penalty.detach()))
             if direct_policy:
                 from latentmol.guidance.direct_motif import direct_motif_loss
 
@@ -295,10 +300,17 @@ def projected_update(config, model, reference, optimizer, hard, training, compos
     # A pilot can add gradients to the same AdamW step. The callable backpropagates
     # one microbatch at a time and returns the weighted objective value and metrics.
     extra_value = 0.
+    if "prior_auxiliary" in config:
+        value, metrics = config["prior_auxiliary"](model, prior)
+        if not math.isfinite(value):
+            raise FloatingPointError("Nonfinite prior auxiliary objective")
+        extra_value += value
+        motif_metrics["prior_auxiliary"] = metrics
     if auxiliary_before_clip is not None:
-        extra_value, extra_metrics = auxiliary_before_clip()
-        if not math.isfinite(extra_value):
+        value, extra_metrics = auxiliary_before_clip()
+        if not math.isfinite(value):
             raise FloatingPointError("Nonfinite pilot auxiliary objective")
+        extra_value += value
         motif_metrics["auxiliary"] = extra_metrics
     required = [model.decoder.atom_head.weight, model.decoder.bond_head[-1].weight]
     if config.get("decoder_only", False):

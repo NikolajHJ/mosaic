@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protenix learning-rate sweep</title>
+<style>
+  * {box-sizing:border-box}
+  body {margin:0;background:#f3f5f0;color:#182d29;font:15px/1.5 "Segoe UI",sans-serif}
+  main {max-width:1170px;margin:auto;padding:38px 24px}
+  header {border-top:4px solid #297362;padding:16px 0 12px}
+  h1,h2,p {margin:0 0 8px} h1 {font:clamp(32px,6vw,54px)/1.06 Georgia,serif}
+  h2 {font:25px/1.18 Georgia,serif} small,.muted {color:#4d635b}
+  section {border:1px solid #c7d5cd;background:#fff;border-radius:8px;margin:16px 0;padding:16px}
+  .controls {display:flex;gap:12px 26px;align-items:center;flex-wrap:wrap}
+  select,input,button {font:inherit;accent-color:#297362}
+  select,button {padding:4px 8px;border:1px solid #b5c5bc;border-radius:5px;background:#fff}
+  button {cursor:pointer} button[aria-pressed="true"] {box-shadow:inset 0 -3px var(--series);font-weight:650}
+  #rates {display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+  svg {width:100%;display:block;touch-action:pan-y;overflow:visible}
+  .chart-label {fill:#4d635b;font-size:12px}
+  .grid {stroke:#e0e8e3;stroke-width:1}
+  .axis {stroke:#889e92;stroke-width:1}
+  #table-box {overflow-x:auto}
+  table {border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th,td {text-align:right;padding:8px 9px;border-bottom:1px solid #e0e8e3}
+  th:first-child,td:first-child {text-align:left}
+  td:first-child button {border-left:4px solid var(--series)}
+  .readout {min-height:1.5em;font-variant-numeric:tabular-nums}
+  .viewer {display:grid;grid-template-columns:minmax(230px,1fr) minmax(350px,1.7fr);gap:20px;align-items:start}
+  .viewer svg {background:#f6f8f5;border:1px solid #dce6df;border-radius:6px;min-height:200px}
+  .viewer .controls {gap:8px 12px;margin:12px 0}
+  .viewer .molecule-caption {font-weight:650}
+  .viewer .smiles {overflow-wrap:anywhere;min-height:3em;font:13px/1.45 Consolas,monospace}
+  .viewer .invalid {color:#97461f}
+  [hidden] {display:none!important}
+  @media (max-width:680px) {.viewer {grid-template-columns:1fr}}
+  :focus-visible {outline:3px solid #307b68;outline-offset:2px}
+</style>
+<main>
+<header>
+  <h1>Protenix learning-rate sweep</h1>
+  <p class="muted" id="subtitle"></p>
+  <p>One shared latent seed. Lower loss is better. Contact scores are evaluated on the relaxed graph in a fixed BRD4 pose.</p>
+</header>
+<section aria-label="Chart controls">
+  <div class="controls">
+    <label>Loss <select id="component"><option value="contact">Protenix contact</option><option value="total">Total with chemistry</option></select></label>
+    <label>Show <select id="view"><option value="absolute">Absolute loss</option><option value="relative">Change from step 0</option><option value="delta">Signed change per update</option></select></label>
+    <label>Through step <input id="upto" type="range" min="10" max="500" value="500"><output id="range-label">500</output></label>
+  </div>
+  <div id="rates" aria-label="Learning rates"></div>
+  <svg id="plot" viewBox="0 0 1040 360" role="img" aria-label="Loss trajectory by update for selected learning rates"></svg>
+  <label>Inspect step <input id="inspect" type="range" min="0" max="500" value="0"></label>
+  <p class="readout" id="readout"></p>
+</section>
+<section class="viewer" id="molecule-viewer" hidden>
+  <div>
+    <h2>Molecule playback</h2>
+    <p class="muted">Choose a rate and scrub the saved steps. The loss chart follows the selected step.</p>
+    <div class="controls">
+      <label>Learning rate <select id="molecule-rate"></select></label>
+      <button id="play" type="button" aria-pressed="false">Play</button>
+    </div>
+    <div class="controls">
+      <button id="previous" type="button" aria-label="Previous step">←</button>
+      <button id="next" type="button" aria-label="Next step">→</button>
+      <label><input type="checkbox" id="slot-labels"> Show atom slots</label>
+    </div>
+    <label>Step <input id="molecule-step" type="range" min="0" max="500" value="0"></label>
+    <p id="molecule-caption" class="molecule-caption"></p>
+    <p id="molecule-loss" class="muted"></p>
+    <p id="molecule-smiles" class="smiles"></p>
+    <p class="muted">Draws the saved argmax atom, charge, and bond labels. An invalid frame shows the raw graph.</p>
+  </div>
+  <svg id="molecule" viewBox="0 0 530 340" role="img" aria-label="Saved molecular graph"></svg>
+</section>
+<section>
+  <h2>Loss changes by learning rate</h2>
+  <p class="muted">Statistics use the whole saved trajectory for the selected loss. Positive changes are uphill. The five-drop share measures how much of the decrease comes from the five largest downward steps.</p>
+  <div id="table-box"><table>
+    <thead><tr><th>LR</th><th>Updates</th><th>Net change</th><th>Best loss (step)</th><th>Uphill</th><th>95th percentile |Δ|</th><th>Largest uphill</th><th>Five-drop share</th><th>Target changes</th><th>Capped</th><th>Median step norm</th><th>Valid states</th></tr></thead>
+    <tbody id="summary"></tbody>
+  </table></div>
+</section>
+<p class="muted">Each loss point is a saved model evaluation. The step cap bounds latent displacement. Total loss can jump when the detached chemistry repair target changes.</p>
+</main>
+<script type="application/json" id="data">__SWEEP_DATA__</script>
+<script>
+const data = JSON.parse(document.querySelector('#data').textContent);
+const colors = ['#007255','#2935a6','#944500','#9b3161','#00768a','#526307','#8a4eb0','#c23f21','#485e7d','#302c2a'];
+const byId = id => document.getElementById(id);
+const rates = byId('rates'), component = byId('component'), view = byId('view');
+const upto = byId('upto'), inspect = byId('inspect'), svg = byId('plot');
+const moleculeRate = byId('molecule-rate');
+const shown = new Set(data.arms.map((_, i) => i));
+const details = data.configuration.design;
+const fmt = value => value == null ? '—' : Number(value).toPrecision(4);
+const pct = value => value == null ? '—' : (100 * value).toFixed(1) + '%';
+const P = {l:82, r:1010, t:22, b:314};
+byId('subtitle').textContent = 'Checkpoint ' + data.checkpoint_update + ' · seed ' + data.seed +
+  ' · ' + details.updates + ' updates per arm · temperature ' + details.temperature_initial +
+  ' · chemistry weight ' + details.chemistry_initial + ' · displacement cap ' + details.max_step_norm +
+  ' · ' + data.arms.filter(a => a.status === 'completed').length + '/' + data.arms.length + ' arms complete';
+function toggle(i, isolate) {
+  if (isolate) {
+    shown.clear();
+    shown.add(i);
+    if (data.arms[i].molecules?.length) moleculeRate.value = i;
+  }
+  else if (!shown.delete(i)) { shown.add(i); }
+  for (const button of rates.querySelectorAll('button[data-index]')) {
+    button.setAttribute('aria-pressed', shown.has(Number(button.dataset.index)));
+  }
+  draw();
+}
+function rateButton(i, isolate) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = String(Number(data.arms[i].rate.toPrecision(4)));
+  button.style.setProperty('--series', colors[i]);
+  if (!isolate) { button.dataset.index = i; button.setAttribute('aria-pressed', 'true'); }
+  button.onclick = () => toggle(i, isolate);
+  return button;
+}
+data.arms.forEach((arm,i) => rates.append(rateButton(i,false)));
+const all = document.createElement('button');
+all.textContent = 'Show all';
+all.onclick = () => { data.arms.forEach((_,i) => shown.add(i)); for (const b of rates.querySelectorAll('[data-index]')) b.setAttribute('aria-pressed','true'); draw(); };
+rates.append(all);
+function summary() {
+  const tbody = byId('summary');
+  tbody.replaceChildren();
+  data.arms.forEach((arm, i) => {
+    const s = arm.statistics[component.value];
+    const row = tbody.insertRow();
+    row.insertCell().append(rateButton(i,true));
+    const values = [String(arm.evaluated_updates),fmt(s.net),s.best == null ? '—' : fmt(s.best)+' ('+s.best_step+')',
+      pct(s.uphill),fmt(s.p95),fmt(s.largest_uphill),pct(s.top_five_share),arm.target_change_count,
+      pct(arm.capped),fmt(arm.median_step),arm.contact.length ? arm.valid_states + '/' + arm.contact.length : '—'];
+    values.forEach(value => row.insertCell().textContent = value);
+  });
+}
+function series(arm) {
+  const v = arm[component.value];
+  if (view.value === 'relative') return v.map(x => x - v[0]);
+  if (view.value === 'delta') return v.map((x,i) => i ? x-v[i-1] : null);
+  return v;
+}
+const elements = {6:'C',7:'N',8:'O',9:'F',15:'P',16:'S',17:'Cl',35:'Br',53:'I'};
+const atomColors = {7:'#234ea3',8:'#ae3035',9:'#297e50',15:'#8b5018',16:'#8b6c10',
+                    17:'#297e50',35:'#854122',53:'#752f85'};
+function drawMolecule(step) {
+  if (!data.structures?.length) return;
+  const arm = data.arms[Number(moleculeRate.value)];
+  const graphic = byId('molecule'), caption = byId('molecule-caption');
+  graphic.replaceChildren();
+  const frame = arm.molecules?.[step];
+  caption.textContent = 'Step '+step;
+  caption.classList.toggle('invalid', frame != null && !frame[1]);
+  byId('molecule-loss').textContent = frame ? 'Contact '+fmt(arm.contact[step])+' · Total '+fmt(arm.total[step]) : '';
+  byId('molecule-smiles').textContent = frame ? frame[2] || frame[3] || '' : '';
+  if (!frame) { caption.textContent += ' · No saved graph'; return; }
+  caption.textContent += frame[1] ? ' · Valid' : ' · Invalid graph';
+  const graph = data.structures[frame[0]], xy=graph.xy;
+  if (!xy.length) return;
+  const minX=Math.min(...xy.map(p=>p[0])), maxX=Math.max(...xy.map(p=>p[0]));
+  const minY=Math.min(...xy.map(p=>p[1])), maxY=Math.max(...xy.map(p=>p[1]));
+  const scale=Math.min(466/Math.max(1,maxX-minX),276/Math.max(1,maxY-minY),64);
+  const positions=xy.map(([x,y])=>[265+(x-(minX+maxX)/2)*scale,170+(y-(minY+maxY)/2)*scale]);
+  function element(name,attrs,content) {
+    const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+    Object.entries(attrs).forEach(([key,value])=>node.setAttribute(key,value));
+    if (content != null) node.textContent=content;
+    return node;
+  }
+  for (const [a,b,bond] of graph.edges) {
+    const [x1,y1]=positions[a], [x2,y2]=positions[b];
+    const len=Math.hypot(x2-x1,y2-y1) || 1;
+    const nx=-(y2-y1)/len, ny=(x2-x1)/len;
+    const offsets=bond==='TRIPLE' ? [-4,0,4] : bond==='DOUBLE' || bond==='AROMATIC' ? [-2,2] : [0];
+    for (const [i,n] of offsets.entries()) {
+      const attrs={x1:x1+n*nx,y1:y1+n*ny,x2:x2+n*nx,y2:y2+n*ny,stroke:'#465b53',
+        'stroke-width':1.8,'stroke-linecap':'round'};
+      if (bond==='AROMATIC' && i===1) attrs['stroke-dasharray']='4 4';
+      graphic.append(element('line',attrs));
+    }
+  }
+  for (const [i,[slot,atomicNumber,charge]] of graph.nodes.entries()) {
+    const [cx,cy]=positions[i], color=atomColors[atomicNumber] || '#263a33';
+    const symbol=elements[atomicNumber] || String(atomicNumber);
+    const suffix=charge ? (Math.abs(charge)>1?Math.abs(charge):'')+(charge>0?'+':'−') : '';
+    const label=atomicNumber!==6 || charge || byId('slot-labels').checked;
+    const group=element('g',{});
+    group.append(element('title',{},symbol+suffix+' · atom slot '+slot));
+    if (label) {
+      group.append(element('circle',{cx,cy,r:10,fill:'#f6f8f5'}));
+      group.append(element('text',{x:cx,y:cy+4.5,fill:color,'text-anchor':'middle','font-size':14,'font-weight':650},symbol+suffix));
+    } else {
+      group.append(element('circle',{cx,cy,r:2.2,fill:color}));
+    }
+    if (byId('slot-labels').checked) {
+      group.append(element('text',{x:cx+9,y:cy-9,fill:'#53665d','font-size':9},slot));
+    }
+    graphic.append(group);
+  }
+  graphic.setAttribute('aria-label','Learning rate '+arm.rate+', step '+step+', '+(frame[1]?'valid molecule':'invalid graph'));
+}
+if (data.structures?.length) {
+  byId('molecule-viewer').hidden=false;
+  data.arms.forEach((arm,i)=>{
+    if (!arm.molecules?.length) return;
+    const option=document.createElement('option');
+    option.value=i;
+    option.textContent=String(Number(arm.rate.toPrecision(4)));
+    moleculeRate.append(option);
+  });
+  moleculeRate.onchange=()=>toggle(Number(moleculeRate.value),true);
+  byId('molecule-step').oninput=event=>{ inspect.value=event.target.value; draw(); };
+  byId('slot-labels').onchange=()=>drawMolecule(Number(inspect.value));
+  function advance(change) {
+    inspect.value=Math.min(+inspect.max,Math.max(0,+inspect.value+change));
+    draw();
+  }
+  byId('previous').onclick=()=>advance(-1);
+  byId('next').onclick=()=>advance(1);
+  let playback;
+  const play=byId('play');
+  function stop() {
+    clearInterval(playback);
+    playback=null;
+    play.textContent='Play';
+    play.setAttribute('aria-pressed','false');
+  }
+  play.onclick=()=>{
+    if (playback) { stop(); return; }
+    if (+inspect.value>=+inspect.max) advance(-Number(inspect.value));
+    play.textContent='Pause';
+    play.setAttribute('aria-pressed','true');
+    playback=setInterval(()=>{
+      advance(1);
+      if (+inspect.value>=+inspect.max) stop();
+    },140);
+  };
+}
+function draw() {
+  const maxStep = +upto.value;
+  inspect.max = maxStep;
+  const point = Math.min(+inspect.value,maxStep);
+  byId('molecule-step').max = maxStep;
+  byId('molecule-step').value = point;
+  drawMolecule(point);
+  byId('range-label').textContent = maxStep;
+  const active = data.arms.map((arm,i) => ({i,arm,v:series(arm).slice(0,maxStep+1)}))
+                          .filter(({i}) => shown.has(i));
+  const values = active.flatMap(s => s.v.filter(x => x != null));
+  svg.replaceChildren();
+  function node(tag, attrs, text) {
+    const x = document.createElementNS('http://www.w3.org/2000/svg',tag);
+    Object.entries(attrs).forEach(([key,value]) => x.setAttribute(key,value));
+    if (text != null) x.textContent = text;
+    svg.append(x);
+    return x;
+  }
+  if (!values.length) {
+    node('text',{x:520,y:175,'text-anchor':'middle',class:'chart-label'},'Select a learning rate with saved observations');
+    byId('readout').textContent = '';
+    return;
+  }
+  if (view.value !== 'absolute') values.push(0);
+  let low=Math.min(...values), high=Math.max(...values);
+  const pad = Math.max(1e-7,(high-low)*.07);
+  low -= pad; high += pad;
+  const sx = x => P.l+(P.r-P.l)*x/maxStep;
+  const sy = y => P.b-(P.b-P.t)*(y-low)/(high-low);
+  for (let tick=0;tick<=4;tick++) {
+    const value=low+(high-low)*tick/4, yy=sy(value), step=Math.round(maxStep*tick/4);
+    node('line',{x1:P.l,x2:P.r,y1:yy,y2:yy,class:'grid'});
+    node('text',{x:P.l-8,y:yy+4,'text-anchor':'end',class:'chart-label'},fmt(value));
+    node('text',{x:sx(step),y:P.b+17,'text-anchor':'middle',class:'chart-label'},step);
+  }
+  if (low <= 0 && high >= 0) node('line',{x1:P.l,x2:P.r,y1:sy(0),y2:sy(0),class:'axis'});
+  node('text',{x:540,y:P.b+39,'text-anchor':'middle',class:'chart-label'},'Optimizer update');
+  node('line',{x1:sx(point),x2:sx(point),y1:P.t,y2:P.b,class:'axis','stroke-dasharray':'3 3'});
+  active.forEach(({i,arm,v}) => {
+    const poly = v.flatMap((y,x) => y == null ? [] : [sx(x)+','+sy(y)]).join(' ');
+    node('polyline',{points:poly,fill:'none',stroke:colors[i],'stroke-width':1.35,opacity:.9});
+    if (active.length === 1 && view.value === 'delta') {
+      v.forEach((y,x) => { if (y != null && arm.changed_target[x]) node('circle',{cx:sx(x),cy:sy(y),r:2,fill:colors[i]}); });
+    }
+    if (v[point] != null) node('circle',{cx:sx(point),cy:sy(v[point]),r:3.3,fill:colors[i],stroke:'white'});
+  });
+  const readout = active.filter(s => s.v[point]!=null).map(({arm,v}) =>
+    'LR '+Number(arm.rate.toPrecision(4))+' '+fmt(v[point])+(arm.changed_target[point]?' *':''));
+  byId('readout').textContent = 'Step '+point+(readout.length?' · '+readout.join(' · '):'')+
+    (readout.some(x=>x.endsWith('*'))?' · * repair target changed':'');
+}
+svg.addEventListener('click',event => {
+  const bounds=svg.getBoundingClientRect(), x=(event.clientX-bounds.left)*1040/bounds.width;
+  inspect.value=Math.round(Math.max(0,Math.min(1,(x-P.l)/(P.r-P.l)))*Number(upto.value));
+  draw();
+});
+component.onchange = () => { summary(); draw(); };
+view.onchange = upto.oninput = inspect.oninput = draw;
+summary();
+draw();
+</script>
+</html>

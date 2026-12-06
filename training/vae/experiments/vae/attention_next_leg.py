@@ -67,7 +67,7 @@ def restore_expanded(directory, expected_sha256, template, source, payload, trai
 
 
 def run(args, *, pilot=None, continuation=None, update_fn=projected_update, evaluation_guard_factory=None,
-        configure_student=None):
+        configure_student=None, resume_study=None, target_update=None):
     entered = time.monotonic()
     recipe = json.loads(PILOT_RECIPE.read_bytes())
     base = PILOT_RECIPE.with_name(recipe["source_recipe"])
@@ -173,6 +173,16 @@ def run(args, *, pilot=None, continuation=None, update_fn=projected_update, eval
         identity = _digest(provenance)
         output_fork.update(config_sha256=identity, diagnostic=provenance, quality_panel=config["quality_panel"],
                            target_updates=config["leg_updates"], wall_seconds=config["wall_seconds"])
+    if resume_study is not None:
+        template, state = resume_study(template, state, source, payload, len(data), identity)
+    if target_update is not None:
+        if state is None:
+            raise ValueError("An absolute target update requires a restored training cursor")
+        remaining = target_update - state["continuation"]["updates"]
+        if not 0 < remaining <= config["leg_updates"]:
+            raise ValueError("The absolute training target is outside the segment budget")
+        config["leg_updates"] = remaining
+        output_fork.update(target_updates=remaining, target_update=target_update)
     output.mkdir(parents=True, exist_ok=False)
     write_json(output / "fork.json", output_fork)
 

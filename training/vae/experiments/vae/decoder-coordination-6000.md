@@ -41,3 +41,15 @@ DTU accepted the current-decoder control as job `30516193` and the coordinated d
 as job `30516194` on 2026-12-01. Results are under
 `/work3/s234818/mosaic/vae-decoder-coordination-6000-20261201a/{current,coordinated}/`.
 The submitted archive SHA-256 is `24eff4be5561a356a8f05077f55022cb4c0c11f5be80823e9e9ea2aac9ad8c75`.
+
+The current decoder continuation (30540708) saved its fixed and fresh evaluations at
+absolute update 653862. The resume launcher treated the 6,000-update budget as
+additional updates. The worker therefore passed the intended endpoint. Its latest
+checkpoint at the time of detection was 653934. The exact endpoint is available
+in the evaluation records.
+
+Replacement job 30555569 resumes the coordinated decoder at 648374 for 5,488
+updates. The launcher calculates the remaining segment length from the restored
+cursor and the absolute endpoint, 653862. Both jobs from the previous
+continuation submission were sent termination requests after the replacement
+was accepted.

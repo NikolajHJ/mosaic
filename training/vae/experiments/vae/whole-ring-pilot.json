@@ -1,0 +1,27 @@
+{
+  "order": ["control", "whole_ring", "protected_ring"],
+  "updates": 256,
+  "warmup_updates": 8,
+  "arm_seconds": 3600,
+  "max_overhead_fraction": 0.40,
+  "replay": {
+    "bank_seed": 2026112651,
+    "bank_draws": 4096,
+    "heldout_draws": 2048,
+    "anchor_draws": 256,
+    "every_updates": 4,
+    "sites_per_update": 8,
+    "anchors_per_update": 8,
+    "ring_weight": 0.05,
+    "protection_weight": 3.0
+  },
+  "panel": {
+    "seed": 2026112658,
+    "prior_points": 4096,
+    "validation_points": 512,
+    "interval_updates": 10000000,
+    "early_updates": [],
+    "generated_roundtrip_points": 0,
+    "count_distinct_motifs": true
+  }
+}

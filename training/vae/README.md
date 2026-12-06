@@ -2,7 +2,25 @@
 
 This separately installable project brings the DBMol graph VAE trainer into Mosaic. It preserves the `latentmol` import paths and PyTorch/RDKit environment. Mosaic's existing VAE inference provider and published model remain in their existing locations.
 
-From this directory, in the VAE training environment:
+## Start here with a Mosaic checkout
+
+The [group setup guide](experiments/vae/group-setup.md) covers CPU inference,
+evaluation of both saved bond heads and matched GPU training from the frozen
+control. All required weights and reconstruction rows are included on
+`codex/vae-training`. No external dataset, predecessor run or personal
+training environment is needed for these commands.
+
+From this directory in a Python 3.11+ virtual environment, try a small sample.
+
+```sh
+python -m pip install -e ".[test]"
+python -m experiments.vae.portable infer
+```
+
+## Full training environment
+
+The earlier training and resume workflows have separate requirements.
+Inspect their entry points and run the tests from this directory.
 
 ```sh
 python -m pip install -e '.[test]'

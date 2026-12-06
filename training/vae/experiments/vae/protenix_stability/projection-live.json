@@ -1,0 +1,25 @@
+{
+  "checkpoint_update": 633116,
+  "seeds": [17, 42],
+  "native_calls_per_arm": 200,
+  "hard_rescore_edits_per_arm": 5,
+  "probability_limit": 0.10,
+  "counterbalance_arms": true,
+  "scaling": {"clip_norm": 0.04},
+  "arms": [
+    {"name": "refined", "mode": "fixed", "probability_guard": "refined"},
+    {"name": "projected", "mode": "fixed", "probability_guard": "projected"}
+  ],
+  "design": {
+    "updates": 200,
+    "seed": 17,
+    "occupied_atoms": 25,
+    "learning_rate": 2.69202425649,
+    "max_step_norm": 0.10,
+    "temperature_initial": 1.0,
+    "temperature_final": 1.0,
+    "chemistry_initial": 1.0,
+    "chemistry_final": 1.0,
+    "noise_initial": 0.0
+  }
+}

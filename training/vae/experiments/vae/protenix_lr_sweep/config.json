@@ -1,0 +1,16 @@
+{
+  "rates": [0.01, 0.0278256, 0.0774264, 0.215443, 0.599484, 1.6681, 4.64159, 12.9155, 35.9381, 100],
+  "design": {
+    "updates": 500,
+    "seed": 17,
+    "occupied_atoms": 25,
+    "temperature_initial": 1.0,
+    "temperature_final": 1.0,
+    "chemistry_initial": 1.0,
+    "chemistry_final": 1.0,
+    "noise_initial": 0.0,
+    "max_step_norm": 10.0,
+    "snapshot_interval": 100,
+    "checkpoint_interval": 100
+  }
+}

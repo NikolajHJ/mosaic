@@ -1,0 +1,21 @@
+{
+  "checkpoint_updates": 634116,
+  "checkpoint_sha256": "20995e2fd583eb77da107a5efbd0c1eeb4c52bf7f5deb2d88f5de2eead04786d",
+  "updates": 512,
+  "arm_seconds": 7200,
+  "gpu_cpus": 4,
+  "warmup_updates": 8,
+  "max_overhead_fraction": 0.40,
+  "weights": {"low": 0.03, "high": 0.06},
+  "amide": {"motif": "amide", "weight": 0.1, "draws": 16, "every_updates": 4},
+  "training_seeds": [26112611, 26112622, 26112633],
+  "bank_seeds": [2026112671, 2026112781, 2026112891],
+  "monitor_seeds": [26112811, 26112822, 26112833],
+  "endpoint_seeds": [26112911, 26112922, 26112933],
+  "monitor": {"prior_points":2048, "validation_points":512, "batch_size":16,
+              "interval_updates":10000000,"early_updates":[128,256],"generated_roundtrip_points":0,
+              "monitor_motifs":true,"count_distinct_motifs":true,"monitor_ring_sizes":true},
+  "endpoint": {"prior_points":16384,"validation_points":2048,"batch_size":16,
+               "interval_updates":10000000,"early_updates":[],"generated_roundtrip_points":0,
+               "monitor_motifs":true,"count_distinct_motifs":true,"monitor_ring_sizes":true}
+}

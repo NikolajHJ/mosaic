@@ -1,0 +1,14 @@
+{
+  "updates": 50000,
+  "seed": 17,
+  "occupied_atoms": 25,
+  "learning_rate": 0.01,
+  "max_step_norm": 10.0,
+  "temperature_initial": 1.0,
+  "temperature_final": 1.0,
+  "chemistry_initial": 1.0,
+  "chemistry_final": 1.0,
+  "noise_initial": 0.0,
+  "snapshot_interval": 1000,
+  "checkpoint_interval": 500
+}

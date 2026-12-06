@@ -17,17 +17,21 @@ from latentmol.experiments import write_json
 from latentmol.guidance.motif_completion import AMIDE
 from latentmol.training.occupancy_monitor import OccupancyMonitor
 from latentmol.training.combined_continuation import state_digest
+from latentmol.models import GraphAutoencoder
+from latentmol.training.projected_continuation import _read_resume
 
 
-def motif_yield(path):
+def motif_yield(path, *, recover=None):
     """Keep failures in each atom-count denominator and separate unique products and scaffolds."""
     data = json.loads(path.read_bytes())
     groups = defaultdict(Counter)
     identities, scaffolds = defaultdict(set), defaultdict(set)
-    for smiles, size in zip(data["argmax"], data["argmax_atom_counts"], strict=True):
+    for index, (smiles, size) in enumerate(zip(data["argmax"], data["argmax_atom_counts"], strict=True)):
         lower = 0 if size == 0 else (size - 1) // 10 * 10 + 1
         bins = ("all", "0" if not lower else f"{lower}-{lower+9}")
         mol = Chem.MolFromSmiles(smiles) if smiles else None
+        if smiles and mol is None and recover is not None:
+            mol = recover(index, smiles)
         labels = []
         if mol is not None:
             labels.append("valid")
@@ -50,13 +54,34 @@ def motif_yield(path):
 
 
 class DecoderStudy(MatchedPilot):
-    def __init__(self, policy, architecture):
+    def __init__(self, policy, architecture, previous=None, original_study=None):
         super().__init__(policy, "teacher_mask")
         self.architecture = architecture
+        self.previous = previous
+        self.original_study = original_study or previous
+
+    def resume(self, template, parent, source, payload, size, identity):
+        if json.loads((self.previous / "summary.json").read_bytes())["stop_reason"] != "quality_guard_failed":
+            raise ValueError("Expected the original safeguard stop")
+        self.parent_template, self.parent_state = template, parent["model_state"]
+        template = GraphAutoencoder(template.spec, replace(template.config,
+                                    coordinated_bonds=self.architecture == "coordinated"))
+        recipe = dict(source, microbatch=self.policy["microbatch"])
+        receipt, state = _read_resume(self.previous / "latest.json", identity, recipe, template, payload, 3, size)
+        self.offset = receipt["updates"] - self.policy["checkpoint_updates"]
+        if not 0 < self.offset < self.policy["updates"]:
+            raise ValueError("Unexpected resume offset")
+        return template, state
 
     @torch.no_grad()
     def configure(self, model, optimizer, output):
         model.encoder.requires_grad_(False)
+        if self.previous is not None:
+            self.encoder_sha = state_digest(model.encoder.state_dict())
+            expected = json.loads((self.original_study / "architecture.json").read_bytes())["encoder_sha256"]
+            if self.encoder_sha != expected:
+                raise ValueError("Frozen encoder differs from the original run")
+            return
         model.eval()
         device = next(model.parameters()).device
         z = torch.randn(16, model.config.latent, generator=torch.Generator().manual_seed(261201)).to(device)
@@ -81,7 +106,22 @@ class DecoderStudy(MatchedPilot):
         model.train()
 
     def prepare(self, validation, model, output, initial):
-        super().prepare(validation, model, output, initial)
+        if self.previous is None:
+            super().prepare(validation, model, output, initial)
+        else:
+            if initial != self.policy["checkpoint_updates"] + self.offset:
+                raise ValueError("Unexpected continuation cursor")
+            parent = self.parent_template
+            parent.load_state_dict(self.parent_state)
+            parent.to(next(model.parameters()).device).eval()
+            super().prepare(validation, parent, output, self.policy["checkpoint_updates"])
+            old = self.original_study / "motif-panel"
+            name = "bank-initial.json"
+            if json.loads((self.directory / name).read_bytes()) != json.loads((old / name).read_bytes()):
+                raise ValueError("Fixed aromatic bank differs from the original run")
+            self.baseline = json.loads((old / "quality-panel.jsonl").read_text().splitlines()[0])
+            self.last_recorded = self.offset
+            del self.parent_template, self.parent_state
         self.validation = validation
         return self
 
@@ -89,7 +129,7 @@ class DecoderStudy(MatchedPilot):
         previous = self.last_recorded
         passed = super().record(model, cursor, force=force)
         if self.last_recorded == previous:
-            return passed
+            return passed or self.previous is not None
         if state_digest(model.encoder.state_dict()) != self.encoder_sha:
             raise RuntimeError("Frozen encoder changed")
         offset = self.last_recorded
@@ -103,7 +143,7 @@ class DecoderStudy(MatchedPilot):
             draws = destination / "draws.json"
             monitor.record(model, cursor, force=True, draws_path=draws)
             write_json(destination / "argmax-yield.json", motif_yield(draws))
-        return passed
+        return passed or self.previous is not None
 
     def update(self, config, model, reference, optimizer, hard, training, composition, teacher,
                generators, absolute, epoch, microbatch):
@@ -125,10 +165,16 @@ def main(args):
     policy = json.loads(args.policy.read_bytes())
     if args.resume_sha256 != policy["checkpoint_sha256"] or policy["updates"] != 6000:
         raise ValueError("Wrong checkpoint or comparison length")
-    experiment = DecoderStudy(policy, args.arm)
+    if args.original_study is not None and args.continue_stopped is None:
+        raise ValueError("The original study is only needed when resuming")
+    experiment = DecoderStudy(policy, args.arm, args.continue_stopped, args.original_study)
+    target_update = policy["checkpoint_updates"] + policy["updates"]
     report = run(args, continuation=dict(policy, architecture=args.arm), configure_student=experiment.configure,
-                 update_fn=experiment.update, evaluation_guard_factory=experiment.prepare)
-    if report["segment_updates"] != policy["updates"] or not experiment.passed:
+                 update_fn=experiment.update, evaluation_guard_factory=experiment.prepare,
+                 resume_study=experiment.resume if args.continue_stopped else None,
+                 target_update=target_update if args.continue_stopped else None)
+    if report["updates"] != target_update or (
+            args.continue_stopped is None and not experiment.passed):
         raise RuntimeError(f"{args.arm} completed {report['segment_updates']} updates: {report['stop_reason']}")
 
 
@@ -138,4 +184,6 @@ if __name__ == "__main__":
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--arm", choices=("current", "coordinated"), required=True)
     parser.add_argument("--resume-sha256", required=True)
+    parser.add_argument("--continue-stopped", type=Path)
+    parser.add_argument("--original-study", type=Path)
     main(parser.parse_args())

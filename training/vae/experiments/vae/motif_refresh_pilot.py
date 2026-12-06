@@ -100,7 +100,13 @@ class MatchedPilot:
                 return value + amide_value, dict(stats, amide_loss=amide_value, amide_sites=reasons)
 
         kwargs = {}
-        if self.arm == "teacher_mask" and step >= SWITCH:
+        if "additional_auxiliary" in config:
+            original = auxiliary
+            def auxiliary():
+                value, stats = original() if original else (0., {})
+                extra, detail = config["additional_auxiliary"]()
+                return value + extra, dict(stats, selective=detail)
+        if self.arm == "teacher_mask" and step >= config.get("amide_mask_after", SWITCH):
             from experiments.vae.amide_teacher_conflicts import conditional_without_amide_conflicts
             kwargs["conditional_override"] = conditional_without_amide_conflicts
         return projected_update(config, model, reference, optimizer, hard, training, composition, teacher,

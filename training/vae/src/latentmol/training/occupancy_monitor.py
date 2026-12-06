@@ -129,6 +129,7 @@ class OccupancyMonitor:
             rows = self.rows[i:i + self.batch]
             self.inputs.append((collate_graphs([validation[r] for r in rows]), [validation.smiles[r] for r in rows]))
         self.monitor_ring_sizes = policy.get("monitor_ring_sizes", False)
+        self.failure_details = policy.get("failure_details", False)
         self.count_distinct_motifs = policy.get("count_distinct_motifs", False)
         self.real_motifs = (_motif_panel([s for _, batch in self.inputs for s in batch], monitor_ring_sizes=self.monitor_ring_sizes)
                             if policy.get("monitor_motifs") else None)
@@ -207,6 +208,9 @@ class OccupancyMonitor:
                      prior_size_histogram=dict(Counter(hard_counts)),
                      prior_failures=dict(Counter(row.failure_reason for row in prior_results if row.smiles is None)),
                      validation_points=len(self.rows), reconstruction_valid=real_valid, reconstruction_exact=exact)
+        if self.failure_details:
+            event["prior_failure_details"] = dict(Counter(
+                row.detail or row.failure_reason for row in prior_results if row.smiles is None))
         if self.real_motifs is not None:
             options = dict(monitor_ring_sizes=self.monitor_ring_sizes,
                            count_distinct_motifs=self.count_distinct_motifs)
@@ -221,8 +225,11 @@ class OccupancyMonitor:
             out.write(json.dumps(event, allow_nan=False) + "\n")
         if draws_path is not None:
             from latentmol.experiments import write_json
-            write_json(draws_path, dict(seed=self.seed, validation_rows=self.rows,
+            draws = dict(seed=self.seed, validation_rows=self.rows,
                 argmax=[r.smiles for r in prior_results], argmax_atom_counts=hard_counts, categorical=sampled_smiles,
-                reconstruction=reconstructions, targets=[s for _, batch in self.inputs for s in batch]))
+                reconstruction=reconstructions, targets=[s for _, batch in self.inputs for s in batch])
+            if self.failure_details:
+                draws["argmax_failure_detail"] = [row.detail or row.failure_reason for row in prior_results]
+            write_json(draws_path, draws)
         return event
         self.last = update

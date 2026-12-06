@@ -71,12 +71,13 @@ def test_projected_resume_matches_unbroken_training(tmp_path):
         rows.append(dict(atoms=atoms, charges=torch.full_like(atoms, spec.formal_charges.index(0)), bonds=bonds))
     assets = (model, parent, deepcopy(model).eval().requires_grad_(False), None, None)
 
-    def run(name, resume=None, limit=None):
+    def run(name, resume=None, limit=None, guard=None):
         output = tmp_path / name
         output.mkdir()
         return _train(config, "lineage", rows, assets, output, "cpu", 2, resume, limit, None, 2,
                       student_factory=partial(_student, count=3, seed=21, atom_order="graph"),
-                      teacher_factory=lambda *_: nullcontext(), update_fn=projected_update)
+                      teacher_factory=lambda *_: nullcontext(), update_fn=projected_update,
+                      evaluation_guard_factory=guard)
 
     full = run("full")
     paused = run("first-leg", limit=1)
@@ -108,3 +109,13 @@ def test_projected_resume_matches_unbroken_training(tmp_path):
                 for line in (tmp_path / name / "training.jsonl").read_text().splitlines()]
 
     assert events("next-allocation") == events("full")[1:]
+
+    class StopAfterOne:
+        def record(self, _model, cursor, *, force=False):
+            return cursor["updates"] == 700
+
+    stopped = run("quality-stop", limit=2, guard=lambda *_: StopAfterOne())
+    assert stopped["stop_reason"] == "quality_guard_failed" and stopped["updates"] == 701
+    assert events("quality-stop") == events("full")[:1]
+    _, guarded = read(tmp_path / "quality-stop" / "latest.json", "lineage")
+    assert guarded["continuation"]["updates"] == 701

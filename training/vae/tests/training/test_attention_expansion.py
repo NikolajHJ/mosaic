@@ -14,6 +14,7 @@ from latentmol.train import TrainConfig
 from latentmol.training.attention_expansion import expand_attention, expanded_attention_config
 from latentmol.training.combined_continuation import _checkpoint
 from latentmol.training.losses import LossConfig
+from latentmol.training.motif_activation import _digest
 from latentmol.training.projected_continuation import _student
 
 
@@ -124,3 +125,20 @@ def test_mosaic_resume_restores_expanded_checkpoint(tmp_path):
         torch.testing.assert_close(resumed_optimizer.state_dict()["state"][key], expected)
     with pytest.raises(ValueError, match="digest, cursor or experiment state"):
         restore_expanded(tmp_path, "wrong-sha", template, recipe, payload, 10, fork, experiment_state)
+
+    change = dict(training_fork=identity, checkpoint=receipt, policy={"weight": 0.03})
+    history = [change]
+    continued_identity = _digest(change)
+    continued_state = dict(experiment_state, objective_continuations=history)
+    continued, _ = _checkpoint(tmp_path, expanded, optimizer, training, generators, continued_identity,
+                               dataset, dict(epoch=47, row=8, updates=14, real_points=8), None, 2,
+                               experiment_state=continued_state)
+    continued_fork = dict(fork, config_sha256=continued_identity, objective_continuations=history)
+    write_json(tmp_path / "fork.json", continued_fork)
+    _, verified, state = restore_expanded(tmp_path, continued["sha256"], template, recipe,
+                                          payload, 10, fork, experiment_state)
+    assert verified == continued and state["experiment_state"] == continued_state
+    change["policy"]["weight"] = 0.06
+    write_json(tmp_path / "fork.json", continued_fork)
+    with pytest.raises(ValueError, match="objective history"):
+        restore_expanded(tmp_path, continued["sha256"], template, recipe, payload, 10, fork, experiment_state)
