@@ -1,0 +1,1873 @@
+{
+  "columns": [
+    "points",
+    "valid",
+    "exact",
+    "aromatic",
+    "amide",
+    "readable",
+    "at_capacity"
+  ],
+  "plans": {
+    "locked-competition.json": {
+      "at": "2026-12-06T12:12:31.972682",
+      "seed": 26120691,
+      "points": 50000,
+      "target": "AAA",
+      "control": "global",
+      "ablations": [
+        "A",
+        "AA"
+      ],
+      "weights": {
+        "a": "d5d4f453e572c56c876b4a6176959b365378f33d5fcef8f3a04d72a4d8463013"
+      },
+      "validity": "Wilson lower 95% above 99% for native raw argmax",
+      "recon": "PubChem test, paired difference vs global, non-inferiority tolerance 0.10 percentage points",
+      "motifs": "paired absolute gains and losses vs global, lower 95% difference greater than -5% of reference prevalence",
+      "other": "readability, uniqueness, scaffold count, size, sulfur, triangle/large ring incidence and radicals",
+      "note": "Secondary, same seed and test rows as independent confirmation. Also report Bonferroni lower bounds for two frozen candidates."
+    },
+    "locked-final.json": {
+      "at": "2026-12-06T13:01:47.945011",
+      "context": {
+        "order": [
+          "parallel",
+          "compete",
+          "selective",
+          "selective"
+        ],
+        "loop": 4,
+        "amide": 4.4,
+        "scale": 1,
+        "seed": 26120991,
+        "points": 50000,
+        "sets": [
+          "prior",
+          "test"
+        ],
+        "reference_seed": 26120691,
+        "hashes": {
+          "a": "d5d4f453e572c56c876b4a6176959b365378f33d5fcef8f3a04d72a4d8463013",
+          "loop": "f3e603767e1c18ab1f499db5b0f26d3ec152e334464cbbe6961a4f3d6628417c",
+          "amide": "2bf272b5aae7462ba6923f9ace34a757bf28368285818709607f0fdf55533f9e",
+          "selective": "59c9c7848532ecea3504bbc41a84b19fc5324f0192ace41c49e950b43cbc3cdc"
+        }
+      },
+      "flags": {
+        "controls": "True",
+        "diagnostics": "True",
+        "audit": "True",
+        "prefixes": "False"
+      },
+      "release_sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "data_sha256": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18",
+      "alpha": 0.0125,
+      "margin_pp": 0.1,
+      "criteria": "Raw valid Wilson lower bound >99% with 98.75% interval (four tests); exact vs AAA lower paired 95% > -0.10 points where evaluated; aromatic and amide yield increases vs AAA. Secondary tests keep fixed and shifted prior conclusions separate. Record changes after sanitization."
+    },
+    "locked-translate.json": {
+      "at": "2026-12-06T13:09:10.970765",
+      "context": {
+        "order": [
+          "parallel",
+          "compete",
+          "selective",
+          "selective"
+        ],
+        "loop": 4,
+        "amide": 4.4,
+        "scale": 1,
+        "seed": 26120998,
+        "points": 25000,
+        "sets": [
+          "prior"
+        ],
+        "reference_seed": 26120691,
+        "hashes": {
+          "a": "d5d4f453e572c56c876b4a6176959b365378f33d5fcef8f3a04d72a4d8463013",
+          "loop": "f3e603767e1c18ab1f499db5b0f26d3ec152e334464cbbe6961a4f3d6628417c",
+          "amide": "2bf272b5aae7462ba6923f9ace34a757bf28368285818709607f0fdf55533f9e",
+          "selective": "59c9c7848532ecea3504bbc41a84b19fc5324f0192ace41c49e950b43cbc3cdc",
+          "origin": "e8c1e0f5c142f2acc22e1624e72729f754e13c67cfb710aeb201f405d3591108"
+        }
+      },
+      "flags": {
+        "controls": "True",
+        "diagnostics": "True",
+        "audit": "True",
+        "prefixes": "False"
+      },
+      "release_sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "data_sha256": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18",
+      "alpha": 0.0125,
+      "margin_pp": 0.1,
+      "criteria": "Raw valid Wilson lower bound >99% with 98.75% interval (four tests); exact vs AAA lower paired 95% > -0.10 points where evaluated; aromatic and amide yield increases vs AAA. Secondary tests keep fixed and shifted prior conclusions separate. Record changes after sanitization."
+    },
+    "locked.json": {
+      "at": "2026-12-06T12:09:36.435169",
+      "seed": 26120691,
+      "points": 50000,
+      "target": "Bggggg",
+      "control": "global",
+      "ablations": [
+        "B",
+        "ggggg"
+      ],
+      "weights": {
+        "b": "7e48402daa925686ad76cd182eebaa1356ccec338f4d49b0c372f122e8427c5c",
+        "gate": "f4fcd0bb3edbcebaac8b7cee276fb75a130bb582f65a7f3f897d6c16d2b841f5"
+      },
+      "validity": "Wilson lower 95% above 99% for native raw argmax",
+      "recon": "PubChem test, paired difference vs global, non-inferiority tolerance 0.10 percentage points",
+      "motifs": "paired absolute gains and losses vs global, lower 95% difference greater than -5% of reference prevalence",
+      "other": "readability, uniqueness, scaffold count, size, sulfur, triangle/large ring incidence and radicals"
+    }
+  },
+  "jobs": {
+    "amides": {
+      "source": "v17",
+      "sha256": "b0bb38c115cdb56f0700c27281a56ab0c8d6f0f6a9dbf0485072a6b980862eab",
+      "command": "python -m experiments.vae.research_loops --seed 26120705 --count 8192 --train 16384 --kind amide --compete $STUDY/competition/compete.pt --sequences AAA --bank $STUDY/placement/bank.pt --output $STUDY/amides --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612976",
+      "state": "DONE",
+      "runtime": "00:03:48",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "amide.pt": "2bf272b5aae7462ba6923f9ace34a757bf28368285818709607f0fdf55533f9e",
+        "inputs.json": "7ceb69de266749c23b350e28571758962bb4536f1a0280d103ace37675488f0b",
+        "prior.json": "1764eb4fe4eee877dde15bb07ac757c9e7de9f729441a5fbc1cd2d3a3973d9ae",
+        "prior.jsonl.gz": "0959858e9b6a0066b0442e89249d73c4df5f0953faebe3c33d36a826b06f69a6",
+        "recon.json": "1d49e38602e34f3385ed9905f14cbd12a772e231aeced7fb4468ff2d8fe00cd8",
+        "recon.jsonl.gz": "143a2bf0644e51184e3594977607af2046e311891e8bc3be5d57893e9c388416",
+        "training.json": "4c88a31b482579850098a57e1b68cc8110a54fae92ab63199904877cf27e9a56",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125705,
+        "seconds": 43.55,
+        "arms": {
+          "amide0.0": [8192, 8101, 0, 218, 2263, 8101, 0],
+          "amide2.0": [8192, 8136, 0, 217, 2256, 8136, 0],
+          "amide4.0": [8192, 8142, 0, 216, 2180, 8142, 0],
+          "amide6.0": [8192, 8150, 0, 216, 769, 8150, 0],
+          "compete": [8192, 8150, 0, 216, 737, 8150, 0]
+        }
+      },
+      "recon": {
+        "seed": 26125705,
+        "seconds": 45.87,
+        "arms": {
+          "amide0.0": [8192, 7967, 7702, 7105, 3498, 7967, 0],
+          "amide2.0": [8192, 7970, 7707, 7108, 3500, 7970, 0],
+          "amide4.0": [8192, 7972, 7714, 7110, 3499, 7972, 0],
+          "amide6.0": [8192, 7972, 7714, 7110, 3498, 7972, 0],
+          "compete": [8192, 7972, 7714, 7110, 3498, 7972, 0]
+        }
+      }
+    },
+    "anchors": {
+      "source": "v14",
+      "sha256": "7753050578a285767d27d9ec1ebef7730d2cc97e1c9c4cf446cd67684b626aa2",
+      "command": "python -m experiments.vae.research_anchors --seed 26120645 --count 4096 --sequences AAA --compete $STUDY/competition/compete.pt --catalogue $CORPORA/pubchem-large-corpus-20261105a/corpus --include $STUDY/confirm/prior.jsonl.gz $STUDY/confirm-a/prior.jsonl.gz --output $STUDY/anchors --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612837",
+      "state": "DONE",
+      "runtime": "00:04:10",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "anchors.json": "f0b75c12bc4024041ece07ce066870c83fe871eaf22fa63d6b8afb4dfc5e775a",
+        "inputs.json": "351dbf94f68a9d35fd5aeaf99c97ae57d472f7a3aa42f7c2e1f82bd7ada12e44",
+        "novelty.json": "e467a60f1c79365949174f0e19a1d60ae9624d9f59f4db82e88086ffaee31010",
+        "prior.json": "1a79ca90ad0825ec8b86e3677a1548ddca54f574e5b3d23829900143cd0a9b36",
+        "prior.jsonl.gz": "a1a6b1398d0064fb26a38311d755622ae9443176f96891396f0b98ba8a415574",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120645,
+        "seconds": 130.01,
+        "arms": {
+          "0.0": [4096, 4017, 0, 3718, 2000, 4017, 0],
+          "0.25": [4096, 3934, 0, 3644, 1968, 3934, 0],
+          "0.5": [4096, 3394, 0, 2093, 1376, 3393, 0],
+          "0.75": [4096, 4030, 0, 267, 554, 4030, 0],
+          "gaussian": [4096, 4065, 0, 112, 387, 4065, 0],
+          "posterior": [4096, 3888, 0, 3596, 1941, 3888, 0]
+        }
+      }
+    },
+    "center-check": {
+      "source": "v24",
+      "sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "command": "python -m experiments.vae.research_refine --seed 26120893 --count 2048 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --order parallel compete selective selective --loop-offset 4 --amide-offset 4.4 --scale .93 --origin $STUDY/safer-center/origin.pt --prefixes --audit --sets prior --output $STUDY/center-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30615099",
+      "state": "DONE",
+      "runtime": "00:01:00",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "cef1873379426924d655b63753f3d94d1ed09d6f098c519c574135c4407e7961",
+        "inputs.json": "c5f61041937c4b59fe283e6ad7144f3b3320f6221d8b203c49270e2ee3f32588",
+        "prior.json": "74b6185af16116384bb6502a9d3a877dc48ab83103f648ffadd975a31af6cec5",
+        "prior.jsonl.gz": "3d8e047ff06226f01390ee2490b932926373f09e10fb586eaaf9d3ea3755a53d",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120893,
+        "seconds": 41.62,
+        "arms": {
+          "AAA": [2048, 2033, 0, 55, 174, 2033, 0],
+          "alternate": [2048, 2038, 0, 167, 347, 2038, 0],
+          "candidate": [2048, 2026, 0, 329, 960, 2026, 0],
+          "prefix1": [2048, 2034, 0, 337, 998, 2034, 0],
+          "prefix2": [2048, 2026, 0, 330, 991, 2026, 0],
+          "prefix3": [2048, 2026, 0, 329, 971, 2026, 0]
+        }
+      }
+    },
+    "combined": {
+      "source": "v7",
+      "sha256": "b7fd7c112c5b47fa6f1f86445f5afa7e66aa9bffa1f508031873c05b89a3690d",
+      "command": "python -m experiments.vae.research_sequence --count 2048 --seed 26120621 --gate $STUDY/gate-check/gate.pt --compete $STUDY/compete-check/compete.pt --path $STUDY/placement/path.pt --sequences ggg a aaa agag gaga P p ppp pap pgp --output $STUDY/combined --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612718",
+      "state": "DONE",
+      "runtime": "00:02:18",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "ed004ffd277d6e3abbdbbeee4b61496a46924584468db68284df6cbcce8b6941",
+        "prior.json": "4ca0ef06e631a4d64b346a176dc0e7304054df16df47374662b8137d452557bc",
+        "prior.jsonl.gz": "2e1cf4f68eebf093bc3953c72073bededde3780b7b7e2180e0eca14f332d9bed",
+        "recon.json": "630ede3a38cd5f163ab3f237d247db60d7fb3c6f3a8d3c13699ce88dad4b93c8",
+        "recon.jsonl.gz": "1ff2427746a1106c34cc2c14f44f29df0e4dbedd0020a3377c1b4eba446387ce",
+        "weights.json": "91f861a27ebe07566edcb3aa2f90949ad051e62b640b41635611f5fbb843402a"
+      },
+      "prior": {
+        "seed": 26120621,
+        "seconds": 31.91,
+        "arms": {
+          "P": [2048, 2015, 0, 37, 160, 2015, 0],
+          "a": [2048, 2018, 0, 40, 164, 2018, 0],
+          "aaa": [2048, 2018, 0, 41, 161, 2018, 0],
+          "agag": [2048, 2024, 0, 40, 163, 2024, 0],
+          "gaga": [2048, 2020, 0, 40, 163, 2020, 0],
+          "ggg": [2048, 2024, 0, 41, 164, 2024, 0],
+          "global": [2048, 1996, 0, 35, 157, 1996, 0],
+          "p": [2048, 2015, 0, 36, 161, 2015, 0],
+          "pap": [2048, 2022, 0, 40, 164, 2022, 0],
+          "pgp": [2048, 2021, 0, 40, 163, 2021, 0],
+          "ppp": [2048, 2018, 0, 38, 162, 2018, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120621,
+        "seconds": 32.51,
+        "arms": {
+          "P": [2048, 1981, 1935, 1753, 842, 1981, 0],
+          "a": [2048, 1982, 1934, 1753, 842, 1982, 0],
+          "aaa": [2048, 1983, 1934, 1753, 842, 1983, 0],
+          "agag": [2048, 1984, 1935, 1755, 844, 1984, 0],
+          "gaga": [2048, 1984, 1934, 1754, 843, 1984, 0],
+          "ggg": [2048, 1982, 1934, 1754, 843, 1982, 0],
+          "global": [2048, 1981, 1934, 1753, 842, 1981, 0],
+          "p": [2048, 1981, 1934, 1753, 842, 1981, 0],
+          "pap": [2048, 1982, 1934, 1753, 842, 1982, 0],
+          "pgp": [2048, 1982, 1935, 1754, 843, 1982, 0],
+          "ppp": [2048, 1981, 1934, 1753, 842, 1981, 0]
+        }
+      }
+    },
+    "compete-check": {
+      "source": "v6",
+      "sha256": "502cce540dee360351a8b5ed82d35ff2a6e66119f37776d9afa30dbd23613ca0",
+      "command": "python -m experiments.vae.research_compete --seed 26120619 --count 1024 --steps 600 --limit 384 --bank $STUDY/placement/bank.pt --output $STUDY/compete-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612712",
+      "state": "DONE",
+      "runtime": "00:01:53",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "compete.pt": "a9a5e4406ea44b2fb8adaa6321935ae5ee9a92e5770833d9a67f6fc72e8b0ea1",
+        "inputs.json": "b79a49852f6a74d224666e2294088e8a5dea1e4a59ec07af492839dfe3b704d1",
+        "prior.json": "bf6df5d8240543e61dfd68fbf6a903071a7579276895d47f2b49ba2e14cde962",
+        "prior.jsonl.gz": "f67ee356ce60e0dec61ec6b4d48ec49b9aae46bf346624a22add1e4171a94b7f",
+        "recon.json": "1b787ee66832c2c0c9aff99df10fe58e4368da0dc34a03756ec9521dc3b0aa91",
+        "recon.jsonl.gz": "cc6b13256628f6e50f0b82a51694c40320587a1e1e7b2253ecfb656602724989",
+        "training.json": "336c15d0d074530d506f2d67fdb5e88bc16f1479ccc08940f63a5ef2fa080915"
+      },
+      "prior": {
+        "seed": 26123619,
+        "seconds": 8.75,
+        "arms": {
+          "compete1_4.0": [1024, 1001, 0, 17, 70, 1001, 0],
+          "compete1_8.0": [1024, 997, 0, 17, 66, 997, 0],
+          "compete3_4.0": [1024, 1001, 0, 21, 53, 1001, 0],
+          "compete3_8.0": [1024, 1002, 0, 20, 49, 1002, 0],
+          "global": [1024, 1001, 0, 16, 78, 1001, 0]
+        }
+      },
+      "recon": {
+        "seed": 26123619,
+        "seconds": 9.2,
+        "arms": {
+          "compete1_4.0": [1024, 990, 958, 866, 463, 990, 0],
+          "compete1_8.0": [1024, 990, 958, 866, 463, 990, 0],
+          "compete3_4.0": [1024, 991, 958, 867, 464, 991, 0],
+          "compete3_8.0": [1024, 993, 958, 869, 465, 993, 0],
+          "global": [1024, 987, 957, 865, 461, 987, 0]
+        }
+      }
+    },
+    "competition": {
+      "source": "v7",
+      "sha256": "b7fd7c112c5b47fa6f1f86445f5afa7e66aa9bffa1f508031873c05b89a3690d",
+      "command": "python -m experiments.vae.research_compete --steps 2500 --seed 26120622 --bank $STUDY/placement/bank.pt --scales 4 --count 8192 --output $STUDY/competition --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612720",
+      "state": "DONE",
+      "runtime": "00:04:00",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "compete.pt": "d5d4f453e572c56c876b4a6176959b365378f33d5fcef8f3a04d72a4d8463013",
+        "inputs.json": "434e06e31a3035c169fe7fddfbc644d3fdd1fb9492d85ade98914189817fe4a3",
+        "prior.json": "0e85806c1904539ce179cbe67a0062fc611d780b65800ee3b4db7b3920afe049",
+        "prior.jsonl.gz": "8658597a65034d261efad00dc58b2f0de30267573b43e6b742068181a521f6a6",
+        "recon.json": "3f1ba462321af3d08bcb23ae0fedd241ef14a2af4e1a93915218c3bab4cbbc9d",
+        "recon.jsonl.gz": "76dd1a1e81abe5366fdfa8797843a61ac4b9956f08be5256a2d242b89b7b0833",
+        "training.json": "2181bdf3380e134aaced55d35ab6eaee9afc0efb852a8dab04c081fed707229c"
+      },
+      "prior": {
+        "seed": 26123622,
+        "seconds": 45.66,
+        "arms": {
+          "compete1_4.0": [8192, 8104, 0, 210, 764, 8104, 0],
+          "compete3_4.0": [8192, 8139, 0, 211, 766, 8139, 0],
+          "global": [8192, 8011, 0, 189, 755, 8011, 0]
+        }
+      },
+      "recon": {
+        "seed": 26123622,
+        "seconds": 50.83,
+        "arms": {
+          "compete1_4.0": [8192, 7957, 7779, 7117, 3467, 7957, 0],
+          "compete3_4.0": [8192, 7987, 7785, 7137, 3478, 7987, 0],
+          "global": [8192, 7922, 7759, 7096, 3450, 7922, 0]
+        }
+      }
+    },
+    "confirm-a": {
+      "source": "v10",
+      "sha256": "bf5398dec06d0f678accb7fa3ed49f8a6a87d93c8b203a1ad74c25bc5c0a6f6b",
+      "command": "python -m experiments.vae.research_sequence --count 50000 --seed 26120691 --compete $STUDY/competition/compete.pt --sets prior test --sequences A AA AAA --output $STUDY/confirm-a --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612750",
+      "state": "DONE",
+      "runtime": "00:11:29",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "6d5795d025e883ed7a760d9721f6d69140d8ea5495d813e54522885b2340c74b",
+        "prior.json": "a6b7ef71f46d8838df83f3ffa23cf38ce161569af8fe852576c41c85368d5588",
+        "prior.jsonl.gz": "007fbb6cea273847b5d41208a0ef7d98ecca0fac30f68eb2a2c6c463d9c9d516",
+        "test.json": "96fef57c3130fb0dd20fae2d6d0895be439a2cc2272aa4c17363d656207210ef",
+        "test.jsonl.gz": "06891e38f2e1a529d2375ecf064665c8246f6c416da9c9699277e3161e1ba807",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120691,
+        "seconds": 296.53,
+        "arms": {
+          "A": [50000, 49449, 0, 1163, 4455, 49449, 0],
+          "AA": [50000, 49629, 0, 1201, 4471, 49629, 0],
+          "AAA": [50000, 49698, 0, 1212, 4487, 49698, 0],
+          "global": [50000, 48813, 0, 1044, 4384, 48813, 0]
+        }
+      },
+      "test": {
+        "seed": 26120691,
+        "seconds": 325.48,
+        "arms": {
+          "A": [50000, 48494, 47174, 43482, 21189, 48494, 0],
+          "AA": [50000, 48623, 47210, 43570, 21229, 48623, 0],
+          "AAA": [50000, 48678, 47222, 43601, 21247, 48678, 0],
+          "global": [50000, 48198, 47046, 43273, 21070, 48198, 0]
+        }
+      }
+    },
+    "confirm": {
+      "source": "v9",
+      "sha256": "5e5de3ca29c2ca7cef772c969b9ae588b8d0a7d27cc6eaaa186b5486067c0fae",
+      "command": "python -m experiments.vae.research_sequence --count 50000 --seed 26120691 --gate $STUDY/risk/gate.pt --bridge $STUDY/hydrogen-check/b.pt --sets prior test --sequences B Bggggg ggggg --output $STUDY/confirm --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612742",
+      "state": "DONE",
+      "runtime": "00:15:49",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "2ffd216e10d3a4953c742a67c82958ebafff92ad048855b5eed6eb4606fa0b72",
+        "prior.json": "d193642db4ff34612ad8fc9e6d829cedba8ca325459dbb71c61634f243513164",
+        "prior.jsonl.gz": "434484e1d88e42e00c856574f5c132368e8654603ba9d2f00575465034a77186",
+        "test.json": "cf0b9cf37a875c4bde7cedb208f799bdcc06c5c57c2c5a01633b08422189cb96",
+        "test.jsonl.gz": "433db56041441881860d1cb29aa947221c8c531681975d0255f121935cedcb6d",
+        "weights.json": "457acfb3bd3f5c5327d521792ea926eed34784f5c028c6bf2fd4a07ef408ce0f"
+      },
+      "prior": {
+        "seed": 26120691,
+        "seconds": 422.03,
+        "arms": {
+          "B": [50000, 49301, 0, 1059, 4422, 49301, 0],
+          "Bggggg": [50000, 49592, 0, 1307, 4491, 49592, 0],
+          "ggggg": [50000, 49414, 0, 1304, 4475, 49414, 0],
+          "global": [50000, 48813, 0, 1044, 4384, 48813, 0]
+        }
+      },
+      "test": {
+        "seed": 26120691,
+        "seconds": 449.99,
+        "arms": {
+          "B": [50000, 48200, 47025, 43275, 21069, 48200, 0],
+          "Bggggg": [50000, 48274, 47062, 43318, 21095, 48274, 0],
+          "ggggg": [50000, 48273, 47079, 43317, 21096, 48273, 0],
+          "global": [50000, 48198, 47046, 43273, 21070, 48198, 0]
+        }
+      }
+    },
+    "cuts": {
+      "source": "v26",
+      "sha256": "c524cbcdc931396824b566b4f58f9e639b8e12d57d767864a5a954a715871b03",
+      "command": "python -m experiments.vae.research_cuts --seed 26125780 --count 4096 --compete $STUDY/competition/compete.pt --sequences AAA --topology $STUDY/topology/topology.pt --selective $STUDY/topology/topology.pt --output $STUDY/cuts --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30614882",
+      "state": "DONE",
+      "runtime": "00:00:44",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "cuts.json": "6dcec245ab1ddda4aedd16496e65ba211a92fbcfc628e30271a00ac75af4fc14",
+        "inputs.json": "3209e0cd1cea98e159aecb70bbab9880aeda8bb796d834fcb8447cbe8ddb2379",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      }
+    },
+    "final": {
+      "source": "v24",
+      "sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "command": "python -m experiments.vae.research_refine --sequences AAA --compete $STUDY/competition/compete.pt --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --controls --diagnostics --audit --order parallel compete selective selective --loop-offset 4 --amide-offset 4.4 --scale 1 --seed 26120991 --count 50000 --sets prior test --plan $STUDY/locked-final.json --output $STUDY/final --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30614169",
+      "state": "DONE",
+      "runtime": "00:16:03",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "29746adf51a53e362cc9fd61a4b7bbb31610134daa8a0afe2310ac4c1c2741b6",
+        "inputs.json": "f81ba06de915ec6efde9e4963c82c293f75908f1f0f175e2026f59b6653773be",
+        "prior.json": "003e738a056f398b7f87ef924a97c55fbc43c0bcf3518583b203948a17cff81f",
+        "prior.jsonl.gz": "fd3949976da9a4df010d7119f24f7714549fcf51e38e287f312938ef4656e6c6",
+        "quality.json": "8c1ef6393ba5c4b3c538f11121cf4ea3b3fe1a465b365a4c6cae7c4db2cb3afc",
+        "test.json": "73fc18a98425cb2e10b6107b17d1e89b5e715dc94c7c12feacdbb71fc74dd72b",
+        "test.jsonl.gz": "18bcbbcc97c7a48dd2906556fb06d80914adbd9ead7bca4e9a4e8a1bd0a5a8d8",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120991,
+        "seconds": 448.9,
+        "arms": {
+          "AAA": [50000, 49695, 0, 1183, 4533, 49695, 0],
+          "candidate": [50000, 49600, 0, 2428, 12672, 49600, 0],
+          "global": [50000, 48812, 0, 1034, 4422, 48812, 0],
+          "raw": [50000, 47800, 0, 905, 4233, 47800, 0]
+        }
+      },
+      "test": {
+        "seed": 26120991,
+        "seconds": 392.01,
+        "arms": {
+          "AAA": [50000, 48717, 47261, 43648, 21481, 48717, 0],
+          "candidate": [50000, 48809, 47344, 43703, 21536, 48809, 0],
+          "global": [50000, 48192, 47072, 43296, 21283, 48192, 0],
+          "raw": [50000, 48066, 46958, 43181, 21240, 48066, 0]
+        }
+      }
+    },
+    "gate-check": {
+      "source": "v5",
+      "sha256": "f5be582796821fe8a246bfeb61f1be4aedda6aa6576277e4b0f860262be5b6e9",
+      "command": "python -m experiments.vae.research_gate --seed 26120617 --bank $STUDY/placement/bank.pt --limit 384 --count 2048 --steps 800 --output $STUDY/gate-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612693",
+      "state": "DONE",
+      "runtime": "00:02:11",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "gate.pt": "303053a7e81937c5ec9c101448b24ec58b4c3587531ded40df395d3d4d3eb30e",
+        "inputs.json": "a86100d295b3c597920d2b51160138ef7c258f975b59b46231373c6263c0f713",
+        "prior.json": "3edf63d8d5c413ff2e87ab1580d3a3ea812acd9817a0001a78d24ff5aa3c0fa4",
+        "prior.jsonl.gz": "b479e72588ec6f372e1bc594bf92a493fd5af3fa956923b9277408d5f32b77da",
+        "recon.json": "8748a595538473d7898d0175e303c5a821ca726802731c6346df18ac1466970d",
+        "recon.jsonl.gz": "1519c2d51b468c696b98d60054dcc9fe154aa4066f0dea2ef33208d48274624c",
+        "training.json": "d981b4e5139bc65e8f7d4c6146561e84cae4b784ecb0d0eec55b3785327de85e"
+      },
+      "prior": {
+        "seed": 26122617,
+        "seconds": 16.73,
+        "arms": {
+          "gate2_-2.0": [2048, 2003, 0, 43, 194, 2003, 0],
+          "gate2_0.0": [2048, 2005, 0, 43, 194, 2005, 0],
+          "gate4_-2.0": [2048, 2015, 0, 44, 194, 2015, 0],
+          "gate4_0.0": [2048, 2016, 0, 45, 192, 2016, 0],
+          "global": [2048, 1994, 0, 42, 193, 1994, 0],
+          "global2": [2048, 2005, 0, 43, 193, 2005, 0]
+        }
+      },
+      "recon": {
+        "seed": 26122617,
+        "seconds": 18.27,
+        "arms": {
+          "gate2_-2.0": [2048, 1987, 1940, 1765, 868, 1986, 0],
+          "gate2_0.0": [2048, 1987, 1940, 1765, 868, 1986, 0],
+          "gate4_-2.0": [2048, 1987, 1940, 1765, 868, 1986, 0],
+          "gate4_0.0": [2048, 1988, 1940, 1766, 869, 1987, 0],
+          "global": [2048, 1987, 1940, 1765, 868, 1986, 0],
+          "global2": [2048, 1987, 1932, 1765, 870, 1986, 0]
+        }
+      }
+    },
+    "hydrogen-check": {
+      "source": "v8",
+      "sha256": "719899d6f02dda829eabf80268f048140a15717e81396ee66b7465f4d169bb5b",
+      "command": "python -m experiments.vae.research_bridge --seed 26120623 --count 1024 --steps 400 --limit 384 --gate $STUDY/gate-check/gate.pt --bank $STUDY/placement/bank.pt --output $STUDY/hydrogen-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612730",
+      "state": "DONE",
+      "runtime": "00:02:09",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "b.pt": "7e48402daa925686ad76cd182eebaa1356ccec338f4d49b0c372f122e8427c5c",
+        "inputs.json": "32a37aaaa2716baef079e2d97539df149ff2f9ca580e3c33efa0252c18003410",
+        "n.pt": "52d4b914cf7f4dda67a5cbdc04f4c755f9b5b1414abaa66f359c93e9f8c87d60",
+        "prior.json": "30b712e783b31a59142f1a3ac9afbb9f8c8f32c0a77441150a52b635f821b5e5",
+        "prior.jsonl.gz": "44fb783d7d64bdd7860581fa093d0a060c37dc0dcfcaa52a58eeabaca5d42399",
+        "recon.json": "fa4dd825e2e6d4066055c1a53b375cd35914778e2b073cfaa342fa1eb2f72ece",
+        "recon.jsonl.gz": "960d9c8732694c2fd3f8a23b7fbad867d604e853c9bbdc8e72577c492abb6d76",
+        "training.json": "70d10a2f6c8847be784d31a3cf24eccc0475f9a459674c57dd84c183b1e2ca15"
+      },
+      "prior": {
+        "seed": 26124623,
+        "seconds": 13.0,
+        "arms": {
+          "B": [1024, 1016, 0, 26, 91, 1016, 0],
+          "Bggg": [1024, 1014, 0, 26, 91, 1014, 0],
+          "BgggB": [1024, 1014, 0, 26, 91, 1014, 0],
+          "N": [1024, 1013, 0, 26, 91, 1013, 0],
+          "Nggg": [1024, 1013, 0, 26, 91, 1013, 0],
+          "ggg": [1024, 1010, 0, 26, 91, 1010, 0],
+          "gggB": [1024, 1013, 0, 27, 92, 1013, 0],
+          "gggN": [1024, 1011, 0, 26, 91, 1011, 0],
+          "global": [1024, 1004, 0, 26, 90, 1004, 0]
+        }
+      },
+      "recon": {
+        "seed": 26124623,
+        "seconds": 11.93,
+        "arms": {
+          "B": [1024, 991, 963, 895, 448, 991, 0],
+          "Bggg": [1024, 991, 963, 895, 448, 991, 0],
+          "BgggB": [1024, 991, 963, 895, 448, 991, 0],
+          "N": [1024, 991, 964, 895, 448, 991, 0],
+          "Nggg": [1024, 991, 964, 895, 448, 991, 0],
+          "ggg": [1024, 991, 964, 895, 448, 991, 0],
+          "gggB": [1024, 991, 963, 895, 448, 991, 0],
+          "gggN": [1024, 991, 964, 895, 448, 991, 0],
+          "global": [1024, 991, 964, 895, 448, 991, 0]
+        }
+      }
+    },
+    "hydrogen": {
+      "source": "v8",
+      "sha256": "719899d6f02dda829eabf80268f048140a15717e81396ee66b7465f4d169bb5b",
+      "command": "python -m experiments.vae.research_bridge --seed 26120624 --count 8192 --steps 1500 --limit 2048 --gate $STUDY/risk/gate.pt --bank $STUDY/placement/bank.pt --output $STUDY/hydrogen --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612735",
+      "state": "DONE",
+      "runtime": "00:04:40",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "b.pt": "496a9cae64672847899b3816d9a94ca38439fed842b2472b74414174fa01fdf7",
+        "inputs.json": "e7465d13a54563154cee4f6f190b31b574d763923e65c483bf1b1b4c0319796a",
+        "n.pt": "77a25407176d5e5790cacd76a6c0838d608f89e7e62b5cd7374bbe7dae5c6f73",
+        "prior.json": "4eb3707760a54923bbd54bd63ebe43deb03a17a6f564336c11445893443c16fc",
+        "prior.jsonl.gz": "bc6019ef24a2bf7d14bb22f5f0b4314d1badb97a73734cd26caa25fa320a5257",
+        "recon.json": "701e0dcfc217642b5f1ace22bbf28e0cbcd538f65cbdf89e390798e22eac4ef5",
+        "recon.jsonl.gz": "09499762c619109a0fdfac88e3eedcadcd180fb4a96f84ded63d439269e6606c",
+        "training.json": "fb4b605ea45d81df9c1114d7874da450e5abec750cfb310eec7a5334d39cfc19"
+      },
+      "prior": {
+        "seed": 26124624,
+        "seconds": 73.07,
+        "arms": {
+          "B": [8192, 8079, 0, 208, 751, 8079, 0],
+          "Bggg": [8192, 8108, 0, 231, 745, 8108, 0],
+          "BgggB": [8192, 8106, 0, 231, 745, 8106, 0],
+          "N": [8192, 8077, 0, 208, 750, 8077, 0],
+          "Nggg": [8192, 8105, 0, 232, 744, 8105, 0],
+          "ggg": [8192, 8064, 0, 231, 741, 8064, 0],
+          "gggB": [8192, 8101, 0, 232, 743, 8101, 0],
+          "gggN": [8192, 8099, 0, 232, 742, 8099, 0],
+          "global": [8192, 7993, 0, 204, 740, 7993, 0]
+        }
+      },
+      "recon": {
+        "seed": 26124624,
+        "seconds": 76.36,
+        "arms": {
+          "B": [8192, 7883, 7703, 7066, 3373, 7883, 0],
+          "Bggg": [8192, 7896, 7711, 7074, 3376, 7896, 0],
+          "BgggB": [8192, 7896, 7709, 7074, 3376, 7896, 0],
+          "N": [8192, 7883, 7702, 7066, 3373, 7883, 0],
+          "Nggg": [8192, 7896, 7710, 7074, 3376, 7896, 0],
+          "ggg": [8192, 7896, 7718, 7074, 3376, 7896, 0],
+          "gggB": [8192, 7896, 7713, 7074, 3376, 7896, 0],
+          "gggN": [8192, 7895, 7712, 7074, 3376, 7895, 0],
+          "global": [8192, 7883, 7710, 7066, 3373, 7883, 0]
+        }
+      }
+    },
+    "inverse": {
+      "source": "v15",
+      "sha256": "cfb69401c9b120c4438b0eddf9a3d26db81b2623f7525de5f52e2d242d2e358d",
+      "command": "python -m experiments.vae.research_inverse --count 64 --seed 26120627 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/inverse --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612851",
+      "state": "DONE",
+      "runtime": "00:02:10",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "2775dfb4605bc3ce11b75dc1d88c0e564aa0c646929740807f990d41c1f496ac",
+        "inverse.json": "0ee806c2c51c5922be0e32f5b81be854b395862eb1f126389e7bd03aa2ef0f39",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      }
+    },
+    "labels": {
+      "source": "v22",
+      "sha256": "e594404fe7210e654dc705cf04619197ab2d336d8a75590159e1f4e58517ab4b",
+      "command": "python -m experiments.vae.research_labels --seed 26120821 --count 4096 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --order parallel compete --loop-offset 4 --amide-offset 4.4 --origin $STUDY/tradeoff/origin.pt --scale .8 --output $STUDY/labels --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613279",
+      "state": "DONE",
+      "runtime": "00:07:31",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "bank.json": "1c9946005113dc46cf97421567f484da327507d44f17a6137af49ae01e3ec567",
+        "bank.pt": "121a7a417ff467d958aeab81146dafa8448c417e0e9794562726e3fa1989dfff",
+        "compete.pt": "1fdd6538504dd73342b835770265992e62728fcbfc32184404bcf86f711a0b06",
+        "context.json": "6e107c315a3d9608fcc4ec5aff26e48f65523152b309aa268b393d57c0a6439d",
+        "inputs.json": "40d042e9581d9e4f942d938dcefbabe9c02579fa4ff63812d814da8f3a602aea",
+        "prior.json": "5b14986a5dd265d16e35ef7df4406152eafb110a366f201914d0dc3f3172dfc4",
+        "prior.jsonl.gz": "f45b4876009f0d4f01453b0c0e1d902883cdd0dd1fffeaa5346097c26b7ad703",
+        "recon.json": "158838a0dccd73ea750ffb199e0814d4fe9716afdc0f105f3d1597a63e76edbf",
+        "recon.jsonl.gz": "bf98f40e5b7af21b3ed6d1eaaa8ea17fd557957834401a4ff7e4b0030472d27a",
+        "training.json": "493260306cd4a530b8af2cc0ff1d7b08b144a55d87c3bc3452600383bba49155",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125821,
+        "seconds": 31.03,
+        "arms": {
+          "base": [4096, 4059, 0, 210, 991, 4059, 0],
+          "labels1": [4096, 4053, 0, 214, 987, 4053, 0],
+          "labels2": [4096, 4048, 0, 213, 984, 4048, 0],
+          "labels3": [4096, 4048, 0, 215, 987, 4048, 0]
+        }
+      },
+      "recon": {
+        "seed": 26125821,
+        "seconds": 32.2,
+        "arms": {
+          "base": [4096, 4008, 3872, 3575, 1753, 4008, 0],
+          "labels1": [4096, 4010, 3873, 3577, 1753, 4010, 0],
+          "labels2": [4096, 4010, 3870, 3577, 1753, 4010, 0],
+          "labels3": [4096, 4011, 3870, 3577, 1753, 4011, 0]
+        }
+      }
+    },
+    "legacy": {
+      "source": "v24",
+      "sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "command": "python -m experiments.vae.research_refine --sets legacy --seed 26120994 --count 20000 --controls --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --order parallel compete selective selective --loop-offset 4 --amide-offset 4.4 --output $STUDY/legacy --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30614350",
+      "state": "DONE",
+      "runtime": "00:02:57",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "4b5a294075513519e28d76642ccdf03827d56177bd5fb0503526347b6d727cfd",
+        "inputs.json": "ca1aa7fbd129ddc8c60624bdb4e66cdd5236566169e4d2608900a1185e0ac0b5",
+        "legacy.json": "47a346841207798f60adb89a71782f0d606ef8b042c11d27fd39d86ab69287db",
+        "legacy.jsonl.gz": "b0c1fc2ec33a4e6f31d699a052ea6169a9a4cce52c6de9fbf3cc3adf5dfdc07e",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "legacy": {
+        "seed": 26120994,
+        "seconds": 139.37,
+        "arms": {
+          "AAA": [20000, 16835, 15660, 16244, 10282, 16835, 94],
+          "candidate": [20000, 16965, 15817, 16345, 10353, 16965, 94],
+          "global": [20000, 16194, 15416, 15700, 9915, 16194, 94],
+          "raw": [20000, 15921, 15175, 15428, 9753, 15921, 94]
+        }
+      }
+    },
+    "loops": {
+      "source": "v16",
+      "sha256": "f5cd7e25e58aa0c2d7524f3244525819e2439eb5a432c1f2ebf100b373f34f8f",
+      "command": "python -m experiments.vae.research_loops --seed 26120700 --count 8192 --train 16384 --compete $STUDY/competition/compete.pt --sequences AAA --bank $STUDY/placement/bank.pt --output $STUDY/loops --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612965",
+      "state": "DONE",
+      "runtime": "00:03:56",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "8b16db2d83f5d691a1e62730e94dfb84b53aba231ef52e5c09164eb48fafd59a",
+        "loop.pt": "f3e603767e1c18ab1f499db5b0f26d3ec152e334464cbbe6961a4f3d6628417c",
+        "prior.json": "df9249443a59347decb3df86d69e844893248c53f14a5b313b5bf4db5e447f3e",
+        "prior.jsonl.gz": "5a020aa6913166994688827c08083b3b7ee981e7f961968b20cc8d9f17882cb7",
+        "recon.json": "ff7715ff377086b4cdb628edf1deab9e1530ea9482a2e2f265c0a2ce833aa63d",
+        "recon.jsonl.gz": "f99f2ea154cee385da8816b68f789fd2c5293bad3f98bb1051362aa6583cd75e",
+        "training.json": "e4c9bfbcf169e35c9ea1342f4c7ad118415e95f4c246e7b4342fdaef469ba8da",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125700,
+        "seconds": 43.0,
+        "arms": {
+          "compete": [8192, 8144, 0, 197, 761, 8144, 0],
+          "loop0.0": [8192, 8035, 0, 785, 739, 8035, 0],
+          "loop2.0": [8192, 8121, 0, 536, 756, 8121, 0],
+          "loop4.0": [8192, 8140, 0, 396, 760, 8140, 0],
+          "loop6.0": [8192, 8143, 0, 209, 761, 8143, 0]
+        }
+      },
+      "recon": {
+        "seed": 26125700,
+        "seconds": 47.39,
+        "arms": {
+          "compete": [8192, 7955, 7718, 7129, 3493, 7955, 0],
+          "loop0.0": [8192, 7953, 7663, 7188, 3493, 7953, 0],
+          "loop2.0": [8192, 7955, 7712, 7139, 3493, 7955, 0],
+          "loop4.0": [8192, 7955, 7716, 7132, 3493, 7955, 0],
+          "loop6.0": [8192, 7955, 7718, 7129, 3493, 7955, 0]
+        }
+      }
+    },
+    "moments": {
+      "source": "v2",
+      "sha256": "eea5c7a5dd67bb65e29e8518203119a0726401c3f3973e1ed8e3adec9556f91a",
+      "command": "python -m experiments.vae.research_prior --seed 26120612 --count 1024 --output $STUDY/moments --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612654",
+      "state": "DONE",
+      "runtime": "00:01:57",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "4e8db29aef4d678ff42898f93580dff3ed5afc40a6d3e62db2641bfbdc7c6217",
+        "moments.pt": "911cc15d51545a9dd01a49aef3d768945650364062c28b9d0970afdd99704398",
+        "prior.json": "184fed3511f453afe7d176f95c437f10cec0be3b341275382f7c002d17af320d",
+        "prior.jsonl.gz": "74fa474b446bd90e07b0332de4f78f87edb729390f06110b7a902432ab3ff565"
+      },
+      "prior": {
+        "seed": 26120612,
+        "seconds": 39.88,
+        "arms": {
+          "global": [1024, 1004, 0, 23, 92, 1004, 0],
+          "global-repeat": [1024, 1010, 0, 25, 94, 1010, 0],
+          "push0.15": [1024, 1007, 0, 22, 89, 1007, 0],
+          "push0.5": [1024, 994, 0, 19, 78, 994, 0],
+          "push1.0": [1024, 910, 0, 20, 71, 910, 1],
+          "radius0.75": [1024, 989, 0, 65, 119, 989, 0],
+          "radius1.25": [1024, 999, 0, 10, 71, 999, 0],
+          "shift": [1024, 990, 0, 20, 83, 990, 0]
+        }
+      }
+    },
+    "motif-check": {
+      "source": "v20",
+      "sha256": "f788ad61ecfaf197c0183932dc5825918b91eb208e19599ba93d1a66179627a5",
+      "command": "python -m experiments.vae.research_refine --seed 26120790 --count 1536 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --order loop amide compete --loop-offset 3.5 --amide-offset 4 --prefixes --output $STUDY/motif-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30613059",
+      "state": "DONE",
+      "runtime": "00:01:30",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "6ae32fa34623c0fc1d4bdb8dc70c303f354ebfc5bc0a3514ee43716b1e415ad9",
+        "inputs.json": "8f09aa5e39cd8951060e2851c23706f2a78aa63463797e5068e150b6f9265e8d",
+        "prior.json": "d25129479169343ee493f07e4089792fc454342e02944ca5faab7ffc0d30dad3",
+        "prior.jsonl.gz": "06ffa8b17bf8f43b7b59f1fbf0106278b3af879f2d6eedc2d963b1778e6d4650",
+        "recon.json": "8fb7b43e3755c12a0eba82b7291e821227eef345a97ba92ce811fd1c1969d877",
+        "recon.jsonl.gz": "74cb28fb7483689b21d15027603b87c25d42264ed3bec0bf1ff8262932c38a44",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120790,
+        "seconds": 12.32,
+        "arms": {
+          "AAA": [1536, 1529, 0, 37, 130, 1529, 0],
+          "candidate": [1536, 1521, 0, 87, 398, 1521, 0],
+          "prefix1": [1536, 1525, 0, 88, 129, 1525, 0],
+          "prefix2": [1536, 1519, 0, 87, 395, 1519, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120790,
+        "seconds": 14.87,
+        "arms": {
+          "AAA": [1536, 1495, 1459, 1333, 648, 1495, 0],
+          "candidate": [1536, 1493, 1455, 1333, 649, 1493, 0],
+          "prefix1": [1536, 1495, 1458, 1335, 648, 1495, 0],
+          "prefix2": [1536, 1492, 1455, 1332, 649, 1492, 0]
+        }
+      }
+    },
+    "motifs": {
+      "source": "v20",
+      "sha256": "f788ad61ecfaf197c0183932dc5825918b91eb208e19599ba93d1a66179627a5",
+      "command": "python -m experiments.vae.research_refine --seed 26120800 --count 8192 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --order loop amide compete compete --loop-offset 4 --amide-offset 4.4 --prefixes --diagnostics --output $STUDY/motifs --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613132",
+      "state": "DONE",
+      "runtime": "00:03:11",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "23bc3c87c0b3824605ca77689a55520f93d198d6e3b955e7feae5fcfcacf2aa7",
+        "inputs.json": "4734b4c2902f778951668fb7c7190201b4e54514e0e66022a5afaaa9e954dfb5",
+        "prior.json": "7f7e066ec02f1e84399bc3606b1fcdb2857bf783968f2354ac3abb3ebf8fb5fa",
+        "prior.jsonl.gz": "528620e4418435cab401de6f63b65f7191ee0e2938b8b7155ba9036316ac7e09",
+        "quality.json": "84b1cf718fb5e1f680556d84ca3b46f252bd8648c6079961e429098b3b04e340",
+        "recon.json": "054d2b5e6bd8a3e6cc360667d1b1f7f170b38cc8d06d3b9701a6b695aa91ff40",
+        "recon.jsonl.gz": "93e5483e40bd1bcb99a165cd896db50a9dd8178543817aeb705d41e4bc60f057",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120800,
+        "seconds": 48.39,
+        "arms": {
+          "AAA": [8192, 8132, 0, 206, 768, 8132, 0],
+          "candidate": [8192, 8116, 0, 421, 2159, 8116, 0],
+          "prefix1": [8192, 8127, 0, 423, 767, 8127, 0],
+          "prefix2": [8192, 8112, 0, 422, 2157, 8112, 0],
+          "prefix3": [8192, 8119, 0, 423, 2156, 8119, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120800,
+        "seconds": 50.52,
+        "arms": {
+          "AAA": [8192, 7987, 7778, 7134, 3436, 7987, 0],
+          "candidate": [8192, 7997, 7780, 7143, 3443, 7997, 0],
+          "prefix1": [8192, 7987, 7777, 7136, 3436, 7987, 0],
+          "prefix2": [8192, 7986, 7775, 7135, 3438, 7986, 0],
+          "prefix3": [8192, 7994, 7779, 7141, 3442, 7994, 0]
+        }
+      }
+    },
+    "order-check": {
+      "source": "v24",
+      "sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "command": "python -m experiments.vae.research_placement --seed 26120861 --count 2048 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --loop-offset 4 --amide-offset 4.4 --audit --output $STUDY/order-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30613762",
+      "state": "DONE",
+      "runtime": "00:02:10",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "extras.json": "a72bf478d7628135d9d90a5015646df3dd0dff200b0c4d98a16d0eb54c12fa8d",
+        "inputs.json": "422e411962349634b0dfbdad4ba8c5d6ab7d59368c18838939e2f1158e5de5c6",
+        "prior.json": "9cf2621b9e956ca7e811f29a1ca706fea9d584829ce7158c944289a4731c9231",
+        "prior.jsonl.gz": "2bbfe96060aece55b1afb6ffcdce0d9d7bb060d91bc9ca022dcb46ffef4ede44",
+        "recon.json": "ab1df79e028a75ca75533c59da1a8b263e40263dc3818b4ad366e526b93d306c",
+        "recon.jsonl.gz": "cda2bc5313551d67e9f964e3d7497ea9e2ef0e5e3d3bb00e412f5df5ea9200d4",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120861,
+        "seconds": 36.01,
+        "arms": {
+          "1A": [2048, 2022, 0, 104, 501, 2022, 0],
+          "1AS": [2048, 2025, 0, 106, 494, 2025, 0],
+          "1mid": [2048, 2029, 0, 109, 501, 2029, 0],
+          "2A": [2048, 2023, 0, 129, 530, 2023, 0],
+          "2AS": [2048, 2026, 0, 130, 528, 2026, 0],
+          "2mid": [2048, 2028, 0, 135, 530, 2028, 0],
+          "AAA": [2048, 2035, 0, 47, 171, 2035, 0],
+          "MAS": [2048, 2033, 0, 92, 502, 2033, 0],
+          "MASS": [2048, 2034, 0, 93, 494, 2034, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120861,
+        "seconds": 30.44,
+        "arms": {
+          "1A": [2048, 2002, 1952, 1780, 841, 2002, 0],
+          "1AS": [2048, 2002, 1951, 1780, 841, 2002, 0],
+          "1mid": [2048, 2000, 1951, 1779, 840, 2000, 0],
+          "2A": [2048, 2003, 1951, 1780, 841, 2003, 0],
+          "2AS": [2048, 2003, 1948, 1780, 841, 2003, 0],
+          "2mid": [2048, 2000, 1950, 1779, 840, 2000, 0],
+          "AAA": [2048, 2000, 1945, 1780, 839, 2000, 0],
+          "MAS": [2048, 2002, 1951, 1780, 842, 2002, 0],
+          "MASS": [2048, 2002, 1950, 1780, 842, 2002, 0]
+        }
+      }
+    },
+    "order": {
+      "source": "v12",
+      "sha256": "0fb4a9e7f188d6b116e8f4501645ca78792f12636e67f231f553bfca45f9a640",
+      "command": "python -m experiments.vae.research_order --count 512 --seed 26120627 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/order --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612791",
+      "state": "DONE",
+      "runtime": "00:00:58",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "b7040775b5e41ee7b312c7e7f570ed5b71a91a231d343664cf0635ea05a54f30",
+        "order.json": "f3f3222e076f212685937a94102c194fd30cb82b0748e2cc572faaa725d30dc6",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      }
+    },
+    "origin-grid": {
+      "source": "v17",
+      "sha256": "b0bb38c115cdb56f0700c27281a56ab0c8d6f0f6a9dbf0485072a6b980862eab",
+      "command": "python -m experiments.vae.research_origin --saved $STUDY/origin/origin.pt --seed 26120712 --count 1024 --scales .45 .6 .7 .9 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/origin-grid --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612979",
+      "state": "DONE",
+      "runtime": "00:01:31",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "cycle.json": "64267553b09cd1fc27dd1928f9918717380e37fd1a6720d6a7959d3cc29a782c",
+        "inputs.json": "c2fe8b4ece1c468175c8f5ed0927167bbc0fbf082ae78b895451d20a1ea7bf2c",
+        "prior.json": "ef0c8f6dfd601845efa50bf124991e71432232a7bf83d9bb4e83f7d254f4d941",
+        "prior.jsonl.gz": "6a54b258646af1e5f1cfdf5a5d5b365f2f4d47d576a11b232c5229cee444055e",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125712,
+        "seconds": 33.61,
+        "arms": {
+          "original": [1024, 1016, 0, 33, 95, 1016, 0],
+          "shift0.45": [1024, 842, 0, 838, 728, 842, 0],
+          "shift0.6": [1024, 942, 0, 834, 677, 942, 0],
+          "shift0.7": [1024, 966, 0, 583, 590, 966, 0],
+          "shift0.9": [1024, 997, 0, 175, 296, 997, 0]
+        }
+      }
+    },
+    "origin": {
+      "source": "v13",
+      "sha256": "be43c0d0d667fd8ead34d14634ae94cd3afd3a3ba4eb457ecf9561ba714f92b3",
+      "command": "python -m experiments.vae.research_origin --seed 26120643 --count 8192 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/origin --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612820",
+      "state": "DONE",
+      "runtime": "00:04:07",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "cycle.json": "1ff8d561dc7ee89f2dea05c104512f317ef91bf388060d4b96ebd796bbabd556",
+        "inputs.json": "f6056bd7dc6d9bb67f1277b73640e5678603099501f28a70c8488408da4edcd7",
+        "origin.pt": "b271afb636aebb9ad8f827a23f5e81a96906ec3aba5675cbff99443621e6a028",
+        "prior.json": "b7de80d58e55904c625522af3094e75abb9951a0180c5ec631e6c72fb06c225d",
+        "prior.jsonl.gz": "2ed90f91db1d067e09d63b90b55b27bb01d65b9aad521b82abe6b64e4a2fc481",
+        "trajectory.json": "e2377be521a31a0968fc76964e566f248bda9a8039550e2b859e4421ac4fa29d",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125643,
+        "seconds": 114.43,
+        "arms": {
+          "original": [8192, 8143, 0, 215, 734, 8143, 0],
+          "shift0.8": [8192, 7943, 0, 2716, 3381, 7943, 0],
+          "shift1.0": [8192, 8068, 0, 735, 1487, 8068, 0]
+        }
+      }
+    },
+    "paired100": {
+      "source": "v4",
+      "sha256": "938b3860052b82c8be7714bb2722987217c41a3a78601d8faf717d2ec1ed5cbb",
+      "command": "python -m experiments.vae.research_panel --seed 26120611 --output $STUDY/paired100 --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612690",
+      "state": "DONE",
+      "runtime": "00:11:57",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "0e3ce62a451205d9ed714d4946b49ad8ea2ac8239b2b5f201d5d4f814c8f2203",
+        "prior.json": "1b3bbcaa1032391c8a9bf32fd4a77eeaabca696521520c3226447cbd5cb6f0b5",
+        "prior.jsonl.gz": "c7dd27b1e1e75ab60f29b58f110d82b13c6041d0ede9aabe6b560c68cdea8052",
+        "recon.json": "3f2c5f0e8d703c5e71952602992723479fbb0a955d0ae3fee90ada2f77b1819c",
+        "recon.jsonl.gz": "909766f27e37ffd8b079acb32362df4e5394aa2451d76b51d3b4cab5c70d8869"
+      },
+      "prior": {
+        "seed": 26120611,
+        "seconds": 309.27,
+        "arms": {
+          "base": [50000, 47857, 0, 953, 4269, 47857, 0],
+          "global": [50000, 48825, 0, 1064, 4467, 48825, 0],
+          "global2": [50000, 49060, 0, 1162, 4561, 49060, 0],
+          "global3": [50000, 49153, 0, 1245, 4694, 49153, 0],
+          "one": [50000, 48202, 0, 961, 4312, 48202, 0],
+          "two": [50000, 48390, 0, 880, 4252, 48390, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120611,
+        "seconds": 329.48,
+        "arms": {
+          "base": [50000, 48178, 47128, 43204, 21082, 48178, 0],
+          "global": [50000, 48290, 47218, 43311, 21120, 48290, 0],
+          "global2": [50000, 48242, 46944, 43251, 21111, 48242, 0],
+          "global3": [50000, 47569, 43034, 42571, 20811, 47569, 0],
+          "one": [50000, 48240, 47181, 43264, 21106, 48240, 0],
+          "two": [50000, 48116, 46960, 43151, 21052, 48116, 0]
+        }
+      }
+    },
+    "paired50k": {
+      "source": "v1",
+      "sha256": "0f84b20064ba4f4dce24d12c61105b4476ecef1d03454f450fc05cb077a1dd06",
+      "command": "python -m experiments.vae.research_panel --seed 26120611 --output $STUDY/paired50k --config $STUDY/cfg.json",
+      "queue": "gpuv100",
+      "id": "30612636",
+      "state": "EXIT while pending",
+      "files": {}
+    },
+    "parallel": {
+      "source": "v21",
+      "sha256": "58a45cc50b47ea7766696786ccfb83604eb433c48498b76ac46fc4b48ee6a8b2",
+      "command": "python -m experiments.vae.research_refine --seed 26120800 --count 2048 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --order parallel compete compete --loop-offset 4 --amide-offset 4.4 --prefixes --audit --output $STUDY/parallel --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30613242",
+      "state": "DONE",
+      "runtime": "00:01:39",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "f69006b6a5c90d7224627225e6984108d8859154bc62194ed99fed157f7344d0",
+        "inputs.json": "e3e008fdea33bc9e66f42d0a85905828c1e105981892717f5925fb5c80650389",
+        "prior.json": "57e0f3e43579c44a64be4e9b3b11e4df132b897043f3a904314f311c23236fd5",
+        "prior.jsonl.gz": "2dea5b900eaa0178bba27c2b0efe0fb9d27f5fdcf5c979bfa8adccbe35db2949",
+        "recon.json": "25e09daf2bda8985e27145863bda89c9553feaa96d8f83b77283cefba4573a06",
+        "recon.jsonl.gz": "b096c65b707a1c31a6d1da213f33ae5d8084fddac591c39ab6621bdfaeef1319",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120800,
+        "seconds": 17.83,
+        "arms": {
+          "AAA": [2048, 2035, 0, 54, 180, 2035, 0],
+          "candidate": [2048, 2031, 0, 114, 525, 2031, 0],
+          "prefix1": [2048, 2032, 0, 113, 523, 2032, 0],
+          "prefix2": [2048, 2037, 0, 117, 526, 2037, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120800,
+        "seconds": 17.55,
+        "arms": {
+          "AAA": [2048, 2000, 1953, 1789, 878, 2000, 0],
+          "candidate": [2048, 2005, 1955, 1794, 882, 2005, 0],
+          "prefix1": [2048, 2000, 1952, 1789, 880, 2000, 0],
+          "prefix2": [2048, 2004, 1954, 1793, 882, 2004, 0]
+        }
+      }
+    },
+    "place-check": {
+      "source": "v3",
+      "sha256": "778e3743846c2e9ec4c6e8cc289c01016e4b7684d067133e769ad540f89b0e98",
+      "command": "python -m experiments.vae.research_residual --count 64 --steps 16 --points 512 --seed 26120614 --output $STUDY/place-check --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612667",
+      "state": "DONE",
+      "runtime": "00:02:18",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "bank.json": "5eb402937d4a51f0c15462ff0113c300b82a64d748af1a5bc4298a64f5fa68c8",
+        "bank.pt": "7fea6504370fa433cf83c32b9ebebbc2204dfe17ea88f03dbd93d06d91142c1d",
+        "inputs.json": "2df3742bad002fa8fc355e294cb79d2ede817e03f17d055936190e9a4d151ce5",
+        "late.pt": "14635ac8cadb8a632cfb406754d0cdf8d5e674aa9cb538282cffe55fe6da5bf9",
+        "path.pt": "711c423fb5202e475900fcf2dba3bfebccc3c664a1af7268df5cb2c904711a16",
+        "prior.json": "e91daaf9284ef1f8bd4c9c96619c08a1809c1ac06834b6928eec02d25ba4ee5c",
+        "prior.jsonl.gz": "a9d1f788ce5af623a197f78f98ed2a4eb2378f99ba8c6986a327a5f39ee90022",
+        "recon.json": "b5a9c2b999125d6d04c12da74d8e9659d3ab0e5cc007dcbdc1ff84943e84ef48",
+        "recon.jsonl.gz": "9a9164e7be6ee63e275b5591d0177120b2b3a26438e3153f1bc4553de9cf857d",
+        "split.pt": "23e639953d54638eac09adbb02f9564a16b54dc4e620719f27d51b50b06b9b96",
+        "training.json": "1eba19f8d7d942b2e6bc1b71b4a62a8d0f7dfb731fec65fe950e4b3045480cb5"
+      },
+      "prior": {
+        "seed": 26121614,
+        "seconds": 1.02,
+        "arms": {
+          "global": [64, 62, 0, 1, 4, 62, 0],
+          "late": [64, 61, 0, 2, 3, 61, 0],
+          "path": [64, 62, 0, 1, 4, 62, 0],
+          "split": [64, 62, 0, 1, 4, 62, 0]
+        }
+      },
+      "recon": {
+        "seed": 26121614,
+        "seconds": 1.1,
+        "arms": {
+          "global": [64, 62, 61, 53, 21, 62, 0],
+          "late": [64, 62, 61, 53, 21, 62, 0],
+          "path": [64, 62, 61, 53, 21, 62, 0],
+          "split": [64, 62, 61, 53, 21, 62, 0]
+        }
+      }
+    },
+    "placement": {
+      "source": "v3",
+      "sha256": "778e3743846c2e9ec4c6e8cc289c01016e4b7684d067133e769ad540f89b0e98",
+      "command": "python -m experiments.vae.research_residual --count 8192 --steps 1500 --points 32768 --seed 26120616 --output $STUDY/placement --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612673",
+      "state": "DONE",
+      "runtime": "00:14:50",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "bank.json": "686744cb15f13b662e56d85eeecd20291d30f027825e2278218755d9bc04aa09",
+        "bank.pt": "ac0036fdb8bb6f5a615d6be9633adb256cb0bd103cac287bb46727fc0572ee78",
+        "inputs.json": "4af0cf917581f937d651017c8cb642df09e2574e0a33944f3a1a94dbbd05aabf",
+        "late.pt": "1710b7fb6e1208711ca29f12947cdcdb6ed76cfa96150e1029ecea8688c404da",
+        "path.pt": "ab8f49a965db779b8cbd87d6b579ed1482b758f65659034446229fea5f3f199b",
+        "prior.json": "861f8394b66163e9ec84ed66a9352b2e0d17f0dbeae74c7c97e2527a924d6257",
+        "prior.jsonl.gz": "ea3625fa0ba03eb41203cf345affbbfaddf9a54a6ffe6ef96f64e70c92c9b060",
+        "recon.json": "6c5397d6bd3c9ba636a3db3612248d6b63f79807b1c007ee79d6d2c68f80771f",
+        "recon.jsonl.gz": "865dab5f751527bde7e023d849a333a0a7de58ef17da576e8b0a84103cbbea02",
+        "split.pt": "5041410f27fbfcf6c861497c17d1b06b2a7d626d8bdc60506494b8a0d86880cd",
+        "training.json": "e1731ec38c8f4727338a805d724a5b844d55ecbfbdc4a8ebf62034d7c1883d03"
+      },
+      "prior": {
+        "seed": 26121616,
+        "seconds": 103.32,
+        "arms": {
+          "global": [8192, 8004, 0, 165, 776, 8004, 0],
+          "late": [8192, 8013, 0, 170, 783, 8013, 0],
+          "path": [8192, 8080, 0, 178, 784, 8080, 0],
+          "split": [8192, 8013, 0, 166, 790, 8013, 0]
+        }
+      },
+      "recon": {
+        "seed": 26121616,
+        "seconds": 107.82,
+        "arms": {
+          "global": [8192, 7907, 7740, 7086, 3418, 7907, 0],
+          "late": [8192, 7916, 7759, 7096, 3423, 7916, 0],
+          "path": [8192, 7913, 7744, 7092, 3419, 7913, 0],
+          "split": [8192, 7910, 7746, 7090, 3419, 7910, 0]
+        }
+      }
+    },
+    "quality-a": {
+      "source": "v10",
+      "sha256": "bf5398dec06d0f678accb7fa3ed49f8a6a87d93c8b203a1ad74c25bc5c0a6f6b",
+      "command": "python -m experiments.vae.research_quality --count 512 --seed 26120627 --compete $STUDY/competition/compete.pt --sequences A AA AAA --output $STUDY/quality-a --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612772",
+      "state": "DONE",
+      "runtime": "00:01:43",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "44dab5b101f8e1885be9bdd66403a79fedcb47058c6d228f9de96529a9cb0479",
+        "quality.json": "0c69d5a371d40bce0e539517e1630397243f5be57b27a9d29889f526f857798b",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      }
+    },
+    "quality": {
+      "source": "v10",
+      "sha256": "bf5398dec06d0f678accb7fa3ed49f8a6a87d93c8b203a1ad74c25bc5c0a6f6b",
+      "command": "python -m experiments.vae.research_quality --count 512 --seed 26120627 --gate $STUDY/risk/gate.pt --bridge $STUDY/hydrogen-check/b.pt --sequences Bggggg --output $STUDY/quality --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612743",
+      "state": "DONE",
+      "runtime": "00:01:09",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "1d29c9e789853ef048fef1b496da1ecff58203c1f0457b146003f25e13d3531e",
+        "quality.json": "8c5cde6c0b3bed22742fc704b9501714b51b9749ff51a3add5b5b9c029ebad5c",
+        "weights.json": "457acfb3bd3f5c5327d521792ea926eed34784f5c028c6bf2fd4a07ef408ce0f"
+      }
+    },
+    "quick": {
+      "source": "v1",
+      "sha256": "0f84b20064ba4f4dce24d12c61105b4476ecef1d03454f450fc05cb077a1dd06",
+      "command": "python -m experiments.vae.research_panel --seed 26120610 --count 1024 --screen --output $STUDY/quick --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": null,
+      "state": "REJECTED before dispatch",
+      "files": {}
+    },
+    "quick2": {
+      "source": "v1",
+      "sha256": "0f84b20064ba4f4dce24d12c61105b4476ecef1d03454f450fc05cb077a1dd06",
+      "command": "python -m experiments.vae.research_panel --seed 26120610 --count 1024 --screen --output $STUDY/quick2 --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": null,
+      "state": "REJECTED before dispatch",
+      "files": {}
+    },
+    "quick3": {
+      "source": "v1",
+      "sha256": "0f84b20064ba4f4dce24d12c61105b4476ecef1d03454f450fc05cb077a1dd06",
+      "command": "python -m experiments.vae.research_panel --seed 26120610 --count 1024 --screen --output $STUDY/quick3 --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612643",
+      "state": "DONE",
+      "runtime": "00:01:42",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "2f96f49a22e7463ccb7e77dfbab11573eb35cf361d72291466c9c097bdc7e912",
+        "prior.json": "cd2ac236f2d46f16b5333eae95b46ea2d67914420aef2eb18e6319fa71e979ee",
+        "prior.jsonl.gz": "1d82b6c6fc0ef41b9e268e6a66a47969fb8a303598cd2c48a4f1b1eae5307f2f",
+        "recon.json": "b3249c2ac8d52310a2356d4e09936649ed7f2f636c9e3b001ee62913a1f78c87",
+        "recon.jsonl.gz": "246d360a4de8bf876102a1034b22fb2a35dbc25e60e86ccddac9ef7a7efc71b7"
+      },
+      "prior": {
+        "seed": 26120610,
+        "seconds": 9.87,
+        "arms": {
+          "1.5": [1024, 987, 0, 12, 83, 987, 0],
+          "2.0": [1024, 134, 0, 4, 4, 134, 0],
+          "3.0": [1024, 0, 0, 0, 0, 0, 0],
+          "base": [1024, 982, 0, 18, 80, 982, 0],
+          "global": [1024, 997, 0, 20, 84, 997, 0],
+          "global-local": [1024, 998, 0, 19, 83, 998, 0],
+          "local-global": [1024, 989, 0, 18, 80, 989, 0],
+          "one": [1024, 987, 0, 18, 81, 987, 0],
+          "two": [1024, 990, 0, 17, 79, 990, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120610,
+        "seconds": 10.97,
+        "arms": {
+          "1.5": [1024, 988, 968, 861, 433, 988, 0],
+          "2.0": [1024, 600, 386, 489, 285, 599, 0],
+          "3.0": [1024, 18, 0, 1, 10, 18, 0],
+          "base": [1024, 988, 968, 861, 431, 988, 0],
+          "global": [1024, 992, 973, 865, 432, 992, 0],
+          "global-local": [1024, 974, 945, 850, 425, 974, 0],
+          "local-global": [1024, 994, 971, 866, 432, 994, 0],
+          "one": [1024, 989, 971, 862, 432, 989, 0],
+          "two": [1024, 987, 965, 860, 431, 987, 0]
+        }
+      }
+    },
+    "repeat": {
+      "source": "v3",
+      "sha256": "778e3743846c2e9ec4c6e8cc289c01016e4b7684d067133e769ad540f89b0e98",
+      "command": "python -m experiments.vae.research_repeat --seed 26120613 --count 4096 --output $STUDY/repeat --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612674",
+      "state": "DONE",
+      "runtime": "00:02:47",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "a8a88faf9e8eeeaae97d079aab3252de81468f9ddcf3fe25e9b5a8743bcf8959",
+        "prior.json": "c16cd5cd74c3da78b05370fafd43afd79bd67f08e9c95130ded3a627c26fe751",
+        "prior.jsonl.gz": "c1b1b64190dc55319f108eac6a93c5e68ce26a1f08a39e28c0e940ca64d902a7",
+        "recon.json": "8d2d3806dda6c174f2a2412707528f9e3e224b0c860f0634485dccaec2db81af",
+        "recon.jsonl.gz": "727c913ff3ef350e44769e913a21669c3acf1edb76467ced1b04559f3a40695d"
+      },
+      "prior": {
+        "seed": 26120613,
+        "seconds": 47.62,
+        "arms": {
+          "pass1": [4096, 4002, 0, 66, 362, 4002, 0],
+          "pass2": [4096, 4036, 0, 80, 378, 4036, 0],
+          "pass3": [4096, 4034, 0, 81, 388, 4033, 0],
+          "pass4": [4096, 4033, 0, 88, 398, 4032, 0],
+          "pass6": [4096, 4002, 0, 97, 414, 4002, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120613,
+        "seconds": 49.36,
+        "arms": {
+          "pass1": [4096, 3952, 3859, 3573, 1740, 3952, 0],
+          "pass2": [4096, 3949, 3832, 3570, 1742, 3949, 0],
+          "pass3": [4096, 3894, 3514, 3515, 1720, 3894, 0],
+          "pass4": [4096, 3876, 3388, 3496, 1709, 3876, 0],
+          "pass6": [4096, 3876, 3428, 3494, 1712, 3876, 0]
+        }
+      }
+    },
+    "replicate": {
+      "source": "v12",
+      "sha256": "0fb4a9e7f188d6b116e8f4501645ca78792f12636e67f231f553bfca45f9a640",
+      "command": "python -m experiments.vae.research_compete --steps 2500 --seed 26120640 --bank $STUDY/placement/bank.pt --scales 4 --passes 3 --count 16384 --output $STUDY/replicate --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612793",
+      "state": "DONE",
+      "runtime": "00:04:36",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "compete.pt": "9c24a35c6fbb7755d7d66be3f724399876e43cfee659114cd0cfaab2dfe1cc12",
+        "inputs.json": "6f91c9c7765aa1dcc20cb1bd0a2a9726236adb93df9d5877122c53f043e5c1a6",
+        "prior.json": "056174d7de854e31bcefa36da273b9e2c37acf6423238b9533dfb724e8f6bf60",
+        "prior.jsonl.gz": "40770ed18547cb6d12820a4efc75f48f5f50db2f6516c3fda0cb32b505eb98e3",
+        "recon.json": "c3f410189095913a69e6de8fdc89f64612bb12c6e1957a415fabb5748e52b522",
+        "recon.jsonl.gz": "dc899d6727cb8c9d36ed29e32f33049ce0e81e113c749b85baeafc660ac1119f",
+        "training.json": "739ddde8e7050f368b156dd832b7731b35b0fb585611ff30a8f32eb005d323d5"
+      },
+      "prior": {
+        "seed": 26123640,
+        "seconds": 80.35,
+        "arms": {
+          "compete3_4.0": [16384, 16281, 0, 228, 1487, 16281, 0],
+          "global": [16384, 15952, 0, 322, 1452, 15952, 0]
+        }
+      },
+      "recon": {
+        "seed": 26123640,
+        "seconds": 86.75,
+        "arms": {
+          "compete3_4.0": [16384, 15943, 15449, 14246, 7018, 15943, 0],
+          "global": [16384, 15763, 15390, 14136, 6946, 15763, 0]
+        }
+      }
+    },
+    "risk": {
+      "source": "v5",
+      "sha256": "f5be582796821fe8a246bfeb61f1be4aedda6aa6576277e4b0f860262be5b6e9",
+      "command": "python -m experiments.vae.research_gate --seed 26120618 --bank $STUDY/placement/bank.pt --limit 2048 --steps 2500 --count 8192 --offsets 0 --passes 2 4 6 --output $STUDY/risk --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30612699",
+      "state": "DONE",
+      "runtime": "00:04:09",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "gate.pt": "f4fcd0bb3edbcebaac8b7cee276fb75a130bb582f65a7f3f897d6c16d2b841f5",
+        "inputs.json": "bb9455624552fd639a3f6dc23279f709a454aeaab99412229f08887412ebe089",
+        "prior.json": "4eca5aa8a09e2766435a27868519d7e34a9e2a1bd43c246193ec9fc310e5a942",
+        "prior.jsonl.gz": "df15a0fa7591e7aacb7afa08b937f4f2a618de25fcf9a1529e4aa799561dda28",
+        "recon.json": "e80640dbc578d84a558620cb3a8c1fcf1f6b3c941877c5ace6b8836e4e741909",
+        "recon.jsonl.gz": "36ff2e2f063ec6c7f67a058e700ab0c45c149e218a50efd267016095d16065b4",
+        "training.json": "f1e7b8e3639b8bd0903d7890452a374994132f07e925fcc7f1c4624b02db8b73"
+      },
+      "prior": {
+        "seed": 26122618,
+        "seconds": 52.2,
+        "arms": {
+          "gate2_0.0": [8192, 8050, 0, 203, 777, 8050, 0],
+          "gate4_0.0": [8192, 8086, 0, 225, 780, 8086, 0],
+          "gate6_0.0": [8192, 8106, 0, 236, 792, 8106, 0],
+          "global": [8192, 8007, 0, 192, 774, 8007, 0],
+          "global2": [8192, 8049, 0, 207, 787, 8049, 0]
+        }
+      },
+      "recon": {
+        "seed": 26122618,
+        "seconds": 57.7,
+        "arms": {
+          "gate2_0.0": [8192, 7922, 7723, 7126, 3401, 7922, 0],
+          "gate4_0.0": [8192, 7924, 7724, 7126, 3402, 7924, 0],
+          "gate6_0.0": [8192, 7928, 7725, 7130, 3402, 7928, 0],
+          "global": [8192, 7917, 7720, 7123, 3399, 7917, 0],
+          "global2": [8192, 7919, 7672, 7122, 3401, 7919, 0]
+        }
+      }
+    },
+    "safer-center": {
+      "source": "v22",
+      "sha256": "e594404fe7210e654dc705cf04619197ab2d336d8a75590159e1f4e58517ab4b",
+      "command": "python -m experiments.vae.research_origin --seed 26120835 --count 8192 --steps 32 --draws 2048 --radius 10 --rate .4 --initial $STUDY/tradeoff/origin.pt --invalid-cost 62 --repeat-cost 2 --scale .83 --scales .83 .93 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/safer-center --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613286",
+      "state": "DONE",
+      "runtime": "00:09:35",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "cycle.json": "8c33996964a6e2276955c576ae27063ba3082f49a762bb4c94b8ce410db8a320",
+        "inputs.json": "ded80a8c341cfc9eec97dcbde0ba88d6392a019f2fcc0acda4e8f4c8b2db338f",
+        "origin.pt": "e8c1e0f5c142f2acc22e1624e72729f754e13c67cfb710aeb201f405d3591108",
+        "prior.json": "5fb9f979c2fc7e5df21409cc48a0382e647b7a1da002f3c3012717de6aca579d",
+        "prior.jsonl.gz": "7d20249296f5292ad077a362d6c68698b5407bff9439558f7df21991f172230e",
+        "trajectory.json": "37c2bb853079c162e36dc48e251cdf544bfc4dba1da013f8470f61ca1a15414b",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125835,
+        "seconds": 142.27,
+        "arms": {
+          "original": [8192, 8139, 0, 218, 736, 8139, 0],
+          "shift0.83": [8192, 8122, 0, 1350, 2197, 8122, 0],
+          "shift0.93": [8192, 8151, 0, 690, 1520, 8151, 0]
+        }
+      }
+    },
+    "schedule": {
+      "source": "v9",
+      "sha256": "5e5de3ca29c2ca7cef772c969b9ae588b8d0a7d27cc6eaaa186b5486067c0fae",
+      "command": "python -m experiments.vae.research_sequence --count 3072 --seed 26120625 --gate $STUDY/risk/gate.pt --bridge $STUDY/hydrogen-check/b.pt --sets prior --sequences ggggg ggggggggg gggggB gggggggggB Bggggg BgggggB Bggggggggg BgggggggggB ggBgggB --output $STUDY/schedule --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612737",
+      "state": "DONE",
+      "runtime": "00:01:15",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "beff5717fc97c238e3408cc92c28ec715dc38b5f358aad36be52bc75e2460b54",
+        "prior.json": "0a2629bbab1f9fce2fb61302fde17c83a1ce89be35469924a376aaae5a4778b8",
+        "prior.jsonl.gz": "0f136311454266d2362ee04b568a1ca6fdee73eea4e1808782692237a92f2fab",
+        "weights.json": "457acfb3bd3f5c5327d521792ea926eed34784f5c028c6bf2fd4a07ef408ce0f"
+      },
+      "prior": {
+        "seed": 26120625,
+        "seconds": 51.18,
+        "arms": {
+          "Bggggg": [3072, 3049, 0, 78, 297, 3049, 0],
+          "BgggggB": [3072, 3049, 0, 78, 297, 3049, 0],
+          "Bggggggggg": [3072, 3048, 0, 85, 298, 3048, 0],
+          "BgggggggggB": [3072, 3047, 0, 85, 298, 3047, 0],
+          "ggBgggB": [3072, 3047, 0, 78, 297, 3047, 0],
+          "ggggg": [3072, 3036, 0, 78, 297, 3036, 0],
+          "gggggB": [3072, 3041, 0, 78, 297, 3041, 0],
+          "ggggggggg": [3072, 3036, 0, 86, 298, 3036, 0],
+          "gggggggggB": [3072, 3039, 0, 86, 298, 3039, 0],
+          "global": [3072, 3000, 0, 64, 291, 3000, 0]
+        }
+      }
+    },
+    "selective-small": {
+      "source": "v23",
+      "sha256": "bb5efa27eed4c91e5dc14fee95b7f3bd9897fc628a228f3862832b34b492fd93",
+      "command": "python -m experiments.vae.research_refine --seed 26120860 --count 1024 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --order selective selective selective parallel compete --loop-offset 4 --amide-offset 4.4 --prefixes --audit --output $STUDY/selective-small --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30613574",
+      "state": "DONE",
+      "runtime": "00:01:25",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "7b2db12cea798fcdf7df47dba27fe87bbd00c1cc83e91641b97af41e437f6ca9",
+        "inputs.json": "b8626cc8f74a90a85e6ced4050e2098595b02e980aa1901ab2e232cbfe56f60c",
+        "prior.json": "f28716583268d572e5705fab5b4485f249a2d4690fe7b43711d5cb26c949005d",
+        "prior.jsonl.gz": "ab2fcdb74a4327283c282e8be6c42421d36cad9f736cafc8c746ca5095c9b352",
+        "recon.json": "afd12b7af6c2206ab5866d360e3d644518e95c86f4a480353967d005888a448d",
+        "recon.jsonl.gz": "52a6cb961bd3671e601ac6b1b24149a057398e678b726b02f074ba66c0b446b2",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120860,
+        "seconds": 12.7,
+        "arms": {
+          "AAA": [1024, 1018, 0, 25, 85, 1018, 0],
+          "candidate": [1024, 1010, 0, 113, 305, 1010, 0],
+          "prefix1": [1024, 1019, 0, 24, 85, 1019, 0],
+          "prefix2": [1024, 1019, 0, 24, 85, 1019, 0],
+          "prefix3": [1024, 1019, 0, 24, 85, 1019, 0],
+          "prefix4": [1024, 1007, 0, 113, 308, 1007, 0]
+        }
+      },
+      "recon": {
+        "seed": 26120860,
+        "seconds": 9.84,
+        "arms": {
+          "AAA": [1024, 990, 963, 879, 428, 990, 0],
+          "candidate": [1024, 993, 964, 881, 428, 993, 0],
+          "prefix1": [1024, 991, 965, 880, 428, 991, 0],
+          "prefix2": [1024, 991, 965, 880, 428, 991, 0],
+          "prefix3": [1024, 992, 964, 880, 428, 992, 0],
+          "prefix4": [1024, 992, 964, 880, 428, 992, 0]
+        }
+      }
+    },
+    "selective": {
+      "source": "v23",
+      "sha256": "bb5efa27eed4c91e5dc14fee95b7f3bd9897fc628a228f3862832b34b492fd93",
+      "command": "python -m experiments.vae.research_refine --seed 26125780 --count 4096 --compete $STUDY/competition/compete.pt --sequences AAA --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --order selective selective selective parallel compete --loop-offset 4 --amide-offset 4.4 --prefixes --audit --output $STUDY/selective --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613553",
+      "state": "DONE",
+      "runtime": "00:02:20",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "e8621c19534b495ca86b45e2172081b87393116f9b96ff6c65159603bacef4da",
+        "inputs.json": "5fe6b25c8790df66053cda422b328cf7628eb0135d7896693b7e288d86e9cfbe",
+        "prior.json": "e1f7056cd8141b17668880c04d9471072954d508db47fa966c2e90d284a91189",
+        "prior.jsonl.gz": "ed8829fb488be9141bcef90911d360c48a538acef9f1419a0d8fe8037584fcae",
+        "recon.json": "c3d079ed6741b6a8005e3b1915580ae37a51c0dee6d07e6724000c6466ea07d8",
+        "recon.jsonl.gz": "ac3d7ad47e91a1c2eecdcfee1f4dd8bdc623fda48c1cac9a7f0b58a6a60db62f",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125780,
+        "seconds": 43.62,
+        "arms": {
+          "AAA": [4096, 4062, 0, 88, 375, 4062, 0],
+          "candidate": [4096, 4026, 0, 478, 1253, 4026, 0],
+          "prefix1": [4096, 4067, 0, 87, 376, 4067, 0],
+          "prefix2": [4096, 4068, 0, 89, 375, 4068, 0],
+          "prefix3": [4096, 4067, 0, 87, 375, 4067, 0],
+          "prefix4": [4096, 4023, 0, 476, 1251, 4023, 0]
+        }
+      },
+      "recon": {
+        "seed": 26125780,
+        "seconds": 33.64,
+        "arms": {
+          "AAA": [4096, 3982, 3879, 3584, 1773, 3982, 0],
+          "candidate": [4096, 3987, 3870, 3588, 1775, 3987, 0],
+          "prefix1": [4096, 3984, 3886, 3585, 1774, 3984, 0],
+          "prefix2": [4096, 3987, 3881, 3587, 1775, 3987, 0],
+          "prefix3": [4096, 3988, 3870, 3588, 1775, 3988, 0],
+          "prefix4": [4096, 3987, 3869, 3587, 1775, 3987, 0]
+        }
+      }
+    },
+    "shape-final": {
+      "source": "v26",
+      "sha256": "c524cbcdc931396824b566b4f58f9e639b8e12d57d767864a5a954a715871b03",
+      "command": "timeout 240 python -m experiments.vae.research_shape --reference $STUDY/confirm/test.jsonl.gz --panel $STUDY/final/prior.jsonl.gz AAA candidate --panel $STUDY/safer-center/prior.jsonl.gz shift0.83 shift0.93 --count 10000 --manifest $CORPORA/pubchem-hac60m-view-20261106a/manifest.json --catalogue $CORPORA/pubchem-large-corpus-20261105a/corpus  --output $STUDY/shape-final",
+      "queue": "hpcint",
+      "id": "30615403",
+      "state": "DONE",
+      "runtime": "00:01:58",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "d3ee0a24b79e309b262a1d272386ecb458224dc291f7e2c321b2abb7f2c1fdf5",
+        "novelty.json": "05efc4718ea8e0035e37b45eafe657fba389e06db883aac20b4f554585c24160",
+        "shape.json": "e2e42275b19a50a411837cbb0a51b8ed7ae12f95871e5101d50bd1c66550e3a8"
+      }
+    },
+    "shape-shift": {
+      "source": "v27",
+      "sha256": "0dc32c65f0c3a8a641f85bde8638c5562c523be388ec60ba0bf836a62b46f2cc",
+      "command": "timeout 240 python -m experiments.vae.research_shape --reference $STUDY/confirm/test.jsonl.gz --panel $STUDY/translate/prior.jsonl.gz alternate candidate --count 10000 --manifest $CORPORA/pubchem-hac60m-view-20261106a/manifest.json --catalogue $CORPORA/pubchem-large-corpus-20261105a/corpus --output $STUDY/shape-shift",
+      "queue": "hpcint",
+      "id": "30615507",
+      "state": "DONE",
+      "runtime": "00:01:51",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "6a3d947cce6a5530efd9827a1b471136692a078e8928a9461583d1f873fac83d",
+        "novelty.json": "4041345dc40d3bd757c811e416dab3d892d234481ccd519b87bef7b7a16f1ac0",
+        "shape.json": "b80eb6803e95b61e69c336250e6dff8f8a474480fcc1a83627a300ab90b16ec9"
+      }
+    },
+    "shape": {
+      "source": "v17",
+      "sha256": "b0bb38c115cdb56f0700c27281a56ab0c8d6f0f6a9dbf0485072a6b980862eab",
+      "command": "timeout 240 python -m experiments.vae.research_shape --reference $STUDY/confirm/test.jsonl.gz --panel $STUDY/confirm-a/prior.jsonl.gz global AAA --panel $STUDY/confirm/prior.jsonl.gz Bggggg --count 10000 --output $STUDY/shape",
+      "queue": "hpcint",
+      "id": "30612977",
+      "state": "DONE",
+      "runtime": "00:00:51",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "4063ed0d5409a15f811b16b02b4d46b95cfef8a38b129be7a849cc7cd4658a07",
+        "shape.json": "a005469ea03fe1f96175e2a0545f83eef327ea5335713e31fc6bc73ddbd1fea8"
+      }
+    },
+    "shift-a": {
+      "source": "v11",
+      "sha256": "88472c84fa85c0d1c017fa86c42a05d4446d9e0cbbbd173ab5e440a4fae7d1e5",
+      "command": "python -m experiments.vae.research_shift --count 1024 --seed 26120630 --saved $STUDY/shift/shifts.pt --compete $STUDY/competition/compete.pt --sequences AAA --moves mixed_2_0.85 mixed_3_0.70 mixed_3_0.55 mixed_6_0.85 ar_0_0.70 ar_0_0.55 shape_4_0.70 --output $STUDY/shift-a --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612787",
+      "state": "DONE",
+      "runtime": "00:01:16",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "1506f2b8db6584babb4ea1aca3f72a82304fec1aa0e53f7e2f45db740bc76bbb",
+        "prior.json": "4ca407036984c8148b3605c4b4707543dd94ea3940d7cfa833d9c03ca37f3506",
+        "prior.jsonl.gz": "280d085e50bcb1b9674dac2259c3de90a88fc438c010f276727757dfb0e58743",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120630,
+        "seconds": 53.7,
+        "arms": {
+          "ar_0_0.55": [1024, 1001, 0, 137, 126, 1001, 0],
+          "ar_0_0.70": [1024, 1008, 0, 93, 133, 1008, 0],
+          "mixed_2_0.85": [1024, 1014, 0, 62, 122, 1014, 0],
+          "mixed_3_0.55": [1024, 994, 0, 139, 140, 994, 0],
+          "mixed_3_0.70": [1024, 1012, 0, 110, 154, 1012, 0],
+          "mixed_6_0.85": [1024, 1011, 0, 43, 121, 1011, 0],
+          "original": [1024, 1020, 0, 28, 100, 1020, 0],
+          "shape_4_0.70": [1024, 1011, 0, 125, 143, 1011, 0]
+        }
+      }
+    },
+    "shift": {
+      "source": "v11",
+      "sha256": "88472c84fa85c0d1c017fa86c42a05d4446d9e0cbbbd173ab5e440a4fae7d1e5",
+      "command": "python -m experiments.vae.research_shift --count 1024 --seed 26120629 --bank $STUDY/placement/bank.pt --gate $STUDY/risk/gate.pt --bridge $STUDY/hydrogen-check/b.pt --sequences Bggggg --output $STUDY/shift --config $STUDY/cfg.json",
+      "queue": "gpuv100i",
+      "id": "30612746",
+      "state": "DONE",
+      "runtime": "00:01:35",
+      "gpu": "Tesla V100-PCIE-16GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "e3b261eaf94c3beef97212c0cf236e565776a8f901a622b9cd616706670f1a70",
+        "prior.json": "5a88c610c6fcc1fec61dd9ad8a52ff9eee8b0cdde0854c61b29b6c0a60a97a96",
+        "prior.jsonl.gz": "6dbda3b42621200e58e6f75773d8ee387a0f8e6d9e37b5dee027f10d5018daa9",
+        "shifts.pt": "ede3fc0729b6946d715a3f530d7b093f664a2ae146cfa49f0023a2d55f5aa7b5",
+        "training.json": "590ec1c6ae15fa36c2789fb6957ba891ffbf6e0d99b037bf1a7ac602546e2f08",
+        "weights.json": "457acfb3bd3f5c5327d521792ea926eed34784f5c028c6bf2fd4a07ef408ce0f"
+      },
+      "prior": {
+        "seed": 26120629,
+        "seconds": 62.22,
+        "arms": {
+          "ar_0_0.85": [1024, 1010, 0, 50, 98, 1010, 0],
+          "ar_2_1": [1024, 1013, 0, 43, 62, 1013, 0],
+          "ar_4_1": [1024, 1008, 0, 31, 56, 1008, 0],
+          "mixed_2_0.85": [1024, 1017, 0, 44, 106, 1017, 0],
+          "mixed_2_1": [1024, 1019, 0, 25, 83, 1019, 0],
+          "mixed_4_1": [1024, 1019, 0, 24, 95, 1019, 0],
+          "original": [1024, 1013, 0, 23, 78, 1013, 0],
+          "shape_4_1": [1024, 1015, 0, 29, 72, 1015, 0]
+        }
+      }
+    },
+    "sizes": {
+      "source": "v27",
+      "sha256": "0dc32c65f0c3a8a641f85bde8638c5562c523be388ec60ba0bf836a62b46f2cc",
+      "command": "timeout 240 python -m experiments.vae.research_sizes --panels $STUDY/confirm-a/test.jsonl.gz $STUDY/final/test.jsonl.gz $STUDY/legacy/legacy.jsonl.gz --output $STUDY/sizes",
+      "queue": "hpcint",
+      "id": "30615511",
+      "state": "DONE",
+      "runtime": "00:00:36",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "1a404cab4900a9514a8cdc0b77410f52d57396cfc276c6bf733719074fa512db",
+        "sizes.json": "cbe619781734412c370fd40f374d4b6fbf5f847678ed64f8933c3ee9dae36282"
+      }
+    },
+    "special": {
+      "source": "v18",
+      "sha256": "5d0889b21d14d8c51938bca36a93b3b2a4302af9662b83dae145db616266a853",
+      "command": "python -m experiments.vae.research_specialize --seed 26120750 --count 8192 --train 32768 --compete $STUDY/competition/compete.pt --sequences AAA --origin $STUDY/origin/origin.pt --scale .72 --output $STUDY/special --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613025",
+      "state": "DONE",
+      "runtime": "00:09:53",
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "bank.json": "5017c0a3570ad36864be90b54e7e05a56664c080da561f1a1991299cee83597e",
+        "bank.pt": "a58abaa21054f8bf37d6526c279b50de4f5ee81a0551320119d981f9fd17c586",
+        "compete.pt": "430165cc2f4157175d031f031f93adc8ec67995907521fee4dd7fd54c9d3d403",
+        "context.json": "a334b1cf2dda8d36608c2e8352fe0b8517806d2a9708b7f8176795ef62db96c2",
+        "inputs.json": "a1d0948c73809d87486308a4fc93336521fbf18c0a215fe78df97b6df20c46f5",
+        "prior.json": "7911dc775e9d2375ce26fd21c81983deb193455c3b75f7747b95c2db61a22be1",
+        "prior.jsonl.gz": "7a5e86160d6d890d06bad082ea1339b0222e9c64b8efd718fa37ef559901f69d",
+        "recon.json": "65a38a4686286d2fa5df8b66ba4cd1365a5dda8904c246e5919c15f08ae7fd80",
+        "recon.jsonl.gz": "2bb54b976ef95c2dbc215ba3137c93747f4a86708681f155af877ac26a637be1",
+        "training.json": "816beb5b38b944c2ff2c489391091b1013d16f6c42fb160256bfa0648d89ea0b",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26126750,
+        "seconds": 100.67,
+        "arms": {
+          "shifted": [8192, 7823, 0, 4455, 4367, 7823, 0],
+          "specialist1": [8192, 7620, 0, 4097, 4237, 7619, 0],
+          "specialist3": [8192, 7697, 0, 3620, 4320, 7697, 0],
+          "standard": [8192, 8155, 0, 220, 761, 8155, 0]
+        }
+      },
+      "recon": {
+        "seed": 26126750,
+        "seconds": 58.75,
+        "arms": {
+          "specialist1": [8192, 8063, 7781, 7168, 3462, 8063, 0],
+          "specialist3": [8192, 8077, 7775, 7172, 3466, 8077, 0],
+          "standard": [8192, 7967, 7729, 7090, 3419, 7967, 0]
+        }
+      }
+    },
+    "topology": {
+      "source": "v20",
+      "sha256": "f788ad61ecfaf197c0183932dc5825918b91eb208e19599ba93d1a66179627a5",
+      "command": "python -m experiments.vae.research_topology --seed 26120780 --count 4096 --compete $STUDY/competition/compete.pt --sequences AAA --bank $STUDY/placement/bank.pt --output $STUDY/topology --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613047",
+      "state": "DONE",
+      "runtime": "00:03:05",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "inputs.json": "7de7ef6f2a22d1cf4cbdaa4fecee2053b94406c40f52cf6e6f2b540296961dba",
+        "prior.json": "ebd6abc77762fc97e6b3e2ea1a390e29b3667d664e64b86f5e22044c58c2693e",
+        "prior.jsonl.gz": "274f526f9da6180358dc937383273fc5c5791c373143caca5fec47dc8485dedd",
+        "recon.json": "bb5348a9b5aad5bb67125ad96b26f82e4e837f93d7661403fde8777a8e4d8fc6",
+        "recon.jsonl.gz": "9bdb52898966ab863c84ddc76b1da8e76a17bde1b3a587ecf12c6ea59d737106",
+        "topology.pt": "59c9c7848532ecea3504bbc41a84b19fc5324f0192ace41c49e950b43cbc3cdc",
+        "training.json": "70292ebf0c8ea95141ae3b3957847b7baed667920b77d9dd5626805f8b27e4b6",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125780,
+        "seconds": 30.62,
+        "arms": {
+          "AAA": [4096, 4062, 0, 88, 375, 4062, 0],
+          "remove1": [4096, 3797, 0, 82, 358, 3797, 0],
+          "remove2": [4096, 3357, 0, 73, 315, 3357, 0],
+          "remove3": [4096, 2902, 0, 63, 284, 2902, 0],
+          "remove3A": [4096, 3842, 0, 82, 356, 3842, 0]
+        }
+      },
+      "recon": {
+        "seed": 26125780,
+        "seconds": 26.34,
+        "arms": {
+          "AAA": [4096, 3982, 3879, 3584, 1773, 3982, 0],
+          "remove1": [4096, 3989, 3892, 3589, 1777, 3989, 0],
+          "remove2": [4096, 3990, 3869, 3590, 1777, 3990, 0],
+          "remove3": [4096, 3989, 3853, 3590, 1777, 3989, 0],
+          "remove3A": [4096, 3993, 3854, 3592, 1777, 3993, 0]
+        }
+      }
+    },
+    "tradeoff": {
+      "source": "v19",
+      "sha256": "1c0e4bdfd71759fb8fdc77440873c12fe1a5e0ddb29429ff09adb0771f2ab0c0",
+      "command": "python -m experiments.vae.research_origin --seed 26120770 --count 8192 --steps 35 --radius 9 --rate .55 --initial $STUDY/origin/origin.pt --invalid-cost 24 --repeat-cost 2 --scale .8 --scales .8 .95 --compete $STUDY/competition/compete.pt --sequences AAA --output $STUDY/tradeoff --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30613027",
+      "state": "DONE",
+      "runtime": "00:05:19",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "cycle.json": "a5ce703c1702708ab5eea2bfdf07a2dc7da034d3685ad73af1d02c3d6ba58097",
+        "inputs.json": "f6a95ccb496c139433065785a3eb953ab873d7fbc98eda4eeeb72d7bd10cf13b",
+        "origin.pt": "600d4fff07bfbc5b00f8dc0064a54aba20244999a7499f65ce8c0d91c6a3f4ab",
+        "prior.json": "5a8bd2dc3279edb4ffa33058ab7d5c6161311176b2d20c999fd9382e110b455d",
+        "prior.jsonl.gz": "281f3c1724bb2d24eaedb6b1e327ae20450b6c8efe638fea245b8564b6104016",
+        "trajectory.json": "ae933a04cbcf80b4491087fb456642936d12a533694e5d2b53263fde21b607c8",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26125770,
+        "seconds": 113.33,
+        "arms": {
+          "original": [8192, 8138, 0, 210, 767, 8138, 0],
+          "shift0.8": [8192, 8060, 0, 2380, 2754, 8060, 0],
+          "shift0.95": [8192, 8109, 0, 897, 1601, 8109, 0]
+        }
+      }
+    },
+    "translate": {
+      "source": "v24",
+      "sha256": "13a2a873dce10eafdc831ebd8b3b9b5475d5e88413236c8bb2635b6776115f74",
+      "command": "python -m experiments.vae.research_refine --sequences AAA --compete $STUDY/competition/compete.pt --loop $STUDY/loops/loop.pt --amide $STUDY/amides/amide.pt --selective $STUDY/topology/topology.pt --origin $STUDY/safer-center/origin.pt --controls --diagnostics --audit --order parallel compete selective selective --loop-offset 4 --amide-offset 4.4 --scale 1 --seed 26120998 --count 25000 --sets prior --plan $STUDY/locked-translate.json --output $STUDY/translate --config $STUDY/cfg.json",
+      "queue": "gpua100",
+      "id": "30615201",
+      "state": "DONE",
+      "runtime": "00:06:32",
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "torch": "2.5.1+cu121",
+      "rdkit": "2024.09.6",
+      "files": {
+        "context.json": "c4beaad35f87deded047484bb48e00375b74be133d068b355f71d6d9df455045",
+        "inputs.json": "45173ca5173982e65108864ac9c3c21947c493ae70a02f16fd4824381adbe7d9",
+        "prior.json": "5bc73d6bd837b99e346d4548bd00773d88923a600af6844721da76195202ad6c",
+        "prior.jsonl.gz": "15ea851226a8e95948e2e553db99766c5dee3e88433115067ff8867c9b0796a3",
+        "quality.json": "20f0f7bb719b813d33fea891b8bdf23d4c9b4443096d35491f8fd918faf958f3",
+        "weights.json": "38749d3e82a57b3dddfddd58b31dcca55d2188dda89861ae43a8d54889d20806"
+      },
+      "prior": {
+        "seed": 26120998,
+        "seconds": 319.36,
+        "arms": {
+          "AAA": [25000, 24847, 0, 605, 2338, 24847, 0],
+          "alternate": [25000, 24827, 0, 1281, 3372, 24827, 0],
+          "candidate": [25000, 24737, 0, 2829, 10751, 24737, 0],
+          "global": [25000, 24372, 0, 535, 2270, 24372, 0],
+          "raw": [25000, 23881, 0, 466, 2199, 23881, 0]
+        }
+      }
+    }
+  },
+  "data_sha256": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18"
+}

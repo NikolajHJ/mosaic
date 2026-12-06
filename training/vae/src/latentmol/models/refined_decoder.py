@@ -377,7 +377,7 @@ class RefinedGraphDecoder(nn.Module):
         new_h, new_edge = layer(h, edge, node, 1 - atoms.softmax(-1)[..., 0], bond_head=self.bond_head)
         return h + layer.atom_gate * (new_h - h), edge + layer.pair_gate * (new_edge - edge)
 
-    def _coordinated_states(self, z, h, edge):
+    def _coordinated_states(self, z, h, edge, *, before_final=None):
         group = self.coordination
         atoms, _, node = self._node_predictions(h)
         h, edge = self.rounds[0](h, edge, node, 1 - atoms.softmax(-1)[..., 0])
@@ -392,18 +392,25 @@ class RefinedGraphDecoder(nn.Module):
             provisional = self.bond_head(torch.cat((edge, symmetric_pair_features(node)), dim=-1))
             tokens, edge = exchange(tokens, edge, occupancy, provisional)
             h, edge = self._typed_update(self.extra_rounds[i], h, edge)
+        if before_final is not None:
+            occupancy = 1 - self.atom_head(h).softmax(-1)[..., 0]
+            edge = before_final(edge, occupancy)
         for layer in group.final_typed:
             h, edge = self._typed_update(layer, h, edge)
         return h, edge
 
-    def forward(self, z: torch.Tensor, *, return_features: bool = False):
+    def forward(self, z: torch.Tensor, *, return_features: bool = False,
+                pair_pass=None, placement="late"):
         h, edge, bond_context = self._initial_states(z)
         group = getattr(self, "coordination", None)
         step = 0 if group is None else int(group.transition_updates)
+        if pair_pass is not None and (step < 128 or placement not in ("split", "late")):
+            raise ValueError("A pair pass requires full coordination and split or late placement")
         if step == 0:
             h, edge = self._legacy_states(h, edge)
         elif step >= 128:
-            h, edge = self._coordinated_states(z, h, edge)
+            h, edge = self._coordinated_states(
+                z, h, edge, before_final=pair_pass if placement == "split" else None)
         else:
             # Reordering trained blocks is not an identity operation. Crossfade
             # the hidden states for the first 128 updates, then use only the new route.
@@ -415,6 +422,8 @@ class RefinedGraphDecoder(nn.Module):
             new = self._coordinated_states(z, h, edge)
             h, edge = (torch.lerp(a, b, step / 128) for a, b in zip(legacy, new))
         atoms, charges, node_context = self._node_predictions(h)
+        if pair_pass is not None and placement == "late":
+            edge = pair_pass(edge, 1 - atoms.softmax(-1)[..., 0])
         bond_inputs = [edge, symmetric_pair_features(node_context)]
         if bond_context is not None:
             # One molecule-wide vector reaches every pair directly from z.

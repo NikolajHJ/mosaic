@@ -16,6 +16,7 @@ from experiments.vae.validation_bundle import ValidationBundle
 from latentmol.evaluation.evaluate import load_model
 from latentmol.experiments import file_sha256, write_json
 from latentmol.models.line_bond import LineBondHead
+from latentmol.models.confirmed_tail import SCHEDULES, load_refinement
 from latentmol.training.occupancy_monitor import _inspect
 
 ASSETS = Path(__file__).resolve().parents[4] / "models" / "vae" / "coordinated_control"
@@ -83,7 +84,10 @@ def run(args):
         return args.head_dir / f"{name}-{STEPS}.pt"
 
     if args.command == "infer":
-        if args.head != "control":
+        if args.head in SCHEDULES:
+            head = load_refinement(model.spec, args.head, args.head_dir, args.device)
+            model.decoder = torch.nn.Sequential(model.decoder, head).eval()
+        elif args.head != "control":
             head = load_head(model.spec, head_path(args.head), args.head, args.device)
             model.decoder = torch.nn.Sequential(model.decoder, head).eval()
         rows = list(sample(model, args.count, args.seed))
@@ -137,7 +141,7 @@ def main(argv=None):
         if name != "study":
             sub.add_argument("--head-dir", type=Path, default=ASSETS)
         if name == "infer":
-            sub.add_argument("--head", choices=("control", *PASSES), default="control")
+            sub.add_argument("--head", choices=("control", *PASSES, *SCHEDULES), default="control")
             sub.add_argument("--count", type=int, default=8)
             sub.add_argument("--seed", type=int, default=42)
         else:

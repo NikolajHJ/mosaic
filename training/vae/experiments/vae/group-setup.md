@@ -1,10 +1,15 @@
 # Run the coordinated VAE from a Mosaic checkout
 
-Use the `codex/vae-training` branch. The coordinated control and both
+Use the `codex/vae-training` branch. The coordinated control and its
 experimental bond heads are regular Git files. This setup needs neither
 Git LFS nor access to the original training account. The commands here
 leave Mosaic's published inference provider and its default weights
 unchanged.
+
+After installation, see [research methods](research-methods.md) to run
+the newer `graph`, `competition` and `gated` decoders or differentiate
+through their bond logits. The `compare` and `study` commands below
+cover the earlier `one` and `two` line-graph heads.
 
 ## Install and sample on CPU
 
