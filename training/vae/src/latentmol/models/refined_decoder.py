@@ -377,7 +377,7 @@ class RefinedGraphDecoder(nn.Module):
         new_h, new_edge = layer(h, edge, node, 1 - atoms.softmax(-1)[..., 0], bond_head=self.bond_head)
         return h + layer.atom_gate * (new_h - h), edge + layer.pair_gate * (new_edge - edge)
 
-    def _coordinated_states(self, z, h, edge, *, before_final=None):
+    def _coordinated_prefix(self, z, h, edge):
         group = self.coordination
         atoms, _, node = self._node_predictions(h)
         h, edge = self.rounds[0](h, edge, node, 1 - atoms.softmax(-1)[..., 0])
@@ -392,10 +392,14 @@ class RefinedGraphDecoder(nn.Module):
             provisional = self.bond_head(torch.cat((edge, symmetric_pair_features(node)), dim=-1))
             tokens, edge = exchange(tokens, edge, occupancy, provisional)
             h, edge = self._typed_update(self.extra_rounds[i], h, edge)
+        return h, edge
+
+    def _coordinated_states(self, z, h, edge, *, before_final=None):
+        h, edge = self._coordinated_prefix(z, h, edge)
         if before_final is not None:
             occupancy = 1 - self.atom_head(h).softmax(-1)[..., 0]
             edge = before_final(edge, occupancy)
-        for layer in group.final_typed:
+        for layer in self.coordination.final_typed:
             h, edge = self._typed_update(layer, h, edge)
         return h, edge
 
@@ -424,6 +428,9 @@ class RefinedGraphDecoder(nn.Module):
         atoms, charges, node_context = self._node_predictions(h)
         if pair_pass is not None and placement == "late":
             edge = pair_pass(edge, 1 - atoms.softmax(-1)[..., 0])
+        return self._readout(h, edge, bond_context, atoms, charges, node_context, return_features)
+
+    def _readout(self, h, edge, bond_context, atoms, charges, node_context, return_features):
         bond_inputs = [edge, symmetric_pair_features(node_context)]
         if bond_context is not None:
             # One molecule-wide vector reaches every pair directly from z.

@@ -125,3 +125,71 @@ def test_frozen_degree_bundle_matches_explicit_forward():
     actual = decoder(z)
     (g,) = torch.autograd.grad(actual.bonds.square().mean(), z)
     assert g.isfinite().all() and g.norm() > 0
+
+
+def test_slot_cycle_gate_remains_symmetric_and_differentiable():
+    from types import SimpleNamespace
+
+    from latentmol.models.slot_latent import (
+        AugmentedGraphDecoder,
+        SharedGraphDecoder,
+        SlotLatent,
+    )
+
+    spec = SimpleNamespace(
+        max_nodes=5,
+        atomic_numbers=(0, 6, 8),
+        formal_charges=(0, 1),
+        bond_names=("none", "single", "double"),
+    )
+    slot = SlotLatent(spec, width=3, hidden=12)
+
+    def base(z):
+        return DecoderOutput(
+            z[:, None, :3].expand(-1, 5, -1),
+            z[:, None, :2].expand(-1, 5, -1),
+            z[:, None, None, :3].expand(-1, 5, 5, -1),
+        )
+
+    decoder = AugmentedGraphDecoder(
+        base,
+        slot,
+        global_width=3,
+        midpoint=3.0,
+        cycle_threshold=1.0,
+        cycle_width=0.5,
+    )
+    z = torch.randn(4, decoder.latent_dim, requires_grad=True)
+    output = decoder(z)
+    assert torch.equal(output.bonds, output.bonds.transpose(1, 2))
+    (gradient,) = torch.autograd.grad(output.bonds[..., 1].square().mean(), z)
+    assert gradient.isfinite().all()
+    assert gradient[:, :3].norm() > 0
+    assert gradient[:, 3:].norm() > 0
+
+    shared = SharedGraphDecoder(base, slot, global_width=16, cycle_threshold=1.0)
+    atoms = torch.ones(4, 5, dtype=torch.long)
+    graph = HardGraphBatch(
+        atoms, torch.zeros_like(atoms), torch.zeros(4, 5, 5, dtype=torch.long)
+    )
+    code, logvar = shared.encode(graph)
+    assert code.shape == logvar.shape == (4, 16)
+    assert code[:, -1].eq(0).all()
+    shared_out = shared(code)
+    assert shared_out.atoms.shape == (4, 5, 3)
+    assert torch.equal(shared_out.bonds, shared_out.bonds.transpose(1, 2))
+
+    relative = SlotLatent(spec, width=3, hidden=12, relative=True)
+    edges = torch.arange(5 * 5 * 3).reshape(1, 5, 5, 3)
+    centered = relative.reindex(edges, relative.absolute_indices)
+    assert torch.equal(relative.reindex(centered, relative.relative_indices), edges)
+    assert torch.equal(centered[0, 3, 1], edges[0, 3, 4])
+
+    protected = AugmentedGraphDecoder(base, slot, off_support_residual=0.5)
+    frozen = torch.tensor([[0.5, 0.4, -0.5], [1.01, 1.0, -0.1]])
+    adjustment = torch.tensor([[-2.0, 3.0, 7.0], [-4.0, 10.0, 0.7]], requires_grad=True)
+    shift = protected.blend(frozen, adjustment, torch.zeros(2, 1))
+    assert torch.equal(frozen.argmax(-1), shift.argmax(-1))
+    assert (shift - frozen).abs().max() > 0
+    (grad,) = torch.autograd.grad(shift[:, 0].sum(), adjustment)
+    assert grad.isfinite().all() and grad.norm() > 0
