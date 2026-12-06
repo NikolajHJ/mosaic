@@ -15,8 +15,10 @@ from experiments.vae.submit_bridge_confirmation import PARENTS
 from experiments.vae.validation_bundle import ValidationBundle
 from latentmol.evaluation.evaluate import load_model
 from latentmol.experiments import file_sha256, write_json
-from latentmol.models.line_bond import LineBondHead
 from latentmol.models.confirmed_tail import SCHEDULES, load_refinement
+from latentmol.models.degree_presence import DegreeCalibratedDecoder, DegreePresence
+from latentmol.models.line_bond import LineBondHead
+from latentmol.models.size_calibration import SizeCalibratedPresence
 from latentmol.training.occupancy_monitor import _inspect
 
 ASSETS = Path(__file__).resolve().parents[4] / "models" / "vae" / "coordinated_control"
@@ -26,6 +28,25 @@ BUNDLED = {
     "one-3000.pt": "dce4d22d3f3d71de95c1c23d3ca418d74e1974aedc7d800a0ae8bf235060a2ee",
     "two-3000.pt": "02829d058282fba00902d8b9c8030bc8e6904e435de6af7eeb8e2977efb95960",
 }
+DEGREE_SHA256 = "bbec56dba72083f5b1f960528e18cd26f896a7f0287c8b9163ea1f00bd1a8b04"
+
+
+def load_degree_decoder(model, directory, device):
+    """Assemble the degree study candidate on the pinned motif parent."""
+    path = Path(directory) / "degree-1500.pt"
+    if file_sha256(path) != DEGREE_SHA256:
+        raise ValueError(f"{path} differs from the frozen degree candidate")
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    if saved["calibration"] != [1.8, 31.0, 0.75]:
+        raise ValueError("Calibration differs from the frozen recipe")
+    degree = DegreePresence(saved["features"])
+    degree.load_state_dict(saved["state"], strict=True)
+    return DegreeCalibratedDecoder(
+        model.decoder,
+        load_refinement(model.spec, "motifs", directory, device),
+        degree,
+        SizeCalibratedPresence(*saved["calibration"]),
+    ).to(device).eval().requires_grad_(False)
 
 
 def check_asset(path):
@@ -84,7 +105,9 @@ def run(args):
         return args.head_dir / f"{name}-{STEPS}.pt"
 
     if args.command == "infer":
-        if args.head in SCHEDULES:
+        if args.head == "motifs-degree":
+            model.decoder = load_degree_decoder(model, args.head_dir, args.device)
+        elif args.head in SCHEDULES:
             head = load_refinement(model.spec, args.head, args.head_dir, args.device)
             model.decoder = torch.nn.Sequential(model.decoder, head).eval()
         elif args.head != "control":
@@ -141,7 +164,9 @@ def main(argv=None):
         if name != "study":
             sub.add_argument("--head-dir", type=Path, default=ASSETS)
         if name == "infer":
-            sub.add_argument("--head", choices=("control", *PASSES, *SCHEDULES), default="control")
+            sub.add_argument(
+                "--head", choices=("control", *PASSES, *SCHEDULES, "motifs-degree"), default="control"
+            )
             sub.add_argument("--count", type=int, default=8)
             sub.add_argument("--seed", type=int, default=42)
         else:

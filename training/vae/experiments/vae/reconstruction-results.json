@@ -1,0 +1,5209 @@
+{
+  "cohorts": {
+    "test": "3d94852b844927c120b4496dae317e2929056f27caab840614c47ac3344d30cb",
+    "train": "c29e1c9bcf626dd98074c0b48567c4cc976c0a6648d0903bf78915556f7c3e93",
+    "val": "5976bd2eb5c2064081c15efcf53b9011f460213deb861bda0b15f06dc6abb4e4"
+  },
+  "confirmation": {
+    "exact_pass": true,
+    "large_pass": true,
+    "motif_pass": {
+      "amide": true,
+      "aromatic": true
+    },
+    "prior": {
+      "1.0": {
+        "amide": 12718,
+        "aromatic": 2496,
+        "exact": 0,
+        "points": 50000,
+        "valid": 49593
+      },
+      "calibration": {
+        "amide": 12718,
+        "aromatic": 2496,
+        "exact": 0,
+        "points": 50000,
+        "valid": 49593
+      },
+      "parent": {
+        "amide": 12720,
+        "aromatic": 2496,
+        "exact": 0,
+        "points": 50000,
+        "valid": 49596
+      }
+    },
+    "size": {
+      "20": {
+        "degree_vs_calibrated": {
+          "ci95_pp": null,
+          "gained": 0,
+          "lost": 0,
+          "pp": 0.0
+        },
+        "degree_vs_parent": {
+          "ci95_pp": null,
+          "gained": 0,
+          "lost": 0,
+          "pp": 0.0
+        },
+        "exact_calibrated": 1549,
+        "exact_degree": 1549,
+        "exact_parent": 1549,
+        "points": 1600
+      },
+      "30": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            -0.023999999999999987,
+            0.07399999999999998
+          ],
+          "gained": 1,
+          "lost": 0,
+          "pp": 0.025
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            0.1485932609439308,
+            0.5014067390560693
+          ],
+          "gained": 13,
+          "lost": 0,
+          "pp": 0.325
+        },
+        "exact_calibrated": 3768,
+        "exact_degree": 3769,
+        "exact_parent": 3756,
+        "points": 4000
+      },
+      "40": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            1.85566838822811,
+            3.69433161177189
+          ],
+          "gained": 233,
+          "lost": 122,
+          "pp": 2.775
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            14.057400157742979,
+            16.59259984225702
+          ],
+          "gained": 688,
+          "lost": 75,
+          "pp": 15.325
+        },
+        "exact_calibrated": 2817,
+        "exact_degree": 2928,
+        "exact_parent": 2315,
+        "points": 4000
+      },
+      "50": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            3.643836573171363,
+            6.731163426828637
+          ],
+          "gained": 123,
+          "lost": 40,
+          "pp": 5.1875
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            15.70838542905739,
+            19.79161457094261
+          ],
+          "gained": 306,
+          "lost": 22,
+          "pp": 17.75
+        },
+        "exact_calibrated": 452,
+        "exact_degree": 535,
+        "exact_parent": 251,
+        "points": 1600
+      },
+      "all": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            1.3436823198417847,
+            2.1384605373010723
+          ],
+          "gained": 357,
+          "lost": 162,
+          "pp": 1.7410714285714286
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            7.563319655932745,
+            8.686680344067256
+          ],
+          "gained": 1007,
+          "lost": 97,
+          "pp": 8.125
+        },
+        "exact_calibrated": 8586,
+        "exact_degree": 8781,
+        "exact_parent": 7871,
+        "points": 11200
+      },
+      "large": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            2.6728130443095717,
+            4.255758384261857
+          ],
+          "gained": 356,
+          "lost": 162,
+          "pp": 3.4642857142857144
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            14.940511309583432,
+            17.095202976130853
+          ],
+          "gained": 994,
+          "lost": 97,
+          "pp": 16.017857142857142
+        },
+        "exact_calibrated": 3269,
+        "exact_degree": 3463,
+        "exact_parent": 2566,
+        "points": 5600
+      },
+      "small": {
+        "degree_vs_calibrated": {
+          "ci95_pp": [
+            -0.01714285714285714,
+            0.05285714285714285
+          ],
+          "gained": 1,
+          "lost": 0,
+          "pp": 0.017857142857142856
+        },
+        "degree_vs_parent": {
+          "ci95_pp": [
+            0.10608386735965433,
+            0.35820184692605994
+          ],
+          "gained": 13,
+          "lost": 0,
+          "pp": 0.23214285714285715
+        },
+        "exact_calibrated": 5317,
+        "exact_degree": 5318,
+        "exact_parent": 5305,
+        "points": 5600
+      }
+    },
+    "valid_interval95": [
+      0.9910337474868012,
+      0.992610679921957
+    ],
+    "validity_pass": true
+  },
+  "jobs": {
+    "cohorts": {
+      "files": {
+        "test.json": "3d94852b844927c120b4496dae317e2929056f27caab840614c47ac3344d30cb",
+        "train.json": "c29e1c9bcf626dd98074c0b48567c4cc976c0a6648d0903bf78915556f7c3e93",
+        "val.json": "5976bd2eb5c2064081c15efcf53b9011f460213deb861bda0b15f06dc6abb4e4"
+      },
+      "job_receipt": "Job <30616069> is submitted to queue <hpc>.",
+      "scheduler": {
+        "id": "30616069",
+        "queue": "hpc",
+        "runtime": "00:01:29",
+        "status": "DONE"
+      },
+      "source": "1cf1f46177fc3828f1101f5c7ff76e8d3707efc4886d9cedea171e7912c41a61"
+    },
+    "degree-confirm": {
+      "files": {
+        "configuration.json": "34ac343f546ba2c6e0bd6be1df361b70ca37b99005f49c3086eba01edb8b798b",
+        "inputs.json": "1731d185698a59f87ebc4a0fe4ed6c72fb0ed796e39baaa84f90a5c64d65d075",
+        "prior.json": "d73dfd38f674af6efc51376bbc130fbba51ddecd3e0cde083e16723331752dd1",
+        "prior.jsonl.gz": "b93f6bec3a92d57d45949e14196012e9216e6cf09e5030f5db1d381b087f499d",
+        "test.json": "ff12bdff9d8736c383e5975aebb72e3c8886c729bbd1b8e0793241e5bc020ff9",
+        "test.jsonl.gz": "25aa073270b3282eecf207cc2276b9e68e95156b7dc513e262b8e48702ff2c79"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616455> is submitted to queue <gpua100>.",
+      "prior": {
+        "counts": {
+          "1.0": {
+            "amide": 12718,
+            "aromatic": 2496,
+            "exact": 0,
+            "points": 50000,
+            "valid": 49593
+          },
+          "calibration": {
+            "amide": 12718,
+            "aromatic": 2496,
+            "exact": 0,
+            "points": 50000,
+            "valid": 49593
+          },
+          "parent": {
+            "amide": 12720,
+            "aromatic": 2496,
+            "exact": 0,
+            "points": 50000,
+            "valid": 49596
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616455",
+        "queue": "gpua100",
+        "runtime": "00:08:08",
+        "status": "DONE"
+      },
+      "source": "9134c483dc80a291d59cf8029309d00b3c1125d4b948136d98ac75eb437b29e2",
+      "test": {
+        "counts": {
+          "1.0": {
+            "amide": 6242,
+            "aromatic": 9565,
+            "exact": 8781,
+            "points": 11200,
+            "valid": 9983
+          },
+          "calibration": {
+            "amide": 6029,
+            "aromatic": 9268,
+            "exact": 8586,
+            "points": 11200,
+            "valid": 9651
+          },
+          "parent": {
+            "amide": 5386,
+            "aromatic": 8398,
+            "exact": 7871,
+            "points": 11200,
+            "valid": 8689
+          }
+        },
+        "size": {
+          "20": {
+            "1.0": {
+              "exact": 1549,
+              "points": 1600,
+              "valid": 1576
+            },
+            "calibration": {
+              "exact": 1549,
+              "points": 1600,
+              "valid": 1576
+            },
+            "parent": {
+              "exact": 1549,
+              "points": 1600,
+              "valid": 1576
+            }
+          },
+          "30": {
+            "1.0": {
+              "exact": 3769,
+              "points": 4000,
+              "valid": 3874
+            },
+            "calibration": {
+              "exact": 3768,
+              "points": 4000,
+              "valid": 3874
+            },
+            "parent": {
+              "exact": 3756,
+              "points": 4000,
+              "valid": 3860
+            }
+          },
+          "40": {
+            "1.0": {
+              "exact": 2928,
+              "points": 4000,
+              "valid": 3549
+            },
+            "calibration": {
+              "exact": 2817,
+              "points": 4000,
+              "valid": 3364
+            },
+            "parent": {
+              "exact": 2315,
+              "points": 4000,
+              "valid": 2815
+            }
+          },
+          "50": {
+            "1.0": {
+              "exact": 535,
+              "points": 1600,
+              "valid": 984
+            },
+            "calibration": {
+              "exact": 452,
+              "points": 1600,
+              "valid": 837
+            },
+            "parent": {
+              "exact": 251,
+              "points": 1600,
+              "valid": 438
+            }
+          }
+        }
+      },
+      "torch": null
+    },
+    "degree-missing": {
+      "files": {},
+      "job_receipt": "Job <30616569> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616569",
+        "queue": "gpua10",
+        "runtime": "00:00:35",
+        "status": "RUN"
+      },
+      "source": "115bf322d10c8cb05f383befeee93c9783dc48413a45ec009d82f07d67eb2d04"
+    },
+    "degree-neighborhoods": {
+      "files": {
+        "inputs.json": "1e3f9bce858060b2e4177a805f9004ff4d29210239e34d4c7089925c9282ab99",
+        "neighborhoods.json": "54851735f400c64bd239db453df91150c3872e565c5868c1c844c15d6b860f84"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616459> is submitted to queue <gpua10>.",
+      "neighborhoods": {
+        "0.0": {
+          "20": {
+            "degree": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 376,
+              "points": 384,
+              "valid": 379
+            },
+            "motifs": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 376,
+              "points": 384,
+              "valid": 379
+            }
+          },
+          "30": {
+            "degree": {
+              "amide": 222,
+              "aromatic": 357,
+              "exact": 354,
+              "points": 384,
+              "valid": 363
+            },
+            "motifs": {
+              "amide": 222,
+              "aromatic": 356,
+              "exact": 353,
+              "points": 384,
+              "valid": 362
+            }
+          },
+          "40": {
+            "degree": {
+              "amide": 221,
+              "aromatic": 338,
+              "exact": 297,
+              "points": 384,
+              "valid": 351
+            },
+            "motifs": {
+              "amide": 184,
+              "aromatic": 274,
+              "exact": 237,
+              "points": 384,
+              "valid": 276
+            }
+          },
+          "50": {
+            "degree": {
+              "amide": 173,
+              "aromatic": 201,
+              "exact": 121,
+              "points": 384,
+              "valid": 220
+            },
+            "motifs": {
+              "amide": 79,
+              "aromatic": 90,
+              "exact": 56,
+              "points": 384,
+              "valid": 90
+            }
+          }
+        },
+        "0.25": {
+          "20": {
+            "degree": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 375,
+              "points": 384,
+              "valid": 381
+            },
+            "motifs": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 375,
+              "points": 384,
+              "valid": 381
+            }
+          },
+          "30": {
+            "degree": {
+              "amide": 222,
+              "aromatic": 357,
+              "exact": 355,
+              "points": 384,
+              "valid": 363
+            },
+            "motifs": {
+              "amide": 222,
+              "aromatic": 356,
+              "exact": 353,
+              "points": 384,
+              "valid": 362
+            }
+          },
+          "40": {
+            "degree": {
+              "amide": 216,
+              "aromatic": 329,
+              "exact": 286,
+              "points": 384,
+              "valid": 341
+            },
+            "motifs": {
+              "amide": 180,
+              "aromatic": 271,
+              "exact": 229,
+              "points": 384,
+              "valid": 273
+            }
+          },
+          "50": {
+            "degree": {
+              "amide": 174,
+              "aromatic": 202,
+              "exact": 125,
+              "points": 384,
+              "valid": 221
+            },
+            "motifs": {
+              "amide": 72,
+              "aromatic": 84,
+              "exact": 50,
+              "points": 384,
+              "valid": 84
+            }
+          }
+        },
+        "0.5": {
+          "20": {
+            "degree": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 375,
+              "points": 384,
+              "valid": 381
+            },
+            "motifs": {
+              "amide": 187,
+              "aromatic": 363,
+              "exact": 375,
+              "points": 384,
+              "valid": 381
+            }
+          },
+          "30": {
+            "degree": {
+              "amide": 220,
+              "aromatic": 354,
+              "exact": 347,
+              "points": 384,
+              "valid": 360
+            },
+            "motifs": {
+              "amide": 219,
+              "aromatic": 351,
+              "exact": 344,
+              "points": 384,
+              "valid": 357
+            }
+          },
+          "40": {
+            "degree": {
+              "amide": 214,
+              "aromatic": 330,
+              "exact": 282,
+              "points": 384,
+              "valid": 338
+            },
+            "motifs": {
+              "amide": 177,
+              "aromatic": 262,
+              "exact": 221,
+              "points": 384,
+              "valid": 264
+            }
+          },
+          "50": {
+            "degree": {
+              "amide": 164,
+              "aromatic": 192,
+              "exact": 113,
+              "points": 384,
+              "valid": 211
+            },
+            "motifs": {
+              "amide": 67,
+              "aromatic": 81,
+              "exact": 44,
+              "points": 384,
+              "valid": 81
+            }
+          }
+        },
+        "1.0": {
+          "20": {
+            "degree": {
+              "amide": 188,
+              "aromatic": 356,
+              "exact": 351,
+              "points": 384,
+              "valid": 372
+            },
+            "motifs": {
+              "amide": 188,
+              "aromatic": 356,
+              "exact": 351,
+              "points": 384,
+              "valid": 372
+            }
+          },
+          "30": {
+            "degree": {
+              "amide": 213,
+              "aromatic": 338,
+              "exact": 311,
+              "points": 384,
+              "valid": 345
+            },
+            "motifs": {
+              "amide": 213,
+              "aromatic": 335,
+              "exact": 308,
+              "points": 384,
+              "valid": 342
+            }
+          },
+          "40": {
+            "degree": {
+              "amide": 200,
+              "aromatic": 306,
+              "exact": 237,
+              "points": 384,
+              "valid": 314
+            },
+            "motifs": {
+              "amide": 150,
+              "aromatic": 228,
+              "exact": 175,
+              "points": 384,
+              "valid": 230
+            }
+          },
+          "50": {
+            "degree": {
+              "amide": 148,
+              "aromatic": 166,
+              "exact": 74,
+              "points": 384,
+              "valid": 187
+            },
+            "motifs": {
+              "amide": 49,
+              "aromatic": 58,
+              "exact": 27,
+              "points": 384,
+              "valid": 59
+            }
+          }
+        }
+      },
+      "scheduler": {
+        "id": "30616459",
+        "queue": "gpua10",
+        "runtime": "00:01:16",
+        "status": "DONE"
+      },
+      "source": "17f3a580043cb7f3918fee0511621316fba6aa14651add81a6f107ea0a643b9d",
+      "torch": null
+    },
+    "degree-pair": {
+      "files": {
+        "inputs.json": "2be7632eeee00619d3fd692b89728be077847abd4c46e21d9d923dde9413679c",
+        "presence.pt": "757b28bec2dfe08e7ce3fd316c50f075f1131aa730440cfc4ac44a7658d784fd",
+        "prior.json": "e3cec7b5668de5b197a6ef32c4de99cbc333cfc9946bc39588fe6fc17d367ccc",
+        "prior.jsonl.gz": "f977c7a36a37ad98b6655f91063390912fc07e5f46aaeb51d792e2b85b5d5a2d",
+        "training.json": "30784cd06522e1d3f247c6de65bca2b8a162754c223136edc0b5def6e58d657d",
+        "val.json": "9e7c5f10345218f51a41e3e488ddaba74bd769632197994632d3b4d8fa30aa75",
+        "val.jsonl.gz": "0b8f0bb555b329d6d03fedb8fdced1436f37d37e7a760dcc60d812025dde4625"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616563> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "calibrated": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "ce_0.3": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "ce_0.6": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "ce_0.85": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "degree": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.3": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.6": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.85": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "ranking_0.3": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "ranking_0.6": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "ranking_0.85": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616563",
+        "queue": "gpua10",
+        "runtime": "00:06:34",
+        "status": "DONE"
+      },
+      "source": "1a15e0a89f574a73cc4e1434385ea0cc73dd0cc2799c464f96f274c734234c84",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1598,
+        "parameters": 6673,
+        "prior": 1024,
+        "real": 6144
+      },
+      "val": {
+        "counts": {
+          "calibrated": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "ce_0.3": {
+            "amide": 1954,
+            "aromatic": 3107,
+            "exact": 2884,
+            "points": 4096,
+            "valid": 3206
+          },
+          "ce_0.6": {
+            "amide": 1831,
+            "aromatic": 2939,
+            "exact": 2786,
+            "points": 4096,
+            "valid": 3023
+          },
+          "ce_0.85": {
+            "amide": 1771,
+            "aromatic": 2858,
+            "exact": 2739,
+            "points": 4096,
+            "valid": 2935
+          },
+          "degree": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "gap_0.3": {
+            "amide": 2145,
+            "aromatic": 3374,
+            "exact": 3043,
+            "points": 4096,
+            "valid": 3519
+          },
+          "gap_0.6": {
+            "amide": 2076,
+            "aromatic": 3253,
+            "exact": 2911,
+            "points": 4096,
+            "valid": 3412
+          },
+          "gap_0.85": {
+            "amide": 1682,
+            "aromatic": 2740,
+            "exact": 2515,
+            "points": 4096,
+            "valid": 2836
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          },
+          "ranking_0.3": {
+            "amide": 1992,
+            "aromatic": 3161,
+            "exact": 2920,
+            "points": 4096,
+            "valid": 3262
+          },
+          "ranking_0.6": {
+            "amide": 1767,
+            "aromatic": 2861,
+            "exact": 2720,
+            "points": 4096,
+            "valid": 2940
+          },
+          "ranking_0.85": {
+            "amide": 1543,
+            "aromatic": 2569,
+            "exact": 2498,
+            "points": 4096,
+            "valid": 2641
+          }
+        },
+        "size": {
+          "20": {
+            "calibrated": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ce_0.3": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ce_0.6": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ce_0.85": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "degree": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.3": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.6": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.85": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_0.3": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_0.6": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_0.85": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "calibrated": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "ce_0.3": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "ce_0.6": {
+              "exact": 957,
+              "points": 1024,
+              "valid": 978
+            },
+            "ce_0.85": {
+              "exact": 957,
+              "points": 1024,
+              "valid": 978
+            },
+            "degree": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.3": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.6": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.85": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "ranking_0.3": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "ranking_0.6": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "ranking_0.85": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            }
+          },
+          "40": {
+            "calibrated": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "ce_0.3": {
+              "exact": 694,
+              "points": 1024,
+              "valid": 825
+            },
+            "ce_0.6": {
+              "exact": 645,
+              "points": 1024,
+              "valid": 755
+            },
+            "ce_0.85": {
+              "exact": 624,
+              "points": 1024,
+              "valid": 722
+            },
+            "degree": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "gap_0.3": {
+              "exact": 759,
+              "points": 1024,
+              "valid": 914
+            },
+            "gap_0.6": {
+              "exact": 714,
+              "points": 1024,
+              "valid": 885
+            },
+            "gap_0.85": {
+              "exact": 500,
+              "points": 1024,
+              "valid": 670
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            },
+            "ranking_0.3": {
+              "exact": 711,
+              "points": 1024,
+              "valid": 835
+            },
+            "ranking_0.6": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 731
+            },
+            "ranking_0.85": {
+              "exact": 489,
+              "points": 1024,
+              "valid": 563
+            }
+          },
+          "50": {
+            "calibrated": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "ce_0.3": {
+              "exact": 233,
+              "points": 1024,
+              "valid": 389
+            },
+            "ce_0.6": {
+              "exact": 183,
+              "points": 1024,
+              "valid": 277
+            },
+            "ce_0.85": {
+              "exact": 157,
+              "points": 1024,
+              "valid": 222
+            },
+            "degree": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "gap_0.3": {
+              "exact": 327,
+              "points": 1024,
+              "valid": 613
+            },
+            "gap_0.6": {
+              "exact": 240,
+              "points": 1024,
+              "valid": 535
+            },
+            "gap_0.85": {
+              "exact": 58,
+              "points": 1024,
+              "valid": 174
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            },
+            "ranking_0.3": {
+              "exact": 252,
+              "points": 1024,
+              "valid": 435
+            },
+            "ranking_0.6": {
+              "exact": 137,
+              "points": 1024,
+              "valid": 217
+            },
+            "ranking_0.85": {
+              "exact": 52,
+              "points": 1024,
+              "valid": 86
+            }
+          }
+        }
+      }
+    },
+    "degree-placement": {
+      "files": {
+        "inputs.json": "c55894f93aa4dc773ce77d7b16fef691edf4f7b4837cb6ebde561029e60de814",
+        "prior.json": "269ff6a77c7b8e8e5809e7c9a23b2ac67bfd0f2630d96e67685baec6e8008381",
+        "prior.jsonl.gz": "b588a01b9b05af83fa480d20b8b1fdb7085fb2d9223c80d51679262df8cd3ee6",
+        "val.json": "1a57dbf3f4f555d09874d8137c2837f4321e1f9978f64b0f2617b1bab514ae37",
+        "val.jsonl.gz": "afa9f75f5cc4eb4834d2c7ac5c0dd4f113f01399cc18db96e7c561c74abcbc84"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616554> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "before_motifs": {
+            "amide": 2127,
+            "aromatic": 436,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8128
+          },
+          "before_selection": {
+            "amide": 2127,
+            "aromatic": 436,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8128
+          },
+          "end": {
+            "amide": 2127,
+            "aromatic": 436,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8128
+          },
+          "parent": {
+            "amide": 2127,
+            "aromatic": 436,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8128
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616554",
+        "queue": "gpua10",
+        "runtime": "00:02:33",
+        "status": "DONE"
+      },
+      "source": "5dd81a67e8d8c3e66beeb96f6ca34e8256ca5195e9ce301bf71bc6da1cadebb8",
+      "torch": null,
+      "val": {
+        "counts": {
+          "before_motifs": {
+            "amide": 2191,
+            "aromatic": 3437,
+            "exact": 2991,
+            "points": 4096,
+            "valid": 3593
+          },
+          "before_selection": {
+            "amide": 2155,
+            "aromatic": 3380,
+            "exact": 2990,
+            "points": 4096,
+            "valid": 3525
+          },
+          "end": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "before_motifs": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "before_selection": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "end": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "before_motifs": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "before_selection": {
+              "exact": 957,
+              "points": 1024,
+              "valid": 979
+            },
+            "end": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "before_motifs": {
+              "exact": 747,
+              "points": 1024,
+              "valid": 932
+            },
+            "before_selection": {
+              "exact": 747,
+              "points": 1024,
+              "valid": 913
+            },
+            "end": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "before_motifs": {
+              "exact": 287,
+              "points": 1024,
+              "valid": 669
+            },
+            "before_selection": {
+              "exact": 285,
+              "points": 1024,
+              "valid": 620
+            },
+            "end": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "degree-repeat": {
+      "files": {
+        "configuration.json": "adb6ac5f71df5affd0f55aec0fe506d17a71ed0ea630fcc8fe234826add0d5cc",
+        "degree.pt": "cdca6de3825b065ebcc8a8eb49db3f7af6e4d57208f67e09d650204195921b2a",
+        "inputs.json": "9c37178af64b8be1ab40cde24308e897769deb5faf76e55ea97f8b1673b895e8",
+        "prior.json": "13017c17069cb308d044aa933ad735d6f7939e3b73b3ccc264fdbc5fc17f6dd5",
+        "prior.jsonl.gz": "118fd12b94928fb9b50eb5de5d89691a349c4cfee8dafb85195a3a3e577f03d6",
+        "training_membership.json": "8556b7281e8efde115443d665072c6bc5bd92b8d409b0c93d7571e32a300a415",
+        "val.json": "36ad52e796a35e5084ae38795aa76dbc2567a38fd5e5cd59722589e30f45c3a1",
+        "val.jsonl.gz": "dda88103f6c55acce0f7bcb053f65a3c55ff3f62a94c7da48acf55277f8ebd41"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616454> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "1.0": {
+            "amide": 2147,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8123
+          },
+          "calibration": {
+            "amide": 2147,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8123
+          },
+          "parent": {
+            "amide": 2147,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8123
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616454",
+        "queue": "gpua10",
+        "runtime": "00:04:08",
+        "status": "DONE"
+      },
+      "source": "9134c483dc80a291d59cf8029309d00b3c1125d4b948136d98ac75eb437b29e2",
+      "torch": null,
+      "val": {
+        "counts": {
+          "1.0": {
+            "amide": 2113,
+            "aromatic": 3330,
+            "exact": 3006,
+            "points": 4096,
+            "valid": 3464
+          },
+          "calibration": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "calibration": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "1.0": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "calibration": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "1.0": {
+              "exact": 742,
+              "points": 1024,
+              "valid": 904
+            },
+            "calibration": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "1.0": {
+              "exact": 307,
+              "points": 1024,
+              "valid": 568
+            },
+            "calibration": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "fit-bonds": {
+      "files": {},
+      "job_receipt": "Job <30616073> is submitted to queue <gpuv100>.",
+      "scheduler": {
+        "id": "30616073",
+        "queue": "gpuv100",
+        "runtime": "00:00:00",
+        "status": "PEND"
+      },
+      "source": "07914610ea8c57c05936b90454d164175644d2ff6621086614c64b1a0943c41d"
+    },
+    "fit-degree": {
+      "files": {
+        "degree.pt": "bbec56dba72083f5b1f960528e18cd26f896a7f0287c8b9163ea1f00bd1a8b04",
+        "inputs.json": "864131a7f3d0a6037d95edd3c6962724c075f5d9080783c82b3b4ec3ea8531d9",
+        "prior.json": "23f352eeaa6cf77d6559963118d005a879f19983cf4740b5335ebd65cf7bccac",
+        "prior.jsonl.gz": "c69a38f8732f5512111769e229e61938f87f13daa3f95ed24d540d0a06ebe6ed",
+        "val.json": "2ea7900863495708bfc0c0f4e3df6e59d90c223121a5d64d2bae7de27f2cdcb2",
+        "val.jsonl.gz": "53cf4c09c7b67d8eb175839a1d4b1f6f174b3ae980ac760e64180c27b9ba00ca"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616418> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "0.4": {
+            "amide": 2059,
+            "aromatic": 400,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8135
+          },
+          "0.8": {
+            "amide": 2059,
+            "aromatic": 400,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8135
+          },
+          "1.0": {
+            "amide": 2059,
+            "aromatic": 400,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8135
+          },
+          "calibration": {
+            "amide": 2059,
+            "aromatic": 400,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8135
+          },
+          "parent": {
+            "amide": 2059,
+            "aromatic": 400,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8135
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616418",
+        "queue": "gpua10",
+        "runtime": "00:04:08",
+        "status": "DONE"
+      },
+      "source": "acebfa0c1980839341c5302a5ea5ed67a9f1772848bea805e23cc5100b534011",
+      "torch": null,
+      "val": {
+        "counts": {
+          "0.4": {
+            "amide": 2088,
+            "aromatic": 3286,
+            "exact": 2989,
+            "points": 4096,
+            "valid": 3412
+          },
+          "0.8": {
+            "amide": 2119,
+            "aromatic": 3335,
+            "exact": 3019,
+            "points": 4096,
+            "valid": 3477
+          },
+          "1.0": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "calibration": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "0.4": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "0.8": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "calibration": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "0.4": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "0.8": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "1.0": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "calibration": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "0.4": {
+              "exact": 734,
+              "points": 1024,
+              "valid": 873
+            },
+            "0.8": {
+              "exact": 747,
+              "points": 1024,
+              "valid": 896
+            },
+            "1.0": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "calibration": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "0.4": {
+              "exact": 298,
+              "points": 1024,
+              "valid": 547
+            },
+            "0.8": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 589
+            },
+            "1.0": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "calibration": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "fit-gap": {
+      "files": {
+        "inputs.json": "9e3e44718733e6d3db726d92bd5ce124399dc93af5ee075518429c2c879a9353",
+        "presence.pt": "244943b8a03b501cb6ff2e116ca1d58b3c1d5db42b693e4e0fa2da5df40045c8",
+        "prior.json": "1287eb62ae0d7d50992adff27f1657dee58644c1782e43f0790f64ffcef11f2e",
+        "prior.jsonl.gz": "32e9a86ee20e043e59b66b17c0bb2851b78c34196a27e2b6a0e5719c390905f4",
+        "training.json": "6783ce2c0f303b0e9a19790225b4669a51125b0c71663d3e5cecaecc608f4d21",
+        "val.json": "c9b2f155f160f4f2d25b7582d43b3fa7df9d6fbb9dd32f55ff61740fe0084582",
+        "val.jsonl.gz": "1c3f6bc41b99341daac345bb2dfc486e75367bb19dbfed113ef01fb5bbcb2179"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616337> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "gap_0.2": {
+            "amide": 2058,
+            "aromatic": 415,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8094
+          },
+          "gap_0.4": {
+            "amide": 2051,
+            "aromatic": 412,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8053
+          },
+          "gap_0.7": {
+            "amide": 1970,
+            "aromatic": 390,
+            "exact": 0,
+            "points": 8192,
+            "valid": 7772
+          },
+          "gap_1.0": {
+            "amide": 1749,
+            "aromatic": 312,
+            "exact": 0,
+            "points": 8192,
+            "valid": 6942
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616337",
+        "queue": "gpua10",
+        "runtime": "00:04:12",
+        "status": "DONE"
+      },
+      "source": "f056575b821945fcca0b74bd6ef12a31bf35219d0ed7f95d61b158a904da032a",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1382,
+        "parameters": 6673,
+        "prior": 1024,
+        "real": 4096
+      },
+      "val": {
+        "counts": {
+          "gap_0.2": {
+            "amide": 1802,
+            "aromatic": 2902,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2981
+          },
+          "gap_0.4": {
+            "amide": 1805,
+            "aromatic": 2905,
+            "exact": 2727,
+            "points": 4096,
+            "valid": 2983
+          },
+          "gap_0.7": {
+            "amide": 1879,
+            "aromatic": 3007,
+            "exact": 2812,
+            "points": 4096,
+            "valid": 3092
+          },
+          "gap_1.0": {
+            "amide": 1582,
+            "aromatic": 2630,
+            "exact": 2511,
+            "points": 4096,
+            "valid": 2695
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "gap_0.2": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.4": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.7": {
+              "exact": 1005,
+              "points": 1024,
+              "valid": 1015
+            },
+            "gap_1.0": {
+              "exact": 993,
+              "points": 1024,
+              "valid": 1005
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "gap_0.2": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 976
+            },
+            "gap_0.4": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 976
+            },
+            "gap_0.7": {
+              "exact": 968,
+              "points": 1024,
+              "valid": 987
+            },
+            "gap_1.0": {
+              "exact": 941,
+              "points": 1024,
+              "valid": 967
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "gap_0.2": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 739
+            },
+            "gap_0.4": {
+              "exact": 627,
+              "points": 1024,
+              "valid": 742
+            },
+            "gap_0.7": {
+              "exact": 665,
+              "points": 1024,
+              "valid": 793
+            },
+            "gap_1.0": {
+              "exact": 524,
+              "points": 1024,
+              "valid": 633
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "gap_0.2": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 253
+            },
+            "gap_0.4": {
+              "exact": 144,
+              "points": 1024,
+              "valid": 252
+            },
+            "gap_0.7": {
+              "exact": 174,
+              "points": 1024,
+              "valid": 297
+            },
+            "gap_1.0": {
+              "exact": 53,
+              "points": 1024,
+              "valid": 90
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "fit-mean": {
+      "files": {
+        "adapters.pt": "840cd5fb8d43bd89c0bdd2002bc4f0555beafb2fc7e0c227e1c5beb72313c7d6",
+        "done.json": "3778a15a3fffef6a7db68235a1708447042fa26e0f07a7b7e696ec5fa5ae32b5",
+        "inputs.json": "1d69eb6d6a44764b752a7422a109ad8b94810eb9a7a00b207ffaa684326dc76f",
+        "training.json": "acc553a2c9e229067eb2d3fe970595a61b380e418d6de1bad16b09409ca301cd",
+        "val.json": "f8df11766b028956fb3110597329b06546d4e17452ebb0b7a712ebc08f0fe07e",
+        "val.jsonl.gz": "d48a9fa7a383c6ef7cf53e7fc2e6abde2ec74fac084ab813612095986899dc5a"
+      },
+      "gpu": "NVIDIA A100 80GB PCIe",
+      "job_receipt": "Job <30616072> is submitted to queue <gpua100>.",
+      "scheduler": {
+        "id": "30616072",
+        "queue": "gpua100",
+        "runtime": "00:13:02",
+        "status": "DONE"
+      },
+      "source": "07914610ea8c57c05936b90454d164175644d2ff6621086614c64b1a0943c41d",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "draws": 8192,
+        "misses": 2697
+      },
+      "val": {
+        "counts": {
+          "ce": {
+            "amide": 1780,
+            "aromatic": 2881,
+            "exact": 2702,
+            "points": 4096,
+            "valid": 2961
+          },
+          "critical": {
+            "amide": 1788,
+            "aromatic": 2889,
+            "exact": 2703,
+            "points": 4096,
+            "valid": 2968
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "ce": {
+              "exact": 999,
+              "points": 1024,
+              "valid": 1011
+            },
+            "critical": {
+              "exact": 1002,
+              "points": 1024,
+              "valid": 1014
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "ce": {
+              "exact": 954,
+              "points": 1024,
+              "valid": 979
+            },
+            "critical": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 982
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "ce": {
+              "exact": 616,
+              "points": 1024,
+              "valid": 732
+            },
+            "critical": {
+              "exact": 616,
+              "points": 1024,
+              "valid": 739
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "ce": {
+              "exact": 133,
+              "points": 1024,
+              "valid": 239
+            },
+            "critical": {
+              "exact": 130,
+              "points": 1024,
+              "valid": 233
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "fit-presence": {
+      "files": {
+        "inputs.json": "c55c809f1cbdabaed8e9a9540a3c236fb28ebcb195010c761f9f7eecfa70a3b3",
+        "presence.pt": "15ce64b62e0b828a2bf59406567a24ef574b7089100e246757a727925c56db93",
+        "prior.json": "6aa25dcadf104050ef5e60f4f28351c25bbf05a7b5b82f7ced2f44d56719c945",
+        "prior.jsonl.gz": "c4df35b82ad276c669484dd2e3873c43fe71d028c914604fa1f095f3d45d40b5",
+        "training.json": "6783ce2c0f303b0e9a19790225b4669a51125b0c71663d3e5cecaecc608f4d21",
+        "val.json": "c77492da3039b0e5492dc9abe5cea8cbfa5ccf456fc4521bd66ba2c83c81d421",
+        "val.jsonl.gz": "ee75280b4e6e9a25e7b278028248a60382f96668d5b781b963615f9cc27ffcda"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616113> is submitted to queue <gpua100>.",
+      "prior": {
+        "counts": {
+          "balanced_0.35": {
+            "amide": 2049,
+            "aromatic": 408,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8088
+          },
+          "balanced_0.7": {
+            "amide": 1980,
+            "aromatic": 377,
+            "exact": 0,
+            "points": 8192,
+            "valid": 7905
+          },
+          "balanced_1.0": {
+            "amide": 1793,
+            "aromatic": 309,
+            "exact": 0,
+            "points": 8192,
+            "valid": 7442
+          },
+          "ce_0.35": {
+            "amide": 2064,
+            "aromatic": 416,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8129
+          },
+          "ce_0.7": {
+            "amide": 2061,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8117
+          },
+          "ce_1.0": {
+            "amide": 2063,
+            "aromatic": 415,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8117
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616113",
+        "queue": "gpua100",
+        "runtime": "00:04:14",
+        "status": "DONE"
+      },
+      "source": "29c73902cf923af1fe49e34308be220567b9c2690ec2928a262faf22c3658f96",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1382,
+        "parameters": 6673,
+        "prior": 1024,
+        "real": 4096
+      },
+      "val": {
+        "counts": {
+          "balanced_0.35": {
+            "amide": 1584,
+            "aromatic": 2619,
+            "exact": 2535,
+            "points": 4096,
+            "valid": 2680
+          },
+          "balanced_0.7": {
+            "amide": 1292,
+            "aromatic": 2170,
+            "exact": 2099,
+            "points": 4096,
+            "valid": 2221
+          },
+          "balanced_1.0": {
+            "amide": 1137,
+            "aromatic": 1921,
+            "exact": 1858,
+            "points": 4096,
+            "valid": 1966
+          },
+          "ce_0.35": {
+            "amide": 1764,
+            "aromatic": 2843,
+            "exact": 2715,
+            "points": 4096,
+            "valid": 2917
+          },
+          "ce_0.7": {
+            "amide": 1714,
+            "aromatic": 2774,
+            "exact": 2685,
+            "points": 4096,
+            "valid": 2844
+          },
+          "ce_1.0": {
+            "amide": 1696,
+            "aromatic": 2754,
+            "exact": 2672,
+            "points": 4096,
+            "valid": 2821
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "balanced_0.35": {
+              "exact": 995,
+              "points": 1024,
+              "valid": 1005
+            },
+            "balanced_0.7": {
+              "exact": 962,
+              "points": 1024,
+              "valid": 976
+            },
+            "balanced_1.0": {
+              "exact": 933,
+              "points": 1024,
+              "valid": 954
+            },
+            "ce_0.35": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1011
+            },
+            "ce_0.7": {
+              "exact": 999,
+              "points": 1024,
+              "valid": 1009
+            },
+            "ce_1.0": {
+              "exact": 998,
+              "points": 1024,
+              "valid": 1008
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "balanced_0.35": {
+              "exact": 940,
+              "points": 1024,
+              "valid": 966
+            },
+            "balanced_0.7": {
+              "exact": 858,
+              "points": 1024,
+              "valid": 892
+            },
+            "balanced_1.0": {
+              "exact": 786,
+              "points": 1024,
+              "valid": 825
+            },
+            "ce_0.35": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 971
+            },
+            "ce_0.7": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 969
+            },
+            "ce_1.0": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 967
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "balanced_0.35": {
+              "exact": 523,
+              "points": 1024,
+              "valid": 600
+            },
+            "balanced_0.7": {
+              "exact": 272,
+              "points": 1024,
+              "valid": 339
+            },
+            "balanced_1.0": {
+              "exact": 138,
+              "points": 1024,
+              "valid": 184
+            },
+            "ce_0.35": {
+              "exact": 622,
+              "points": 1024,
+              "valid": 717
+            },
+            "ce_0.7": {
+              "exact": 607,
+              "points": 1024,
+              "valid": 686
+            },
+            "ce_1.0": {
+              "exact": 600,
+              "points": 1024,
+              "valid": 672
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "balanced_0.35": {
+              "exact": 77,
+              "points": 1024,
+              "valid": 109
+            },
+            "balanced_0.7": {
+              "exact": 7,
+              "points": 1024,
+              "valid": 14
+            },
+            "balanced_1.0": {
+              "exact": 1,
+              "points": 1024,
+              "valid": 3
+            },
+            "ce_0.35": {
+              "exact": 136,
+              "points": 1024,
+              "valid": 218
+            },
+            "ce_0.7": {
+              "exact": 123,
+              "points": 1024,
+              "valid": 180
+            },
+            "ce_1.0": {
+              "exact": 119,
+              "points": 1024,
+              "valid": 174
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "fit-ranked": {
+      "files": {},
+      "job_receipt": "Job <30616394> is submitted to queue <gpuv100>.",
+      "scheduler": {
+        "id": "30616394",
+        "queue": "gpuv100",
+        "runtime": "00:00:00",
+        "status": "PEND"
+      },
+      "source": "585a40d6d1d876fe149562263c45d706d6701683f76e1e312fa072362845c527"
+    },
+    "gated-gap": {
+      "files": {
+        "inputs.json": "5e20fde51d80407ba23f155561c66cda296d5026ec4564010562040d1a15ca91",
+        "prior.json": "368f9403b8c67f47b41b9d7ffdddfb33be0b42255eabcca290ca76af1aef27f6",
+        "prior.jsonl.gz": "04ca3acf34e6dce367fd5b8d244eb0ae07b422c95daf81f8a449f5d4095230d7",
+        "val.json": "a8d4d993057eb853fa25232bb8656ee2bc107d25654c9d2c11078b112b9a66ef",
+        "val.jsonl.gz": "79cbe16aca7faf00dd22272ad1a7b76f611b99b42183ff0e3248d0ce4f600ac5"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616421> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "calibrated": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.55": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.7": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.8": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616421",
+        "queue": "gpua10",
+        "runtime": "00:02:54",
+        "status": "DONE"
+      },
+      "source": "acebfa0c1980839341c5302a5ea5ed67a9f1772848bea805e23cc5100b534011",
+      "torch": "2.5.1+cu121",
+      "val": {
+        "counts": {
+          "calibrated": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          },
+          "gap_0.55": {
+            "amide": 1807,
+            "aromatic": 2909,
+            "exact": 2733,
+            "points": 4096,
+            "valid": 2987
+          },
+          "gap_0.7": {
+            "amide": 1867,
+            "aromatic": 2992,
+            "exact": 2792,
+            "points": 4096,
+            "valid": 3075
+          },
+          "gap_0.8": {
+            "amide": 1818,
+            "aromatic": 2950,
+            "exact": 2776,
+            "points": 4096,
+            "valid": 3035
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "calibrated": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.55": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.7": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.8": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "calibrated": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "gap_0.55": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "gap_0.7": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.8": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "calibrated": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            },
+            "gap_0.55": {
+              "exact": 630,
+              "points": 1024,
+              "valid": 747
+            },
+            "gap_0.7": {
+              "exact": 661,
+              "points": 1024,
+              "valid": 786
+            },
+            "gap_0.8": {
+              "exact": 664,
+              "points": 1024,
+              "valid": 780
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "calibrated": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            },
+            "gap_0.55": {
+              "exact": 147,
+              "points": 1024,
+              "valid": 250
+            },
+            "gap_0.7": {
+              "exact": 174,
+              "points": 1024,
+              "valid": 297
+            },
+            "gap_0.8": {
+              "exact": 155,
+              "points": 1024,
+              "valid": 263
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "files": {
+        "inputs.json": "de217b7e73d2538ec607a7742f552a15cc69429d74010984e8e547fcabc1c84a",
+        "val.jsonl.gz": "edc923ed63d64761b3bf297b6165ca8fea4f7e018ffe9e1907d67c5c920afa06"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616506> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616506",
+        "queue": "gpua10",
+        "runtime": "00:00:17",
+        "status": "EXIT"
+      },
+      "source": "47747f34509229d1beadb5110ee8176ec57ec0aed4ed7ea6da76fa1089812f17",
+      "torch": null
+    },
+    "history-v2": {
+      "files": {
+        "inputs.json": "a809461ddf3e9010480dab6e24e0e4e6a6e31aea48fac5913bd0e911f047518c",
+        "prior.json": "60789af2e5e15ea30236e56016c89c7bedc7a3c8f223c3d23c9c4302d25e863f",
+        "prior.jsonl.gz": "1448553d470b06e66ccbf757dff7e56c5b7c68d69ffbd89f128f50ac7d095fc5",
+        "val.json": "25be0323d5c686d1489308553b5e9dad99c88b36d9a1c525f35dd2c5be323010",
+        "val.jsonl.gz": "e7b747919136ad35ace4009d4267249c3a16bce4063aefca356cfb8d5a226882"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616547> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "coordinated": {
+            "amide": 649,
+            "aromatic": 161,
+            "exact": 0,
+            "points": 8192,
+            "valid": 7853
+          },
+          "epoch45": {
+            "amide": 455,
+            "aromatic": 215,
+            "exact": 0,
+            "points": 8192,
+            "valid": 6207
+          },
+          "motifs": {
+            "amide": 2041,
+            "aromatic": 436,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8125
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616547",
+        "queue": "gpua10",
+        "runtime": "00:02:48",
+        "status": "DONE"
+      },
+      "source": "a42f666fbb09cf08b9fd0693cfa9efd43448b44c32fc457d2c73ef9ac3ac9dac",
+      "torch": null,
+      "val": {
+        "counts": {
+          "coordinated": {
+            "amide": 1619,
+            "aromatic": 2648,
+            "exact": 2593,
+            "points": 4096,
+            "valid": 2715
+          },
+          "epoch45": {
+            "amide": 1283,
+            "aromatic": 2059,
+            "exact": 1502,
+            "points": 4096,
+            "valid": 2173
+          },
+          "motifs": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "coordinated": {
+              "exact": 999,
+              "points": 1024,
+              "valid": 1008
+            },
+            "epoch45": {
+              "exact": 890,
+              "points": 1024,
+              "valid": 970
+            },
+            "motifs": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "coordinated": {
+              "exact": 950,
+              "points": 1024,
+              "valid": 963
+            },
+            "epoch45": {
+              "exact": 612,
+              "points": 1024,
+              "valid": 754
+            },
+            "motifs": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "coordinated": {
+              "exact": 557,
+              "points": 1024,
+              "valid": 617
+            },
+            "epoch45": {
+              "exact": 0,
+              "points": 1024,
+              "valid": 254
+            },
+            "motifs": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "coordinated": {
+              "exact": 87,
+              "points": 1024,
+              "valid": 127
+            },
+            "epoch45": {
+              "exact": 0,
+              "points": 1024,
+              "valid": 195
+            },
+            "motifs": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "oracle-degree": {
+      "files": {
+        "inputs.json": "bec5aceb3f9c9fb81e631aa6a90781b6cae7498407dab75881b3afe795e90c67",
+        "per-graph.jsonl.gz": "3d2e6b2c9d87ffaaa855f5abe06566e48ec230a325ba659e06d6bc902b7e73ab",
+        "summary.json": "563a2e245306d36aa14028b459b21b7aa209c764c73a766171aca22c6decd91f"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616560> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616560",
+        "queue": "gpua10",
+        "runtime": "00:00:56",
+        "status": "DONE"
+      },
+      "source": "32e2a1dce51ed0b85031353ae8d7693a4d41054d41b276a01dba45c5f6fabae2",
+      "summary": {
+        "20": {
+          "all_exact": 512,
+          "all_fix": 14,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 499,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 506,
+          "attempts": 512,
+          "baseline_exact": 498,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 14,
+          "baseline_valid": 506,
+          "bonds_exact": 511,
+          "bonds_fix": 13,
+          "bonds_loss": 0,
+          "bonds_valid": 512,
+          "charge_affected": 0,
+          "charge_exact": 498,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 506,
+          "charge_wrong": 0,
+          "extra_affected": 12,
+          "extra_wrong": 18,
+          "missing_affected": 5,
+          "missing_wrong": 6,
+          "nodes_exact": 499,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 499,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 506,
+          "nodes_topology_exact": 512,
+          "nodes_topology_fix": 14,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 512,
+          "nodes_valid": 506,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 498,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 506,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 506,
+          "remove_extras_fix": 8,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 512,
+          "restore_missing_exact": 499,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 504,
+          "topology_exact": 511,
+          "topology_fix": 13,
+          "topology_loss": 0,
+          "topology_valid": 512
+        },
+        "30": {
+          "all_exact": 512,
+          "all_fix": 29,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 483,
+          "atoms_fix": 0,
+          "atoms_loss": 0,
+          "atoms_valid": 490,
+          "attempts": 512,
+          "baseline_exact": 483,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 29,
+          "baseline_valid": 490,
+          "bonds_exact": 511,
+          "bonds_fix": 28,
+          "bonds_loss": 0,
+          "bonds_valid": 512,
+          "charge_affected": 0,
+          "charge_exact": 483,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 490,
+          "charge_wrong": 0,
+          "extra_affected": 28,
+          "extra_wrong": 42,
+          "missing_affected": 9,
+          "missing_wrong": 12,
+          "nodes_exact": 483,
+          "nodes_fix": 0,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 483,
+          "nodes_orders_fix": 0,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 490,
+          "nodes_topology_exact": 511,
+          "nodes_topology_fix": 28,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 511,
+          "nodes_valid": 490,
+          "order_affected": 1,
+          "order_wrong": 1,
+          "orders_exact": 483,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 490,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 501,
+          "remove_extras_fix": 18,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 509,
+          "restore_missing_exact": 484,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 490,
+          "topology_exact": 510,
+          "topology_fix": 27,
+          "topology_loss": 0,
+          "topology_valid": 511
+        },
+        "40": {
+          "all_exact": 512,
+          "all_fix": 139,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 9,
+          "atom_wrong": 9,
+          "atoms_exact": 379,
+          "atoms_fix": 6,
+          "atoms_loss": 0,
+          "atoms_valid": 449,
+          "attempts": 512,
+          "baseline_exact": 373,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 139,
+          "baseline_valid": 449,
+          "bonds_exact": 499,
+          "bonds_fix": 126,
+          "bonds_loss": 0,
+          "bonds_valid": 509,
+          "charge_affected": 4,
+          "charge_exact": 374,
+          "charge_fix": 1,
+          "charge_loss": 0,
+          "charge_valid": 449,
+          "charge_wrong": 4,
+          "extra_affected": 105,
+          "extra_wrong": 159,
+          "missing_affected": 97,
+          "missing_wrong": 152,
+          "nodes_exact": 380,
+          "nodes_fix": 7,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 381,
+          "nodes_orders_fix": 8,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 448,
+          "nodes_topology_exact": 507,
+          "nodes_topology_fix": 134,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 512,
+          "nodes_valid": 449,
+          "order_affected": 6,
+          "order_wrong": 6,
+          "orders_exact": 374,
+          "orders_fix": 1,
+          "orders_loss": 0,
+          "orders_valid": 448,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 405,
+          "remove_extras_fix": 32,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 475,
+          "restore_missing_exact": 399,
+          "restore_missing_fix": 26,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 434,
+          "topology_exact": 494,
+          "topology_fix": 121,
+          "topology_loss": 0,
+          "topology_valid": 509
+        },
+        "50": {
+          "all_exact": 512,
+          "all_fix": 348,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 33,
+          "atom_wrong": 34,
+          "atoms_exact": 171,
+          "atoms_fix": 7,
+          "atoms_loss": 0,
+          "atoms_valid": 304,
+          "attempts": 512,
+          "baseline_exact": 164,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 348,
+          "baseline_valid": 301,
+          "bonds_exact": 442,
+          "bonds_fix": 278,
+          "bonds_loss": 0,
+          "bonds_valid": 465,
+          "charge_affected": 9,
+          "charge_exact": 166,
+          "charge_fix": 2,
+          "charge_loss": 0,
+          "charge_valid": 305,
+          "charge_wrong": 9,
+          "extra_affected": 267,
+          "extra_wrong": 679,
+          "missing_affected": 303,
+          "missing_wrong": 733,
+          "nodes_exact": 173,
+          "nodes_fix": 9,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 173,
+          "nodes_orders_fix": 9,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 307,
+          "nodes_topology_exact": 495,
+          "nodes_topology_fix": 331,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 511,
+          "nodes_valid": 308,
+          "order_affected": 16,
+          "order_wrong": 18,
+          "orders_exact": 164,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 301,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 198,
+          "remove_extras_fix": 34,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 329,
+          "restore_missing_exact": 228,
+          "restore_missing_fix": 64,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 281,
+          "topology_exact": 435,
+          "topology_fix": 271,
+          "topology_loss": 0,
+          "topology_valid": 464
+        },
+        "all": {
+          "all_exact": 2048,
+          "all_fix": 530,
+          "all_loss": 0,
+          "all_valid": 2048,
+          "atom_affected": 44,
+          "atom_wrong": 45,
+          "atoms_exact": 1532,
+          "atoms_fix": 14,
+          "atoms_loss": 0,
+          "atoms_valid": 1749,
+          "attempts": 2048,
+          "baseline_exact": 1518,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 530,
+          "baseline_valid": 1746,
+          "bonds_exact": 1963,
+          "bonds_fix": 445,
+          "bonds_loss": 0,
+          "bonds_valid": 1998,
+          "charge_affected": 13,
+          "charge_exact": 1521,
+          "charge_fix": 3,
+          "charge_loss": 0,
+          "charge_valid": 1750,
+          "charge_wrong": 13,
+          "extra_affected": 412,
+          "extra_wrong": 898,
+          "missing_affected": 414,
+          "missing_wrong": 903,
+          "nodes_exact": 1535,
+          "nodes_fix": 17,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 1536,
+          "nodes_orders_fix": 18,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 1751,
+          "nodes_topology_exact": 2025,
+          "nodes_topology_fix": 507,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 2046,
+          "nodes_valid": 1753,
+          "order_affected": 23,
+          "order_wrong": 25,
+          "orders_exact": 1519,
+          "orders_fix": 1,
+          "orders_loss": 0,
+          "orders_valid": 1745,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 1610,
+          "remove_extras_fix": 92,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 1825,
+          "restore_missing_exact": 1610,
+          "restore_missing_fix": 92,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 1709,
+          "topology_exact": 1950,
+          "topology_fix": 432,
+          "topology_loss": 0,
+          "topology_valid": 1996
+        }
+      },
+      "torch": "2.5.1+cu121"
+    },
+    "oracle-val": {
+      "files": {
+        "inputs.json": "565750c56c70b4ed15fb23ae054c619c465af65e7af14d30b3a5512ce6a0a8d5",
+        "per-graph.jsonl.gz": "e2f7801acbd99255506bb8b63150d956e5a6b3253b507d9ca38224f1e8115151",
+        "summary.json": "0b62ef22d6b81fe7d3c0d3edec886e4d958c01305a3c019a0777b7d4133efc60"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616099> is submitted to queue <gpua100>.",
+      "scheduler": {
+        "id": "30616099",
+        "queue": "gpua100",
+        "runtime": "00:00:49",
+        "status": "DONE"
+      },
+      "source": "65d8d4a0c8536ad08bc6d342395221a58bab91af0b0d4e14abe777b002295906",
+      "summary": {
+        "20": {
+          "all_exact": 512,
+          "all_fix": 14,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 499,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 506,
+          "attempts": 512,
+          "baseline_exact": 498,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 14,
+          "baseline_valid": 506,
+          "bonds_exact": 511,
+          "bonds_fix": 13,
+          "bonds_loss": 0,
+          "bonds_valid": 512,
+          "charge_affected": 0,
+          "charge_exact": 498,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 506,
+          "charge_wrong": 0,
+          "extra_affected": 12,
+          "extra_wrong": 18,
+          "missing_affected": 5,
+          "missing_wrong": 6,
+          "nodes_exact": 499,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 499,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 506,
+          "nodes_topology_exact": 512,
+          "nodes_topology_fix": 14,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 512,
+          "nodes_valid": 506,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 498,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 506,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 506,
+          "remove_extras_fix": 8,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 512,
+          "restore_missing_exact": 499,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 504,
+          "topology_exact": 511,
+          "topology_fix": 13,
+          "topology_loss": 0,
+          "topology_valid": 512
+        },
+        "30": {
+          "all_exact": 512,
+          "all_fix": 30,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 482,
+          "atoms_fix": 0,
+          "atoms_loss": 0,
+          "atoms_valid": 489,
+          "attempts": 512,
+          "baseline_exact": 482,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 30,
+          "baseline_valid": 489,
+          "bonds_exact": 511,
+          "bonds_fix": 29,
+          "bonds_loss": 0,
+          "bonds_valid": 512,
+          "charge_affected": 0,
+          "charge_exact": 482,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 489,
+          "charge_wrong": 0,
+          "extra_affected": 29,
+          "extra_wrong": 47,
+          "missing_affected": 9,
+          "missing_wrong": 12,
+          "nodes_exact": 482,
+          "nodes_fix": 0,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 482,
+          "nodes_orders_fix": 0,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 489,
+          "nodes_topology_exact": 511,
+          "nodes_topology_fix": 29,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 511,
+          "nodes_valid": 489,
+          "order_affected": 1,
+          "order_wrong": 1,
+          "orders_exact": 482,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 489,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 501,
+          "remove_extras_fix": 19,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 509,
+          "restore_missing_exact": 483,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 489,
+          "topology_exact": 510,
+          "topology_fix": 28,
+          "topology_loss": 0,
+          "topology_valid": 511
+        },
+        "40": {
+          "all_exact": 512,
+          "all_fix": 216,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 9,
+          "atom_wrong": 9,
+          "atoms_exact": 298,
+          "atoms_fix": 2,
+          "atoms_loss": 0,
+          "atoms_valid": 348,
+          "attempts": 512,
+          "baseline_exact": 296,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 216,
+          "baseline_valid": 350,
+          "bonds_exact": 499,
+          "bonds_fix": 203,
+          "bonds_loss": 0,
+          "bonds_valid": 509,
+          "charge_affected": 4,
+          "charge_exact": 297,
+          "charge_fix": 1,
+          "charge_loss": 0,
+          "charge_valid": 351,
+          "charge_wrong": 4,
+          "extra_affected": 210,
+          "extra_wrong": 479,
+          "missing_affected": 58,
+          "missing_wrong": 72,
+          "nodes_exact": 299,
+          "nodes_fix": 3,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 300,
+          "nodes_orders_fix": 4,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 349,
+          "nodes_topology_exact": 507,
+          "nodes_topology_fix": 211,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 512,
+          "nodes_valid": 349,
+          "order_affected": 7,
+          "order_wrong": 8,
+          "orders_exact": 297,
+          "orders_fix": 1,
+          "orders_loss": 0,
+          "orders_valid": 350,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 443,
+          "remove_extras_fix": 147,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 493,
+          "restore_missing_exact": 298,
+          "restore_missing_fix": 2,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 337,
+          "topology_exact": 494,
+          "topology_fix": 198,
+          "topology_loss": 0,
+          "topology_valid": 509
+        },
+        "50": {
+          "all_exact": 512,
+          "all_fix": 442,
+          "all_loss": 0,
+          "all_valid": 512,
+          "atom_affected": 33,
+          "atom_wrong": 34,
+          "atoms_exact": 73,
+          "atoms_fix": 3,
+          "atoms_loss": 0,
+          "atoms_valid": 122,
+          "attempts": 512,
+          "baseline_exact": 70,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 442,
+          "baseline_valid": 119,
+          "bonds_exact": 442,
+          "bonds_fix": 372,
+          "bonds_loss": 0,
+          "bonds_valid": 465,
+          "charge_affected": 9,
+          "charge_exact": 70,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 120,
+          "charge_wrong": 9,
+          "extra_affected": 435,
+          "extra_wrong": 2264,
+          "missing_affected": 226,
+          "missing_wrong": 343,
+          "nodes_exact": 73,
+          "nodes_fix": 3,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 73,
+          "nodes_orders_fix": 3,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 123,
+          "nodes_topology_exact": 494,
+          "nodes_topology_fix": 424,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 511,
+          "nodes_valid": 123,
+          "order_affected": 17,
+          "order_wrong": 19,
+          "orders_exact": 70,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 119,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 264,
+          "remove_extras_fix": 194,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 395,
+          "restore_missing_exact": 74,
+          "restore_missing_fix": 4,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 106,
+          "topology_exact": 435,
+          "topology_fix": 365,
+          "topology_loss": 0,
+          "topology_valid": 464
+        },
+        "all": {
+          "all_exact": 2048,
+          "all_fix": 702,
+          "all_loss": 0,
+          "all_valid": 2048,
+          "atom_affected": 44,
+          "atom_wrong": 45,
+          "atoms_exact": 1352,
+          "atoms_fix": 6,
+          "atoms_loss": 0,
+          "atoms_valid": 1465,
+          "attempts": 2048,
+          "baseline_exact": 1346,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 702,
+          "baseline_valid": 1464,
+          "bonds_exact": 1963,
+          "bonds_fix": 617,
+          "bonds_loss": 0,
+          "bonds_valid": 1998,
+          "charge_affected": 13,
+          "charge_exact": 1347,
+          "charge_fix": 1,
+          "charge_loss": 0,
+          "charge_valid": 1466,
+          "charge_wrong": 13,
+          "extra_affected": 686,
+          "extra_wrong": 2808,
+          "missing_affected": 298,
+          "missing_wrong": 433,
+          "nodes_exact": 1353,
+          "nodes_fix": 7,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 1354,
+          "nodes_orders_fix": 8,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 1467,
+          "nodes_topology_exact": 2024,
+          "nodes_topology_fix": 678,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 2046,
+          "nodes_valid": 1467,
+          "order_affected": 25,
+          "order_wrong": 28,
+          "orders_exact": 1347,
+          "orders_fix": 1,
+          "orders_loss": 0,
+          "orders_valid": 1464,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 1714,
+          "remove_extras_fix": 368,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 1909,
+          "restore_missing_exact": 1354,
+          "restore_missing_fix": 8,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 1436,
+          "topology_exact": 1950,
+          "topology_fix": 604,
+          "topology_loss": 0,
+          "topology_valid": 1996
+        }
+      },
+      "torch": "2.5.1+cu121"
+    },
+    "refine-degree": {
+      "files": {},
+      "job_receipt": "Job <30616553> is submitted to queue <gpua100>.",
+      "scheduler": {
+        "id": "30616553",
+        "queue": "gpua100",
+        "runtime": "00:00:00",
+        "status": "PEND"
+      },
+      "source": "5dd81a67e8d8c3e66beeb96f6ca34e8256ca5195e9ce301bf71bc6da1cadebb8"
+    },
+    "refine-known": {
+      "files": {
+        "inputs.json": "fc0b70a87bc50ebaa05e4c5002f07c689a5526ed97e488ef7b25537feb511def",
+        "refined.json": "3f3b945719760c933fc49a5361c6840df50142b0084c7755c67a744518afa613",
+        "refined.jsonl.gz": "1f4b91307701714aa7efbb40fdb76bceb4099d764ed09927aa0b81f5192242d2"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616397> is submitted to queue <gpua100>.",
+      "refined": {
+        "seconds": 520.4341498560025,
+        "size": {
+          "20": {
+            "margin": {
+              "16": 191,
+              "24": 191,
+              "32": 192,
+              "4": 191,
+              "48": 192,
+              "8": 191,
+              "baseline_exact": 190,
+              "final_exact": 192,
+              "final_valid": 192,
+              "size": 192
+            },
+            "topology": {
+              "16": 192,
+              "24": 192,
+              "32": 192,
+              "4": 192,
+              "48": 192,
+              "8": 192,
+              "baseline_exact": 190,
+              "final_exact": 192,
+              "final_valid": 192,
+              "size": 192
+            }
+          },
+          "30": {
+            "margin": {
+              "16": 188,
+              "24": 188,
+              "32": 188,
+              "4": 186,
+              "48": 188,
+              "8": 186,
+              "baseline_exact": 179,
+              "final_exact": 188,
+              "final_valid": 190,
+              "size": 192
+            },
+            "topology": {
+              "16": 187,
+              "24": 188,
+              "32": 188,
+              "4": 186,
+              "48": 188,
+              "8": 186,
+              "baseline_exact": 179,
+              "final_exact": 188,
+              "final_valid": 191,
+              "size": 192
+            }
+          },
+          "40": {
+            "margin": {
+              "16": 161,
+              "24": 163,
+              "32": 169,
+              "4": 147,
+              "48": 169,
+              "8": 156,
+              "baseline_exact": 121,
+              "final_exact": 169,
+              "final_valid": 178,
+              "size": 192
+            },
+            "topology": {
+              "16": 169,
+              "24": 173,
+              "32": 173,
+              "4": 148,
+              "48": 173,
+              "8": 160,
+              "baseline_exact": 121,
+              "final_exact": 173,
+              "final_valid": 182,
+              "size": 192
+            }
+          },
+          "50": {
+            "margin": {
+              "16": 70,
+              "24": 77,
+              "32": 79,
+              "4": 50,
+              "48": 79,
+              "8": 59,
+              "baseline_exact": 27,
+              "final_exact": 79,
+              "final_valid": 93,
+              "size": 192
+            },
+            "topology": {
+              "16": 89,
+              "24": 104,
+              "32": 114,
+              "4": 55,
+              "48": 114,
+              "8": 67,
+              "baseline_exact": 27,
+              "final_exact": 114,
+              "final_valid": 140,
+              "size": 192
+            }
+          }
+        }
+      },
+      "scheduler": {
+        "id": "30616397",
+        "queue": "gpua100",
+        "runtime": "00:08:52",
+        "status": "DONE"
+      },
+      "source": "8dcada0980aa001f8b723afca85189c0d31c0a0503c5d12b06029ae9e1475148",
+      "torch": null
+    },
+    "size-gate": {
+      "files": {
+        "inputs.json": "121164b7a849bd58d36ace29c91bbb64b1236f2c0ed70fbba81c1f942a57dffc",
+        "prior.json": "171db72a962db832c2e97fa74d276ff2a119e2bf6722969db8256d766c243060",
+        "prior.jsonl.gz": "79d9517563c34bfb7087fba90abbca4440d6f6bd58de6770d2abd74d15f3aaad",
+        "val.json": "01e9c918ed006b76e13bbfbbb9d059b3a3ebda04a3bd7c15a1d00bf237d7d52d",
+        "val.jsonl.gz": "3431a2d6a8bd0676d585f73ee2f61d4a87d4a4e6664a8e54b86be4c54df165b3"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616389> is submitted to queue <gpua100>.",
+      "prior": {
+        "counts": {
+          "1.2/29.0/0.75": {
+            "amide": 2077,
+            "aromatic": 413,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8127
+          },
+          "1.2/31.0/0.75": {
+            "amide": 2078,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8129
+          },
+          "2.4/31.0/0.75": {
+            "amide": 2077,
+            "aromatic": 413,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8128
+          },
+          "3.6/31.0/0.75": {
+            "amide": 2077,
+            "aromatic": 413,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8127
+          },
+          "3.6/34.0/0.75": {
+            "amide": 2079,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8131
+          },
+          "4.8/34.0/0.75": {
+            "amide": 2079,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8131
+          },
+          "parent": {
+            "amide": 2079,
+            "aromatic": 414,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8131
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616389",
+        "queue": "gpua100",
+        "runtime": "00:02:00",
+        "status": "DONE"
+      },
+      "source": "f1bb82e1bd311b120a5de639a722a4ee0501f53917ee9ace24c01a4ec712ac38",
+      "torch": "2.5.1+cu121",
+      "val": {
+        "counts": {
+          "1.2/29.0/0.75": {
+            "amide": 2015,
+            "aromatic": 3178,
+            "exact": 2920,
+            "points": 4096,
+            "valid": 3268
+          },
+          "1.2/31.0/0.75": {
+            "amide": 2010,
+            "aromatic": 3171,
+            "exact": 2908,
+            "points": 4096,
+            "valid": 3258
+          },
+          "2.4/31.0/0.75": {
+            "amide": 1985,
+            "aromatic": 3167,
+            "exact": 2867,
+            "points": 4096,
+            "valid": 3306
+          },
+          "3.6/31.0/0.75": {
+            "amide": 1640,
+            "aromatic": 2709,
+            "exact": 2530,
+            "points": 4096,
+            "valid": 2800
+          },
+          "3.6/34.0/0.75": {
+            "amide": 1666,
+            "aromatic": 2737,
+            "exact": 2577,
+            "points": 4096,
+            "valid": 2825
+          },
+          "4.8/34.0/0.75": {
+            "amide": 1489,
+            "aromatic": 2511,
+            "exact": 2445,
+            "points": 4096,
+            "valid": 2587
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "1.2/29.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "1.2/31.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "2.4/31.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "3.6/31.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "3.6/34.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "4.8/34.0/0.75": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "1.2/29.0/0.75": {
+              "exact": 964,
+              "points": 1024,
+              "valid": 983
+            },
+            "1.2/31.0/0.75": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "2.4/31.0/0.75": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "3.6/31.0/0.75": {
+              "exact": 958,
+              "points": 1024,
+              "valid": 980
+            },
+            "3.6/34.0/0.75": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "4.8/34.0/0.75": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "1.2/29.0/0.75": {
+              "exact": 705,
+              "points": 1024,
+              "valid": 843
+            },
+            "1.2/31.0/0.75": {
+              "exact": 701,
+              "points": 1024,
+              "valid": 837
+            },
+            "2.4/31.0/0.75": {
+              "exact": 697,
+              "points": 1024,
+              "valid": 866
+            },
+            "3.6/31.0/0.75": {
+              "exact": 526,
+              "points": 1024,
+              "valid": 698
+            },
+            "3.6/34.0/0.75": {
+              "exact": 576,
+              "points": 1024,
+              "valid": 726
+            },
+            "4.8/34.0/0.75": {
+              "exact": 484,
+              "points": 1024,
+              "valid": 580
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "1.2/29.0/0.75": {
+              "exact": 250,
+              "points": 1024,
+              "valid": 429
+            },
+            "1.2/31.0/0.75": {
+              "exact": 250,
+              "points": 1024,
+              "valid": 429
+            },
+            "2.4/31.0/0.75": {
+              "exact": 213,
+              "points": 1024,
+              "valid": 448
+            },
+            "3.6/31.0/0.75": {
+              "exact": 45,
+              "points": 1024,
+              "valid": 109
+            },
+            "3.6/34.0/0.75": {
+              "exact": 45,
+              "points": 1024,
+              "valid": 109
+            },
+            "4.8/34.0/0.75": {
+              "exact": 5,
+              "points": 1024,
+              "valid": 17
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "teacher": {
+      "files": {
+        "adapters.pt": "a238de919fb77c361d519f1b62b8754de107dbbd3b58affa386eb20dbdba8692",
+        "done.json": "da77eee05e3fefb4446fa1f6ac55db323f180854c52b2a114ece64aeebff51a4",
+        "inputs.json": "afef1cc90947ed466a838b5d3d2cf3947ad52ce86e6c9d453c42bf7714c3f40f",
+        "teacher.json": "11b69dcda0469116f28d729caf40413863843180024c88e7672c8a68a1b4d875",
+        "teacher.pt": "65afd69c2e7626921edbaa5cb025df5b9f7aeb3f13cb5624cc81d0a9673b62b9",
+        "val.json": "053ecd5ff2541bb32649221295efaa8ee7073ac44f70f5156a2861b4048265fc",
+        "val.jsonl.gz": "24ac8873f432b1a70b6764011e6c9aaec17b51e38f0c883d7d8ae76c34945f1c"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "job_receipt": "Job <30616122> is submitted to queue <gpua100>.",
+      "scheduler": {
+        "id": "30616122",
+        "queue": "gpua100",
+        "runtime": "00:15:08",
+        "status": "DONE"
+      },
+      "source": "b72a5246d813b87bc637d266034755fd0b189d70aa607e8654b7ad5a44d45be7",
+      "teacher": {
+        "baseline": 502,
+        "median_movement": 2.8126018047332764,
+        "newly_exact": 134,
+        "train": 768
+      },
+      "torch": null,
+      "val": {
+        "counts": {
+          "direct": {
+            "amide": 1776,
+            "aromatic": 2875,
+            "exact": 2692,
+            "points": 4096,
+            "valid": 2958
+          },
+          "distilled": {
+            "amide": 1769,
+            "aromatic": 2869,
+            "exact": 2687,
+            "points": 4096,
+            "valid": 2951
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "direct": {
+              "exact": 998,
+              "points": 1024,
+              "valid": 1012
+            },
+            "distilled": {
+              "exact": 998,
+              "points": 1024,
+              "valid": 1011
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "direct": {
+              "exact": 949,
+              "points": 1024,
+              "valid": 981
+            },
+            "distilled": {
+              "exact": 951,
+              "points": 1024,
+              "valid": 980
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "direct": {
+              "exact": 616,
+              "points": 1024,
+              "valid": 726
+            },
+            "distilled": {
+              "exact": 602,
+              "points": 1024,
+              "valid": 725
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "direct": {
+              "exact": 129,
+              "points": 1024,
+              "valid": 239
+            },
+            "distilled": {
+              "exact": 136,
+              "points": 1024,
+              "valid": 235
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "teacher-audit": {
+      "files": {
+        "inputs.json": "1b202a10a53c506e8ea400b6f341d8001464cc7e38a98e884a67a6db575bd8ce",
+        "students.json": "760b37fce09f13c80455a36fc4d5ec1f6f7aab04feafac4a48f3c2a4a0273211"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616562> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616562",
+        "queue": "gpua10",
+        "runtime": "00:00:44",
+        "status": "DONE"
+      },
+      "source": "e2f0fc0d2938d02895c0376b23d3e1ce4e7912f284970bc74cb3c92f9d6ed775",
+      "students": {
+        "results": {
+          "20/direct": {
+            "exact": 186,
+            "exact_on_teacher_solved": 2,
+            "median_error": 3.081216812133789,
+            "points": 192,
+            "teacher_solved": 7
+          },
+          "20/distilled": {
+            "exact": 185,
+            "exact_on_teacher_solved": 2,
+            "median_error": 3.1372950077056885,
+            "points": 192,
+            "teacher_solved": 7
+          },
+          "20/parent": {
+            "exact": 184,
+            "exact_on_teacher_solved": 0,
+            "median_error": 3.3460094928741455,
+            "points": 192,
+            "teacher_solved": 7
+          },
+          "20/teacher": {
+            "exact": 191,
+            "exact_on_teacher_solved": 7,
+            "median_error": 0.0,
+            "points": 192,
+            "teacher_solved": 7
+          },
+          "30/direct": {
+            "exact": 174,
+            "exact_on_teacher_solved": 1,
+            "median_error": 2.9577629566192627,
+            "points": 192,
+            "teacher_solved": 13
+          },
+          "30/distilled": {
+            "exact": 175,
+            "exact_on_teacher_solved": 1,
+            "median_error": 2.844923257827759,
+            "points": 192,
+            "teacher_solved": 13
+          },
+          "30/parent": {
+            "exact": 177,
+            "exact_on_teacher_solved": 0,
+            "median_error": 3.074000597000122,
+            "points": 192,
+            "teacher_solved": 13
+          },
+          "30/teacher": {
+            "exact": 190,
+            "exact_on_teacher_solved": 13,
+            "median_error": 0.0,
+            "points": 192,
+            "teacher_solved": 13
+          },
+          "40/direct": {
+            "exact": 125,
+            "exact_on_teacher_solved": 6,
+            "median_error": 2.7015578746795654,
+            "points": 192,
+            "teacher_solved": 47
+          },
+          "40/distilled": {
+            "exact": 120,
+            "exact_on_teacher_solved": 6,
+            "median_error": 2.642791509628296,
+            "points": 192,
+            "teacher_solved": 47
+          },
+          "40/parent": {
+            "exact": 120,
+            "exact_on_teacher_solved": 0,
+            "median_error": 2.683703899383545,
+            "points": 192,
+            "teacher_solved": 47
+          },
+          "40/teacher": {
+            "exact": 167,
+            "exact_on_teacher_solved": 47,
+            "median_error": 0.0,
+            "points": 192,
+            "teacher_solved": 47
+          },
+          "50/direct": {
+            "exact": 22,
+            "exact_on_teacher_solved": 6,
+            "median_error": 3.110318899154663,
+            "points": 192,
+            "teacher_solved": 67
+          },
+          "50/distilled": {
+            "exact": 25,
+            "exact_on_teacher_solved": 7,
+            "median_error": 2.9308831691741943,
+            "points": 192,
+            "teacher_solved": 67
+          },
+          "50/parent": {
+            "exact": 21,
+            "exact_on_teacher_solved": 0,
+            "median_error": 3.0531187057495117,
+            "points": 192,
+            "teacher_solved": 67
+          },
+          "50/teacher": {
+            "exact": 88,
+            "exact_on_teacher_solved": 67,
+            "median_error": 0.0,
+            "points": 192,
+            "teacher_solved": 67
+          },
+          "all/direct": {
+            "exact": 507,
+            "exact_on_teacher_solved": 15,
+            "median_error": 2.916373372077942,
+            "points": 768,
+            "teacher_solved": 134
+          },
+          "all/distilled": {
+            "exact": 505,
+            "exact_on_teacher_solved": 16,
+            "median_error": 2.764037847518921,
+            "points": 768,
+            "teacher_solved": 134
+          },
+          "all/parent": {
+            "exact": 502,
+            "exact_on_teacher_solved": 0,
+            "median_error": 2.826525330543518,
+            "points": 768,
+            "teacher_solved": 134
+          },
+          "all/teacher": {
+            "exact": 636,
+            "exact_on_teacher_solved": 134,
+            "median_error": 0.0,
+            "points": 768,
+            "teacher_solved": 134
+          }
+        },
+        "teacher_replay_misses": 0
+      },
+      "torch": null
+    },
+    "teacher-fit": {
+      "files": {},
+      "job_receipt": "Job <30616574> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616574",
+        "queue": "gpua10",
+        "runtime": "00:00:00",
+        "status": "PEND"
+      },
+      "source": "d2654a638f8956c6afe8690a5f90f94ee46b5e57e3d1d5c7c21233c706cfc8c3"
+    },
+    "thresholds": {
+      "files": {
+        "inputs.json": "772ab5f3606294d55b1a72a2586469ad65d949a4659f7e924ed42cb78b890e8a",
+        "intervals.json": "e54abf21822618dd939479a67336247b84b0fa8e1f4e9c51d246ab984f119766",
+        "prior.json": "851c507ce48bf1a2ae694c110082ba207bf5f14e3b0034424da049f84937f6d1",
+        "prior.jsonl.gz": "b1cb34ba310e1d8b034ce4d0dd4f66155e45b86974f1bea7513c609e0f947488",
+        "val.json": "9e8cb159cf35fc57e44090434a468968976d9b72e61ab9103a853e51587515cc",
+        "val.jsonl.gz": "3bfdefffeac6fc5b66d81c1223ab92d9bae294e1290013780595c24678181e04"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
+      "intervals": {
+        "20": {
+          "-0.5": 498,
+          "0.0": 499,
+          "0.1": 499,
+          "0.2": 500,
+          "0.4": 500,
+          "0.8": 501,
+          "1.2": 505,
+          "bad_nodes": 0,
+          "bad_order": 1,
+          "bad_ranking": 4,
+          "baseline_exact": 499,
+          "n": 512,
+          "strict_recoverable": 8
+        },
+        "30": {
+          "-0.5": 473,
+          "0.0": 477,
+          "0.1": 479,
+          "0.2": 479,
+          "0.4": 480,
+          "0.8": 484,
+          "1.2": 484,
+          "bad_nodes": 1,
+          "bad_order": 1,
+          "bad_ranking": 16,
+          "baseline_exact": 477,
+          "n": 512,
+          "strict_recoverable": 17
+        },
+        "40": {
+          "-0.5": 286,
+          "0.0": 322,
+          "0.1": 325,
+          "0.2": 327,
+          "0.4": 338,
+          "0.8": 352,
+          "1.2": 366,
+          "bad_nodes": 10,
+          "bad_order": 7,
+          "bad_ranking": 81,
+          "baseline_exact": 322,
+          "n": 512,
+          "strict_recoverable": 92
+        },
+        "50": {
+          "-0.5": 36,
+          "0.0": 58,
+          "0.1": 59,
+          "0.2": 65,
+          "0.4": 71,
+          "0.8": 94,
+          "1.2": 103,
+          "bad_nodes": 81,
+          "bad_order": 9,
+          "bad_ranking": 268,
+          "baseline_exact": 58,
+          "n": 512,
+          "strict_recoverable": 96
+        }
+      },
+      "job_receipt": "Job <30616116> is submitted to queue <gpua100>.",
+      "prior": {
+        "counts": {
+          "-0.5": {
+            "amide": 945,
+            "aromatic": 172,
+            "exact": 0,
+            "points": 4096,
+            "valid": 3841
+          },
+          "0.0": {
+            "amide": 1064,
+            "aromatic": 191,
+            "exact": 0,
+            "points": 4096,
+            "valid": 4058
+          },
+          "0.1": {
+            "amide": 1050,
+            "aromatic": 187,
+            "exact": 0,
+            "points": 4096,
+            "valid": 4011
+          },
+          "0.2": {
+            "amide": 1041,
+            "aromatic": 184,
+            "exact": 0,
+            "points": 4096,
+            "valid": 3973
+          },
+          "0.4": {
+            "amide": 1003,
+            "aromatic": 178,
+            "exact": 0,
+            "points": 4096,
+            "valid": 3856
+          },
+          "0.8": {
+            "amide": 921,
+            "aromatic": 157,
+            "exact": 0,
+            "points": 4096,
+            "valid": 3559
+          },
+          "1.2": {
+            "amide": 852,
+            "aromatic": 130,
+            "exact": 0,
+            "points": 4096,
+            "valid": 3205
+          }
+        },
+        "size": null
+      },
+      "scheduler": {
+        "id": "30616116",
+        "queue": "gpua100",
+        "runtime": "00:01:40",
+        "status": "DONE"
+      },
+      "source": "df38a99eec8340a69604bda0289f7ac11f219fd5526c4371720700603ee556d0",
+      "torch": null,
+      "val": {
+        "counts": {
+          "-0.5": {
+            "amide": 845,
+            "aromatic": 1356,
+            "exact": 1293,
+            "points": 2048,
+            "valid": 1386
+          },
+          "0.0": {
+            "amide": 915,
+            "aromatic": 1446,
+            "exact": 1356,
+            "points": 2048,
+            "valid": 1478
+          },
+          "0.1": {
+            "amide": 924,
+            "aromatic": 1456,
+            "exact": 1362,
+            "points": 2048,
+            "valid": 1488
+          },
+          "0.2": {
+            "amide": 931,
+            "aromatic": 1464,
+            "exact": 1371,
+            "points": 2048,
+            "valid": 1497
+          },
+          "0.4": {
+            "amide": 942,
+            "aromatic": 1483,
+            "exact": 1389,
+            "points": 2048,
+            "valid": 1517
+          },
+          "0.8": {
+            "amide": 990,
+            "aromatic": 1544,
+            "exact": 1431,
+            "points": 2048,
+            "valid": 1580
+          },
+          "1.2": {
+            "amide": 1013,
+            "aromatic": 1583,
+            "exact": 1458,
+            "points": 2048,
+            "valid": 1621
+          }
+        },
+        "size": null
+      }
+    }
+  },
+  "runpod": {
+    "billing": {
+      "deleted": true,
+      "estimatedUsd": 0.20914418333333332,
+      "hourlyUsd": 0.59,
+      "started": "2026-12-06T13:28:50.866Z",
+      "terminated": "2026-12-06 13:50:07 UTC"
+    },
+    "mechanism": {
+      "files": {
+        "inputs.json": "7c8b57e22c4e9a63fdc4174977d2796ab1320874416cd105c615c3bb4d9bb1a7",
+        "per-graph.jsonl.gz": "681f14be8516bcc653ea52419e767f20a4220faabf84d0a259fcb23714430969",
+        "summary.json": "a763bc25979057e96da8103514c6f99631825a7f9af3cd6b1dced8e5ce38118e"
+      },
+      "summary": {
+        "20": {
+          "aligned_0_exact": 93,
+          "aligned_0_fixed": 0,
+          "aligned_24_exact": 96,
+          "aligned_24_fixed": 3,
+          "aligned_48_exact": 96,
+          "aligned_48_fixed": 3,
+          "aligned_8_exact": 96,
+          "aligned_8_fixed": 3,
+          "aligned_96_exact": 96,
+          "aligned_96_fixed": 3,
+          "all_exact": 96,
+          "all_fix": 3,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 94,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 94,
+          "attempts": 96,
+          "baseline_exact": 93,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 3,
+          "baseline_valid": 94,
+          "bonds_exact": 95,
+          "bonds_fix": 2,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "canonical_0_exact": 93,
+          "canonical_0_fixed": 0,
+          "canonical_24_exact": 96,
+          "canonical_24_fixed": 3,
+          "canonical_48_exact": 96,
+          "canonical_48_fixed": 3,
+          "canonical_8_exact": 96,
+          "canonical_8_fixed": 3,
+          "canonical_96_exact": 96,
+          "canonical_96_fixed": 3,
+          "charge_affected": 0,
+          "charge_exact": 93,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 94,
+          "charge_wrong": 0,
+          "extra_affected": 2,
+          "extra_wrong": 2,
+          "missing_affected": 0,
+          "missing_wrong": 0,
+          "nodes_exact": 94,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 94,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 94,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 3,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 94,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 93,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 94,
+          "posterior_any_on_miss": 0,
+          "topology_exact": 95,
+          "topology_fix": 2,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "30": {
+          "aligned_0_exact": 88,
+          "aligned_0_fixed": 0,
+          "aligned_24_exact": 93,
+          "aligned_24_fixed": 5,
+          "aligned_48_exact": 93,
+          "aligned_48_fixed": 6,
+          "aligned_8_exact": 91,
+          "aligned_8_fixed": 3,
+          "aligned_96_exact": 94,
+          "aligned_96_fixed": 6,
+          "all_exact": 96,
+          "all_fix": 8,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 0,
+          "atom_wrong": 0,
+          "atoms_exact": 88,
+          "atoms_fix": 0,
+          "atoms_loss": 0,
+          "atoms_valid": 90,
+          "attempts": 96,
+          "baseline_exact": 88,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 8,
+          "baseline_valid": 90,
+          "bonds_exact": 96,
+          "bonds_fix": 8,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "canonical_0_exact": 88,
+          "canonical_0_fixed": 0,
+          "canonical_24_exact": 93,
+          "canonical_24_fixed": 5,
+          "canonical_48_exact": 93,
+          "canonical_48_fixed": 6,
+          "canonical_8_exact": 91,
+          "canonical_8_fixed": 3,
+          "canonical_96_exact": 94,
+          "canonical_96_fixed": 6,
+          "charge_affected": 0,
+          "charge_exact": 88,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 90,
+          "charge_wrong": 0,
+          "extra_affected": 8,
+          "extra_wrong": 9,
+          "missing_affected": 4,
+          "missing_wrong": 5,
+          "nodes_exact": 88,
+          "nodes_fix": 0,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 88,
+          "nodes_orders_fix": 0,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 90,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 8,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 90,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 88,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 90,
+          "posterior_any_on_miss": 1,
+          "topology_exact": 96,
+          "topology_fix": 8,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "40": {
+          "aligned_0_exact": 56,
+          "aligned_0_fixed": 0,
+          "aligned_24_exact": 79,
+          "aligned_24_fixed": 26,
+          "aligned_48_exact": 79,
+          "aligned_48_fixed": 27,
+          "aligned_8_exact": 74,
+          "aligned_8_fixed": 18,
+          "aligned_96_exact": 87,
+          "aligned_96_fixed": 31,
+          "all_exact": 96,
+          "all_fix": 40,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 2,
+          "atom_wrong": 2,
+          "atoms_exact": 57,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 66,
+          "attempts": 96,
+          "baseline_exact": 56,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 40,
+          "baseline_valid": 65,
+          "bonds_exact": 93,
+          "bonds_fix": 37,
+          "bonds_loss": 0,
+          "bonds_valid": 94,
+          "canonical_0_exact": 56,
+          "canonical_0_fixed": 0,
+          "canonical_24_exact": 77,
+          "canonical_24_fixed": 24,
+          "canonical_48_exact": 81,
+          "canonical_48_fixed": 29,
+          "canonical_8_exact": 74,
+          "canonical_8_fixed": 18,
+          "canonical_96_exact": 85,
+          "canonical_96_fixed": 30,
+          "charge_affected": 1,
+          "charge_exact": 56,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 65,
+          "charge_wrong": 1,
+          "extra_affected": 38,
+          "extra_wrong": 91,
+          "missing_affected": 16,
+          "missing_wrong": 17,
+          "nodes_exact": 57,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 57,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 66,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 40,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 66,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 56,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 65,
+          "posterior_any_on_miss": 4,
+          "topology_exact": 93,
+          "topology_fix": 37,
+          "topology_loss": 0,
+          "topology_valid": 94
+        },
+        "50": {
+          "aligned_0_exact": 9,
+          "aligned_0_fixed": 0,
+          "aligned_24_exact": 22,
+          "aligned_24_fixed": 15,
+          "aligned_48_exact": 20,
+          "aligned_48_fixed": 15,
+          "aligned_8_exact": 18,
+          "aligned_8_fixed": 10,
+          "aligned_96_exact": 23,
+          "aligned_96_fixed": 18,
+          "all_exact": 48,
+          "all_fix": 39,
+          "all_loss": 0,
+          "all_valid": 48,
+          "atom_affected": 5,
+          "atom_wrong": 5,
+          "atoms_exact": 10,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 17,
+          "attempts": 48,
+          "baseline_exact": 9,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 39,
+          "baseline_valid": 16,
+          "bonds_exact": 39,
+          "bonds_fix": 30,
+          "bonds_loss": 0,
+          "bonds_valid": 40,
+          "canonical_0_exact": 9,
+          "canonical_0_fixed": 0,
+          "canonical_24_exact": 20,
+          "canonical_24_fixed": 15,
+          "canonical_48_exact": 22,
+          "canonical_48_fixed": 15,
+          "canonical_8_exact": 20,
+          "canonical_8_fixed": 12,
+          "canonical_96_exact": 23,
+          "canonical_96_fixed": 17,
+          "charge_affected": 0,
+          "charge_exact": 9,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 16,
+          "charge_wrong": 0,
+          "extra_affected": 37,
+          "extra_wrong": 166,
+          "missing_affected": 21,
+          "missing_wrong": 32,
+          "nodes_exact": 10,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 10,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 17,
+          "nodes_topology_exact": 48,
+          "nodes_topology_fix": 39,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 48,
+          "nodes_valid": 17,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 9,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 16,
+          "posterior_any_on_miss": 4,
+          "topology_exact": 39,
+          "topology_fix": 30,
+          "topology_loss": 0,
+          "topology_valid": 40
+        },
+        "all": {
+          "aligned_0_exact": 246,
+          "aligned_0_fixed": 0,
+          "aligned_24_exact": 290,
+          "aligned_24_fixed": 49,
+          "aligned_48_exact": 288,
+          "aligned_48_fixed": 51,
+          "aligned_8_exact": 279,
+          "aligned_8_fixed": 34,
+          "aligned_96_exact": 300,
+          "aligned_96_fixed": 58,
+          "all_exact": 336,
+          "all_fix": 90,
+          "all_loss": 0,
+          "all_valid": 336,
+          "atom_affected": 8,
+          "atom_wrong": 8,
+          "atoms_exact": 249,
+          "atoms_fix": 3,
+          "atoms_loss": 0,
+          "atoms_valid": 267,
+          "attempts": 336,
+          "baseline_exact": 246,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 90,
+          "baseline_valid": 265,
+          "bonds_exact": 323,
+          "bonds_fix": 77,
+          "bonds_loss": 0,
+          "bonds_valid": 326,
+          "canonical_0_exact": 246,
+          "canonical_0_fixed": 0,
+          "canonical_24_exact": 286,
+          "canonical_24_fixed": 47,
+          "canonical_48_exact": 292,
+          "canonical_48_fixed": 53,
+          "canonical_8_exact": 281,
+          "canonical_8_fixed": 36,
+          "canonical_96_exact": 298,
+          "canonical_96_fixed": 56,
+          "charge_affected": 1,
+          "charge_exact": 246,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 265,
+          "charge_wrong": 1,
+          "extra_affected": 85,
+          "extra_wrong": 268,
+          "missing_affected": 41,
+          "missing_wrong": 54,
+          "nodes_exact": 249,
+          "nodes_fix": 3,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 249,
+          "nodes_orders_fix": 3,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 267,
+          "nodes_topology_exact": 336,
+          "nodes_topology_fix": 90,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 336,
+          "nodes_valid": 267,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 246,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 265,
+          "posterior_any_on_miss": 9,
+          "topology_exact": 323,
+          "topology_fix": 77,
+          "topology_loss": 0,
+          "topology_valid": 326
+        }
+      }
+    },
+    "oracles": {
+      "files": {
+        "inputs.json": "9a022676947993fd032f1ffab0710f6c6329c0e50c997489cbda9e713daefb63",
+        "per-graph.jsonl.gz": "98eb57b2886164b5d292cebf850f5ca9a5a3e39e2687b026fe10f0bbda7fd603",
+        "summary.json": "d5b32fe643b8ec3d54e35f9c1f55e2e7aad8f692c2f6fcfc97db5295b817f213"
+      },
+      "summary": {
+        "20": {
+          "all_exact": 96,
+          "all_fix": 3,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 94,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 94,
+          "attempts": 96,
+          "baseline_exact": 93,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 3,
+          "baseline_valid": 94,
+          "bonds_exact": 95,
+          "bonds_fix": 2,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "charge_affected": 0,
+          "charge_exact": 93,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 94,
+          "charge_wrong": 0,
+          "extra_affected": 2,
+          "extra_wrong": 2,
+          "missing_affected": 0,
+          "missing_wrong": 0,
+          "nodes_exact": 94,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 94,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 94,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 3,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 94,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 93,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 94,
+          "posterior_any_on_miss": 0,
+          "topology_exact": 95,
+          "topology_fix": 2,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "30": {
+          "all_exact": 96,
+          "all_fix": 8,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 0,
+          "atom_wrong": 0,
+          "atoms_exact": 88,
+          "atoms_fix": 0,
+          "atoms_loss": 0,
+          "atoms_valid": 90,
+          "attempts": 96,
+          "baseline_exact": 88,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 8,
+          "baseline_valid": 90,
+          "bonds_exact": 96,
+          "bonds_fix": 8,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "charge_affected": 0,
+          "charge_exact": 88,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 90,
+          "charge_wrong": 0,
+          "extra_affected": 8,
+          "extra_wrong": 9,
+          "missing_affected": 4,
+          "missing_wrong": 5,
+          "nodes_exact": 88,
+          "nodes_fix": 0,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 88,
+          "nodes_orders_fix": 0,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 90,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 8,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 90,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 88,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 90,
+          "posterior_any_on_miss": 1,
+          "topology_exact": 96,
+          "topology_fix": 8,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "40": {
+          "all_exact": 96,
+          "all_fix": 40,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 2,
+          "atom_wrong": 2,
+          "atoms_exact": 57,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 66,
+          "attempts": 96,
+          "baseline_exact": 56,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 40,
+          "baseline_valid": 65,
+          "bonds_exact": 93,
+          "bonds_fix": 37,
+          "bonds_loss": 0,
+          "bonds_valid": 94,
+          "charge_affected": 1,
+          "charge_exact": 56,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 65,
+          "charge_wrong": 1,
+          "extra_affected": 38,
+          "extra_wrong": 91,
+          "missing_affected": 16,
+          "missing_wrong": 17,
+          "nodes_exact": 57,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 57,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 66,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 40,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 66,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 56,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 65,
+          "posterior_any_on_miss": 4,
+          "topology_exact": 93,
+          "topology_fix": 37,
+          "topology_loss": 0,
+          "topology_valid": 94
+        },
+        "50": {
+          "all_exact": 96,
+          "all_fix": 83,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 13,
+          "atom_wrong": 13,
+          "atoms_exact": 14,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 24,
+          "attempts": 96,
+          "baseline_exact": 13,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 83,
+          "baseline_valid": 23,
+          "bonds_exact": 77,
+          "bonds_fix": 64,
+          "bonds_loss": 0,
+          "bonds_valid": 82,
+          "charge_affected": 0,
+          "charge_exact": 13,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 23,
+          "charge_wrong": 0,
+          "extra_affected": 81,
+          "extra_wrong": 440,
+          "missing_affected": 47,
+          "missing_wrong": 76,
+          "nodes_exact": 14,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 14,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 24,
+          "nodes_topology_exact": 94,
+          "nodes_topology_fix": 81,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 24,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 13,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 23,
+          "posterior_any_on_miss": 4,
+          "topology_exact": 77,
+          "topology_fix": 64,
+          "topology_loss": 0,
+          "topology_valid": 82
+        },
+        "all": {
+          "all_exact": 384,
+          "all_fix": 134,
+          "all_loss": 0,
+          "all_valid": 384,
+          "atom_affected": 16,
+          "atom_wrong": 16,
+          "atoms_exact": 253,
+          "atoms_fix": 3,
+          "atoms_loss": 0,
+          "atoms_valid": 274,
+          "attempts": 384,
+          "baseline_exact": 250,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 134,
+          "baseline_valid": 272,
+          "bonds_exact": 361,
+          "bonds_fix": 111,
+          "bonds_loss": 0,
+          "bonds_valid": 368,
+          "charge_affected": 1,
+          "charge_exact": 250,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 272,
+          "charge_wrong": 1,
+          "extra_affected": 129,
+          "extra_wrong": 542,
+          "missing_affected": 67,
+          "missing_wrong": 98,
+          "nodes_exact": 253,
+          "nodes_fix": 3,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 253,
+          "nodes_orders_fix": 3,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 274,
+          "nodes_topology_exact": 382,
+          "nodes_topology_fix": 132,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 384,
+          "nodes_valid": 274,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 250,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 272,
+          "posterior_any_on_miss": 9,
+          "topology_exact": 361,
+          "topology_fix": 111,
+          "topology_loss": 0,
+          "topology_valid": 368
+        }
+      }
+    },
+    "oracles-split": {
+      "files": {
+        "inputs.json": "6fe4fe7b27d0249fb3a8e0d6f785c6511468c14ec7635f3fb55bf33a4c26d5ef",
+        "per-graph.jsonl.gz": "291c0a14a5082f349e738a33d2616c0131649aba97f9c18c108e39cda33fb13c",
+        "summary.json": "1b64e61515d136203b18982bec4fc859a44f3a2e081d9b27e961c57541534531"
+      },
+      "summary": {
+        "20": {
+          "all_exact": 96,
+          "all_fix": 3,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 1,
+          "atom_wrong": 1,
+          "atoms_exact": 94,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 94,
+          "attempts": 96,
+          "baseline_exact": 93,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 3,
+          "baseline_valid": 94,
+          "bonds_exact": 95,
+          "bonds_fix": 2,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "charge_affected": 0,
+          "charge_exact": 93,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 94,
+          "charge_wrong": 0,
+          "extra_affected": 2,
+          "extra_wrong": 2,
+          "missing_affected": 0,
+          "missing_wrong": 0,
+          "nodes_exact": 94,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 94,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 94,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 3,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 94,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 93,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 94,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 95,
+          "remove_extras_fix": 2,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 96,
+          "restore_missing_exact": 93,
+          "restore_missing_fix": 0,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 94,
+          "topology_exact": 95,
+          "topology_fix": 2,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "30": {
+          "all_exact": 96,
+          "all_fix": 8,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 0,
+          "atom_wrong": 0,
+          "atoms_exact": 88,
+          "atoms_fix": 0,
+          "atoms_loss": 0,
+          "atoms_valid": 90,
+          "attempts": 96,
+          "baseline_exact": 88,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 8,
+          "baseline_valid": 90,
+          "bonds_exact": 96,
+          "bonds_fix": 8,
+          "bonds_loss": 0,
+          "bonds_valid": 96,
+          "charge_affected": 0,
+          "charge_exact": 88,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 90,
+          "charge_wrong": 0,
+          "extra_affected": 8,
+          "extra_wrong": 9,
+          "missing_affected": 4,
+          "missing_wrong": 5,
+          "nodes_exact": 88,
+          "nodes_fix": 0,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 88,
+          "nodes_orders_fix": 0,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 90,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 8,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 90,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 88,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 90,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 92,
+          "remove_extras_fix": 4,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 94,
+          "restore_missing_exact": 88,
+          "restore_missing_fix": 0,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 89,
+          "topology_exact": 96,
+          "topology_fix": 8,
+          "topology_loss": 0,
+          "topology_valid": 96
+        },
+        "40": {
+          "all_exact": 96,
+          "all_fix": 40,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 2,
+          "atom_wrong": 2,
+          "atoms_exact": 57,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 66,
+          "attempts": 96,
+          "baseline_exact": 56,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 40,
+          "baseline_valid": 65,
+          "bonds_exact": 93,
+          "bonds_fix": 37,
+          "bonds_loss": 0,
+          "bonds_valid": 94,
+          "charge_affected": 1,
+          "charge_exact": 56,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 65,
+          "charge_wrong": 1,
+          "extra_affected": 38,
+          "extra_wrong": 91,
+          "missing_affected": 16,
+          "missing_wrong": 17,
+          "nodes_exact": 57,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 57,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 66,
+          "nodes_topology_exact": 96,
+          "nodes_topology_fix": 40,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 66,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 56,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 65,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 79,
+          "remove_extras_fix": 23,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 91,
+          "restore_missing_exact": 57,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 65,
+          "topology_exact": 93,
+          "topology_fix": 37,
+          "topology_loss": 0,
+          "topology_valid": 94
+        },
+        "50": {
+          "all_exact": 96,
+          "all_fix": 83,
+          "all_loss": 0,
+          "all_valid": 96,
+          "atom_affected": 13,
+          "atom_wrong": 13,
+          "atoms_exact": 14,
+          "atoms_fix": 1,
+          "atoms_loss": 0,
+          "atoms_valid": 24,
+          "attempts": 96,
+          "baseline_exact": 13,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 83,
+          "baseline_valid": 23,
+          "bonds_exact": 77,
+          "bonds_fix": 64,
+          "bonds_loss": 0,
+          "bonds_valid": 82,
+          "charge_affected": 0,
+          "charge_exact": 13,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 23,
+          "charge_wrong": 0,
+          "extra_affected": 81,
+          "extra_wrong": 440,
+          "missing_affected": 47,
+          "missing_wrong": 76,
+          "nodes_exact": 14,
+          "nodes_fix": 1,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 14,
+          "nodes_orders_fix": 1,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 24,
+          "nodes_topology_exact": 94,
+          "nodes_topology_fix": 81,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 96,
+          "nodes_valid": 24,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 13,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 23,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 45,
+          "remove_extras_fix": 32,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 67,
+          "restore_missing_exact": 14,
+          "restore_missing_fix": 1,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 23,
+          "topology_exact": 77,
+          "topology_fix": 64,
+          "topology_loss": 0,
+          "topology_valid": 82
+        },
+        "all": {
+          "all_exact": 384,
+          "all_fix": 134,
+          "all_loss": 0,
+          "all_valid": 384,
+          "atom_affected": 16,
+          "atom_wrong": 16,
+          "atoms_exact": 253,
+          "atoms_fix": 3,
+          "atoms_loss": 0,
+          "atoms_valid": 274,
+          "attempts": 384,
+          "baseline_exact": 250,
+          "baseline_fix": 0,
+          "baseline_loss": 0,
+          "baseline_misses": 134,
+          "baseline_valid": 272,
+          "bonds_exact": 361,
+          "bonds_fix": 111,
+          "bonds_loss": 0,
+          "bonds_valid": 368,
+          "charge_affected": 1,
+          "charge_exact": 250,
+          "charge_fix": 0,
+          "charge_loss": 0,
+          "charge_valid": 272,
+          "charge_wrong": 1,
+          "extra_affected": 129,
+          "extra_wrong": 542,
+          "missing_affected": 67,
+          "missing_wrong": 98,
+          "nodes_exact": 253,
+          "nodes_fix": 3,
+          "nodes_loss": 0,
+          "nodes_orders_exact": 253,
+          "nodes_orders_fix": 3,
+          "nodes_orders_loss": 0,
+          "nodes_orders_valid": 274,
+          "nodes_topology_exact": 382,
+          "nodes_topology_fix": 132,
+          "nodes_topology_loss": 0,
+          "nodes_topology_valid": 384,
+          "nodes_valid": 274,
+          "order_affected": 0,
+          "order_wrong": 0,
+          "orders_exact": 250,
+          "orders_fix": 0,
+          "orders_loss": 0,
+          "orders_valid": 272,
+          "posterior_any_on_miss": 0,
+          "remove_extras_exact": 311,
+          "remove_extras_fix": 61,
+          "remove_extras_loss": 0,
+          "remove_extras_valid": 348,
+          "restore_missing_exact": 252,
+          "restore_missing_fix": 2,
+          "restore_missing_loss": 0,
+          "restore_missing_valid": 271,
+          "topology_exact": 361,
+          "topology_fix": 111,
+          "topology_loss": 0,
+          "topology_valid": 368
+        }
+      }
+    }
+  }
+}

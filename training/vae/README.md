@@ -9,6 +9,11 @@ for 50,000-draw comparisons, exact reconstruction and limitations in generated
 chemistry. The [research methods](experiments/vae/research-methods.md) include
 loading the frozen layers and differentiating through them.
 
+The [reconstruction study](experiments/vae/reconstruction-results.md) compares
+exact recovery by true atom count and the effect of size-conditioned degree
+coordination. Its [methods](experiments/vae/reconstruction-methods.md) describe
+the held-out panels and how to load the experimental decoder.
+
 The [group setup guide](experiments/vae/group-setup.md) covers CPU inference,
 evaluation of both saved bond heads and matched GPU training from the frozen
 control. All required weights and reconstruction rows are included on
