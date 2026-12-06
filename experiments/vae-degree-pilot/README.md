@@ -51,3 +51,17 @@ relative optimization quality, especially at other step sizes.
 
 The downloaded archive is `results-30617426.tgz` with SHA-256
 `b4ca40946b56ef285ac982078875d8633b4a6d50b161f3a1c570cd9c5b4b4062`.
+
+## Normalized latent updates
+
+DTU job **30618954** repeats the four matched starts, the
+33 optimization scorer calls per arm and all discrete rescoring
+with `--normalized-step 0.20`. Each step follows the negative
+gradient with an L2 length capped at 0.20. The normalization
+floors the denominator at `1e-8`. The trace records both the
+raw gradient norm and the actual latent displacement. Each
+arm uses the same key schedule and fixed scorer context as in
+the first comparison.
+
+The one-hour A10 submission uses source bundle SHA-256
+`a8dc47e6864a02accdc8eabd0c0bdb96dbc0350f9b16372e79aad48c50503d58`.

@@ -5,6 +5,7 @@ root=$(realpath -- "$1")
 native_python=$2
 model_cache=$3
 torch_deps=${4:-"$root/torch-deps"}
+if (( $# >= 4 )); then shift 4; else shift 3; fi
 test -n "${LSB_JOBID:-}"
 cd -- "$root"
 sha256sum --check SHA256SUMS
@@ -30,4 +31,4 @@ export CUDA_VISIBLE_DEVICES
 exec "$native_python" experiments/vae-degree-pilot/pilot.py \
     --config experiments/vae-degree-pilot/config.json \
     --motifs motifs.pt --degree motifs-degree.pt \
-    --cache "$model_cache" --output results
+    --cache "$model_cache" --output results "$@"

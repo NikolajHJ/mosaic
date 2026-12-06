@@ -87,9 +87,13 @@ class LatentOptimization:
     def graph(self):
         return self._graph
 
-    def step(self, evaluation):
+    def step(self, evaluation, *, normalized_step=None):
         if evaluation.graph is not self._graph:
             raise ValueError("VAE update requires the evaluation of the current decoded graph.")
+        if normalized_step is not None and (
+            not math.isfinite(normalized_step) or normalized_step <= 0
+        ):
+            raise ValueError("The normalized step bound must be positive and finite.")
         # JAX differentiated the scorer with respect to its two probability arrays.
         # Give those exact cotangents to the same Torch forward that produced them.
         active_outputs = []
@@ -99,9 +103,15 @@ class LatentOptimization:
                 active_outputs.append(output)
                 cotangents.append(torch.tensor(np.asarray(gradient), dtype=output.dtype))
         grad, = torch.autograd.grad(active_outputs, self.z, grad_outputs=cotangents)
-        proposed = self.z.detach() - self.learning_rate * grad
-        if not torch.isfinite(grad).all() or not torch.isfinite(proposed).all():
+        if not torch.isfinite(grad).all():
             raise FloatingPointError("Nonfinite VAE latent gradient or update.")
         self.last_gradient_norm = float(grad.double().norm())
+        rate = self.learning_rate if normalized_step is None else (
+            normalized_step / max(self.last_gradient_norm, 1e-8)
+        )
+        proposed = self.z.detach() - rate * grad
+        if not torch.isfinite(proposed).all():
+            raise FloatingPointError("Nonfinite VAE latent gradient or update.")
+        self.last_step_norm = float((proposed - self.z.detach()).double().norm())
         self._decode(proposed)
         return self.graph()

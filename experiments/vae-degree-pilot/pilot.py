@@ -106,8 +106,9 @@ def run_arm(state, loss, config, start, founder, output):
         if readout["valid"] and (key not in candidates or value < candidates[key][0]):
             candidates[key] = (value, step, hard, readout)
         if step + 1 < calls:
-            state.step(evaluation)
+            state.step(evaluation, normalized_step=config.get("normalized_step"))
             rows[-1]["latent_gradient_norm"] = state.last_gradient_norm
+            rows[-1]["latent_step_norm"] = state.last_step_norm
     write_json(output / "trace.json", rows)
     np.savez_compressed(
         output / "trajectory.npz",
@@ -168,6 +169,8 @@ def pocket_tokens(context, target):
 
 def main(args):
     config = json.loads(args.config.read_text(encoding="utf-8"))
+    if args.normalized_step is not None:
+        config["normalized_step"] = args.normalized_step
     if not args.preflight:
         if (
             not os.environ.get("LSB_JOBID")
@@ -238,4 +241,5 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--normalized-step", type=float)
     main(parser.parse_args())
