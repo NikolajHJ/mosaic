@@ -1,8 +1,14 @@
 # Ten matched Protenix Base and Tiny starts
 
-## Active retry on 5 December 2026
+## Active submission on 6 December 2026
 
-The v1 pilot failed before scoring because the launch command omitted the required plan SHA-256. DTU prohibits user changes to dependencies. After verifying replacement submissions, we cancelled the permanently blocked v1 array. The active pilot is `30594248[1]` and the dependent array is `30594249[2-10]%8`. Use `brd4-base10x60-v2` for the control, local and Work3 paths in place of v1. Receipts are `pilot.receipt.json` and `array.receipt.json`. New manifest SHA-256 is `965c23370acfba4c7deb550ad562e0a84164e5916b222961cfc31eccfd0cf981`. Only the launcher and worker checksum handling changed in the bundle. Original settings and pilot checks are unchanged. The v1 submissions below are historical.
+DTU accepted seed 1 as `30612132[1]` and the other seeds as `30612133[2-10]%8` after the previous pilot stopped at the storage check before scoring. The remaining seeds require a successful first-seed audit. All earlier submission IDs below are historical. The v2 output path, seeds, methods and source manifest are unchanged.
+
+New logs, receipts and pilot approval live under `/work3/s234818/mosaic/cohort-retry-20261206a/brd4-base10x60-v2` to limit home-directory writes. Each launch checks for 3.5 GiB of reserve plus 256 MiB for both studies. The local v2 folder includes `dec06-pilot.receipt.json` and `dec06-array.receipt.json`.
+
+## Earlier retry on 5 December 2026
+
+The v1 pilot failed before scoring because the launch command omitted the required plan SHA-256. DTU prohibits user changes to dependencies. After verifying replacement submissions, we cancelled the permanently blocked v1 array. The earlier pilot was `30594248[1]` and the dependent array is `30594249[2-10]%8`. Use `brd4-base10x60-v2` for the control, local and Work3 paths in place of v1. Receipts are `pilot.receipt.json` and `array.receipt.json`. New manifest SHA-256 is `965c23370acfba4c7deb550ad562e0a84164e5916b222961cfc31eccfd0cf981`. Only the launcher and worker checksum handling changed in the bundle. Original settings and pilot checks are unchanged. The v1 submissions below are historical.
 
 DTU accepted `30583717[1]` and `30583718[2-10]%8` on 4 December 2026. Each slot requests an exclusive 32 GB V100 for up to four hours. The first counts toward the ten. The other nine require its successful audit of 60 updates, nonzero movement, probe counts, safeguards, Base identity and clean shutdown. They verify the pilot evidence hash before starting. Neither submission changes or depends on the Tiny campaign or the separate bond study.
 

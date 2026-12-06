@@ -1,6 +1,12 @@
 # Matched BRD4 optimizer comparison
 
-## Active submission after Work3 cleanup on 5 December 2026
+## Active submission on 6 December 2026
+
+DTU accepted seed 1 as `30612130[1]` and the other seeds as `30612131[2-100]%8` after the previous pilot stopped at the storage check before scoring. The remaining seeds require a successful first-seed audit. All earlier submission IDs below are historical. The v2 output path, seeds, methods and source manifest are unchanged.
+
+New logs, receipts and pilot approval live under `/work3/s234818/mosaic/cohort-retry-20261206a/brd4-optimizers-100x60-v2` to limit home-directory writes. Each launch checks for 3.5 GiB of reserve plus 256 MiB for both studies. The local v2 folder includes `dec06-pilot.receipt.json` and `dec06-array.receipt.json`.
+
+## Earlier submission after Work3 cleanup on 5 December 2026
 
 DTU accepted pilot `30598874[1]` and dependent array `30598875[2-100]%8` at 20:54 CET. The previous pilot failed the quota guard before scoring. After verifying the replacements, we cancelled its permanently blocked array. The v2 paths, manifest, seed plan, pilot audit and quota reserve are unchanged. The new receipts are `r1-pilot.receipt.json` and `r1-array.receipt.json` in the v2 control and local directories.
 

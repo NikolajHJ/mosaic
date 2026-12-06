@@ -1,3 +1,7 @@
+### 2026-12-06 - Restarted the two comparisons blocked by Work3 quota
+
+DTU accepted [Tiny](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md) pilot 30612130 and array 30612131, and [Base](../training/vae/experiments/vae/protenix_stability/hessian/base10.md) pilot 30612132 and array 30612133. No scored updates were lost. Both use the original v2 manifests, a 3.5 GiB reserve and 256 MiB combined output allowance.
+
 ### 2026-12-05 - Requeued the 100 matched Tiny triplets after storage cleanup
 
 Pilot 30598874 and array 30598875 replace the quota-blocked submission. See the [study record](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md).
