@@ -55,7 +55,10 @@ def cache(model, tail, cal, records):
 
 def train(model, tail, cal, rows, args):
     before, occ, h, weight, a, b = cache(model, tail, cal, rows)
-    net = DegreePresence(h.shape[-1]).cuda()
+    with torch.random.fork_rng(devices=[]):
+        torch.random.default_generator.manual_seed(args.seed)
+        net = DegreePresence(h.shape[-1])
+    net = net.cuda()
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=0.0001)
     rng = torch.Generator(device="cuda").manual_seed(args.seed + 13)
     for step in range(1, args.steps + 1):

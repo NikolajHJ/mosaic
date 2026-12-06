@@ -9,10 +9,16 @@ from latentmol.representation import DecoderOutput
 class PresenceHead(nn.Module):
     """Use frozen pair states and the corrected graph to predict NO_BOND logits."""
 
-    def __init__(self, atom_classes, bond_classes, pair_width, *, width=48):
+    def __init__(
+        self, atom_classes, bond_classes, pair_width, *, width=48, path_context=False
+    ):
         super().__init__()
+        self.path_context = path_context
+        features = pair_width + 3 * bond_classes + 2 * atom_classes + 5
+        if path_context:
+            features += 2
         self.readout = nn.Sequential(
-            nn.Linear(pair_width + 3 * bond_classes + 2 * atom_classes + 5, width),
+            nn.Linear(features, width),
             nn.SiLU(),
             nn.Linear(width, width),
             nn.SiLU(),
@@ -31,18 +37,32 @@ class PresenceHead(nn.Module):
         degree = adj.sum(-1)
         degree_sum = degree[:, :, None] + degree[:, None, :]
         degree_diff = (degree[:, :, None] - degree[:, None, :]).abs()
-        two_hops = (adj @ adj).log1p()
+        common_neighbors = adj @ adj
         global_degree = degree.mean(-1)[:, None, None].expand_as(m)
-        statistics = torch.stack(
-            (m, degree_sum, degree_diff, two_hops, global_degree), -1
-        )
+        statistics = [
+            m,
+            degree_sum,
+            degree_diff,
+            common_neighbors.log1p(),
+            global_degree,
+        ]
+        if self.path_context:
+            strongest_two_hop = (adj[:, :, None, :] * adj[:, None, :, :]).amax(-1)
+            squared_degree = adj.square().sum(-1)
+            backtracking = adj * (
+                squared_degree[:, :, None] + squared_degree[:, None, :] - adj.square()
+            )
+            indirect_three_hop = (common_neighbors @ adj - backtracking).clamp_min(0)
+            statistics.extend([strongest_two_hop, indirect_three_hop.log1p()])
         paired = a[:, :, None] + a[:, None, :]
         different = (a[:, :, None] - a[:, None, :]).abs()
         # A final head retains the symmetry required by the hardening contract.
         edges = (pair_state + pair_state.transpose(1, 2)) * 0.5
         diff = (b - base_logits).clamp(-8, 8) / 4
         gaps = (b - b.amax(-1, keepdim=True)).clamp_min(-16) / 4
-        return torch.cat((edges, p, gaps, diff, paired, different, statistics), -1)
+        return torch.cat(
+            (edges, p, gaps, diff, paired, different, torch.stack(statistics, -1)), -1
+        )
 
     def apply_delta(self, decoded, delta, strength=1.0):
         b = decoded.symmetric_bond_logits

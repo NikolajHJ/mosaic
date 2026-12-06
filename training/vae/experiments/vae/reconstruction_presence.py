@@ -293,7 +293,10 @@ def main(args):
             torch.zeros(1, model.config.latent, device="cuda")
         )
         layer = PresenceHead(
-            raw.atoms.shape[-1], raw.bonds.shape[-1], states.pair_hidden.shape[-1]
+            raw.atoms.shape[-1],
+            raw.bonds.shape[-1],
+            states.pair_hidden.shape[-1],
+            path_context=args.path_context,
         ).cuda()
     if args.resume:
         import copy
@@ -347,4 +350,5 @@ if __name__ == "__main__":
     p.add_argument("--calibration", type=float, nargs=3)
     p.add_argument("--degree", type=Path)
     p.add_argument("--direction", choices=("both", "add"), default="both")
+    p.add_argument("--path-context", action="store_true")
     main(p.parse_args())

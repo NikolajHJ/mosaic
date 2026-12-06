@@ -362,15 +362,254 @@
       "torch": null
     },
     "degree-missing": {
-      "files": {},
+      "files": {
+        "inputs.json": "33ea7768b5523227773d52eac9fd984b1c902f35b103ed9eec074342e9bb3a0b",
+        "presence.pt": "eaf1164003aede0ba1360738131c613947e2ba3b31c01cfe55a540d9475094e3",
+        "prior.json": "fd4f480bd31b829df14685c5ec63def1aa97110a0005e6654de7270ac57060c6",
+        "prior.jsonl.gz": "d075e9733dcf332537aa14b2f24d1dfb2115177867076a09acd76ede37bb6b5a",
+        "training.json": "30784cd06522e1d3f247c6de65bca2b8a162754c223136edc0b5def6e58d657d",
+        "val.json": "98fe69c27831b112cd3c2b6e4322005a655e2cae7715f9cdf8e6ce692090a1e4",
+        "val.jsonl.gz": "485a2696dd617fd4be9c7281f7b53199d74bcdc914096188a211dcae51104f6d"
+      },
+      "gpu": "NVIDIA A10",
       "job_receipt": "Job <30616569> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "calibrated": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "degree": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "missing_0.35": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "missing_0.6": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "missing_1.0": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          }
+        },
+        "size": {}
+      },
       "scheduler": {
         "id": "30616569",
         "queue": "gpua10",
-        "runtime": "00:00:35",
-        "status": "RUN"
+        "runtime": "00:04:50",
+        "status": "DONE"
       },
-      "source": "115bf322d10c8cb05f383befeee93c9783dc48413a45ec009d82f07d67eb2d04"
+      "source": "115bf322d10c8cb05f383befeee93c9783dc48413a45ec009d82f07d67eb2d04",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1598,
+        "parameters": 6673,
+        "prior": 1024,
+        "real": 6144
+      },
+      "val": {
+        "counts": {
+          "calibrated": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "degree": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "missing_0.35": {
+            "amide": 2096,
+            "aromatic": 3315,
+            "exact": 3017,
+            "points": 4096,
+            "valid": 3437
+          },
+          "missing_0.6": {
+            "amide": 2009,
+            "aromatic": 3193,
+            "exact": 2953,
+            "points": 4096,
+            "valid": 3299
+          },
+          "missing_1.0": {
+            "amide": 1535,
+            "aromatic": 2549,
+            "exact": 2493,
+            "points": 4096,
+            "valid": 2622
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "calibrated": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "degree": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "missing_0.35": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "missing_0.6": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "missing_1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "calibrated": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "degree": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "missing_0.35": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "missing_0.6": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "missing_1.0": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "calibrated": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "degree": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "missing_0.35": {
+              "exact": 743,
+              "points": 1024,
+              "valid": 886
+            },
+            "missing_0.6": {
+              "exact": 717,
+              "points": 1024,
+              "valid": 840
+            },
+            "missing_1.0": {
+              "exact": 479,
+              "points": 1024,
+              "valid": 550
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "calibrated": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "degree": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "missing_0.35": {
+              "exact": 317,
+              "points": 1024,
+              "valid": 559
+            },
+            "missing_0.6": {
+              "exact": 279,
+              "points": 1024,
+              "valid": 467
+            },
+            "missing_1.0": {
+              "exact": 57,
+              "points": 1024,
+              "valid": 80
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
     },
     "degree-neighborhoods": {
       "files": {
@@ -1425,6 +1664,176 @@
         }
       }
     },
+    "edge-audit": {
+      "files": {},
+      "job_receipt": "Job <30616668> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616668",
+        "queue": "gpua10",
+        "runtime": "00:00:03",
+        "status": "EXIT"
+      },
+      "source": "b37026ac531f0d76de489c577d110d8e8e23346b575545de65773d8328a9bef9"
+    },
+    "edge-audit-v2": {
+      "edges": {
+        "20": {
+          "degree_discrepancy_l1": 32,
+          "extra": 18,
+          "extra_at_correct_degrees": 1,
+          "extra_spans_three_to_five": 8,
+          "extra_spans_two_bonds": 10,
+          "extras_above_all_missing": 9,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 14,
+          "missing": 6,
+          "missing_at_correct_degrees": 3,
+          "missing_between_components": 0,
+          "occurrences_both": 4
+        },
+        "20_atoms_match": {
+          "degree_discrepancy_l1": 32,
+          "extra": 18,
+          "extra_at_correct_degrees": 1,
+          "extra_spans_three_to_five": 8,
+          "extra_spans_two_bonds": 10,
+          "extras_above_all_missing": 9,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 13,
+          "missing": 6,
+          "missing_at_correct_degrees": 3,
+          "missing_between_components": 0,
+          "occurrences_both": 4
+        },
+        "30": {
+          "degree_discrepancy_l1": 78,
+          "extra": 42,
+          "extra_at_correct_degrees": 1,
+          "extra_spans_three_to_five": 13,
+          "extra_spans_two_bonds": 25,
+          "extras_above_all_missing": 18,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 29,
+          "missing": 12,
+          "missing_at_correct_degrees": 1,
+          "missing_between_components": 0,
+          "occurrences_both": 8
+        },
+        "30_atoms_match": {
+          "degree_discrepancy_l1": 76,
+          "extra": 41,
+          "extra_at_correct_degrees": 1,
+          "extra_spans_three_to_five": 13,
+          "extra_spans_two_bonds": 24,
+          "extras_above_all_missing": 18,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 28,
+          "missing": 12,
+          "missing_at_correct_degrees": 1,
+          "missing_between_components": 0,
+          "occurrences_both": 8
+        },
+        "40": {
+          "degree_discrepancy_l1": 372,
+          "extra": 159,
+          "extra_at_correct_degrees": 26,
+          "extra_spans_three_to_five": 53,
+          "extra_spans_two_bonds": 89,
+          "extras_above_all_missing": 117,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 139,
+          "missing": 152,
+          "missing_at_correct_degrees": 19,
+          "missing_between_components": 8,
+          "occurrences_both": 71
+        },
+        "40_atoms_match": {
+          "degree_discrepancy_l1": 366,
+          "extra": 156,
+          "extra_at_correct_degrees": 24,
+          "extra_spans_three_to_five": 53,
+          "extra_spans_two_bonds": 87,
+          "extras_above_all_missing": 114,
+          "fully_degree_balanced_wrong_topology": 0,
+          "misses": 130,
+          "missing": 147,
+          "missing_at_correct_degrees": 19,
+          "missing_between_components": 8,
+          "occurrences_both": 68
+        },
+        "50": {
+          "degree_discrepancy_l1": 1580,
+          "extra": 679,
+          "extra_at_correct_degrees": 89,
+          "extra_spans_three_to_five": 278,
+          "extra_spans_two_bonds": 292,
+          "extras_above_all_missing": 618,
+          "fully_degree_balanced_wrong_topology": 3,
+          "misses": 348,
+          "missing": 733,
+          "missing_at_correct_degrees": 95,
+          "missing_between_components": 146,
+          "occurrences_both": 231
+        },
+        "50_atoms_match": {
+          "degree_discrepancy_l1": 1202,
+          "extra": 514,
+          "extra_at_correct_degrees": 71,
+          "extra_spans_three_to_five": 221,
+          "extra_spans_two_bonds": 218,
+          "extras_above_all_missing": 463,
+          "fully_degree_balanced_wrong_topology": 3,
+          "misses": 285,
+          "missing": 554,
+          "missing_at_correct_degrees": 76,
+          "missing_between_components": 107,
+          "occurrences_both": 185
+        },
+        "all": {
+          "degree_discrepancy_l1": 2062,
+          "extra": 898,
+          "extra_at_correct_degrees": 117,
+          "extra_spans_three_to_five": 352,
+          "extra_spans_two_bonds": 416,
+          "extras_above_all_missing": 762,
+          "fully_degree_balanced_wrong_topology": 3,
+          "misses": 530,
+          "missing": 903,
+          "missing_at_correct_degrees": 118,
+          "missing_between_components": 154,
+          "occurrences_both": 314
+        },
+        "atom_types_match": {
+          "degree_discrepancy_l1": 1676,
+          "extra": 729,
+          "extra_at_correct_degrees": 97,
+          "extra_spans_three_to_five": 295,
+          "extra_spans_two_bonds": 339,
+          "extras_above_all_missing": 604,
+          "fully_degree_balanced_wrong_topology": 3,
+          "misses": 456,
+          "missing": 719,
+          "missing_at_correct_degrees": 99,
+          "missing_between_components": 115,
+          "occurrences_both": 265
+        }
+      },
+      "files": {
+        "edges.json": "fb6a828af778491081e30f905dcd11fa55bde6bd7e8a67ed64dd989c9a930823",
+        "edges.jsonl.gz": "c820625b335b7b7f764fb20367f1cd5a53daf7fa162d564bd7386169b584585d",
+        "inputs.json": "cd1de139b4b3de89261dec4f280170b592b37257b988feb2ae144b2b9d44b287"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616798> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616798",
+        "queue": "gpua10",
+        "runtime": "00:00:42",
+        "status": "DONE"
+      },
+      "source": "4dca8374b7d3ad1cdbe896be99a4d3c7d2bed4b1046e4b7aac17afae80460880",
+      "torch": null
+    },
     "fit-bonds": {
       "files": {},
       "job_receipt": "Job <30616073> is submitted to queue <gpuv100>.",
@@ -1432,9 +1841,156 @@
         "id": "30616073",
         "queue": "gpuv100",
         "runtime": "00:00:00",
-        "status": "PEND"
+        "status": "EXIT"
       },
       "source": "07914610ea8c57c05936b90454d164175644d2ff6621086614c64b1a0943c41d"
+    },
+    "fit-bonds-a10": {
+      "files": {
+        "adapters.pt": "338da696b25dfb3d7ce008d05961ffa5000ad7d2d256aa4f39e2593521121fb6",
+        "done.json": "301d9e86c167c1bff91c67652b7e4498d5867fff823d27f7dfe11c3e9736c64e",
+        "inputs.json": "8c20a3f0a312b45be7c2a86f65d0f934717cb610a72f930dcd86b63737eae445",
+        "prior.json": "15b3e87fe47855e0e40fca1934e43247c3f472a60285e84854765c18cd9bc283",
+        "prior.jsonl.gz": "1aac4b854109e0eb2b94df7c07a275a2c81eb0425c59af1b270441bc61e478d1",
+        "training.json": "cbfd222852092a50c478edced187ebd81b9ced16cbe121eecd2cdce3c1c64457",
+        "val.json": "ac5d24c7fe26753a48931f762b90ac201501ed5e2f898897276d27fd6e8345cc",
+        "val.jsonl.gz": "989415e84700ba77cec38dce155827ad3660bb62d1888bf50568e215b4c5e9e3"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616627> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "ce": {
+            "amide": 2105,
+            "aromatic": 397,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8019
+          },
+          "critical": {
+            "amide": 1450,
+            "aromatic": 410,
+            "exact": 0,
+            "points": 8192,
+            "valid": 7965
+          },
+          "parent": {
+            "amide": 2103,
+            "aromatic": 428,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8127
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616627",
+        "queue": "gpua10",
+        "runtime": "00:07:53",
+        "status": "DONE"
+      },
+      "source": "07914610ea8c57c05936b90454d164175644d2ff6621086614c64b1a0943c41d",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "draws": 8192,
+        "misses": 2697
+      },
+      "val": {
+        "counts": {
+          "ce": {
+            "amide": 1623,
+            "aromatic": 2665,
+            "exact": 2560,
+            "points": 4096,
+            "valid": 2728
+          },
+          "critical": {
+            "amide": 1988,
+            "aromatic": 3176,
+            "exact": 2890,
+            "points": 4096,
+            "valid": 3294
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "ce": {
+              "exact": 996,
+              "points": 1024,
+              "valid": 1002
+            },
+            "critical": {
+              "exact": 1010,
+              "points": 1024,
+              "valid": 1020
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "ce": {
+              "exact": 940,
+              "points": 1024,
+              "valid": 960
+            },
+            "critical": {
+              "exact": 965,
+              "points": 1024,
+              "valid": 992
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "ce": {
+              "exact": 535,
+              "points": 1024,
+              "valid": 615
+            },
+            "critical": {
+              "exact": 690,
+              "points": 1024,
+              "valid": 842
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "ce": {
+              "exact": 89,
+              "points": 1024,
+              "valid": 151
+            },
+            "critical": {
+              "exact": 225,
+              "points": 1024,
+              "valid": 440
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
     },
     "fit-degree": {
       "files": {
@@ -2271,9 +2827,327 @@
         "id": "30616394",
         "queue": "gpuv100",
         "runtime": "00:00:00",
-        "status": "PEND"
+        "status": "EXIT"
       },
       "source": "585a40d6d1d876fe149562263c45d706d6701683f76e1e312fa072362845c527"
+    },
+    "fit-ranked-a10": {
+      "files": {
+        "inputs.json": "2a918637f729b986b65fdec6cf3022a27aa2af95329d18d1d4df517249040a1a",
+        "presence.pt": "e7d87b70e11ccbf3891151e996af65e6f6fc72ff90c5083bb8d1849dd34cb4b9",
+        "prior.json": "e017815d39968f56f21c7732d8e90342d530a78f2bfbe1568e25a4dc2e1d7e1d",
+        "prior.jsonl.gz": "3616cca0212a3662cbc005ca4b1569ac51a1a1f0538028d9e048e1f65618579e",
+        "training.json": "a320359d0cf9b749931b27ff75cc75eb03590539dbf40881f15a316278150540",
+        "val.json": "a2d9f8f72c682d58fc6a84b122e6d4ac00f67a5e0412c7bc02556003da8e4509",
+        "val.jsonl.gz": "32794472c46ee5c8f38097f14b9999e16b555f9ff54ffb41a4a18538860f4742"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616626> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "calibrated": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "gap_0.35": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "gap_0.7": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_1.0": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "ranking_0.35": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "ranking_0.7": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "ranking_1.0": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616626",
+        "queue": "gpua10",
+        "runtime": "00:05:20",
+        "status": "DONE"
+      },
+      "source": "585a40d6d1d876fe149562263c45d706d6701683f76e1e312fa072362845c527",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1172,
+        "parameters": 6673,
+        "prior": 1024,
+        "real": 4096
+      },
+      "val": {
+        "counts": {
+          "calibrated": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "gap_0.35": {
+            "amide": 2044,
+            "aromatic": 3225,
+            "exact": 2948,
+            "points": 4096,
+            "valid": 3333
+          },
+          "gap_0.7": {
+            "amide": 1924,
+            "aromatic": 3080,
+            "exact": 2826,
+            "points": 4096,
+            "valid": 3193
+          },
+          "gap_1.0": {
+            "amide": 1505,
+            "aromatic": 2517,
+            "exact": 2380,
+            "points": 4096,
+            "valid": 2590
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          },
+          "ranking_0.35": {
+            "amide": 2034,
+            "aromatic": 3201,
+            "exact": 2938,
+            "points": 4096,
+            "valid": 3298
+          },
+          "ranking_0.7": {
+            "amide": 1846,
+            "aromatic": 2954,
+            "exact": 2767,
+            "points": 4096,
+            "valid": 3035
+          },
+          "ranking_1.0": {
+            "amide": 1444,
+            "aromatic": 2441,
+            "exact": 2407,
+            "points": 4096,
+            "valid": 2511
+          }
+        },
+        "size": {
+          "20": {
+            "calibrated": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.35": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.7": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_0.35": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_0.7": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "ranking_1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "calibrated": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.35": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 978
+            },
+            "gap_0.7": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "gap_1.0": {
+              "exact": 954,
+              "points": 1024,
+              "valid": 975
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "ranking_0.35": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "ranking_0.7": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "ranking_1.0": {
+              "exact": 954,
+              "points": 1024,
+              "valid": 975
+            }
+          },
+          "40": {
+            "calibrated": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "gap_0.35": {
+              "exact": 723,
+              "points": 1024,
+              "valid": 858
+            },
+            "gap_0.7": {
+              "exact": 669,
+              "points": 1024,
+              "valid": 816
+            },
+            "gap_1.0": {
+              "exact": 405,
+              "points": 1024,
+              "valid": 540
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            },
+            "ranking_0.35": {
+              "exact": 712,
+              "points": 1024,
+              "valid": 845
+            },
+            "ranking_0.7": {
+              "exact": 640,
+              "points": 1024,
+              "valid": 758
+            },
+            "ranking_1.0": {
+              "exact": 427,
+              "points": 1024,
+              "valid": 485
+            }
+          },
+          "50": {
+            "calibrated": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "gap_0.35": {
+              "exact": 269,
+              "points": 1024,
+              "valid": 484
+            },
+            "gap_0.7": {
+              "exact": 201,
+              "points": 1024,
+              "valid": 387
+            },
+            "gap_1.0": {
+              "exact": 20,
+              "points": 1024,
+              "valid": 62
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            },
+            "ranking_0.35": {
+              "exact": 270,
+              "points": 1024,
+              "valid": 463
+            },
+            "ranking_0.7": {
+              "exact": 171,
+              "points": 1024,
+              "valid": 287
+            },
+            "ranking_1.0": {
+              "exact": 25,
+              "points": 1024,
+              "valid": 38
+            }
+          }
+        }
+      }
     },
     "gated-gap": {
       "files": {
@@ -2638,6 +3512,132 @@
           }
         }
       }
+    },
+    "latent-audit": {
+      "files": {
+        "inputs.json": "33a79034869204d04a3ce650f583e368a096194ef28db9f8a5730c074cd6d7d7",
+        "latency_and_gradients.json": "8045cd89c3437e3322f0bb815258a0177612a3e01a07830cf5c83c953f2d3b53"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616641> is submitted to queue <gpua10>.",
+      "latency_and_gradients": {
+        "gradients": {
+          "large": {
+            "degree": {
+              "displacement_l2": 0.01,
+              "gradient_norm": {
+                "maximum": 3714.2607421875,
+                "median": 5.5019121170043945,
+                "p95": 98.46149826049793,
+                "p99": 236.8293136596683
+              },
+              "largest_coordinate_change": {
+                "maximum": 0.456571102142334,
+                "median": 0.002027466893196106,
+                "p95": 0.048481342196464466,
+                "p99": 0.14539944633841553
+              },
+              "median_cosine": 0.9997695684432983,
+              "min_cosine": -0.9992638230323792,
+              "negative_cosines": 4,
+              "points": 128,
+              "zeros": 0
+            },
+            "motifs": {
+              "displacement_l2": 0.01,
+              "gradient_norm": {
+                "maximum": 6197.7626953125,
+                "median": 6.169066429138184,
+                "p95": 220.90273513793883,
+                "p99": 634.2041705322276
+              },
+              "largest_coordinate_change": {
+                "maximum": 0.47451937198638916,
+                "median": 0.0022935569286346436,
+                "p95": 0.07112678512930866,
+                "p99": 0.3868165892362605
+              },
+              "median_cosine": 0.9997924566268921,
+              "min_cosine": -0.9987784624099731,
+              "negative_cosines": 4,
+              "points": 128,
+              "zeros": 0
+            }
+          },
+          "prior": {
+            "degree": {
+              "displacement_l2": 0.01,
+              "gradient_norm": {
+                "maximum": 2898.19287109375,
+                "median": 11.111997127532959,
+                "p95": 142.63739089965813,
+                "p99": 2106.4097033691414
+              },
+              "largest_coordinate_change": {
+                "maximum": 0.8003180623054504,
+                "median": 0.0034846216440200806,
+                "p95": 0.07610993310809125,
+                "p99": 0.1478142832219602
+              },
+              "median_cosine": 0.9995739459991455,
+              "min_cosine": -0.9775742292404175,
+              "negative_cosines": 2,
+              "points": 128,
+              "zeros": 0
+            },
+            "motifs": {
+              "displacement_l2": 0.01,
+              "gradient_norm": {
+                "maximum": 2898.1201171875,
+                "median": 11.11233139038086,
+                "p95": 142.64736785888664,
+                "p99": 2106.4488012695324
+              },
+              "largest_coordinate_change": {
+                "maximum": 0.8003182411193848,
+                "median": 0.003484576940536499,
+                "p95": 0.07610342279076567,
+                "p99": 0.1478308610618116
+              },
+              "median_cosine": 0.9995738863945007,
+              "min_cosine": -0.977574348449707,
+              "negative_cosines": 2,
+              "points": 128,
+              "zeros": 0
+            }
+          }
+        },
+        "median_ms": {
+          "large": {
+            "1": {
+              "degree": 91.91657050178037,
+              "motifs": 90.26097200330696
+            },
+            "16": {
+              "degree": 118.50403249991359,
+              "motifs": 117.27904199869954
+            }
+          },
+          "prior": {
+            "1": {
+              "degree": 68.38361799600534,
+              "motifs": 65.8399624953745
+            },
+            "16": {
+              "degree": 118.56920150239603,
+              "motifs": 117.56036150109139
+            }
+          }
+        }
+      },
+      "scheduler": {
+        "id": "30616641",
+        "queue": "gpua10",
+        "runtime": "00:01:54",
+        "status": "DONE"
+      },
+      "source": "799615212033f1d9f98301cbba131f7cb34ad8514281dedf0e680702edff2cc0",
+      "torch": "2.5.1+cu121"
     },
     "oracle-degree": {
       "files": {
@@ -3307,16 +4307,494 @@
       },
       "torch": "2.5.1+cu121"
     },
+    "path-context": {
+      "files": {
+        "inputs.json": "c00ed23c14e686c88a04df8a4e6956fe6f8af43cfe6e3ab0c79bca1d11ccee43",
+        "presence.pt": "6886a066bd9e5f3aee03e7cd65fe24caf4c79fba9cf9166c5ef2f3a2c6173543",
+        "prior.json": "9739127ef3e4ec93686be58a0b09d0565e6bca43989c2bdc6510a41f2cc4b825",
+        "prior.jsonl.gz": "6dc2f8445d4fc0f285941e1c2fb2df2cabf25639292e867dcb24ee2e41b98795",
+        "training.json": "ffa9e2008415687460559f5e85d84d7ffa39a965658f41b6d14a09065290b4f0",
+        "val.json": "0049fea1897fe3bf213743104d41068e3d7052be1dfb12a26af0635caacfb5b1",
+        "val.jsonl.gz": "2c27970e36f352addcf417463fa1ae68af53259bada2e156d2ddc770fd469381"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616863> is submitted to queue <gpua10>.",
+      "prior": {
+        "counts": {
+          "calibrated": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "degree": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.3": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          },
+          "gap_0.6": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "gap_0.85": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8136
+          },
+          "parent": {
+            "amide": 2065,
+            "aromatic": 418,
+            "exact": 0,
+            "points": 8192,
+            "valid": 8137
+          }
+        },
+        "size": {}
+      },
+      "scheduler": {
+        "id": "30616863",
+        "queue": "gpua10",
+        "runtime": "00:04:01",
+        "status": "DONE"
+      },
+      "source": "890cb1c9f2ea19dbcfdd86aa77118f4e000647f636847fcf8818cfdd8c9a096f",
+      "torch": "2.5.1+cu121",
+      "training": {
+        "misses": 1598,
+        "parameters": 6769,
+        "prior": 1024,
+        "real": 6144
+      },
+      "val": {
+        "counts": {
+          "calibrated": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "degree": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "gap_0.3": {
+            "amide": 2155,
+            "aromatic": 3383,
+            "exact": 3040,
+            "points": 4096,
+            "valid": 3533
+          },
+          "gap_0.6": {
+            "amide": 2078,
+            "aromatic": 3249,
+            "exact": 2859,
+            "points": 4096,
+            "valid": 3427
+          },
+          "gap_0.85": {
+            "amide": 1663,
+            "aromatic": 2730,
+            "exact": 2491,
+            "points": 4096,
+            "valid": 2813
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "calibrated": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "degree": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.3": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.6": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "gap_0.85": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "calibrated": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "degree": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.3": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.6": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "gap_0.85": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "calibrated": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "degree": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "gap_0.3": {
+              "exact": 758,
+              "points": 1024,
+              "valid": 918
+            },
+            "gap_0.6": {
+              "exact": 686,
+              "points": 1024,
+              "valid": 881
+            },
+            "gap_0.85": {
+              "exact": 483,
+              "points": 1024,
+              "valid": 674
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "calibrated": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "degree": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "gap_0.3": {
+              "exact": 325,
+              "points": 1024,
+              "valid": 623
+            },
+            "gap_0.6": {
+              "exact": 216,
+              "points": 1024,
+              "valid": 554
+            },
+            "gap_0.85": {
+              "exact": 51,
+              "points": 1024,
+              "valid": 147
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
+    "portable-replay": {
+      "files": {
+        "configuration.json": "2a31f796c05f8429fb1d80a6baf140cce4bb54671338f11bd1495d5f3b51861e",
+        "inputs.json": "fd032d187c6c0cfe699ecb5be16b9bcc22e9700af5b10fdc38210260e3658999",
+        "val.json": "531010d099fb7adb886df4fe1e2e7f61066ec662caa797efaa778976555e9c71",
+        "val.jsonl.gz": "86625b75c13daae65e65d50adb369196058e4ea96ad14eea0a6ff4aee2fab9f0"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616625> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616625",
+        "queue": "gpua10",
+        "runtime": "00:01:02",
+        "status": "DONE"
+      },
+      "source": "feba85c8a81efb9a053550bc516c065a9da32f9dac8e9a3d91c8fbae5e848197",
+      "torch": null,
+      "val": {
+        "counts": {
+          "1.0": {
+            "amide": 2140,
+            "aromatic": 3369,
+            "exact": 3032,
+            "points": 4096,
+            "valid": 3509
+          },
+          "calibration": {
+            "amide": 2051,
+            "aromatic": 3236,
+            "exact": 2952,
+            "points": 4096,
+            "valid": 3344
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          }
+        },
+        "size": {
+          "20": {
+            "1.0": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "calibration": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            }
+          },
+          "30": {
+            "1.0": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "calibration": {
+              "exact": 956,
+              "points": 1024,
+              "valid": 979
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            }
+          },
+          "40": {
+            "1.0": {
+              "exact": 760,
+              "points": 1024,
+              "valid": 911
+            },
+            "calibration": {
+              "exact": 721,
+              "points": 1024,
+              "valid": 862
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            }
+          },
+          "50": {
+            "1.0": {
+              "exact": 315,
+              "points": 1024,
+              "valid": 606
+            },
+            "calibration": {
+              "exact": 274,
+              "points": 1024,
+              "valid": 490
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            }
+          }
+        }
+      }
+    },
     "refine-degree": {
-      "files": {},
+      "files": {
+        "inputs.json": "0f97bb96ddfc2551febf70e04e6e840b7b6c03ed018179a0d8a18dae0639a367",
+        "refined.json": "97c09ee302a6ffb5b6672481dada365ecab62a70a875af500eec1f95c76f471a",
+        "refined.jsonl.gz": "a7787db8217b283353eace7a1eec549e306ca26e7d1e0ecc73dc21daab07b1dc"
+      },
+      "gpu": "NVIDIA A100-PCIE-40GB",
       "job_receipt": "Job <30616553> is submitted to queue <gpua100>.",
+      "refined": {
+        "seconds": 519.5938560160066,
+        "size": {
+          "20": {
+            "margin": {
+              "16": 191,
+              "24": 191,
+              "32": 192,
+              "4": 191,
+              "48": 192,
+              "8": 191,
+              "baseline_exact": 190,
+              "final_exact": 192,
+              "final_valid": 192,
+              "size": 192
+            },
+            "topology": {
+              "16": 192,
+              "24": 192,
+              "32": 192,
+              "4": 192,
+              "48": 192,
+              "8": 192,
+              "baseline_exact": 190,
+              "final_exact": 192,
+              "final_valid": 192,
+              "size": 192
+            }
+          },
+          "30": {
+            "margin": {
+              "16": 187,
+              "24": 187,
+              "32": 188,
+              "4": 186,
+              "48": 188,
+              "8": 187,
+              "baseline_exact": 179,
+              "final_exact": 188,
+              "final_valid": 190,
+              "size": 192
+            },
+            "topology": {
+              "16": 188,
+              "24": 188,
+              "32": 188,
+              "4": 186,
+              "48": 188,
+              "8": 187,
+              "baseline_exact": 179,
+              "final_exact": 188,
+              "final_valid": 191,
+              "size": 192
+            }
+          },
+          "40": {
+            "margin": {
+              "16": 171,
+              "24": 174,
+              "32": 175,
+              "4": 158,
+              "48": 175,
+              "8": 166,
+              "baseline_exact": 140,
+              "final_exact": 175,
+              "final_valid": 183,
+              "size": 192
+            },
+            "topology": {
+              "16": 176,
+              "24": 179,
+              "32": 179,
+              "4": 163,
+              "48": 179,
+              "8": 170,
+              "baseline_exact": 140,
+              "final_exact": 179,
+              "final_valid": 186,
+              "size": 192
+            }
+          },
+          "50": {
+            "margin": {
+              "16": 98,
+              "24": 104,
+              "32": 110,
+              "4": 75,
+              "48": 110,
+              "8": 85,
+              "baseline_exact": 54,
+              "final_exact": 110,
+              "final_valid": 146,
+              "size": 192
+            },
+            "topology": {
+              "16": 103,
+              "24": 112,
+              "32": 128,
+              "4": 82,
+              "48": 128,
+              "8": 93,
+              "baseline_exact": 54,
+              "final_exact": 128,
+              "final_valid": 163,
+              "size": 192
+            }
+          }
+        }
+      },
       "scheduler": {
         "id": "30616553",
         "queue": "gpua100",
-        "runtime": "00:00:00",
-        "status": "PEND"
+        "runtime": "00:08:50",
+        "status": "DONE"
       },
-      "source": "5dd81a67e8d8c3e66beeb96f6ca34e8256ca5195e9ce301bf71bc6da1cadebb8"
+      "source": "5dd81a67e8d8c3e66beeb96f6ca34e8256ca5195e9ce301bf71bc6da1cadebb8",
+      "torch": null
     },
     "refine-known": {
       "files": {
@@ -3442,6 +4920,149 @@
         "status": "DONE"
       },
       "source": "8dcada0980aa001f8b723afca85189c0d31c0a0503c5d12b06029ae9e1475148",
+      "torch": null
+    },
+    "scaffolds": {
+      "files": {
+        "inputs.json": "7d4dae55745dc5441e65ee11a7edbe08619874c51937812013b438dc247d35ee",
+        "scaffolds.json": "2520982670f9252638b232062f1d5e7ed4ecb6276a8388310b64a693ad8653b9"
+      },
+      "gpu": null,
+      "job_receipt": "Job <30616632> is submitted to queue <hpc>.",
+      "scaffolds": {
+        "n_train": 8192,
+        "scaffold_bootstrap": {
+          "all": {
+            "ci95_pp": [
+              7.039698652257358,
+              9.286567178956592
+            ],
+            "clusters": 7101
+          },
+          "large": {
+            "ci95_pp": [
+              13.945477132120795,
+              17.955708478513355
+            ],
+            "clusters": 3185
+          }
+        },
+        "subgroups": {
+          "all/aromatic": {
+            "degree_exact": 8590,
+            "gained": 981,
+            "lost": 83,
+            "n": 10687,
+            "parent_exact": 7692
+          },
+          "all/charged": {
+            "degree_exact": 299,
+            "gained": 39,
+            "lost": 3,
+            "n": 444,
+            "parent_exact": 263
+          },
+          "all/in_degree_training": {
+            "degree_exact": 643,
+            "gained": 0,
+            "lost": 0,
+            "n": 643,
+            "parent_exact": 643
+          },
+          "all/neutral": {
+            "degree_exact": 8482,
+            "gained": 968,
+            "lost": 94,
+            "n": 10756,
+            "parent_exact": 7608
+          },
+          "all/nonaromatic": {
+            "degree_exact": 191,
+            "gained": 26,
+            "lost": 14,
+            "n": 513,
+            "parent_exact": 179
+          },
+          "all/outside_degree_training": {
+            "degree_exact": 8138,
+            "gained": 1007,
+            "lost": 97,
+            "n": 10557,
+            "parent_exact": 7228
+          },
+          "all/sulfur": {
+            "degree_exact": 2941,
+            "gained": 333,
+            "lost": 29,
+            "n": 3668,
+            "parent_exact": 2637
+          },
+          "all/without_sulfur": {
+            "degree_exact": 5840,
+            "gained": 674,
+            "lost": 68,
+            "n": 7532,
+            "parent_exact": 5234
+          },
+          "large/aromatic": {
+            "degree_exact": 3423,
+            "gained": 969,
+            "lost": 83,
+            "n": 5308,
+            "parent_exact": 2537
+          },
+          "large/charged": {
+            "degree_exact": 148,
+            "gained": 39,
+            "lost": 3,
+            "n": 257,
+            "parent_exact": 112
+          },
+          "large/neutral": {
+            "degree_exact": 3315,
+            "gained": 955,
+            "lost": 94,
+            "n": 5343,
+            "parent_exact": 2454
+          },
+          "large/nonaromatic": {
+            "degree_exact": 40,
+            "gained": 25,
+            "lost": 14,
+            "n": 292,
+            "parent_exact": 29
+          },
+          "large/outside_degree_training": {
+            "degree_exact": 3463,
+            "gained": 994,
+            "lost": 97,
+            "n": 5600,
+            "parent_exact": 2566
+          },
+          "large/sulfur": {
+            "degree_exact": 1214,
+            "gained": 328,
+            "lost": 29,
+            "n": 1874,
+            "parent_exact": 915
+          },
+          "large/without_sulfur": {
+            "degree_exact": 2249,
+            "gained": 666,
+            "lost": 68,
+            "n": 3726,
+            "parent_exact": 1651
+          }
+        },
+        "training_scaffolds": 6486
+      },
+      "scheduler": {
+        "id": "30616632",
+        "queue": "hpc",
+        "runtime": "00:00:26",
+        "status": "DONE"
+      },
+      "source": "9122b8ccb91706cd7035a2ca7fe9c25ef911c5bc036b8651011276df05a7c518",
       "torch": null
     },
     "size-gate": {
@@ -3719,6 +5340,506 @@
           }
         }
       }
+    },
+    "size-prior": {
+      "files": {},
+      "job_receipt": "Job <30616676> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616676",
+        "queue": "gpua10",
+        "runtime": "00:00:03",
+        "status": "EXIT"
+      },
+      "source": "a977d606e5314ee7c17c5fef06cdb73574eddf279b18c8ddec074d5a95fdf8cd"
+    },
+    "size-prior-parent": {
+      "files": {
+        "inputs.json": "36b020aaf93a6211f99a3c10476cebdadf84860400a713219360e0f89de6f0f2",
+        "size_prior.json": "245a04d6fac2499f86139b5617b23a288c68a6ec1f537111a47845817078d39a",
+        "size_prior.jsonl.gz": "2420d6aa246203b02a93a0883445d476c1f63c6d0e3f0b83c8aaab427dbe8da5",
+        "size_prior_pair.json": "076e68e56d11be4656769a382d2f76584ecbafcda9bffd1777f3f8d42301b20e"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616980> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616980",
+        "queue": "gpua10",
+        "runtime": "00:03:52",
+        "status": "DONE"
+      },
+      "size_prior": {
+        "31-40": {
+          "anchor_mean": {
+            "draws": 2048,
+            "same_anchor": 1211,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 164,
+            "valid": 1469,
+            "valid_amide": 992,
+            "valid_aromatic": 1427,
+            "valid_target_bin": 1469,
+            "valid_target_bin_not_in_train_cohort": 258
+          },
+          "diagonal_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 470,
+            "unique_target_bin_not_in_train_cohort": 183,
+            "valid": 1652,
+            "valid_amide": 327,
+            "valid_aromatic": 80,
+            "valid_target_bin": 183,
+            "valid_target_bin_not_in_train_cohort": 183
+          },
+          "full_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 537,
+            "unique_target_bin_not_in_train_cohort": 218,
+            "valid": 1658,
+            "valid_amide": 329,
+            "valid_aromatic": 83,
+            "valid_target_bin": 218,
+            "valid_target_bin_not_in_train_cohort": 218
+          },
+          "half_posterior": {
+            "draws": 2048,
+            "same_anchor": 1181,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 241,
+            "valid": 1476,
+            "valid_amide": 1001,
+            "valid_aromatic": 1428,
+            "valid_target_bin": 1476,
+            "valid_target_bin_not_in_train_cohort": 295
+          },
+          "posterior": {
+            "draws": 2048,
+            "same_anchor": 932,
+            "target_bin": 2046,
+            "unique_target_bin_not_in_train_cohort": 340,
+            "valid": 1292,
+            "valid_amide": 883,
+            "valid_aromatic": 1250,
+            "valid_target_bin": 1291,
+            "valid_target_bin_not_in_train_cohort": 359
+          },
+          "standard": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 0,
+            "unique_target_bin_not_in_train_cohort": 0,
+            "valid": 2038,
+            "valid_amide": 508,
+            "valid_aromatic": 103,
+            "valid_target_bin": 0,
+            "valid_target_bin_not_in_train_cohort": 0
+          }
+        },
+        "41-50": {
+          "anchor_mean": {
+            "draws": 2048,
+            "same_anchor": 331,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 167,
+            "valid": 593,
+            "valid_amide": 356,
+            "valid_aromatic": 509,
+            "valid_target_bin": 593,
+            "valid_target_bin_not_in_train_cohort": 262
+          },
+          "diagonal_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 909,
+            "unique_target_bin_not_in_train_cohort": 18,
+            "valid": 661,
+            "valid_amide": 102,
+            "valid_aromatic": 30,
+            "valid_target_bin": 18,
+            "valid_target_bin_not_in_train_cohort": 18
+          },
+          "full_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 1051,
+            "unique_target_bin_not_in_train_cohort": 20,
+            "valid": 510,
+            "valid_amide": 74,
+            "valid_aromatic": 27,
+            "valid_target_bin": 20,
+            "valid_target_bin_not_in_train_cohort": 20
+          },
+          "half_posterior": {
+            "draws": 2048,
+            "same_anchor": 309,
+            "target_bin": 2047,
+            "unique_target_bin_not_in_train_cohort": 229,
+            "valid": 570,
+            "valid_amide": 338,
+            "valid_aromatic": 491,
+            "valid_target_bin": 569,
+            "valid_target_bin_not_in_train_cohort": 259
+          },
+          "posterior": {
+            "draws": 2048,
+            "same_anchor": 195,
+            "target_bin": 2045,
+            "unique_target_bin_not_in_train_cohort": 226,
+            "valid": 431,
+            "valid_amide": 272,
+            "valid_aromatic": 361,
+            "valid_target_bin": 430,
+            "valid_target_bin_not_in_train_cohort": 235
+          },
+          "standard": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 0,
+            "unique_target_bin_not_in_train_cohort": 0,
+            "valid": 2037,
+            "valid_amide": 499,
+            "valid_aromatic": 99,
+            "valid_target_bin": 0,
+            "valid_target_bin_not_in_train_cohort": 0
+          }
+        }
+      },
+      "size_prior_pair": {
+        "31-40/anchor_mean": {
+          "degree_amide": 1233,
+          "degree_aromatic": 1759,
+          "degree_valid_target": 1829,
+          "gained_valid_target": 372,
+          "lost_valid_target": 12,
+          "paired_ci95_pp": [
+            15.864213888617073,
+            19.292036111382927
+          ],
+          "parent_amide": 992,
+          "parent_aromatic": 1427,
+          "parent_valid_target": 1469,
+          "points": 2048,
+          "valid_change_pp": 17.578125
+        },
+        "31-40/diagonal_gaussian": {
+          "degree_amide": 25,
+          "degree_aromatic": 18,
+          "degree_valid_target": 116,
+          "gained_valid_target": 23,
+          "lost_valid_target": 90,
+          "paired_ci95_pp": [
+            -4.278907426172984,
+            -2.2640613238270153
+          ],
+          "parent_amide": 46,
+          "parent_aromatic": 27,
+          "parent_valid_target": 183,
+          "points": 2048,
+          "valid_change_pp": -3.271484375
+        },
+        "31-40/full_gaussian": {
+          "degree_amide": 29,
+          "degree_aromatic": 14,
+          "degree_valid_target": 131,
+          "gained_valid_target": 24,
+          "lost_valid_target": 111,
+          "paired_ci95_pp": [
+            -5.344690268774547,
+            -3.151403481225454
+          ],
+          "parent_amide": 50,
+          "parent_aromatic": 22,
+          "parent_valid_target": 218,
+          "points": 2048,
+          "valid_change_pp": -4.248046875
+        },
+        "31-40/half_posterior": {
+          "degree_amide": 1230,
+          "degree_aromatic": 1751,
+          "degree_valid_target": 1817,
+          "gained_valid_target": 364,
+          "lost_valid_target": 23,
+          "paired_ci95_pp": [
+            14.911271899760358,
+            18.389509350239642
+          ],
+          "parent_amide": 1001,
+          "parent_aromatic": 1428,
+          "parent_valid_target": 1476,
+          "points": 2048,
+          "valid_change_pp": 16.650390625
+        },
+        "31-40/posterior": {
+          "degree_amide": 1144,
+          "degree_aromatic": 1619,
+          "degree_valid_target": 1680,
+          "gained_valid_target": 433,
+          "lost_valid_target": 44,
+          "paired_ci95_pp": [
+            17.07264495780418,
+            20.91563629219582
+          ],
+          "parent_amide": 882,
+          "parent_aromatic": 1249,
+          "parent_valid_target": 1291,
+          "points": 2048,
+          "valid_change_pp": 18.994140625
+        },
+        "31-40/standard": {
+          "paired_ci95_pp": [
+            0.0,
+            0.0
+          ],
+          "points": 2048,
+          "valid_change_pp": 0.0
+        },
+        "41-50/anchor_mean": {
+          "degree_amide": 762,
+          "degree_aromatic": 1146,
+          "degree_valid_target": 1265,
+          "gained_valid_target": 707,
+          "lost_valid_target": 35,
+          "paired_ci95_pp": [
+            30.626987597317218,
+            34.99801240268278
+          ],
+          "parent_amide": 356,
+          "parent_aromatic": 509,
+          "parent_valid_target": 593,
+          "points": 2048,
+          "valid_change_pp": 32.8125
+        },
+        "41-50/diagonal_gaussian": {
+          "degree_amide": 4,
+          "degree_aromatic": 2,
+          "degree_valid_target": 8,
+          "gained_valid_target": 6,
+          "lost_valid_target": 16,
+          "paired_ci95_pp": [
+            -0.9366702751383429,
+            -0.03989222486165721
+          ],
+          "parent_amide": 6,
+          "parent_aromatic": 7,
+          "parent_valid_target": 18,
+          "points": 2048,
+          "valid_change_pp": -0.48828125
+        },
+        "41-50/full_gaussian": {
+          "degree_amide": 2,
+          "degree_aromatic": 4,
+          "degree_valid_target": 11,
+          "gained_valid_target": 11,
+          "lost_valid_target": 20,
+          "paired_ci95_pp": [
+            -0.9719655502883371,
+            0.0930593002883371
+          ],
+          "parent_amide": 7,
+          "parent_aromatic": 1,
+          "parent_valid_target": 20,
+          "points": 2048,
+          "valid_change_pp": -0.439453125
+        },
+        "41-50/half_posterior": {
+          "degree_amide": 726,
+          "degree_aromatic": 1098,
+          "degree_valid_target": 1212,
+          "gained_valid_target": 686,
+          "lost_valid_target": 43,
+          "paired_ci95_pp": [
+            29.199226064482254,
+            33.593742685517746
+          ],
+          "parent_amide": 337,
+          "parent_aromatic": 490,
+          "parent_valid_target": 569,
+          "points": 2048,
+          "valid_change_pp": 31.396484375
+        },
+        "41-50/posterior": {
+          "degree_amide": 666,
+          "degree_aromatic": 953,
+          "degree_valid_target": 1060,
+          "gained_valid_target": 674,
+          "lost_valid_target": 44,
+          "paired_ci95_pp": [
+            28.570553595669878,
+            32.95288390433012
+          ],
+          "parent_amide": 271,
+          "parent_aromatic": 360,
+          "parent_valid_target": 430,
+          "points": 2048,
+          "valid_change_pp": 30.76171875
+        },
+        "41-50/standard": {
+          "paired_ci95_pp": [
+            0.0,
+            0.0
+          ],
+          "points": 2048,
+          "valid_change_pp": 0.0
+        }
+      },
+      "source": "713c620571719175e12ff3c3485c8eece9bf42bb0285e6973932bc197617052c",
+      "torch": "2.5.1+cu121"
+    },
+    "size-prior-v2": {
+      "files": {
+        "inputs.json": "9f39e9c6e55cafa9084af38e0f951eab3c751950073e95126c22ee3b5b3ccad8",
+        "size_prior.json": "9b733028a6301fea7219fb93a292ac24cf268101ecda12c78372c23b0a878880",
+        "size_prior.jsonl.gz": "bc2df7da3553600a5aabbe87f4c6301560802cf1f7559ee07bd7267b31d61ca1"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616799> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616799",
+        "queue": "gpua10",
+        "runtime": "00:03:55",
+        "status": "DONE"
+      },
+      "size_prior": {
+        "31-40": {
+          "anchor_mean": {
+            "draws": 2048,
+            "same_anchor": 1481,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 210,
+            "valid": 1829,
+            "valid_amide": 1233,
+            "valid_aromatic": 1759,
+            "valid_target_bin": 1829,
+            "valid_target_bin_not_in_train_cohort": 348
+          },
+          "diagonal_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 470,
+            "unique_target_bin_not_in_train_cohort": 116,
+            "valid": 1561,
+            "valid_amide": 304,
+            "valid_aromatic": 69,
+            "valid_target_bin": 116,
+            "valid_target_bin_not_in_train_cohort": 116
+          },
+          "full_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 537,
+            "unique_target_bin_not_in_train_cohort": 131,
+            "valid": 1546,
+            "valid_amide": 300,
+            "valid_aromatic": 73,
+            "valid_target_bin": 131,
+            "valid_target_bin_not_in_train_cohort": 131
+          },
+          "half_posterior": {
+            "draws": 2048,
+            "same_anchor": 1445,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 308,
+            "valid": 1817,
+            "valid_amide": 1230,
+            "valid_aromatic": 1751,
+            "valid_target_bin": 1817,
+            "valid_target_bin_not_in_train_cohort": 372
+          },
+          "posterior": {
+            "draws": 2048,
+            "same_anchor": 1212,
+            "target_bin": 2046,
+            "unique_target_bin_not_in_train_cohort": 432,
+            "valid": 1681,
+            "valid_amide": 1145,
+            "valid_aromatic": 1620,
+            "valid_target_bin": 1680,
+            "valid_target_bin_not_in_train_cohort": 468
+          },
+          "standard": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 0,
+            "unique_target_bin_not_in_train_cohort": 0,
+            "valid": 2038,
+            "valid_amide": 508,
+            "valid_aromatic": 103,
+            "valid_target_bin": 0,
+            "valid_target_bin_not_in_train_cohort": 0
+          }
+        },
+        "41-50": {
+          "anchor_mean": {
+            "draws": 2048,
+            "same_anchor": 688,
+            "target_bin": 2048,
+            "unique_target_bin_not_in_train_cohort": 368,
+            "valid": 1265,
+            "valid_amide": 762,
+            "valid_aromatic": 1146,
+            "valid_target_bin": 1265,
+            "valid_target_bin_not_in_train_cohort": 576
+          },
+          "diagonal_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 909,
+            "unique_target_bin_not_in_train_cohort": 8,
+            "valid": 542,
+            "valid_amide": 80,
+            "valid_aromatic": 22,
+            "valid_target_bin": 8,
+            "valid_target_bin_not_in_train_cohort": 8
+          },
+          "full_gaussian": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 1051,
+            "unique_target_bin_not_in_train_cohort": 11,
+            "valid": 405,
+            "valid_amide": 55,
+            "valid_aromatic": 28,
+            "valid_target_bin": 11,
+            "valid_target_bin_not_in_train_cohort": 11
+          },
+          "half_posterior": {
+            "draws": 2048,
+            "same_anchor": 635,
+            "target_bin": 2047,
+            "unique_target_bin_not_in_train_cohort": 492,
+            "valid": 1213,
+            "valid_amide": 727,
+            "valid_aromatic": 1099,
+            "valid_target_bin": 1212,
+            "valid_target_bin_not_in_train_cohort": 576
+          },
+          "posterior": {
+            "draws": 2048,
+            "same_anchor": 484,
+            "target_bin": 2045,
+            "unique_target_bin_not_in_train_cohort": 541,
+            "valid": 1061,
+            "valid_amide": 667,
+            "valid_aromatic": 954,
+            "valid_target_bin": 1060,
+            "valid_target_bin_not_in_train_cohort": 576
+          },
+          "standard": {
+            "draws": 2048,
+            "same_anchor": 0,
+            "target_bin": 0,
+            "unique_target_bin_not_in_train_cohort": 0,
+            "valid": 2037,
+            "valid_amide": 499,
+            "valid_aromatic": 99,
+            "valid_target_bin": 0,
+            "valid_target_bin_not_in_train_cohort": 0
+          }
+        }
+      },
+      "source": "4dca8374b7d3ad1cdbe896be99a4d3c7d2bed4b1046e4b7aac17afae80460880",
+      "torch": "2.5.1+cu121"
     },
     "teacher": {
       "files": {
@@ -4004,15 +6125,216 @@
       "torch": null
     },
     "teacher-fit": {
-      "files": {},
+      "files": {
+        "adapters.pt": "51f2463ddc4ff1580d89376f18e1299dea94a0533cf34b1769dcdad1ce285358",
+        "inputs.json": "a29db4c650003197c978bf66f6537f14ed0953fd8555ff099847b1a6f9657f11",
+        "training.json": "ba7c8916e0d7c925e2d85198252a3f2dfd5580fa425a8759eb7c276c4d077719",
+        "val.json": "a14e08f8e481c487aff9249b3817508a6fadf8810fb2946d43b821df5997ef06",
+        "val.jsonl.gz": "16bc42f0d638553ed048aa22b7cee1d91f22dd1b37691115e702b79f9bb8ff5c"
+      },
+      "gpu": "NVIDIA A10",
       "job_receipt": "Job <30616574> is submitted to queue <gpua10>.",
       "scheduler": {
         "id": "30616574",
         "queue": "gpua10",
-        "runtime": "00:00:00",
-        "status": "PEND"
+        "runtime": "00:04:04",
+        "status": "DONE"
       },
-      "source": "d2654a638f8956c6afe8690a5f90f94ee46b5e57e3d1d5c7c21233c706cfc8c3"
+      "source": "d2654a638f8956c6afe8690a5f90f94ee46b5e57e3d1d5c7c21233c706cfc8c3",
+      "torch": null,
+      "training": {
+        "anchor": {
+          "median_teacher_distance": 0.282690167427063,
+          "old_exact": 494,
+          "sizes": {
+            "20": {
+              "exact": 189,
+              "points": 192
+            },
+            "30": {
+              "exact": 188,
+              "points": 192
+            },
+            "40": {
+              "exact": 161,
+              "points": 192
+            },
+            "50": {
+              "exact": 80,
+              "points": 192
+            }
+          },
+          "solved_teacher": 124
+        },
+        "strong_anchor": {
+          "median_teacher_distance": 0.7373765707015991,
+          "old_exact": 498,
+          "sizes": {
+            "20": {
+              "exact": 188,
+              "points": 192
+            },
+            "30": {
+              "exact": 186,
+              "points": 192
+            },
+            "40": {
+              "exact": 155,
+              "points": 192
+            },
+            "50": {
+              "exact": 66,
+              "points": 192
+            }
+          },
+          "solved_teacher": 97
+        },
+        "target_only": {
+          "median_teacher_distance": 0.16524654626846313,
+          "old_exact": 444,
+          "sizes": {
+            "20": {
+              "exact": 187,
+              "points": 192
+            },
+            "30": {
+              "exact": 183,
+              "points": 192
+            },
+            "40": {
+              "exact": 127,
+              "points": 192
+            },
+            "50": {
+              "exact": 68,
+              "points": 192
+            }
+          },
+          "solved_teacher": 121
+        }
+      },
+      "val": {
+        "counts": {
+          "anchor": {
+            "amide": 1723,
+            "aromatic": 2799,
+            "exact": 2608,
+            "points": 4096,
+            "valid": 2876
+          },
+          "parent": {
+            "amide": 1798,
+            "aromatic": 2899,
+            "exact": 2724,
+            "points": 4096,
+            "valid": 2978
+          },
+          "strong_anchor": {
+            "amide": 1736,
+            "aromatic": 2823,
+            "exact": 2654,
+            "points": 4096,
+            "valid": 2906
+          },
+          "target_only": {
+            "amide": 1599,
+            "aromatic": 2625,
+            "exact": 2347,
+            "points": 4096,
+            "valid": 2703
+          }
+        },
+        "size": {
+          "20": {
+            "anchor": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "parent": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "strong_anchor": {
+              "exact": 1001,
+              "points": 1024,
+              "valid": 1013
+            },
+            "target_only": {
+              "exact": 988,
+              "points": 1024,
+              "valid": 1008
+            }
+          },
+          "30": {
+            "anchor": {
+              "exact": 953,
+              "points": 1024,
+              "valid": 981
+            },
+            "parent": {
+              "exact": 955,
+              "points": 1024,
+              "valid": 977
+            },
+            "strong_anchor": {
+              "exact": 957,
+              "points": 1024,
+              "valid": 980
+            },
+            "target_only": {
+              "exact": 914,
+              "points": 1024,
+              "valid": 965
+            }
+          },
+          "40": {
+            "anchor": {
+              "exact": 583,
+              "points": 1024,
+              "valid": 710
+            },
+            "parent": {
+              "exact": 626,
+              "points": 1024,
+              "valid": 737
+            },
+            "strong_anchor": {
+              "exact": 613,
+              "points": 1024,
+              "valid": 719
+            },
+            "target_only": {
+              "exact": 407,
+              "points": 1024,
+              "valid": 596
+            }
+          },
+          "50": {
+            "anchor": {
+              "exact": 71,
+              "points": 1024,
+              "valid": 172
+            },
+            "parent": {
+              "exact": 142,
+              "points": 1024,
+              "valid": 251
+            },
+            "strong_anchor": {
+              "exact": 83,
+              "points": 1024,
+              "valid": 194
+            },
+            "target_only": {
+              "exact": 38,
+              "points": 1024,
+              "valid": 134
+            }
+          }
+        }
+      }
     },
     "thresholds": {
       "files": {
@@ -4203,13 +6525,133 @@
         },
         "size": null
       }
+    },
+    "transfer": {
+      "files": {},
+      "job_receipt": "Job <30616662> is submitted to queue <gpua10>.",
+      "scheduler": {
+        "id": "30616662",
+        "queue": "gpua10",
+        "runtime": "00:00:03",
+        "status": "EXIT"
+      },
+      "source": "bce905b537dbcc3c6e10407f6a8a3cf9212ac57002fb751a9f896dd84b8fc543"
+    },
+    "transfer-v2": {
+      "files": {
+        "inputs.json": "ffb3a4536d9068a8be0081e4ecc040b6ef869806fa4304e558c15d117c11782e",
+        "ordering.json": "3a23237a945341090315b20036f44069640deeeea39a2207bec569c36f0d97aa",
+        "pubchem.json": "7e1062d8e74d12d71d7cfbd84814a61948e59f64fa3355126604c4598a4bc590",
+        "pubchem.jsonl.gz": "d20566ff15528aa0f62b81f3a3e7a88562fc6cba626d7d667d41db8a8f3f8e0a",
+        "pubchem_rows.json": "d6b026506c5275b1cde6e4d53bffcba10bc712f03d442ced19680a2275658571",
+        "roundtrip.json": "195f6e26ce8193dbbdaf772a9d794fe2fc805418252e861cd1fc291d8e60dabf",
+        "roundtrip.jsonl.gz": "90430336632ed6e6b67515a7b0a9534cc498ad939044504f0046a65ae30446c3"
+      },
+      "gpu": "NVIDIA A10",
+      "job_receipt": "Job <30616797> is submitted to queue <gpua10>.",
+      "ordering": {
+        "counts": {
+          "codes_close": 256,
+          "labels_equal": 256,
+          "points": 256
+        },
+        "max_abs_mean_difference": 0.0
+      },
+      "pubchem": {
+        "counts": {
+          "degree": {
+            "amide": 2322,
+            "aromatic": 4446,
+            "exact": 4674,
+            "points": 5108,
+            "valid": 4915
+          },
+          "parent": {
+            "amide": 2286,
+            "aromatic": 4382,
+            "exact": 4611,
+            "points": 5108,
+            "valid": 4848
+          }
+        },
+        "size": {
+          "20": {
+            "degree": {
+              "exact": 1936,
+              "points": 2000,
+              "valid": 1987
+            },
+            "parent": {
+              "exact": 1936,
+              "points": 2000,
+              "valid": 1987
+            }
+          },
+          "30": {
+            "degree": {
+              "exact": 1848,
+              "points": 2000,
+              "valid": 1924
+            },
+            "parent": {
+              "exact": 1846,
+              "points": 2000,
+              "valid": 1921
+            }
+          },
+          "40": {
+            "degree": {
+              "exact": 890,
+              "points": 1108,
+              "valid": 1004
+            },
+            "parent": {
+              "exact": 829,
+              "points": 1108,
+              "valid": 940
+            }
+          }
+        }
+      },
+      "roundtrip": {
+        "degree": {
+          "canonicalizable": 4016,
+          "draws": 4096,
+          "exact": 623,
+          "rejected_canonical_input_disconnected": 4,
+          "rejected_canonical_input_not_label_preserving": 44,
+          "rejected_canonical_input_sanitization": 31,
+          "rejected_representation_roundtrip": 1,
+          "valid": 3927
+        },
+        "parent": {
+          "canonicalizable": 4016,
+          "draws": 4096,
+          "exact": 623,
+          "rejected_canonical_input_disconnected": 4,
+          "rejected_canonical_input_not_label_preserving": 44,
+          "rejected_canonical_input_sanitization": 31,
+          "rejected_representation_roundtrip": 1,
+          "valid": 3927
+        }
+      },
+      "scheduler": {
+        "id": "30616797",
+        "queue": "gpua10",
+        "runtime": "00:04:46",
+        "status": "DONE"
+      },
+      "source": "4dca8374b7d3ad1cdbe896be99a4d3c7d2bed4b1046e4b7aac17afae80460880",
+      "torch": "2.5.1+cu121"
     }
   },
   "runpod": {
     "billing": {
+      "chargedUsd": 0.13687137559463736,
       "deleted": true,
       "estimatedUsd": 0.20914418333333332,
       "hourlyUsd": 0.59,
+      "receiptSha256": "bcd78b53a92ae286d1ee18d0afba6167398947060ed314e18a10065f57a87e11",
       "started": "2026-12-06T13:28:50.866Z",
       "terminated": "2026-12-06 13:50:07 UTC"
     },

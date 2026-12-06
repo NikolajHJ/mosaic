@@ -59,6 +59,9 @@ bundle cannot replace them.
   adjustment to the absent-bond logit from decoder pair states and
   soft graph features. Gaussian examples penalize changes to prior
   decisions. Bonded categories retain their relative ranking.
+  The optional path context summarizes the strongest two-edge
+  path and the three-edge paths after removing immediate
+  backtracks through the edge being scored.
 * [Thresholds](reconstruction_thresholds.py) sweep a constant
   absent-bond shift. Given correct nodes and bonded types, the aligned
   target is recovered when the shift is at least the largest presence
@@ -73,6 +76,19 @@ bundle cannot replace them.
   to each occupied atom's degree from hidden atom states. A few continuous,
   symmetric updates coordinate incident bond scores toward those degrees.
   The size transition scales the learned correction.
+* [Edge audit](reconstruction_edge_audit.py) measures remaining wrong
+  edges within the alignment used for the diagnostic. It distinguishes
+  errors in degree from connections between the wrong atoms.
+* [Transfer](reconstruction_transfer.py) evaluates the added PubChem
+  test split and shuffles input slots before the normal encoding path.
+  It also checks whether generated graphs survive a decode, encode and
+  decode round trip. That check uses only graphs whose original labels
+  can be losslessly canonicalized.
+* [Size-conditioned sampling](reconstruction_size_prior.py) compares
+  ordinary Gaussian draws with distributions fitted to training
+  encodings and perturbations of those same encodings. It records
+  size, validity, motifs and unique graphs outside the sampled
+  training cohort.
 
 ## Reproduce a run
 
@@ -118,3 +134,8 @@ weights via `--resume`. The [registry](reconstruction_registry.py)
 checks archived hashes and recounts panel outcomes from compressed
 row records. Paired intervals describe the sampled rows at fixed
 weights and exclude training-seed variation.
+
+The original degree fits seeded batch sampling but did not seed
+the initial layer weights. Use the archived degree weights to
+replay those results. New runs seed both initialization and batch
+sampling.

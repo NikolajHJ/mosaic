@@ -79,6 +79,14 @@ On 4,096 Gaussian draws the identical change reduced validity from
 predicted occupancy. The prior and real reconstruction distributions
 see very different graphs at the decoder.
 
+The base reconstruction loss weights absent bonds at 0.1
+relative to present bonds. In an ideal classifier trained on
+these weighted labels, that changes the learned bond-to-no-bond
+odds by a factor of ten. This is one plausible contributor to
+the overly permissive edge decisions. The trained model also
+uses other losses and learned decoder layers, so the ablation
+does not identify the loss weight as the sole cause.
+
 | True heavy atoms | Attempts | Baseline exact | Exact with +1.2 | Misses separable by some per-graph threshold | Misses with true and false edge scores overlapping |
 |---|---:|---:|---:|---:|---:|
 | 11–20 | 512 | 499 | 505 | 8 | 4 |
@@ -295,6 +303,14 @@ gap adjustment gave 3,043 exact versus 3,032. Stronger adjustments
 and the other losses lost matches. The confirmed decoder stops at
 degree coordination.
 
+The general bond head with a critical-error loss also recovered
+more exact validation targets, from 2,724 to 2,890 of 4,096.
+On 8,192 Gaussian draws, validity fell from 8,127 to 7,965
+and amide yield fell from 2,103 to 1,450. Plain bond
+cross-entropy lost exact reconstructions as well. Fitting a
+presence residual with wider or stronger ranking penalties
+also lost matches relative to the size calibration alone.
+
 A replay of the original distillation experiment showed that the
 teacher still recovered all 134 previously solved training misses
 on a fresh forward pass. The direct and distilled students recovered
@@ -303,3 +319,205 @@ optimized codes were 2.92 and 2.76, versus 2.83 for the original
 encoding. Thus this student learned little of the teacher even on
 training rows. Its validation loss cannot be explained solely by
 generalization.
+
+
+
+The stronger teacher-only fit resolved that fitting problem on the
+training split. It reproduced 121/134 teacher hits and reduced the
+median error to the teacher latent from 2.83 to 0.17. It then got
+**2,347/4,096** held-out targets exact, versus **2,724/4,096** for
+the original encoder. Anchoring the student to the original encoding
+made that trade-off less severe, but the strongest anchored result
+was still **2,654/4,096**. Distillation through this encoder adapter
+did not transfer the lookup-like success of fitting individual
+latents. Decoder-side topology correction had the stronger held-out
+evidence in this study.
+
+## Checks beyond the pooled exact rate
+
+The exact gain persisted with scaffolds as the resampling unit.
+On the 11,200-row panel, the scaffold-cluster bootstrap 95% interval
+was **+7.04 to +9.29 percentage points**. For 10,557 molecules whose
+scaffold was absent from the 8,192 adaptation examples, exact
+matches rose from 7,228 to 8,138. Scaffold absence is with respect
+to the degree layer's training set. It does not assert absence
+from the larger base VAE pretraining corpus.
+
+Many of the remaining failures are close to the target in bond
+topology. On the 2,048-row diagnostic, of 432 misses that the
+target-topology substitution resolved, 129 had at most one
+presence disagreement, 220 at most two and 332 at most four.
+Those counts depend on the selected slot alignment. The largest
+targets still had a median of three presence disagreements
+among the 271 topology-recoverable misses.
+
+On the validation oracle, the 41–50-atom bin had 2,626 wrong
+bond labels among 489,701 occupied pairs in the parent and 1,430
+with degree coordination. Pair error fell from 0.536% to 0.292%.
+That bin had 70 and 164 exact molecules out of 512, respectively.
+The denominator includes nonbonds, so a high pair-wise score can
+coexist with many wrong molecular identities.
+
+The edge audit localized 416 of 898 extra edges to endpoints
+that were two bonds apart in the target. It also found 154 of
+903 missing edges across disconnected predicted components.
+Only three incorrect topologies already had every target
+degree correct. The remaining errors therefore include both
+wrong neighbor choice and wrong degree. A degree-preserving
+edge-swapping layer alone would leave many misses unresolved.
+
+The path-context pilot supplied two explicit features to the
+late presence head. It counted the strongest two-edge path
+and separated indirect three-edge paths from immediate
+backtracking. On matched validation, the mildest correction
+gave 3,040 exact versus 3,032 for the degree decoder. The
+same mild loss without the extra features gave 3,043. Both
+stronger path corrections lost matches. The mild path arm
+preserved the same validity and motif counts on 8,192
+Gaussian draws. These results do not support adding it to
+the confirmed model.
+
+The shared matched-panel evaluator replayed all 4,096 validation
+inputs through the same three arms. It reproduced all 12,288
+stored outcome records, including failed outputs.
+
+For real inputs, the number of reconstructed graphs that retained
+at least one aromatic ring when the target had one rose from
+8,398 to 9,565 out of 10,686. Exact aromatic-ring counts rose
+from 8,343 to 9,498. Amide presence was retained in 5,381 to
+6,235 out of 6,916 amide-bearing targets. Improved validity
+contributes to these increases because invalid outputs count
+as misses. The degree layer changes only bond presence scores
+and does not directly fit aromatic or amide labels.
+
+
+
+Using the degree decoder with the same 768 known inputs gave
+563 exact results in one pass, 642 within eight topology-weighted
+updates and **687/768** within 32. The 41–50-atom bin went from
+54 exact in one pass to 93 within eight updates and **128/192**
+within 32. At the full budget, the new decoder fixed 34 more
+inputs and lost 14 relative to the original decoder with the
+same refinement. All reported solutions survived replay.
+The median refined latent displacement for newly solved cases
+was 1.85 in L2 units. This search uses the supplied input graph
+and is separate from unconditional decoding.
+
+## Transfer to the added PubChem holdout
+
+On 5,108 additional test targets, exact reconstructions increased
+from **4,611 to 4,674**. The gain was +1.23 percentage points
+[0.93, 1.54]. On all 1,108 held-out targets in the 31–40 atom
+bin, the parent got 829 and the degree decoder got 890
+(74.82% to 80.32%). This split had no added targets above
+40 atoms. Shuffling all atom slots and padding for 256 of its
+larger graphs produced identical posterior means and identical
+hard output labels via the normal canonical input path.
+
+Re-encoding a generated graph is still a weakness. From
+4,096 matched Gaussian draws, 4,016 outputs per arm could be
+losslessly canonicalized for the encoder. Reconstructing from
+the new posterior mean kept exactly **623/4,016 (15.5%)** of
+those identities in either arm. A valid generated graph can
+therefore land at an encoding that decodes to a different
+valid graph. This remained true after the degree correction.
+
+## What the Gaussian panel does and does not establish
+
+Of the 50,000 matched standard-Gaussian draws, only two produced
+occupied counts above 30, and neither graph was valid. The degree
+decoder left 49,977 complete outcome records unchanged. Thus the
+Gaussian panel confirms preservation at the sizes the frozen
+model already generates. Large-molecule reconstruction gains do
+not imply strong large-molecule coverage under that prior.
+
+We tested a size-conditioned sampler through the frozen degree
+decoder. The reference encodings came from the training split.
+Each arm used 2,048 draws per size range.
+
+| Sampling strategy | Valid 31–40 | Unique outside cohort | Valid 41–50 | Unique outside cohort |
+|---|---:|---:|---:|---:|
+| Standard Gaussian | 0 | 0 | 0 | 0 |
+| Full covariance Gaussian fitted to encodings | 131 | 131 | 11 | 11 |
+| Encoded training means | 1,829 | 210 | 1,265 | 368 |
+| Half posterior standard deviation around training means | 1,817 | 308 | 1,212 | 492 |
+| Full posterior standard deviation around training means | 1,680 | 432 | 1,060 | 541 |
+
+The right-sized valid counts include anchors that reconstruct
+exactly. Unique counts exclude every identity in the 24,576-row
+training cohort used by this study. They do not measure novelty
+against the full pretraining dataset. The fitted Gaussian had
+little support for valid 41–50-atom graphs even after estimating
+cross-coordinate dependencies. Perturbing known encodings was
+a much stronger source of candidates at fixed decoder weights.
+
+We replayed the same 2,048 proposals per arm with the parent
+decoder. Full posterior perturbations in the 41–50-atom range
+gave **430/2,048** valid in-range graphs with the parent and
+**1,060/2,048** with degree coordination. The gain was +30.76
+points [28.57, 32.95]. Half posterior perturbations gave
+569 versus 1,212. The fitted full Gaussian was weak for both
+decoders and the change went the other way there. It gave 218
+versus 131 valid graphs in the 31–40 bin and 20 versus 11 in
+the 41–50 bin. The latent source matters for this correction.
+
+A separate experiment perturbed held-out validation encodings
+with matched isotropic noise of standard deviation 1.0 per
+latent coordinate. At 41–50 atoms, validity rose from 59 to
+187 out of 384 draws and exact reconstructions from 27 to 74.
+At 31–40 atoms the corresponding counts were 230 to 314 valid
+and 175 to 237 exact. The gain near real encodings also appears
+outside the training anchors used by the conditional sampler.
+
+## Architecture implications
+
+On an A10, median decoder-only latency for 16 large encoded
+inputs was 117.3 ms for the parent and 118.5 ms for the degree
+decoder. For a single large input, it was 90.3 and 91.9 ms.
+On 128 large encoded inputs, a random probe of the relaxed
+probabilities had finite, nonzero gradients in both arms. The
+95th-percentile norm fell from 220.9 to 98.5. Four directions
+still reversed across an L2 displacement of 0.01 in each arm.
+The same probe on 128 Gaussian draws gave near-identical results
+between the arms. These are decoder probes, separate from a
+downstream scoring objective.
+
+The results support testing connectivity supervision before
+increasing latent dimensions. Start by measuring invented and
+missing edges separately by input size. A plausible next training
+change is to focus the late decoder on the highest-scoring
+wrong neighbors for each atom, with a matched Gaussian guard.
+Include a degree-only control. Score on whole-graph exact identity,
+because almost all individual absent-pair predictions can be
+correct while the molecule is still wrong. The historical
+[GraphVAE study](https://arxiv.org/abs/1802.03480) also used
+one-shot probabilistic graphs and reported more difficulty
+at larger sizes.
+
+An alternative comparison would evaluate a scaffold-first decoder.
+The [junction-tree VAE](https://proceedings.mlr.press/v80/jin18a.html)
+uses substructure assembly to coordinate graph construction.
+Its discrete assembly path differs from the continuous logits
+required by the current optimizer. An invertible method such as
+[MoFlow](https://arxiv.org/abs/2006.10137) is another baseline
+for reconstruction. Its training-set inversion results and
+validity correction should be evaluated separately from
+held-out native argmax and relaxed-gradient behavior.
+
+
+
+## Compute and reproducibility
+
+Runpod supplied one A40 allocation for the time-sensitive oracle
+diagnostic and the time-boxed latent search. The provider billed
+**US$0.13687** including disk. The pod was deleted after copying
+its outputs. The optimizer ran to its time limit and wrote 336
+completed rows out of 384, so its recovery rate uses 336 as the
+denominator. All subsequent fits and larger validations ran on
+DTU. The machine-readable registry records named jobs, source
+digests and archived outputs. The packaged decoder and checkpoint
+remain opt-in on the research branch.
+
+The first launches of the transfer, edge audit and size-prior
+jobs exited before inference because the launcher duplicated a
+module prefix. Their `-v2` jobs use the verified entry points.

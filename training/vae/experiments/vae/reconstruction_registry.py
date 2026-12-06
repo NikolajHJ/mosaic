@@ -141,9 +141,23 @@ def report(root, earlier=None):
             "refined",
             "neighborhoods",
             "students",
+            "scaffolds",
+            "latency_and_gradients",
+            "ordering",
+            "roundtrip",
+            "edges",
+            "size_prior",
+            "size_prior_pair",
         ):
             if (d / (key + ".json")).is_file():
                 fields[key] = compact_training(d / (key + ".json"))
+        if (d / "pubchem.json").is_file():
+            summary = read(d / "pubchem.json")
+            panel = {r["index"]: r["smiles"] for r in read(d / "pubchem_rows.json")}
+            counts = verify_panel(d / "pubchem.jsonl.gz", summary, panel)
+            if counts["parent"]["points"] != len(panel):
+                raise ValueError(f"Incomplete PubChem panel in {name}")
+            fields["pubchem"] = {"counts": counts, "size": summary["target_size"]}
         fields["files"] = {
             f.name: file_sha256(f) for f in sorted(d.glob("*")) if f.is_file()
         }
@@ -165,6 +179,11 @@ def report(root, earlier=None):
             "terminated": bill["terminatedAt"],
             "deleted": not bill["error"],
         }
+    if (root / "runpod" / "provider-billing.json").is_file():
+        path = root / "runpod" / "provider-billing.json"
+        billing = result["runpod"].setdefault("billing", {})
+        billing["chargedUsd"] = read(path)["metadata"]["totals"]["totalAmount"]
+        billing["receiptSha256"] = file_sha256(path)
     if (root / "degree-decision.json").is_file():
         result["confirmation"] = read(root / "degree-decision.json")
     return result
