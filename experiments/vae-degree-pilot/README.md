@@ -65,3 +65,25 @@ the first comparison.
 
 The one-hour A10 submission uses source bundle SHA-256
 `a8dc47e6864a02accdc8eabd0c0bdb96dbc0350f9b16372e79aad48c50503d58`.
+
+The job finished all eight trajectories. Every measured displacement
+stayed within 0.000001 of the declared upper bound. The table shows
+distinct valid hard edits and how many improved on fresh contact scoring.
+
+| Start | Motifs valid / improved edits | Motifs-degree valid / improved edits |
+|---|---:|---:|
+| 19 atoms | 1 / 1 | 1 / 1 |
+| 25 atoms | 1 / 0 | 1 / 0 |
+| 35 atoms | 7 / 7 | 2 / 2 |
+| 43 atoms | 5 / 2 | 7 / 7 |
+| Total | 14 / 10 | 11 / 10 |
+
+Of the 132 recorded states per decoder, 120 passed the hard-graph
+check for `motifs` and 124 passed for `motifs-degree`. At 43 atoms,
+the best fresh contact loss improved by 0.00334 and 0.01542,
+respectively. At 35 atoms, both reached a best improvement of
+0.04300. The four starts show a dependence on initialization and
+provide a single observation in each size bin.
+
+The downloaded archive is `results-30618954.tgz` with SHA-256
+`0ddedd1365a3327ab232b4684e9b5d0f4f7e133fe17c0d7affdc98e1b4e58e2e`.

@@ -24,9 +24,8 @@ from torch.nn import functional as F
 GROUPS = {
     name: Chem.MolFromSmarts(pattern)
     for name, pattern in {
-        "amide": "[NX3][CX3](=[OX1])",
         "urea": "[N][CX3](=[OX1])[N]",
-        "cyclic_urea": "[N;R][CX3;R](=[OX1])[N;R]",
+        "cyclic_urea": "[N;R]@[CX3;R](=[OX1])@[N;R]",
         "sulfonamide": "S(=O)(=O)[N]",
         "ester": "[CX3](=[OX1])[OX2][#6]",
         "ether": "[#6;!$([#6]=[O])][OX2][#6;!$([#6]=[O])]",
@@ -199,6 +198,7 @@ def motif_counts(path):
                 counts["exact"] += int(smiles == row["target"])
                 counts["aromatic"] += int(out["rings"] > 0)
                 counts["aromatic_rings"] += out["rings"]
+                counts["amide"] += int(out["amide"])
                 mol = Chem.MolFromSmiles(smiles)
                 counts["readable"] += int(mol is not None)
                 if mol is not None:
