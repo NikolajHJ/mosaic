@@ -44,6 +44,15 @@ def blend(soft, hard, alpha):
     return RelaxedGraph(*fields)
 
 
+def fixed_anchor_transform(anchor, weight):
+    def transform(graph):
+        return RelaxedGraph(
+            *(torch.lerp(getattr(graph, k), getattr(anchor, k), weight) for k in FIELDS)
+        )
+
+    return transform
+
+
 def choose_blend(model, scorer, mask, row, calls):
     soft = decode(model, mask, row["latent"])
     hard = hard_from_graph(soft).to_relaxed(model.spec)
@@ -61,13 +70,15 @@ def choose_blend(model, scorer, mask, row, calls):
     raise ValueError("Nonfinite hard loss")
 
 
-def gradient(model, scorer, mask, z, straight=False, temp=1.0, alpha=0.0):
+def gradient(model, scorer, mask, z, straight=False, temp=1.0, alpha=0.0, transform=None):
     x = torch.as_tensor(z, dtype=torch.float32).reshape(1, -1).clone().requires_grad_(True)
     soft = graph_from_decoder(model.decode(x), model.spec, temperature=temp, fixed_active=mask)
     g = soft
     if straight or alpha:
         hard = hard_from_graph(soft).to_relaxed(model.spec)
         g = blend(soft, hard, 1.0 if straight else alpha)
+    if transform is not None:
+        g = transform(g)
     loss, _ = scorer(g)
     (v,) = torch.autograd.grad(loss, x)
     if not torch.isfinite(v).all():
@@ -75,14 +86,29 @@ def gradient(model, scorer, mask, z, straight=False, temp=1.0, alpha=0.0):
     return float(loss.detach()), v.flatten().numpy().astype(float)
 
 
-def walk(model, scorer, mask, first, straight, out, newton_rate=None, adaptive=False):
+def walk(
+    model,
+    scorer,
+    mask,
+    first,
+    straight,
+    out,
+    newton_rate=None,
+    adaptive=False,
+    *,
+    steps=15,
+    anchor_weight=0.0,
+):
     if adaptive and (straight or newton_rate is not None):
         raise ValueError("Use the adaptive blend only with first-order proposals")
+    if anchor_weight and (straight or adaptive or newton_rate is None or not 0 < anchor_weight < 1):
+        raise ValueError("Frozen-anchor blending requires rank-16 Newton and a weight in (0, 1)")
     rows = [first]
     scores = {graph_id(decode(model, mask, first["latent"])): first["hard_contact"]}
     radius = 0.5
     previous_proposal = None
-    for step in range(1, 16):
+    diagnostics = {}
+    for step in range(1, steps + 1):
         t = monotonic()
         prev = rows[-1]
         calls = Counter(center=1)
@@ -92,9 +118,23 @@ def walk(model, scorer, mask, first, straight, out, newton_rate=None, adaptive=F
             if adaptive
             else (1.0 if straight else 0.0, prev["hard_contact" if straight else "contact"])
         )
-        loss, v = gradient(model, scorer, mask, z, straight=straight, alpha=alpha)
-        if abs(loss - expected) > 2e-5:
-            raise ValueError("Center mismatch")
+        transform = None
+        derivative_scale = 1.0
+        if anchor_weight:
+            center_soft = decode(model, mask, z)
+            anchor = hard_from_graph(center_soft).to_relaxed(model.spec)
+
+            transform = fixed_anchor_transform(anchor, anchor_weight)
+            alpha = anchor_weight
+            expected = scorer.value(transform(center_soft))
+            calls["calibration"] += 1
+            derivative_scale = 1.0 / (1.0 - anchor_weight)
+            loss, v = gradient(model, scorer, mask, z, transform=transform)
+        else:
+            loss, v = gradient(model, scorer, mask, z, straight=straight, alpha=alpha)
+        if abs(loss - expected) > 2e-5 or not np.isfinite(loss):
+            raise ValueError("Center mismatch or nonfinite score")
+        v *= derivative_scale
         length = np.linalg.norm(v)
         delta = -v * min(60.0, radius / max(length, 1e-15))
         if newton_rate is not None and length:
@@ -102,12 +142,22 @@ def walk(model, scorer, mask, first, straight, out, newton_rate=None, adaptive=F
             from .curvature import newton_direction, PROPORTIONAL_EIGEN_FLOOR
 
             if previous_proposal is None or prev["accepted"]:
-                basis, raw, _ = block_krylov16(
-                    z, v, lambda group: batch_scorer(model, scorer, mask, group), 0.0025
-                )
+
+                def probes(group):
+                    for g, value in batch_scorer(model, scorer, mask, group, transform=transform):
+                        yield g * derivative_scale, value * derivative_scale
+
+                basis, raw, audit = block_krylov16(z, v, probes, 0.0025)
                 calls["probes"] += 2 * basis.shape[1]
-                small, _, _, _ = newton_direction(
-                    raw, basis.T @ v, None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR
+                subgradient = basis.T @ v
+                small, _, _, diagnostics = newton_direction(
+                    raw, subgradient, None, minimum_eigenvalue=PROPORTIONAL_EIGEN_FLOOR
+                )
+                width = np.diff(audit["offsets"], axis=1).ravel()
+                scalar_slope = np.diff(audit["probe_losses"], axis=1).ravel() / width
+                diagnostics.update(
+                    rank=basis.shape[1],
+                    slope_error=float(np.linalg.norm(scalar_slope - subgradient) / length),
                 )
                 previous_proposal = (basis @ small) * newton_rate
             delta = previous_proposal * min(
@@ -158,6 +208,8 @@ def walk(model, scorer, mask, first, straight, out, newton_rate=None, adaptive=F
             center_hard_fraction=alpha,
             center_scored_gap=prev["hard_contact"] - loss,
             gradient_norm=float(length),
+            curvature=diagnostics,
+            step_norm=float(np.linalg.norm(np.subtract(chosen["latent"], z))) if chosen else 0.0,
             calls=dict(calls),
             seconds=monotonic() - t,
         )

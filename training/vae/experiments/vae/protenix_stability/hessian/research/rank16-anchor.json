@@ -1,0 +1,4905 @@
+{
+  "archive": {
+    "starts": [
+      {
+        "slot": 1,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 57,
+            "relaxed_gain": 0.05529427528381348,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 1,
+            "relaxed_gain": 0.006931513547897339,
+            "hard_improvements": 0,
+            "hard_regressions": 1
+          },
+          "invalid": {
+            "count": 2,
+            "relaxed_gain": 0.010084927082061768,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 10007,
+        "distinct": 3,
+        "best_gain": 0.0,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.010809794068336487,
+            "found_best": false,
+            "hard_gain": -0.010809794068336487
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "5": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "10": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          }
+        }
+      },
+      {
+        "slot": 2,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 41,
+            "relaxed_gain": 0.011655449867248535,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 19,
+            "relaxed_gain": 0.052094072103500366,
+            "hard_improvements": 8,
+            "hard_regressions": 11
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 10258,
+        "distinct": 16,
+        "best_gain": 0.0,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.06877727806568146,
+            "found_best": false,
+            "hard_gain": -0.06877727806568146
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.04602859914302826,
+            "found_best": false,
+            "hard_gain": -0.04602859914302826
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.04602859914302826,
+            "found_best": false,
+            "hard_gain": -0.04602859914302826
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.04602859914302826,
+            "found_best": false,
+            "hard_gain": -0.04602859914302826
+          }
+        }
+      },
+      {
+        "slot": 3,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 41,
+            "relaxed_gain": 0.067185178399086,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 6,
+            "relaxed_gain": 0.06926009058952332,
+            "hard_improvements": 3,
+            "hard_regressions": 3
+          },
+          "invalid": {
+            "count": 13,
+            "relaxed_gain": 0.10781985521316528,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 10514,
+        "distinct": 9,
+        "best_gain": 0.1451837122440338,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.07979366183280945,
+            "found_best": false,
+            "hard_gain": 0.06539005041122437
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.07627493143081665,
+            "found_best": false,
+            "hard_gain": 0.06890878081321716
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.05139485001564026,
+            "found_best": false,
+            "hard_gain": 0.09378886222839355
+          },
+          "10": {
+            "scored": 9,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1451837122440338
+          }
+        }
+      },
+      {
+        "slot": 4,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 38,
+            "relaxed_gain": 0.010435879230499268,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 8,
+            "relaxed_gain": 0.14528888463974,
+            "hard_improvements": 4,
+            "hard_regressions": 4
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 10768,
+        "distinct": 8,
+        "best_gain": 0.07812801003456116,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.04636023938655853,
+            "found_best": false,
+            "hard_gain": 0.031767770648002625
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.022404491901397705,
+            "found_best": false,
+            "hard_gain": 0.05572351813316345
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.07812801003456116
+          },
+          "10": {
+            "scored": 8,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.07812801003456116
+          }
+        }
+      },
+      {
+        "slot": 5,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 34,
+            "relaxed_gain": 0.12742260098457336,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 6,
+            "relaxed_gain": 0.09180411696434021,
+            "hard_improvements": 4,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 20,
+            "relaxed_gain": 0.014879047870635986,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 11024,
+        "distinct": 7,
+        "best_gain": 0.08829496800899506,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.020726054906845093,
+            "found_best": false,
+            "hard_gain": 0.06756891310214996
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08829496800899506
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08829496800899506
+          },
+          "10": {
+            "scored": 7,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08829496800899506
+          }
+        }
+      },
+      {
+        "slot": 6,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 33,
+            "relaxed_gain": 0.03039771318435669,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 6,
+            "relaxed_gain": 0.10521036386489868,
+            "hard_improvements": 4,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 21,
+            "relaxed_gain": 0.05667869746685028,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 11282,
+        "distinct": 8,
+        "best_gain": 0.1514427810907364,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.01669374108314514,
+            "found_best": false,
+            "hard_gain": 0.13474904000759125
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.01669374108314514,
+            "found_best": false,
+            "hard_gain": 0.13474904000759125
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1514427810907364
+          },
+          "10": {
+            "scored": 8,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1514427810907364
+          }
+        }
+      },
+      {
+        "slot": 7,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 40,
+            "relaxed_gain": 0.041160643100738525,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 5,
+            "relaxed_gain": 0.051935672760009766,
+            "hard_improvements": 3,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 11536,
+        "distinct": 5,
+        "best_gain": 0.08476102352142334,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0013097524642944336,
+            "found_best": false,
+            "hard_gain": 0.0834512710571289
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08476102352142334
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08476102352142334
+          },
+          "10": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08476102352142334
+          }
+        }
+      },
+      {
+        "slot": 8,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 36,
+            "relaxed_gain": 0.012741267681121826,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 22,
+            "relaxed_gain": 0.1038505882024765,
+            "hard_improvements": 12,
+            "hard_regressions": 9
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 11793,
+        "distinct": 18,
+        "best_gain": 0.1150980293750763,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1150980293750763
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1150980293750763
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1150980293750763
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1150980293750763
+          }
+        }
+      },
+      {
+        "slot": 9,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 42,
+            "relaxed_gain": 0.06604117155075073,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 5,
+            "relaxed_gain": 0.07267311215400696,
+            "hard_improvements": 3,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 6,
+            "relaxed_gain": 0.04823136329650879,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 12052,
+        "distinct": 6,
+        "best_gain": 0.158937007188797,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.023594141006469727,
+            "found_best": false,
+            "hard_gain": 0.13534286618232727
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.158937007188797
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.158937007188797
+          },
+          "10": {
+            "scored": 6,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.158937007188797
+          }
+        }
+      },
+      {
+        "slot": 10,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 54,
+            "relaxed_gain": 0.028088241815567017,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 6,
+            "relaxed_gain": 0.06435731053352356,
+            "hard_improvements": 5,
+            "hard_regressions": 1
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 12305,
+        "distinct": 7,
+        "best_gain": 0.07135194540023804,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.003745138645172119,
+            "found_best": false,
+            "hard_gain": 0.06760680675506592
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.07135194540023804
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.07135194540023804
+          },
+          "10": {
+            "scored": 7,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.07135194540023804
+          }
+        }
+      },
+      {
+        "slot": 11,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 60,
+            "relaxed_gain": 0.21773964166641235,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 12561,
+        "distinct": 1,
+        "best_gain": 0.0,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "3": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "5": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "10": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          }
+        }
+      },
+      {
+        "slot": 12,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 1,
+            "relaxed_gain": 0.0171201229095459,
+            "hard_improvements": 1,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 59,
+            "relaxed_gain": 0.15548871457576752,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 12816,
+        "distinct": 2,
+        "best_gain": 0.020084425806999207,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.020084425806999207
+          },
+          "3": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.020084425806999207
+          },
+          "5": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.020084425806999207
+          },
+          "10": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.020084425806999207
+          }
+        }
+      },
+      {
+        "slot": 13,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 53,
+            "relaxed_gain": 0.15695515275001526,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 7,
+            "relaxed_gain": 0.1335245668888092,
+            "hard_improvements": 5,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 13072,
+        "distinct": 7,
+        "best_gain": 0.165373295545578,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.032146304845809937,
+            "found_best": false,
+            "hard_gain": 0.13322699069976807
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.032146304845809937,
+            "found_best": false,
+            "hard_gain": 0.13322699069976807
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.165373295545578
+          },
+          "10": {
+            "scored": 7,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.165373295545578
+          }
+        }
+      },
+      {
+        "slot": 14,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 22,
+            "relaxed_gain": 0.028810709714889526,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 8,
+            "relaxed_gain": 0.14145749807357788,
+            "hard_improvements": 3,
+            "hard_regressions": 5
+          },
+          "invalid": {
+            "count": 30,
+            "relaxed_gain": 0.09809079766273499,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 13328,
+        "distinct": 11,
+        "best_gain": 0.08705586194992065,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08705586194992065
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08705586194992065
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08705586194992065
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.08705586194992065
+          }
+        }
+      },
+      {
+        "slot": 15,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 4,
+            "relaxed_gain": 0.00016033649444580078,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 4,
+            "relaxed_gain": 0.09316134452819824,
+            "hard_improvements": 2,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 52,
+            "relaxed_gain": 0.07689398527145386,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 13585,
+        "distinct": 6,
+        "best_gain": 0.04384228587150574,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.02823026478290558,
+            "found_best": false,
+            "hard_gain": 0.015612021088600159
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04384228587150574
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04384228587150574
+          },
+          "10": {
+            "scored": 6,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04384228587150574
+          }
+        }
+      },
+      {
+        "slot": 16,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 54,
+            "relaxed_gain": 0.11743278801441193,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 6,
+            "relaxed_gain": 0.025954023003578186,
+            "hard_improvements": 4,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 13842,
+        "distinct": 7,
+        "best_gain": 0.05140405893325806,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.031381845474243164,
+            "found_best": false,
+            "hard_gain": 0.020022213459014893
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.05140405893325806
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.05140405893325806
+          },
+          "10": {
+            "scored": 7,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.05140405893325806
+          }
+        }
+      },
+      {
+        "slot": 17,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 3,
+            "relaxed_gain": 0.009972602128982544,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 1,
+            "relaxed_gain": 0.025807246565818787,
+            "hard_improvements": 0,
+            "hard_regressions": 1
+          },
+          "invalid": {
+            "count": 37,
+            "relaxed_gain": 0.07500118017196655,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 14098,
+        "distinct": 2,
+        "best_gain": 0.0,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.05362220108509064,
+            "found_best": false,
+            "hard_gain": -0.05362220108509064
+          },
+          "3": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "5": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          },
+          "10": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0
+          }
+        }
+      },
+      {
+        "slot": 18,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 4,
+            "relaxed_gain": 0.0073878467082977295,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 13,
+            "relaxed_gain": 0.09461571276187897,
+            "hard_improvements": 8,
+            "hard_regressions": 5
+          },
+          "invalid": {
+            "count": 43,
+            "relaxed_gain": 0.20070773363113403,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 14352,
+        "distinct": 11,
+        "best_gain": 0.11779744923114777,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.008126407861709595,
+            "found_best": false,
+            "hard_gain": 0.10967104136943817
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.11779744923114777
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.11779744923114777
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.11779744923114777
+          }
+        }
+      },
+      {
+        "slot": 19,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 1,
+            "relaxed_gain": 0.00040639936923980713,
+            "hard_improvements": 1,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 59,
+            "relaxed_gain": 0.20575642585754395,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 14615,
+        "distinct": 2,
+        "best_gain": 0.0051075369119644165,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0051075369119644165
+          },
+          "3": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0051075369119644165
+          },
+          "5": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0051075369119644165
+          },
+          "10": {
+            "scored": 2,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.0051075369119644165
+          }
+        }
+      },
+      {
+        "slot": 20,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 47,
+            "relaxed_gain": 0.023567557334899902,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 11,
+            "relaxed_gain": 0.05367875099182129,
+            "hard_improvements": 8,
+            "hard_regressions": 3
+          },
+          "invalid": {
+            "count": 2,
+            "relaxed_gain": 0.05266450345516205,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 14866,
+        "distinct": 11,
+        "best_gain": 0.13574019074440002,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13574019074440002
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13574019074440002
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13574019074440002
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13574019074440002
+          }
+        }
+      },
+      {
+        "slot": 21,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 1,
+            "relaxed_gain": 0.004007473587989807,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 3,
+            "relaxed_gain": 0.03210613131523132,
+            "hard_improvements": 1,
+            "hard_regressions": 2
+          },
+          "invalid": {
+            "count": 49,
+            "relaxed_gain": 0.0631069540977478,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 15121,
+        "distinct": 4,
+        "best_gain": 0.06861484050750732,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.11548778414726257,
+            "found_best": false,
+            "hard_gain": -0.04687294363975525
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.06861484050750732
+          },
+          "5": {
+            "scored": 4,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.06861484050750732
+          },
+          "10": {
+            "scored": 4,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.06861484050750732
+          }
+        }
+      },
+      {
+        "slot": 22,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 1,
+            "relaxed_gain": 0.0018196702003479004,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 4,
+            "relaxed_gain": 0.021868333220481873,
+            "hard_improvements": 4,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 55,
+            "relaxed_gain": 0.06843209266662598,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 15380,
+        "distinct": 8,
+        "best_gain": 0.044490694999694824,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.044490694999694824
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.044490694999694824
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.044490694999694824
+          },
+          "10": {
+            "scored": 8,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.044490694999694824
+          }
+        }
+      },
+      {
+        "slot": 23,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 60,
+            "relaxed_gain": 0.15619684755802155,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 15637,
+        "distinct": 3,
+        "best_gain": 0.04565395414829254,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04565395414829254
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04565395414829254
+          },
+          "5": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04565395414829254
+          },
+          "10": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04565395414829254
+          }
+        }
+      },
+      {
+        "slot": 24,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 26,
+            "relaxed_gain": 0.03047463297843933,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 11,
+            "relaxed_gain": 0.11625631153583527,
+            "hard_improvements": 7,
+            "hard_regressions": 4
+          },
+          "invalid": {
+            "count": 13,
+            "relaxed_gain": 0.06778132915496826,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 15888,
+        "distinct": 12,
+        "best_gain": 0.1101737767457962,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.00792396068572998,
+            "found_best": false,
+            "hard_gain": 0.10224981606006622
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.00792396068572998,
+            "found_best": false,
+            "hard_gain": 0.10224981606006622
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.00792396068572998,
+            "found_best": false,
+            "hard_gain": 0.10224981606006622
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1101737767457962
+          }
+        }
+      },
+      {
+        "slot": 25,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 3,
+            "relaxed_gain": 0.018237531185150146,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 10,
+            "relaxed_gain": 0.08187252283096313,
+            "hard_improvements": 6,
+            "hard_regressions": 4
+          },
+          "invalid": {
+            "count": 47,
+            "relaxed_gain": 0.0848030149936676,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 16144,
+        "distinct": 13,
+        "best_gain": 0.13895027339458466,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13895027339458466
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13895027339458466
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13895027339458466
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13895027339458466
+          }
+        }
+      },
+      {
+        "slot": 26,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 31,
+            "relaxed_gain": 0.042169421911239624,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 8,
+            "relaxed_gain": 0.06811657547950745,
+            "hard_improvements": 4,
+            "hard_regressions": 4
+          },
+          "invalid": {
+            "count": 21,
+            "relaxed_gain": 0.04804238677024841,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 16401,
+        "distinct": 7,
+        "best_gain": 0.13375571370124817,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.03270009160041809,
+            "found_best": false,
+            "hard_gain": 0.10105562210083008
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13375571370124817
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13375571370124817
+          },
+          "10": {
+            "scored": 7,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.13375571370124817
+          }
+        }
+      },
+      {
+        "slot": 27,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 1,
+            "relaxed_gain": 0.0019724667072296143,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 2,
+            "relaxed_gain": 0.10529197752475739,
+            "hard_improvements": 1,
+            "hard_regressions": 1
+          },
+          "invalid": {
+            "count": 57,
+            "relaxed_gain": 0.16118204593658447,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 16658,
+        "distinct": 3,
+        "best_gain": 0.2519853711128235,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.042562633752822876,
+            "found_best": false,
+            "hard_gain": 0.2094227373600006
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.2519853711128235
+          },
+          "5": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.2519853711128235
+          },
+          "10": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.2519853711128235
+          }
+        }
+      },
+      {
+        "slot": 28,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 4,
+            "relaxed_gain": 0.002282381057739258,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 1,
+            "relaxed_gain": 0.007856547832489014,
+            "hard_improvements": 1,
+            "hard_regressions": 0
+          },
+          "invalid": {
+            "count": 42,
+            "relaxed_gain": 0.1437661498785019,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 16913,
+        "distinct": 4,
+        "best_gain": 0.09592980146408081,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.005976587533950806,
+            "found_best": false,
+            "hard_gain": 0.08995321393013
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.09592980146408081
+          },
+          "5": {
+            "scored": 4,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.09592980146408081
+          },
+          "10": {
+            "scored": 4,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.09592980146408081
+          }
+        }
+      },
+      {
+        "slot": 29,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 19,
+            "relaxed_gain": 0.04855300486087799,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 5,
+            "relaxed_gain": 0.0515994131565094,
+            "hard_improvements": 4,
+            "hard_regressions": 1
+          },
+          "invalid": {
+            "count": 36,
+            "relaxed_gain": 0.1714152991771698,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 17169,
+        "distinct": 8,
+        "best_gain": 0.1491367667913437,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1491367667913437
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1491367667913437
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1491367667913437
+          },
+          "10": {
+            "scored": 8,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.1491367667913437
+          }
+        }
+      },
+      {
+        "slot": 30,
+        "transitions": {
+          "unchanged_graph": {
+            "count": 41,
+            "relaxed_gain": 0.027669072151184082,
+            "hard_improvements": 0,
+            "hard_regressions": 0
+          },
+          "changed_valid_graph": {
+            "count": 12,
+            "relaxed_gain": 0.06879134476184845,
+            "hard_improvements": 7,
+            "hard_regressions": 5
+          },
+          "invalid": {
+            "count": 0,
+            "relaxed_gain": 0,
+            "hard_improvements": null,
+            "hard_regressions": null
+          }
+        },
+        "seed": 17425,
+        "distinct": 10,
+        "best_gain": 0.04411710798740387,
+        "representative_regret": 0.0,
+        "trials": {
+          "1": {
+            "scored": 1,
+            "regret": 0.000483095645904541,
+            "found_best": false,
+            "hard_gain": 0.04363401234149933
+          },
+          "3": {
+            "scored": 3,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04411710798740387
+          },
+          "5": {
+            "scored": 5,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04411710798740387
+          },
+          "10": {
+            "scored": 10,
+            "regret": 0.0,
+            "found_best": true,
+            "hard_gain": 0.04411710798740387
+          }
+        }
+      }
+    ],
+    "five_vs_one": {
+      "mean": 0.01750345230102539,
+      "interval": [
+        0.009757531881332398,
+        0.027061431780457494
+      ],
+      "better": 19
+    },
+    "shortlist": {
+      "1": {
+        "mean_scored": 1,
+        "regret": 0.021015032629172006,
+        "worst_regret": 0.11548778414726257,
+        "found_best": 10,
+        "recovered": 0.06573199679454168
+      },
+      "3": {
+        "mean_scored": 2.8333333333333335,
+        "regret": 0.006715734302997589,
+        "worst_regret": 0.07627493143081665,
+        "found_best": 24,
+        "recovered": 0.08003129512071609
+      },
+      "5": {
+        "mean_scored": 4.3,
+        "regret": 0.0035115803281466165,
+        "worst_regret": 0.05139485001564026,
+        "found_best": 27,
+        "recovered": 0.08323544909556707
+      },
+      "10": {
+        "mean_scored": 6.566666666666666,
+        "regret": 0.001534286638100942,
+        "worst_regret": 0.04602859914302826,
+        "found_best": 29,
+        "recovered": 0.08521274278561274
+      }
+    },
+    "optimum_on_path": 0.08674702942371368,
+    "median_distinct": 7.0,
+    "representative_regret": 0.0
+  },
+  "blend_replay": {
+    "valid": 15,
+    "informative_within_seed_pairs": 19,
+    "weights": [
+      {
+        "weight": 0.0,
+        "absolute_gap": 0.03374889095624288,
+        "correct": 19
+      },
+      {
+        "weight": 0.5,
+        "absolute_gap": 0.01058001418908437,
+        "correct": 19
+      },
+      {
+        "weight": 0.8,
+        "absolute_gap": 0.002975398302078247,
+        "correct": 19
+      },
+      {
+        "weight": 0.95,
+        "absolute_gap": 0.0006413181622823079,
+        "correct": 19
+      }
+    ]
+  },
+  "pilots": {
+    "17": {
+      "contract": {
+        "attempts": 10,
+        "case_order": [
+          "anchor",
+          "relaxed"
+        ],
+        "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+        "fd_step": 0.0025,
+        "hardware": "NVIDIA A100-PCIE-40GB",
+        "job": "30616671",
+        "latent_step_cap": 0.5,
+        "manifest": "2eaf6cf1adc49626c106d47313ff120632f43aca8a929f1132161039a1e0365a",
+        "orders": [
+          [
+            17,
+            4,
+            20,
+            11,
+            15,
+            1,
+            10,
+            23,
+            18,
+            9,
+            24,
+            8,
+            6,
+            7,
+            22,
+            19,
+            16,
+            13,
+            12,
+            14,
+            5,
+            21,
+            2,
+            3,
+            0
+          ],
+          [
+            22,
+            5,
+            23,
+            3,
+            24,
+            14,
+            9,
+            7,
+            21,
+            6,
+            17,
+            15,
+            11,
+            12,
+            1,
+            16,
+            19,
+            4,
+            2,
+            13,
+            0,
+            20,
+            18,
+            10,
+            8
+          ],
+          [
+            21,
+            6,
+            5,
+            14,
+            4,
+            2,
+            19,
+            18,
+            10,
+            17,
+            24,
+            13,
+            15,
+            20,
+            22,
+            7,
+            12,
+            23,
+            16,
+            8,
+            0,
+            1,
+            11,
+            3,
+            9
+          ],
+          [
+            6,
+            3,
+            19,
+            1,
+            4,
+            23,
+            18,
+            21,
+            2,
+            15,
+            0,
+            7,
+            9,
+            20,
+            10,
+            13,
+            16,
+            24,
+            17,
+            22,
+            8,
+            5,
+            12,
+            14,
+            11
+          ],
+          [
+            6,
+            16,
+            19,
+            14,
+            21,
+            4,
+            10,
+            0,
+            20,
+            15,
+            13,
+            7,
+            3,
+            9,
+            5,
+            24,
+            22,
+            17,
+            12,
+            11,
+            8,
+            1,
+            18,
+            2,
+            23
+          ],
+          [
+            19,
+            18,
+            1,
+            13,
+            5,
+            6,
+            7,
+            4,
+            0,
+            20,
+            14,
+            15,
+            11,
+            17,
+            24,
+            22,
+            10,
+            21,
+            16,
+            12,
+            8,
+            23,
+            3,
+            9,
+            2
+          ],
+          [
+            5,
+            2,
+            22,
+            12,
+            15,
+            9,
+            8,
+            7,
+            17,
+            19,
+            16,
+            14,
+            23,
+            3,
+            24,
+            10,
+            20,
+            1,
+            18,
+            0,
+            6,
+            11,
+            13,
+            4,
+            21
+          ],
+          [
+            11,
+            23,
+            5,
+            24,
+            6,
+            20,
+            1,
+            16,
+            22,
+            2,
+            13,
+            3,
+            0,
+            17,
+            19,
+            7,
+            4,
+            10,
+            21,
+            9,
+            8,
+            14,
+            15,
+            12,
+            18
+          ],
+          [
+            16,
+            4,
+            0,
+            6,
+            20,
+            24,
+            17,
+            11,
+            21,
+            3,
+            1,
+            7,
+            23,
+            10,
+            18,
+            15,
+            12,
+            19,
+            5,
+            2,
+            9,
+            22,
+            14,
+            13,
+            8
+          ],
+          [
+            7,
+            13,
+            11,
+            21,
+            9,
+            5,
+            10,
+            8,
+            1,
+            20,
+            6,
+            17,
+            14,
+            24,
+            4,
+            19,
+            0,
+            22,
+            15,
+            3,
+            23,
+            12,
+            16,
+            2,
+            18
+          ],
+          [
+            5,
+            19,
+            14,
+            17,
+            0,
+            11,
+            20,
+            2,
+            22,
+            8,
+            6,
+            9,
+            4,
+            18,
+            10,
+            12,
+            1,
+            23,
+            24,
+            7,
+            16,
+            3,
+            15,
+            13,
+            21
+          ],
+          [
+            20,
+            3,
+            6,
+            23,
+            13,
+            4,
+            2,
+            7,
+            12,
+            1,
+            15,
+            0,
+            5,
+            9,
+            10,
+            24,
+            22,
+            11,
+            21,
+            16,
+            17,
+            14,
+            19,
+            18,
+            8
+          ]
+        ],
+        "rank": 16,
+        "rate": 328.47411083182004,
+        "seed": 17,
+        "setup_s": 42.472346291004214,
+        "source_founder": "34f89fddadcc0a98cf1f3e55b7f9e6753b2458e1ab617335ae51e87c3ba8ee38",
+        "weights": {
+          "anchor": 0.5,
+          "relaxed": 0.0
+        }
+      },
+      "finish": {
+        "attempts": 10,
+        "native_shutdown": "graceful",
+        "rescored": 7,
+        "total_s": 768.763652693
+      },
+      "arms": {
+        "anchor": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12989479303359985,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.1315087229013443,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.1364705115556717,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.1514059156179428,
+              "hard": -0.14571605622768402,
+              "hard_gain": 0.012396439909934998,
+              "fresh_gain": 0.007542216529448827,
+              "fresh_wins": 12,
+              "smiles": "FC1ONCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.16530632972717285,
+              "hard": -0.14666737616062164,
+              "hard_gain": 0.01334775984287262,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "ClC1ONCCC2CCCCC2C2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.11471759527921677,
+              "hard": -0.1644483208656311,
+              "hard_gain": 0.03112870454788208,
+              "fresh_gain": 0.02465938466290633,
+              "fresh_wins": 12,
+              "smiles": "CC12ON1CCCCCCCCC1CC3ON3N3CC4N2C14C31CC1"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.1274707317352295,
+              "hard": -0.16716088354587555,
+              "hard_gain": 0.033841267228126526,
+              "fresh_gain": 0.023596154525876045,
+              "fresh_wins": 12,
+              "smiles": "CCCCCCCCCC1CC2ON2N2CC3N4C(Cl)CCCC2C134"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.1274707317352295,
+              "hard": -0.16716088354587555,
+              "hard_gain": 0.033841267228126526,
+              "fresh_gain": 0.023596154525876045,
+              "fresh_wins": 12,
+              "smiles": "CCCCCCCCCC1CC2ON2N2CC3N4C(Cl)CCCC2C134"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.1274707317352295,
+              "hard": -0.16716088354587555,
+              "hard_gain": 0.033841267228126526,
+              "fresh_gain": 0.023596154525876045,
+              "fresh_wins": 12,
+              "smiles": "CCCCCCCCCC1CC2ON2N2CC3N4C(Cl)CCCC2C134"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.1274707317352295,
+              "hard": -0.16716088354587555,
+              "hard_gain": 0.033841267228126526,
+              "fresh_gain": 0.023596154525876045,
+              "fresh_wins": 12,
+              "smiles": "CCCCCCCCCC1CC2ON2N2CC3N4C(Cl)CCCC2C134"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.1274707317352295,
+              "hard": -0.16716088354587555,
+              "hard_gain": 0.033841267228126526,
+              "fresh_gain": 0.023596154525876045,
+              "fresh_wins": 12,
+              "smiles": "CCCCCCCCCC1CC2ON2N2CC3N4C(Cl)CCCC2C134"
+            }
+          ],
+          "mean": -0.022251266986131668,
+          "absolute": 0.0277472086250782,
+          "optimism": 0.0027479708194732668,
+          "center_input_gap": 0.012046045064926148,
+          "moves": 6,
+          "graph_improvements": 4,
+          "calls": {
+            "center": 10,
+            "probes": 224,
+            "hard": 17,
+            "trial": 36,
+            "calibration": 10
+          },
+          "seconds": 312.0142796570144,
+          "slope_error": 0.7871047342519994
+        },
+        "relaxed": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12989479303359985,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.13150326907634735,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.13376745581626892,
+              "hard": -0.13331961631774902,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "FC1CNCCCCCCCCC2CC3ON3N3CC4N1C24C31CO1"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.10947947949171066,
+              "hard": -0.13985298573970795,
+              "hard_gain": 0.006533369421958923,
+              "fresh_gain": 0.002064251651366552,
+              "fresh_wins": 7,
+              "smiles": "FC1CNC2CCCCCCCC3C2C2ON2N2CC4N1C34C21CO1"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.13951323926448822,
+              "hard": -0.16165204346179962,
+              "hard_gain": 0.028332427144050598,
+              "fresh_gain": 0.011922537659605345,
+              "fresh_wins": 12,
+              "smiles": "FC1ON1C1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.14111369848251343,
+              "hard": -0.16165204346179962,
+              "hard_gain": 0.028332427144050598,
+              "fresh_gain": 0.011922537659605345,
+              "fresh_wins": 12,
+              "smiles": "FC1ON1C1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.1444551795721054,
+              "hard": -0.16165204346179962,
+              "hard_gain": 0.028332427144050598,
+              "fresh_gain": 0.011922537659605345,
+              "fresh_wins": 12,
+              "smiles": "FC1ON1C1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.14502722024917603,
+              "hard": -0.16165204346179962,
+              "hard_gain": 0.028332427144050598,
+              "fresh_gain": 0.011922537659605345,
+              "fresh_wins": 12,
+              "smiles": "FC1ON1C1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.1405342072248459,
+              "hard": -0.16477617621421814,
+              "hard_gain": 0.031456559896469116,
+              "fresh_gain": 0.01757667524119218,
+              "fresh_wins": 12,
+              "smiles": "FCONC1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.14081396162509918,
+              "hard": -0.16477617621421814,
+              "hard_gain": 0.031456559896469116,
+              "fresh_gain": 0.01757667524119218,
+              "fresh_wins": 12,
+              "smiles": "FCONC1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.14087465405464172,
+              "hard": -0.16477617621421814,
+              "hard_gain": 0.031456559896469116,
+              "fresh_gain": 0.01757667524119218,
+              "fresh_wins": 12,
+              "smiles": "FCONC1CCCCCCCC2C1C1ON1NCC1NC12C1CC1"
+            }
+          ],
+          "mean": -0.01803465560078621,
+          "absolute": 0.01812422350049019,
+          "optimism": 4.478394985198975e-05,
+          "center_input_gap": 0.016076541692018508,
+          "moves": 10,
+          "graph_improvements": 3,
+          "calls": {
+            "center": 10,
+            "probes": 320,
+            "hard": 24,
+            "trial": 16,
+            "calibration": 0
+          },
+          "seconds": 383.286835470004,
+          "slope_error": 1.1190621459950778
+        }
+      },
+      "fresh_comparison": {
+        "mean": 0.006019479284683864,
+        "min": -0.008946597576141357,
+        "max": 0.012146592140197754,
+        "anchor_wins": 10,
+        "ties": 0
+      }
+    },
+    "18": {
+      "contract": {
+        "attempts": 10,
+        "case_order": [
+          "relaxed",
+          "anchor"
+        ],
+        "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+        "fd_step": 0.0025,
+        "hardware": "NVIDIA L40S",
+        "job": "30616672",
+        "latent_step_cap": 0.5,
+        "manifest": "2eaf6cf1adc49626c106d47313ff120632f43aca8a929f1132161039a1e0365a",
+        "orders": [
+          [
+            17,
+            4,
+            20,
+            11,
+            15,
+            1,
+            10,
+            23,
+            18,
+            9,
+            24,
+            8,
+            6,
+            7,
+            22,
+            19,
+            16,
+            13,
+            12,
+            14,
+            5,
+            21,
+            2,
+            3,
+            0
+          ],
+          [
+            22,
+            5,
+            23,
+            3,
+            24,
+            14,
+            9,
+            7,
+            21,
+            6,
+            17,
+            15,
+            11,
+            12,
+            1,
+            16,
+            19,
+            4,
+            2,
+            13,
+            0,
+            20,
+            18,
+            10,
+            8
+          ],
+          [
+            21,
+            6,
+            5,
+            14,
+            4,
+            2,
+            19,
+            18,
+            10,
+            17,
+            24,
+            13,
+            15,
+            20,
+            22,
+            7,
+            12,
+            23,
+            16,
+            8,
+            0,
+            1,
+            11,
+            3,
+            9
+          ],
+          [
+            6,
+            3,
+            19,
+            1,
+            4,
+            23,
+            18,
+            21,
+            2,
+            15,
+            0,
+            7,
+            9,
+            20,
+            10,
+            13,
+            16,
+            24,
+            17,
+            22,
+            8,
+            5,
+            12,
+            14,
+            11
+          ],
+          [
+            6,
+            16,
+            19,
+            14,
+            21,
+            4,
+            10,
+            0,
+            20,
+            15,
+            13,
+            7,
+            3,
+            9,
+            5,
+            24,
+            22,
+            17,
+            12,
+            11,
+            8,
+            1,
+            18,
+            2,
+            23
+          ],
+          [
+            19,
+            18,
+            1,
+            13,
+            5,
+            6,
+            7,
+            4,
+            0,
+            20,
+            14,
+            15,
+            11,
+            17,
+            24,
+            22,
+            10,
+            21,
+            16,
+            12,
+            8,
+            23,
+            3,
+            9,
+            2
+          ],
+          [
+            5,
+            2,
+            22,
+            12,
+            15,
+            9,
+            8,
+            7,
+            17,
+            19,
+            16,
+            14,
+            23,
+            3,
+            24,
+            10,
+            20,
+            1,
+            18,
+            0,
+            6,
+            11,
+            13,
+            4,
+            21
+          ],
+          [
+            11,
+            23,
+            5,
+            24,
+            6,
+            20,
+            1,
+            16,
+            22,
+            2,
+            13,
+            3,
+            0,
+            17,
+            19,
+            7,
+            4,
+            10,
+            21,
+            9,
+            8,
+            14,
+            15,
+            12,
+            18
+          ],
+          [
+            16,
+            4,
+            0,
+            6,
+            20,
+            24,
+            17,
+            11,
+            21,
+            3,
+            1,
+            7,
+            23,
+            10,
+            18,
+            15,
+            12,
+            19,
+            5,
+            2,
+            9,
+            22,
+            14,
+            13,
+            8
+          ],
+          [
+            7,
+            13,
+            11,
+            21,
+            9,
+            5,
+            10,
+            8,
+            1,
+            20,
+            6,
+            17,
+            14,
+            24,
+            4,
+            19,
+            0,
+            22,
+            15,
+            3,
+            23,
+            12,
+            16,
+            2,
+            18
+          ],
+          [
+            5,
+            19,
+            14,
+            17,
+            0,
+            11,
+            20,
+            2,
+            22,
+            8,
+            6,
+            9,
+            4,
+            18,
+            10,
+            12,
+            1,
+            23,
+            24,
+            7,
+            16,
+            3,
+            15,
+            13,
+            21
+          ],
+          [
+            20,
+            3,
+            6,
+            23,
+            13,
+            4,
+            2,
+            7,
+            12,
+            1,
+            15,
+            0,
+            5,
+            9,
+            10,
+            24,
+            22,
+            11,
+            21,
+            16,
+            17,
+            14,
+            19,
+            18,
+            8
+          ]
+        ],
+        "rank": 16,
+        "rate": 328.47411083182004,
+        "seed": 18,
+        "setup_s": 13.797176495019812,
+        "source_founder": "b38ab0f4dc0624650afd05b304e0d25c6c34f067f5c03588b22d6b2797c94def",
+        "weights": {
+          "anchor": 0.5,
+          "relaxed": 0.0
+        }
+      },
+      "finish": {
+        "attempts": 10,
+        "native_shutdown": "graceful",
+        "rescored": 6,
+        "total_s": 538.6931557960052
+      },
+      "arms": {
+        "anchor": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.08343908190727234,
+              "hard": -0.08683861792087555,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "O=C1OC[SH]2C3OC3CCCNCC3C4C5C(O1)C1CC1C5OC2C34"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.09409633278846741,
+              "hard": -0.09204155951738358,
+              "hard_gain": 0.005202941596508026,
+              "fresh_gain": -0.0028003000964721045,
+              "fresh_wins": 4,
+              "smiles": "O=C1OC[SH]2C3OC3CCCNCC3C4c5c(cccc5OC2C34)O1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.13758283853530884,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.1380089968442917,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.15233923494815826,
+              "hard": -0.15254510939121246,
+              "hard_gain": 0.06570649147033691,
+              "fresh_gain": 0.03669470983246962,
+              "fresh_wins": 12,
+              "smiles": "CC(NCCCC1CC1)N1COC(=O)Oc2cccc3c2CCC1O3"
+            }
+          ],
+          "mean": -0.0028884731233119964,
+          "absolute": 0.003299427777528763,
+          "optimism": 0.00020547732710838318,
+          "center_input_gap": 0.000794125348329544,
+          "moves": 4,
+          "graph_improvements": 2,
+          "calls": {
+            "center": 10,
+            "probes": 160,
+            "hard": 7,
+            "trial": 16,
+            "calibration": 10
+          },
+          "seconds": 165.3985627150396,
+          "slope_error": 0.005650559964023155
+        },
+        "relaxed": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.08343908190727234,
+              "hard": -0.08683861792087555,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "O=C1OC[SH]2C3OC3CCCNCC3C4C5C(O1)C1CC1C5OC2C34"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.09692782163619995,
+              "hard": -0.09204155951738358,
+              "hard_gain": 0.005202941596508026,
+              "fresh_gain": -0.0028003000964721045,
+              "fresh_wins": 4,
+              "smiles": "O=C1OC[SH]2C3OC3CCCNCC3C4C5C(CCCC5OC2C34)O1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.12668125331401825,
+              "hard": -0.12662868201732635,
+              "hard_gain": 0.039790064096450806,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CCNCCCC1CC1N1COC(=O)OC2CCCC3OC1CCC23"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.10685206204652786,
+              "hard": -0.14364537596702576,
+              "hard_gain": 0.05680675804615021,
+              "fresh_gain": 0.018333389113346737,
+              "fresh_wins": 10,
+              "smiles": "CC1NC2CCC3OC3N2C1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.11282062530517578,
+              "hard": -0.14808036386966705,
+              "hard_gain": 0.061241745948791504,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CC1NC2CCC3OC3[SH]2C1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.14981941878795624,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.15005041658878326,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.15298543870449066,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.1532386839389801,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.15346643328666687,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.15346643328666687,
+              "hard": -0.15128493309020996,
+              "hard_gain": 0.06444631516933441,
+              "fresh_gain": 0.032724110409617424,
+              "fresh_wins": 12,
+              "smiles": "CC1NCCCC2CC2SC1OC(=O)OC1C2CCC3OC2CCC31"
+            }
+          ],
+          "mean": -0.006179699301719665,
+          "absolute": 0.008770917356014252,
+          "optimism": 0.0012956090271472932,
+          "center_input_gap": 0.008892742544412613,
+          "moves": 9,
+          "graph_improvements": 5,
+          "calls": {
+            "center": 10,
+            "probes": 320,
+            "hard": 17,
+            "trial": 26,
+            "calibration": 0
+          },
+          "seconds": 339.94189828206436,
+          "slope_error": 0.04191788792357541
+        }
+      },
+      "fresh_comparison": {
+        "mean": 0.003970599422852199,
+        "min": -0.005447179079055786,
+        "max": 0.011982247233390808,
+        "anchor_wins": 9,
+        "ties": 0
+      }
+    },
+    "29": {
+      "contract": {
+        "attempts": 10,
+        "case_order": [
+          "anchor",
+          "relaxed"
+        ],
+        "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+        "fd_step": 0.0025,
+        "hardware": "NVIDIA A100 80GB PCIe",
+        "job": "30616805",
+        "latent_step_cap": 0.5,
+        "manifest": "2eaf6cf1adc49626c106d47313ff120632f43aca8a929f1132161039a1e0365a",
+        "orders": [
+          [
+            17,
+            4,
+            20,
+            11,
+            15,
+            1,
+            10,
+            23,
+            18,
+            9,
+            24,
+            8,
+            6,
+            7,
+            22,
+            19,
+            16,
+            13,
+            12,
+            14,
+            5,
+            21,
+            2,
+            3,
+            0
+          ],
+          [
+            22,
+            5,
+            23,
+            3,
+            24,
+            14,
+            9,
+            7,
+            21,
+            6,
+            17,
+            15,
+            11,
+            12,
+            1,
+            16,
+            19,
+            4,
+            2,
+            13,
+            0,
+            20,
+            18,
+            10,
+            8
+          ],
+          [
+            21,
+            6,
+            5,
+            14,
+            4,
+            2,
+            19,
+            18,
+            10,
+            17,
+            24,
+            13,
+            15,
+            20,
+            22,
+            7,
+            12,
+            23,
+            16,
+            8,
+            0,
+            1,
+            11,
+            3,
+            9
+          ],
+          [
+            6,
+            3,
+            19,
+            1,
+            4,
+            23,
+            18,
+            21,
+            2,
+            15,
+            0,
+            7,
+            9,
+            20,
+            10,
+            13,
+            16,
+            24,
+            17,
+            22,
+            8,
+            5,
+            12,
+            14,
+            11
+          ],
+          [
+            6,
+            16,
+            19,
+            14,
+            21,
+            4,
+            10,
+            0,
+            20,
+            15,
+            13,
+            7,
+            3,
+            9,
+            5,
+            24,
+            22,
+            17,
+            12,
+            11,
+            8,
+            1,
+            18,
+            2,
+            23
+          ],
+          [
+            19,
+            18,
+            1,
+            13,
+            5,
+            6,
+            7,
+            4,
+            0,
+            20,
+            14,
+            15,
+            11,
+            17,
+            24,
+            22,
+            10,
+            21,
+            16,
+            12,
+            8,
+            23,
+            3,
+            9,
+            2
+          ],
+          [
+            5,
+            2,
+            22,
+            12,
+            15,
+            9,
+            8,
+            7,
+            17,
+            19,
+            16,
+            14,
+            23,
+            3,
+            24,
+            10,
+            20,
+            1,
+            18,
+            0,
+            6,
+            11,
+            13,
+            4,
+            21
+          ],
+          [
+            11,
+            23,
+            5,
+            24,
+            6,
+            20,
+            1,
+            16,
+            22,
+            2,
+            13,
+            3,
+            0,
+            17,
+            19,
+            7,
+            4,
+            10,
+            21,
+            9,
+            8,
+            14,
+            15,
+            12,
+            18
+          ],
+          [
+            16,
+            4,
+            0,
+            6,
+            20,
+            24,
+            17,
+            11,
+            21,
+            3,
+            1,
+            7,
+            23,
+            10,
+            18,
+            15,
+            12,
+            19,
+            5,
+            2,
+            9,
+            22,
+            14,
+            13,
+            8
+          ],
+          [
+            7,
+            13,
+            11,
+            21,
+            9,
+            5,
+            10,
+            8,
+            1,
+            20,
+            6,
+            17,
+            14,
+            24,
+            4,
+            19,
+            0,
+            22,
+            15,
+            3,
+            23,
+            12,
+            16,
+            2,
+            18
+          ],
+          [
+            5,
+            19,
+            14,
+            17,
+            0,
+            11,
+            20,
+            2,
+            22,
+            8,
+            6,
+            9,
+            4,
+            18,
+            10,
+            12,
+            1,
+            23,
+            24,
+            7,
+            16,
+            3,
+            15,
+            13,
+            21
+          ],
+          [
+            20,
+            3,
+            6,
+            23,
+            13,
+            4,
+            2,
+            7,
+            12,
+            1,
+            15,
+            0,
+            5,
+            9,
+            10,
+            24,
+            22,
+            11,
+            21,
+            16,
+            17,
+            14,
+            19,
+            18,
+            8
+          ]
+        ],
+        "rank": 16,
+        "rate": 328.47411083182004,
+        "seed": 29,
+        "setup_s": 35.354309924005065,
+        "source_founder": "c9722ded78b21ec3fc128f5bf58608823dc7a3b3420166f8fcfa1adba8860fa4",
+        "weights": {
+          "anchor": 0.5,
+          "relaxed": 0.0
+        }
+      },
+      "finish": {
+        "attempts": 10,
+        "native_shutdown": "graceful",
+        "rescored": 5,
+        "total_s": 666.6572773119988
+      },
+      "arms": {
+        "anchor": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12107980251312256,
+              "hard": -0.12207677215337753,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "CCCC1(N)C(N)CCONCOCC1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.12109213322401047,
+              "hard": -0.12207677215337753,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "CCCC1(N)C(N)CCONCOCC1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.1347435861825943,
+              "hard": -0.13538986444473267,
+              "hard_gain": 0.013313092291355133,
+              "fresh_gain": 0.010134351750214895,
+              "fresh_wins": 10,
+              "smiles": "CCC1=C(CCCCC2CC2)C(=O)C2C3OC3NOCC3PC3C12N"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.1352502852678299,
+              "hard": -0.13538986444473267,
+              "hard_gain": 0.013313092291355133,
+              "fresh_gain": 0.010134351750214895,
+              "fresh_wins": 10,
+              "smiles": "CCC1=C(CCCCC2CC2)C(=O)C2C3OC3NOCC3PC3C12N"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.15092305839061737,
+              "hard": -0.13701066374778748,
+              "hard_gain": 0.014933891594409943,
+              "fresh_gain": 0.02786552595595519,
+              "fresh_wins": 12,
+              "smiles": "CCCC1(N)C2PC2CNSCOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.1532716453075409,
+              "hard": -0.13701066374778748,
+              "hard_gain": 0.014933891594409943,
+              "fresh_gain": 0.02786552595595519,
+              "fresh_wins": 12,
+              "smiles": "CCCC1(N)C2PC2CNSCOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.15597392618656158,
+              "hard": -0.14138533174991608,
+              "hard_gain": 0.019308559596538544,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CCCC1(N)C2PC2CNSOOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.1570717990398407,
+              "hard": -0.14138533174991608,
+              "hard_gain": 0.019308559596538544,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CCCC1(N)C2PC2CNSOOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.15913401544094086,
+              "hard": -0.14138533174991608,
+              "hard_gain": 0.019308559596538544,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CCCC1(N)C2PC2CNSOOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.15949596464633942,
+              "hard": -0.14138533174991608,
+              "hard_gain": 0.019308559596538544,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "CCCC1(N)C2PC2CNSOOCN1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.16984650492668152,
+              "hard": -0.14453911781311035,
+              "hard_gain": 0.02246234565973282,
+              "fresh_gain": 0.022025793169935543,
+              "fresh_wins": 12,
+              "smiles": "NC12C3=C(CC(CCC4CC4)CC3)C(=O)N1COCSOCC1PC12"
+            }
+          ],
+          "mean": 0.011984464526176453,
+          "absolute": 0.012338563799858093,
+          "optimism": 0.012161514163017273,
+          "center_input_gap": 0.005012687295675278,
+          "moves": 10,
+          "graph_improvements": 4,
+          "calls": {
+            "center": 10,
+            "probes": 320,
+            "hard": 30,
+            "trial": 10,
+            "calibration": 10
+          },
+          "seconds": 388.9195220259935,
+          "slope_error": 1.4841352963148506
+        },
+        "relaxed": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12107980251312256,
+              "hard": -0.12207677215337753,
+              "hard_gain": 0.0,
+              "fresh_gain": 0.0,
+              "fresh_wins": 0,
+              "smiles": "CCCC1(N)C(N)CCONCOCC1C(=O)CCCCCC1CC1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.12115258723497391,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.12126652151346207,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.12133880704641342,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.12133880704641342,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.12133880704641342,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.12134052067995071,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.12134052067995071,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.12134093791246414,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.12134093791246414,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.1213412806391716,
+              "hard": -0.13231167197227478,
+              "hard_gain": 0.010234899818897247,
+              "fresh_gain": 0.013315772637724876,
+              "fresh_wins": 12,
+              "smiles": "NC12CCCC(C3CC3)CCCCC(=O)C1COCNC1CCC2N1"
+            }
+          ],
+          "mean": -0.010997699201107025,
+          "absolute": 0.010997699201107025,
+          "optimism": 0.0,
+          "center_input_gap": 0.0100003682076931,
+          "moves": 6,
+          "graph_improvements": 1,
+          "calls": {
+            "center": 10,
+            "probes": 192,
+            "hard": 7,
+            "trial": 6,
+            "calibration": 0
+          },
+          "seconds": 219.59657189100108,
+          "slope_error": 0.9802152408453919
+        }
+      },
+      "fresh_comparison": {
+        "mean": 0.008710020532210669,
+        "min": -0.0004888027906417847,
+        "max": 0.01889398694038391,
+        "anchor_wins": 10,
+        "ties": 0
+      }
+    }
+  },
+  "replication": {
+    "32": {
+      "contract": {
+        "attempts": 10,
+        "case_order": [
+          "anchor",
+          "relaxed"
+        ],
+        "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+        "cohort_slot": 32,
+        "fd_step": 0.0025,
+        "hardware": "NVIDIA A10",
+        "job": "30617175",
+        "latent_step_cap": 0.5,
+        "manifest": "5c0f37a93e4b0155dee75973fa745b7834cd4610eb42269a041cb05a092df54d",
+        "mode": "trajectory",
+        "orders": [
+          [
+            17,
+            4,
+            20,
+            11,
+            15,
+            1,
+            10,
+            23,
+            18,
+            9,
+            24,
+            8,
+            6,
+            7,
+            22,
+            19,
+            16,
+            13,
+            12,
+            14,
+            5,
+            21,
+            2,
+            3,
+            0
+          ],
+          [
+            22,
+            5,
+            23,
+            3,
+            24,
+            14,
+            9,
+            7,
+            21,
+            6,
+            17,
+            15,
+            11,
+            12,
+            1,
+            16,
+            19,
+            4,
+            2,
+            13,
+            0,
+            20,
+            18,
+            10,
+            8
+          ],
+          [
+            21,
+            6,
+            5,
+            14,
+            4,
+            2,
+            19,
+            18,
+            10,
+            17,
+            24,
+            13,
+            15,
+            20,
+            22,
+            7,
+            12,
+            23,
+            16,
+            8,
+            0,
+            1,
+            11,
+            3,
+            9
+          ],
+          [
+            6,
+            3,
+            19,
+            1,
+            4,
+            23,
+            18,
+            21,
+            2,
+            15,
+            0,
+            7,
+            9,
+            20,
+            10,
+            13,
+            16,
+            24,
+            17,
+            22,
+            8,
+            5,
+            12,
+            14,
+            11
+          ],
+          [
+            6,
+            16,
+            19,
+            14,
+            21,
+            4,
+            10,
+            0,
+            20,
+            15,
+            13,
+            7,
+            3,
+            9,
+            5,
+            24,
+            22,
+            17,
+            12,
+            11,
+            8,
+            1,
+            18,
+            2,
+            23
+          ],
+          [
+            19,
+            18,
+            1,
+            13,
+            5,
+            6,
+            7,
+            4,
+            0,
+            20,
+            14,
+            15,
+            11,
+            17,
+            24,
+            22,
+            10,
+            21,
+            16,
+            12,
+            8,
+            23,
+            3,
+            9,
+            2
+          ],
+          [
+            5,
+            2,
+            22,
+            12,
+            15,
+            9,
+            8,
+            7,
+            17,
+            19,
+            16,
+            14,
+            23,
+            3,
+            24,
+            10,
+            20,
+            1,
+            18,
+            0,
+            6,
+            11,
+            13,
+            4,
+            21
+          ],
+          [
+            11,
+            23,
+            5,
+            24,
+            6,
+            20,
+            1,
+            16,
+            22,
+            2,
+            13,
+            3,
+            0,
+            17,
+            19,
+            7,
+            4,
+            10,
+            21,
+            9,
+            8,
+            14,
+            15,
+            12,
+            18
+          ],
+          [
+            16,
+            4,
+            0,
+            6,
+            20,
+            24,
+            17,
+            11,
+            21,
+            3,
+            1,
+            7,
+            23,
+            10,
+            18,
+            15,
+            12,
+            19,
+            5,
+            2,
+            9,
+            22,
+            14,
+            13,
+            8
+          ],
+          [
+            7,
+            13,
+            11,
+            21,
+            9,
+            5,
+            10,
+            8,
+            1,
+            20,
+            6,
+            17,
+            14,
+            24,
+            4,
+            19,
+            0,
+            22,
+            15,
+            3,
+            23,
+            12,
+            16,
+            2,
+            18
+          ],
+          [
+            5,
+            19,
+            14,
+            17,
+            0,
+            11,
+            20,
+            2,
+            22,
+            8,
+            6,
+            9,
+            4,
+            18,
+            10,
+            12,
+            1,
+            23,
+            24,
+            7,
+            16,
+            3,
+            15,
+            13,
+            21
+          ],
+          [
+            20,
+            3,
+            6,
+            23,
+            13,
+            4,
+            2,
+            7,
+            12,
+            1,
+            15,
+            0,
+            5,
+            9,
+            10,
+            24,
+            22,
+            11,
+            21,
+            16,
+            17,
+            14,
+            19,
+            18,
+            8
+          ]
+        ],
+        "rank": 16,
+        "rate": 328.47411083182004,
+        "seed": 17937,
+        "setup_s": 56.427189921996614,
+        "source_founder": "9d32914707cd41b0c75110c93b57742c67dfbd8c7c9a73c0d70831a2785c686a",
+        "weights": {
+          "anchor": 0.5,
+          "relaxed": 0.0
+        }
+      },
+      "finish": null,
+      "arms": {
+        "anchor": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12675872445106506,
+              "hard": -0.1385970413684845,
+              "hard_gain": 0.0,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCCC2C3CC23C2CCNCCC2CNCONCOC1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.13682392239570618,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.13760703802108765,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.13777580857276917,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 4,
+              "relaxed": -0.13779044151306152,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 5,
+              "relaxed": -0.14080074429512024,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            },
+            {
+              "step": 6,
+              "relaxed": -0.14087621867656708,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            },
+            {
+              "step": 7,
+              "relaxed": -0.14087621867656708,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            },
+            {
+              "step": 8,
+              "relaxed": -0.14087621867656708,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            },
+            {
+              "step": 9,
+              "relaxed": -0.14087621867656708,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            },
+            {
+              "step": 10,
+              "relaxed": -0.14087730646133423,
+              "hard": -0.14256048202514648,
+              "hard_gain": 0.003963440656661987,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCC2C(CCCNCONCOC1)NCCC1C34CC13C24"
+            }
+          ],
+          "mean": -0.0016820579767227173,
+          "absolute": 0.0016820579767227173,
+          "optimism": 0.0,
+          "center_input_gap": 0.0010104656219482421,
+          "moves": 7,
+          "graph_improvements": 2,
+          "calls": {
+            "center": 10,
+            "probes": 224,
+            "hard": 10,
+            "trial": 7,
+            "calibration": 10
+          },
+          "seconds": 496.35773319100554,
+          "slope_error": 0.021984024942810244
+        },
+        "relaxed": {
+          "points": [
+            {
+              "step": 0,
+              "relaxed": -0.12675872445106506,
+              "hard": -0.1385970413684845,
+              "hard_gain": 0.0,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1COCCCC2C3CC23C2CCNCCC2CNCONCOC1"
+            },
+            {
+              "step": 1,
+              "relaxed": -0.1357138603925705,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 2,
+              "relaxed": -0.13777339458465576,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            },
+            {
+              "step": 3,
+              "relaxed": -0.13785167038440704,
+              "hard": -0.1391594558954239,
+              "hard_gain": 0.0005624145269393921,
+              "fresh_gain": null,
+              "fresh_wins": null,
+              "smiles": "C1CC2CNCONCOC3CCOCC3CC3C4CC34C2CCN1"
+            }
+          ],
+          "mean": -0.0020464807748794556,
+          "absolute": 0.0020464807748794556,
+          "optimism": 0.0,
+          "center_input_gap": 0.005556712547938029,
+          "moves": 3,
+          "graph_improvements": 1,
+          "calls": {
+            "center": 3,
+            "probes": 96,
+            "hard": 6,
+            "trial": 3,
+            "calibration": 0
+          },
+          "seconds": 197.22008941601234,
+          "slope_error": 0.0033145785331754616
+        }
+      }
+    }
+  },
+  "screen": {
+    "rows": [
+      {
+        "center_gap": 0.007634297013282776,
+        "cosine": 1.0000000000000002,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 0.920485717351624,
+          "cosine_negative_gradient": 0.5074270030827781,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 2.288846904381579,
+          "direction_norm": 0.03495678296994642,
+          "eigen_max": 13.323055568979358,
+          "eigen_min": -1.7888469043815791,
+          "negative_eigenvalues": 7,
+          "shifted_condition": 31.223804946721888
+        },
+        "hard_calls": 2,
+        "probes": 32,
+        "seconds": 54.72342717299762,
+        "seed": 17,
+        "source": "cdd74d001e3742287742e3db6f3ab2280126d58516f093b448ef0e6c90f817f3",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.044534750282764435,
+            "norm": 0.5,
+            "relaxed_gain": -0.06106521934270859,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": -0.029295653104782104,
+            "norm": 0.25,
+            "relaxed_gain": -0.004664868116378784,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": -0.003965750336647034,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": 0.0003390014171600342,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": 0.00018033385276794434,
+            "valid": true
+          }
+        ],
+        "weight": 0.0,
+        "n_valid": 5,
+        "best_gain": 0.0
+      },
+      {
+        "center_gap": 0.005311176180839539,
+        "cosine": 0.4861496680884776,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 1.4846315260270209,
+          "cosine_negative_gradient": 0.6552835018699634,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 4.461811924268558,
+          "direction_norm": 0.024724763422391275,
+          "eigen_max": 4.408821574759777,
+          "eigen_min": -3.9618119242685577,
+          "negative_eigenvalues": 7,
+          "shifted_condition": 17.74126699805667
+        },
+        "hard_calls": 2,
+        "probes": 32,
+        "seconds": 36.17982976500207,
+        "seed": 17,
+        "source": "cdd74d001e3742287742e3db6f3ab2280126d58516f093b448ef0e6c90f817f3",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.0063419342041015625,
+            "norm": 0.5,
+            "relaxed_gain": -0.03765858709812164,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": -0.05468498170375824,
+            "norm": 0.25,
+            "relaxed_gain": -0.004568248987197876,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": 0.0005965232849121094,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": 0.0005728155374526978,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": 0.0001245439052581787,
+            "valid": true
+          }
+        ],
+        "weight": 0.5,
+        "n_valid": 5,
+        "best_gain": 0.0
+      },
+      {
+        "center_gap": 0.0022936761379241943,
+        "cosine": 0.404793927166035,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 1.4176582123095898,
+          "cosine_negative_gradient": 0.7767969325137039,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 3.5738246001388303,
+          "direction_norm": 0.03876335151965373,
+          "eigen_max": 2.550008910092585,
+          "eigen_min": -3.0738246001388303,
+          "negative_eigenvalues": 7,
+          "shifted_condition": 12.247667020462831
+        },
+        "hard_calls": 2,
+        "probes": 32,
+        "seconds": 36.3435884060018,
+        "seed": 17,
+        "source": "cdd74d001e3742287742e3db6f3ab2280126d58516f093b448ef0e6c90f817f3",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.036816008388996124,
+            "norm": 0.5,
+            "relaxed_gain": -0.008676126599311829,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.018701091408729553,
+            "norm": 0.25,
+            "relaxed_gain": -0.01287311315536499,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": 0.001216605305671692,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": 0.0006017386913299561,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": 0.0001443028450012207,
+            "valid": true
+          }
+        ],
+        "weight": 0.8,
+        "n_valid": 5,
+        "best_gain": 0.018701091408729553
+      },
+      {
+        "center_gap": 0.009900987148284912,
+        "cosine": 1.0,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 0.8962092289822711,
+          "cosine_negative_gradient": 0.34429196522056776,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 53.42809510808294,
+          "direction_norm": 0.5037741123841588,
+          "eigen_max": 415.81114296354536,
+          "eigen_min": -52.92809510808294,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 938.4784761432566
+        },
+        "hard_calls": 1,
+        "probes": 32,
+        "seconds": 35.13080013299623,
+        "seed": 18,
+        "source": "03dbc7bf0465887f9c51cd0f37ff590c7b38bebae643cb5e35fb85020138b97f",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.011449679732322693,
+            "norm": 0.5,
+            "relaxed_gain": -0.014983221888542175,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.25,
+            "relaxed_gain": -0.01625722646713257,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": -0.01040436327457428,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": -0.0008352398872375488,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": 0.0006454437971115112,
+            "valid": true
+          }
+        ],
+        "weight": 0.0,
+        "n_valid": 5,
+        "best_gain": 0.0
+      },
+      {
+        "center_gap": 0.0006088018417358398,
+        "cosine": -0.35666639186369975,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 0.3813790822678192,
+          "cosine_negative_gradient": 0.7606080192534821,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 51.357038003026766,
+          "direction_norm": 0.04183432139280478,
+          "eigen_max": 2.162531871122373,
+          "eigen_min": -50.857038003026766,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 107.03913974829828
+        },
+        "hard_calls": 4,
+        "probes": 32,
+        "seconds": 36.22136489100376,
+        "seed": 18,
+        "source": "03dbc7bf0465887f9c51cd0f37ff590c7b38bebae643cb5e35fb85020138b97f",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.006487131118774414,
+            "norm": 0.5,
+            "relaxed_gain": -0.04442763328552246,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": -0.007151477038860321,
+            "norm": 0.25,
+            "relaxed_gain": -0.06030283868312836,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.00922897458076477,
+            "norm": 0.125,
+            "relaxed_gain": -0.05644160509109497,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.008976638317108154,
+            "norm": 0.0625,
+            "relaxed_gain": -0.03030325472354889,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.008976638317108154,
+            "norm": 0.03125,
+            "relaxed_gain": -0.01143696904182434,
+            "valid": true
+          }
+        ],
+        "weight": 0.5,
+        "n_valid": 5,
+        "best_gain": 0.00922897458076477
+      },
+      {
+        "center_gap": 0.0003600269556045532,
+        "cosine": 0.06190439986575469,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 1.218101054701172,
+          "cosine_negative_gradient": 0.5662001949814324,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 2.5529977674314797,
+          "direction_norm": 0.019194592718012056,
+          "eigen_max": 5.963762014607314,
+          "eigen_min": -2.0529977674314797,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 17.033519564077586
+        },
+        "hard_calls": 1,
+        "probes": 32,
+        "seconds": 35.61426035600016,
+        "seed": 18,
+        "source": "03dbc7bf0465887f9c51cd0f37ff590c7b38bebae643cb5e35fb85020138b97f",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": -0.014783143997192383,
+            "norm": 0.5,
+            "relaxed_gain": -0.025609858334064484,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.00922897458076477,
+            "norm": 0.25,
+            "relaxed_gain": -0.03797648102045059,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.008976638317108154,
+            "norm": 0.125,
+            "relaxed_gain": -0.01587878167629242,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": 0.008976638317108154,
+            "norm": 0.0625,
+            "relaxed_gain": -0.013553649187088013,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": -0.0012591034173965454,
+            "valid": true
+          }
+        ],
+        "weight": 0.8,
+        "n_valid": 5,
+        "best_gain": 0.00922897458076477
+      },
+      {
+        "center_gap": 0.016242489218711853,
+        "cosine": 1.0,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 0.2751548071495363,
+          "cosine_negative_gradient": 0.1726882963765325,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 2.0462757253434902,
+          "direction_norm": 0.006360163015447252,
+          "eigen_max": 113.63410890134682,
+          "eigen_min": -1.5462757253434902,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 231.36076925338062
+        },
+        "hard_calls": 1,
+        "probes": 32,
+        "seconds": 35.79780439499882,
+        "seed": 29,
+        "source": "8a71c50080bbcdc8ea04ffdfad0cbf012eb6771896202877a7f6be153a3e1754",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": 0.0017523318529129028,
+            "norm": 0.5,
+            "relaxed_gain": -0.015119209885597229,
+            "valid": true
+          },
+          {
+            "changed": true,
+            "hard_gain": null,
+            "norm": 0.25,
+            "relaxed_gain": -0.0028245002031326294,
+            "valid": false
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": -0.004930123686790466,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": -0.0012651681900024414,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": -0.00012427568435668945,
+            "valid": true
+          }
+        ],
+        "weight": 0.0,
+        "n_valid": 4,
+        "best_gain": 0.0017523318529129028
+      },
+      {
+        "center_gap": 0.00024037063121795654,
+        "cosine": 0.017884362978420304,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 1.4276583759788313,
+          "cosine_negative_gradient": 0.7013752946395067,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 4.288689626484853,
+          "direction_norm": 0.03634271641898132,
+          "eigen_max": 4.201523511256793,
+          "eigen_min": -3.7886896264848535,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 16.980426275483307
+        },
+        "hard_calls": 1,
+        "probes": 32,
+        "seconds": 35.95227646100102,
+        "seed": 29,
+        "source": "8a71c50080bbcdc8ea04ffdfad0cbf012eb6771896202877a7f6be153a3e1754",
+        "step": 6,
+        "trials": [
+          {
+            "changed": true,
+            "hard_gain": 0.014482170343399048,
+            "norm": 0.5,
+            "relaxed_gain": -0.0012191534042358398,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.25,
+            "relaxed_gain": 0.004170551896095276,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": 0.002394169569015503,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": -0.00013399124145507812,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": -8.790194988250732e-05,
+            "valid": true
+          }
+        ],
+        "weight": 0.5,
+        "n_valid": 5,
+        "best_gain": 0.014482170343399048
+      },
+      {
+        "center_gap": -0.00029240548610687256,
+        "cosine": -0.030721177888589177,
+        "diagnostics": {
+          "asymmetry_frobenius_ratio": 1.4527773360656606,
+          "cosine_negative_gradient": 0.7443608368657217,
+          "curvature_floor": 0.5,
+          "diagonal_shift": 2.995103582487549,
+          "direction_norm": 0.03350709973780912,
+          "eigen_max": 2.221301585177364,
+          "eigen_min": -2.495103582487549,
+          "negative_eigenvalues": 8,
+          "shifted_condition": 10.432810335329826
+        },
+        "hard_calls": 0,
+        "probes": 32,
+        "seconds": 35.94430569600081,
+        "seed": 29,
+        "source": "8a71c50080bbcdc8ea04ffdfad0cbf012eb6771896202877a7f6be153a3e1754",
+        "step": 6,
+        "trials": [
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.5,
+            "relaxed_gain": -0.02302200347185135,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.25,
+            "relaxed_gain": -0.006740480661392212,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.125,
+            "relaxed_gain": -0.007963180541992188,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.0625,
+            "relaxed_gain": -0.010311990976333618,
+            "valid": true
+          },
+          {
+            "changed": false,
+            "hard_gain": 0.0,
+            "norm": 0.03125,
+            "relaxed_gain": -0.010693207383155823,
+            "valid": true
+          }
+        ],
+        "weight": 0.8,
+        "n_valid": 5,
+        "best_gain": 0.0
+      }
+    ],
+    "finish": {
+      "attempts": 10,
+      "native_shutdown": "graceful",
+      "rescored": 0,
+      "total_s": 368.38233849499375
+    },
+    "contract": {
+      "attempts": 10,
+      "case_order": [
+        "anchor",
+        "relaxed"
+      ],
+      "checkpoint": "f7c90b933325b972480c8fa44352f0f8329f080f27b693990a86c19a972d6f21",
+      "fd_step": 0.0025,
+      "hardware": "NVIDIA A100 80GB PCIe",
+      "job": "30616894",
+      "latent_step_cap": 0.5,
+      "manifest": "4e1d86cd491fd4086d92ec47b5bc5f29a5d62aac66e1bef4aedfdc7ffb70e6aa",
+      "orders": [
+        [
+          17,
+          4,
+          20,
+          11,
+          15,
+          1,
+          10,
+          23,
+          18,
+          9,
+          24,
+          8,
+          6,
+          7,
+          22,
+          19,
+          16,
+          13,
+          12,
+          14,
+          5,
+          21,
+          2,
+          3,
+          0
+        ],
+        [
+          22,
+          5,
+          23,
+          3,
+          24,
+          14,
+          9,
+          7,
+          21,
+          6,
+          17,
+          15,
+          11,
+          12,
+          1,
+          16,
+          19,
+          4,
+          2,
+          13,
+          0,
+          20,
+          18,
+          10,
+          8
+        ],
+        [
+          21,
+          6,
+          5,
+          14,
+          4,
+          2,
+          19,
+          18,
+          10,
+          17,
+          24,
+          13,
+          15,
+          20,
+          22,
+          7,
+          12,
+          23,
+          16,
+          8,
+          0,
+          1,
+          11,
+          3,
+          9
+        ],
+        [
+          6,
+          3,
+          19,
+          1,
+          4,
+          23,
+          18,
+          21,
+          2,
+          15,
+          0,
+          7,
+          9,
+          20,
+          10,
+          13,
+          16,
+          24,
+          17,
+          22,
+          8,
+          5,
+          12,
+          14,
+          11
+        ],
+        [
+          6,
+          16,
+          19,
+          14,
+          21,
+          4,
+          10,
+          0,
+          20,
+          15,
+          13,
+          7,
+          3,
+          9,
+          5,
+          24,
+          22,
+          17,
+          12,
+          11,
+          8,
+          1,
+          18,
+          2,
+          23
+        ],
+        [
+          19,
+          18,
+          1,
+          13,
+          5,
+          6,
+          7,
+          4,
+          0,
+          20,
+          14,
+          15,
+          11,
+          17,
+          24,
+          22,
+          10,
+          21,
+          16,
+          12,
+          8,
+          23,
+          3,
+          9,
+          2
+        ],
+        [
+          5,
+          2,
+          22,
+          12,
+          15,
+          9,
+          8,
+          7,
+          17,
+          19,
+          16,
+          14,
+          23,
+          3,
+          24,
+          10,
+          20,
+          1,
+          18,
+          0,
+          6,
+          11,
+          13,
+          4,
+          21
+        ],
+        [
+          11,
+          23,
+          5,
+          24,
+          6,
+          20,
+          1,
+          16,
+          22,
+          2,
+          13,
+          3,
+          0,
+          17,
+          19,
+          7,
+          4,
+          10,
+          21,
+          9,
+          8,
+          14,
+          15,
+          12,
+          18
+        ],
+        [
+          16,
+          4,
+          0,
+          6,
+          20,
+          24,
+          17,
+          11,
+          21,
+          3,
+          1,
+          7,
+          23,
+          10,
+          18,
+          15,
+          12,
+          19,
+          5,
+          2,
+          9,
+          22,
+          14,
+          13,
+          8
+        ],
+        [
+          7,
+          13,
+          11,
+          21,
+          9,
+          5,
+          10,
+          8,
+          1,
+          20,
+          6,
+          17,
+          14,
+          24,
+          4,
+          19,
+          0,
+          22,
+          15,
+          3,
+          23,
+          12,
+          16,
+          2,
+          18
+        ],
+        [
+          5,
+          19,
+          14,
+          17,
+          0,
+          11,
+          20,
+          2,
+          22,
+          8,
+          6,
+          9,
+          4,
+          18,
+          10,
+          12,
+          1,
+          23,
+          24,
+          7,
+          16,
+          3,
+          15,
+          13,
+          21
+        ],
+        [
+          20,
+          3,
+          6,
+          23,
+          13,
+          4,
+          2,
+          7,
+          12,
+          1,
+          15,
+          0,
+          5,
+          9,
+          10,
+          24,
+          22,
+          11,
+          21,
+          16,
+          17,
+          14,
+          19,
+          18,
+          8
+        ]
+      ],
+      "rank": 16,
+      "rate": 328.47411083182004,
+      "seed": 17,
+      "setup_s": 12.368955384998117,
+      "source_founder": "34f89fddadcc0a98cf1f3e55b7f9e6753b2458e1ab617335ae51e87c3ba8ee38",
+      "weights": {
+        "anchor": 0.5,
+        "relaxed": 0.0
+      }
+    }
+  }
+}

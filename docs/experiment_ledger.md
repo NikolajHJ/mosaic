@@ -1,3 +1,7 @@
+### 2026-12-06 - Compared rank-16 Newton proposals with a frozen hard-molecule blend
+
+[Matched Base study and shortlist replay](../training/vae/experiments/vae/protenix_stability/hessian/research/rank16-anchor.md). Both rank-16 arms used valid-argmax acceptance. Freezing a 50% blend through each curvature build raised average hard gain on fresh atom assignments from 0.0212 to 0.0274 on three starts. It reduced the actual scorer-input gap, while the mean unblended gap increased. An equal-length direction comparison and two additional preselected cohort slots are recorded in the note.
+
 ### 2026-12-06 - Tested discrete selection, hardening and stability on BRD4
 
 [Base optimization pilots, findings and readout](../training/vae/experiments/vae/protenix_stability/hessian/research/README.md). On three matched starts at 15 attempts, argmax-first SGD cut the mean absolute warm gap from 0.0128 to 0.0041 and raised the fresh-order hard gain from 0.0249 to 0.0314. A terminal graph-specific temperature kept all 24 checked gaps below 0.00054 without changing the graph. No evidence of measured binding. DTU used 2.98 exclusive L40S GPU-hours including six failed setup tasks, subsequently retried. The two ongoing cohorts were left alone.

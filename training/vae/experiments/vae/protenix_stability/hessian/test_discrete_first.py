@@ -79,3 +79,22 @@ def test_temperature_budget_includes_every_categorical_site():
     assert mass(t) <= 0.050000001 and mass(1.001 * t) > 0.05
     assert choose([torch.zeros((1, 2))], 0.005) is None
     assert choose([100 * x], 0.005) == 1.0
+
+
+def test_frozen_anchor_uses_actual_derivative_of_mixed_input(monkeypatch):
+    monkeypatch.setattr(
+        d, "graph_from_decoder", lambda x, *args, **kw: d.RelaxedGraph(x.sigmoid(), x, x)
+    )
+    model = SimpleNamespace(decode=lambda x: x, spec=None)
+    score = lambda g: (g.atoms.square().sum(), None)
+
+    anchor = d.RelaxedGraph(torch.ones(1, 1), torch.zeros(1, 1), torch.zeros(1, 1))
+    mix = d.fixed_anchor_transform(anchor, 0.5)
+
+    # The anchor continues to be 1 even as the latent moves across the
+    # decoder argmax boundary at zero.
+    for point in (-0.05, 0.05):
+        loss, grad = d.gradient(model, score, None, [point], transform=mix)
+        p = 1.0 / (1.0 + np.exp(-point))
+        np.testing.assert_allclose(loss, (0.5 * (1.0 + p)) ** 2, rtol=2e-6)
+        np.testing.assert_allclose(grad[0], 0.5 * (1.0 + p) * p * (1.0 - p), rtol=2e-6)

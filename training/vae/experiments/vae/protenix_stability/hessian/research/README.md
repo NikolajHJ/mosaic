@@ -4,6 +4,8 @@ Pilot session · 6 December 2026 · [How to open the interactive report](methods
 
 **Recommendation.** Aim for a high probability of finding a useful new compound from each reasonable start. Nearby starts should produce comparably good compounds. Across distant starts, keep several distinct, equally credible solutions. A repeatable score, a repeatable graph and a repeatable molecular pose are three different outcomes. Nothing here establishes affinity of a generated compound or a global optimum.
 
+A follow-up isolates rank-16 Newton and tests frozen hard-molecule blending. [Matched Newton pilot and discrete ranking results](rank16-anchor.md).
+
 ## First priority · Make the relaxed gain survive argmax
 
 Define the signed gap as **valid hard loss minus relaxed loss at the same latent**. Positive means that the soft prediction is optimistic. A small absolute gap is useful only alongside a good hard score. A hard mixture can have zero gap by construction. A frozen, poor molecule can also have zero gap.
