@@ -1,0 +1,303 @@
+{
+  "jobs": [
+    {
+      "job": "30616565",
+      "package": "confidence",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 149
+    },
+    {
+      "job": "30616543",
+      "package": "stress",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 158
+    },
+    {
+      "job": "30616477",
+      "package": "adaptive",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 227
+    },
+    {
+      "job": "30616404",
+      "package": "gap",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 538
+    },
+    {
+      "job": "30616406",
+      "package": "gapnewton",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 1212
+    },
+    {
+      "job": "30616054",
+      "package": "winners",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 167
+    },
+    {
+      "job": "30612869-1",
+      "package": "dock",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 782
+    },
+    {
+      "job": "30612869-2",
+      "package": "dock",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 806
+    },
+    {
+      "job": "30612869-3",
+      "package": "dock",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 837
+    },
+    {
+      "job": "30612869-4",
+      "package": "dock",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 813
+    },
+    {
+      "job": "30612869-5",
+      "package": "dock",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 766
+    },
+    {
+      "job": "30613040",
+      "package": "fresh",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 330
+    },
+    {
+      "job": "30613063",
+      "package": "paired",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 933
+    },
+    {
+      "job": "30613085",
+      "package": "paired",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 1021
+    },
+    {
+      "job": "30613087",
+      "package": "paired",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 926
+    },
+    {
+      "job": "30613088",
+      "package": "cross",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 233
+    },
+    {
+      "job": "30613206",
+      "package": "bpanel",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 165
+    },
+    {
+      "job": "30613271",
+      "package": "decode",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 266
+    },
+    {
+      "job": "30614086-1",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 20
+    },
+    {
+      "job": "30614086-2",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 19
+    },
+    {
+      "job": "30614086-3",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 19
+    },
+    {
+      "job": "30614728",
+      "package": "bolt",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 462
+    },
+    {
+      "job": "30615267-1",
+      "package": "cheap",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 31
+    },
+    {
+      "job": "30615267-2",
+      "package": "cheap",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 30
+    },
+    {
+      "job": "30615267-3",
+      "package": "cheap",
+      "queue": "gpul40s",
+      "status": "EXIT",
+      "seconds": 30
+    },
+    {
+      "job": "30615335",
+      "package": "reconstruct",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 1344
+    },
+    {
+      "job": "30615392",
+      "package": "anchors",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 671
+    },
+    {
+      "job": "30615413",
+      "package": "deriv",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 298
+    },
+    {
+      "job": "30615608",
+      "package": "plateau",
+      "queue": "hpc",
+      "status": "DONE",
+      "seconds": 50
+    },
+    {
+      "job": "30615874-1",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 687
+    },
+    {
+      "job": "30615874-2",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 654
+    },
+    {
+      "job": "30615874-3",
+      "package": "nearby",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 645
+    },
+    {
+      "job": "30615918-1",
+      "package": "cheap2",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 168
+    },
+    {
+      "job": "30615918-2",
+      "package": "cheap2",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 171
+    },
+    {
+      "job": "30615918-3",
+      "package": "cheap2",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 164
+    },
+    {
+      "job": "30615920",
+      "package": "stereo",
+      "queue": "gpul40s",
+      "status": "DONE",
+      "seconds": 615
+    }
+  ],
+  "allocated_gpu_hours": 2.984166666666667,
+  "source_manifests": {
+    "adaptive": "2d36ced4b0acde8df6928f1760932e912346e23c0ee88f66a3a12468d429420f",
+    "anchors": "5cd85c1efa1e1b042eca505e332c51e8ce750acfc74dfe16a1e51a90854a0645",
+    "bolt": "672e6063304d9892605f718edab48df70ad2e2f09f2c09a527c4ce903f28a8be",
+    "bpanel": "e5a170a271017aba16465646c36a5382fe57f25c5979c9966d63f5fb0e4cb276",
+    "cheap": "1fb3f5382307a4b36c8ffd4b1a5af2c8b3999a7fa67e91f23448965e08e9816d",
+    "cheap2": "71efce7fe97d6d4cd36f240fccf6abd1d2d2f7912d4e8d6d216b552a9f756dff",
+    "confidence": "2c3c32abef65edded77fcab8ddd0fcb7c3181d6f66ccaeeb562fc2eb15b19fa8",
+    "cross": "497b209b3dc5df6c789ac05385366afed599a4611815af77b25ab33ff13baf1a",
+    "decode": "6e13af2ad0384dc5db2a71667cc868b3110e9c00abc57c1fe10babfae2cd2752",
+    "deriv": "b79d75906c8ae524b8e5307bc0d6bc52f8d8b9ff5f97556614460f8526b63c70",
+    "dock": "e660253f849660b820da188c5ea9b01fe95a8450a4c21da6ea4eab389bd6651b",
+    "fresh": "0cc0b6e309874f89c0e94b5bc683e18433a22ca0e7224e081683353741cc3b2d",
+    "gap": "7bfbafba7b1d0aa0e86e79d5eae8e6a637a6a3066b6bec9eacd185a943c89d68",
+    "gapnewton": "3c8f9a0cf0a8f297cc04c7b1045eaf71a03d5dd3f51dcbac963570ceacf90688",
+    "nearby": "92963a8d459b737d768d1ff1849734106eec087c5cd622e6bd8774ff49ca2f2c",
+    "paired": "04db9450f815c89cba4599044e3d6604b947af38bbc5c8962fed889f0b6ed9bd",
+    "plateau": "6bd675c0acfa3765d7fac9d0e4d8dbf842c4d29ef09088ea4cb4763063d5d6a8",
+    "reconstruct": "c6cd9ff1a9671519bfaf623ff0ed8449638f5c29a84e414a28d5e234657d0490",
+    "stereo": "659540ac8b8a7accc7fc30949989ad6e4c7099aae1f517c14b7b9f94d6f8cfb2",
+    "stress": "ccaa7cd8278e3213342dbc1c1f9b1e1aba25a889fa3cd243d680bab13f9618a0",
+    "winners": "eaa0738284d1f6a8f2933fadc1389e3e970429be6288e906f47108ff31f3799b"
+  },
+  "panel_sha256": "de09b125a340db70d7eccbd43de99ef2bdcf9cb8200dcaf199b7b49e3eeec502",
+  "query_pages": {
+    "page-0.json": "d01ee24e49e0699c123311c9eb149612550419a3e7f5089630b38f2c3ac564b1",
+    "page-1000.json": "566433b81f7205b2b614ce84e22418c872163d1ba39f954b7b15ad6b5693ce80",
+    "page-10000.json": "6dda92002a33b1ccf421b2103b67091b12d30162fb14092477da0d296a3bdaf4",
+    "page-11000.json": "f3065e491fcad1b8003da5a1e13ed6d1c8307e74cb4f61635b43d46b3f9c02f5",
+    "page-12000.json": "fee87fe90071c819dbaaf7444bf1302c842ce150b0659971e283a0d163a23fc5",
+    "page-13000.json": "3efd2d80078c5ebe73a62aacd4b46b572082e42e12faba1c2289035d1c780bce",
+    "page-14000.json": "0459c2ed205c075c86796ebc535518c46f3dc6ec4c0a6f409eab8f058efe6634",
+    "page-15000.json": "2466d47f75f9b8be9c64571be6323f98f4e9fa5967411ecbae17acdfee55ced9",
+    "page-16000.json": "c10acde96414e686eac05562672f27dcdc3ebdf9e4dfd71cf27afe54f5c0d9a0",
+    "page-17000.json": "b6f861678665ebbc1aa8ac64d2a71eb36936312d5520a19501faed17faddd204",
+    "page-18000.json": "2a4e16a499e9c7153df4a68f2e08d9712d621e6996f1508bc385f18bd59fa697",
+    "page-19000.json": "2619ae1d7d38e80c8357e4c01716d639718afb9d2eb2f9c7c9bab849a8516320",
+    "page-2000.json": "f4705d7af5abfccef26412bbc3140e1695b5df94bfa70635929e5d8fc195fb35",
+    "page-3000.json": "c6abfcaa0d56b029f8b113037793c5185c27e02cae67a7cbed1938d54d1da620",
+    "page-4000.json": "5d0a3d56966ac1304bdcdf12d00f63ddb6d9125559c53e6f14e4019ef02b5c0b",
+    "page-5000.json": "e0643dda68dd642263952bd311e334004471c7eca3354c056a08c661a5cd1838",
+    "page-6000.json": "6f6350114f6860b3a3e7945b8858854cf26b5ff98405c90e6bfc92dff59a5c4f",
+    "page-7000.json": "a39c21c1ce6f21ff7c5931a48bdc2fc9fa8ccefb0c79ae08859d4fda3c3a13c9",
+    "page-8000.json": "fffb56bbca3264244a0c4d7d98e205a61c49a62a332460901fc7fbe396fdcd0d",
+    "page-9000.json": "07e93fb3ba614c3d5aaaa9dcfef65c142516d9d39d02573fb4225ea6b8330b1e"
+  }
+}

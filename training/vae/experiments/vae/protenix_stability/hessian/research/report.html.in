@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BRD4 · What counts as a better optimizer?</title>
+<style>
+:root{--ink:#172b32;--muted:#405860;--paper:#f3f4ee;--accent:#006753;--line:#cdd7d1}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.52 system-ui,sans-serif}main{max-width:1150px;margin:auto;padding:32px 28px 72px}
+header{border-top:5px solid var(--ink);padding-top:20px}.kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;line-height:1.12;font-weight:500;letter-spacing:-.025em}h1{font-size:clamp(33px,4vw,50px);margin:10px 0}h2{font-size:32px;margin-bottom:10px}h3{font-size:18px}p{max-width:85ch;margin:8px 0;color:var(--muted)}
+nav{display:flex;gap:6px;margin:24px 0;flex-wrap:wrap}
+button,select{font:inherit;color:var(--ink);padding:8px 13px;border:1px solid #a5b6ae;background:white;border-radius:7px;cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:white}
+section{margin-top:16px;background:white;padding:24px 26px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.tip{background:#e4f2ec;border-left:3px solid var(--accent);padding:12px 18px;margin:16px 0}
+label{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.controls,.key{display:flex;flex-wrap:wrap;align-items:center;gap:14px}.key{margin:18px 0 6px}.key label{cursor:pointer}.key input{width:17px;height:17px;margin:0}
+.table{max-width:100%;overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:10px 11px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th{color:var(--muted);background:#eff4f0}td:first-child,th:first-child{text-align:left}tbody tr:hover{background:#f6f8f5}
+.chart{width:100%;display:block}.chart text{font:14px system-ui;fill:var(--muted)}.dots{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:5px;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:12px}
+.slider{width:100%;display:flex;align-items:center;gap:14px;font-variant-numeric:tabular-nums}.slider input{flex:1;accent-color:var(--accent)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}footer,small{font-size:14px;color:var(--muted)}footer{margin-top:25px}a{color:#005a65}code{overflow-wrap:anywhere}details{margin-top:14px}summary{cursor:pointer;font-weight:600}
+@media(max-width:650px){main{padding:22px 12px 45px}section{padding:16px 12px}nav{gap:5px}button{font-size:14px}.chart text{font-size:12px}td,th{padding:8px}.controls{gap:6px}label{max-width:100%}select{max-width:68vw}h2{font-size:27px}}
+.mols{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px;margin-top:12px}
+figure{margin:0;border:1px solid var(--line);padding:12px;border-radius:8px;min-width:0}
+figure img,#ligtext img{display:block;max-width:100%;margin:0 auto}figure code{font-size:12px}
+</style></head>
+<body><main>
+<header><div class="kicker">Mosaic &nbsp; / &nbsp; BRD4 BD1 &nbsp; / &nbsp; 6 December 2026</div>
+<h1>What counts as a better optimizer?</h1>
+<p>Look for repeatable gains on valid, discrete molecules and several distinct chemical solutions. The pilots below test how far a lower contact loss takes us toward that goal.</p></header>
+<nav aria-label="Pilot studies"></nav>
+<div id="view"></div>
+<footer>Exploratory single-pocket experiments. No binding measurement is available for the generated molecules.
+<a href="https://github.com/NikolajHJ/mosaic/tree/codex/protenix-latent-full-hessian/training/vae/experiments/vae/protenix_stability/hessian/research">Methods, limits and source data</a>. Assay subset adapted from <a href="https://www.ebi.ac.uk/chembl/">ChEMBL</a> under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</footer>
+</main>
+<script id="data" type="application/json">__PAYLOAD__</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id), view=$('view');
+const names={'scaled-sgd':'Scaled SGD',sgd:'Guarded SGD',newton:'Damped Newton',trust:'Trust region',secant:'L-BFGS',decoder:'Decoder metric',guarded:'Guarded SGD',plain:'Plain SGD'};
+const colors={sgd:'#006d78',newton:'#a93819',trust:'#6446aa',secant:'#2563a4',decoder:'#776200'};
+const arms=Object.keys(colors),seedIDs=Object.keys(D.paths),A=['CHEMBL4836631','CHEMBL5732833'];
+colors['scaled-sgd']='#52635c';
+const fmt=(v,n=3)=>v==null?'—':(+v).toFixed(n),mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function median(a){let b=a.filter(x=>x!=null).sort((x,y)=>x-y),l=b.length;return l?mean([b[(l-1)>>1],b[l>>1]]):null}
+const count=(a,fn)=>a.filter(fn).length+'/'+a.length, last=x=>x[x.length-1];
+const sum=a=>a.reduce((x,y)=>x+y,0),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const picture=s=>D.images?.[s]?'<img width="390" alt="Structure diagram" src="data:image/png;base64,'+D.images[s]+'">':'';
+const badge=k=>'<i class="dot" style="background:'+colors[k]+'"></i>'+names[k];
+function table(headers,rows){
+ let cells=(a,t)=>'<tr>'+a.map(x=>'<'+t+'>'+x+'</'+t+'>').join('')+'</tr>';
+ return '<div class="table"><table><thead>'+cells(headers,'th')+'</thead><tbody>'+rows.map(a=>cells(a,'td')).join('')+'</tbody></table></div>';
+}
+const sec=(title,body)=>'<section><h3>'+title+'</h3>'+body+'</section>';
+const select=(id,label,opts)=>'<label>'+label+'<select id="'+id+'">'+opts.map(([k,n])=>'<option value="'+k+'">'+n+'</option>').join('')+'</select></label>';
+function optim(){
+ view.innerHTML='<h2>Five ways to choose a step</h2><p>Three matched Base starts, 15 update attempts each. Both Newton methods use rank 16. Rejections keep the previous molecule. Lower contact loss is better.</p>'+
+ '<div class="tip"><b>Safeguards</b> · All except trust region use a 0.5 latent step cap and backtracking. Trust region adapts a radius up to 0.5 and accepts or rejects one proposal. There is no separate raw gradient cap in this pilot.</div>'+
+ '<section><div class="controls">'+select('seed','Start',[['all','Mean of 3'],...seedIDs.map(k=>[k,'Seed '+k])])+select('metric','Readout',[['loss','Relaxed loss'],['hard','Best valid argmax loss so far']])+'</div>'+
+ '<div class="key">'+arms.map(k=>'<label><input type="checkbox" checked style="accent-color:'+colors[k]+'" value="'+k+'">'+names[k]+'</label>').join('')+'</div>'+
+ '<svg id="chart" class="chart" role="img" aria-label="Contact loss at each attempted update"></svg><div class="slider"><label for="position">Attempt <span id="idx"></span></label><input type="range" id="position" min="0" max="15" value="15"></div><div id="dots" class="dots"></div><small>The hard curve includes the founder and retains the best valid molecule. All seeds keep equal weight. Switch to a single seed to inspect variation.</small></section>'+
+ sec('Decoded molecules','<div id="molecules"></div>')+
+ sec('At attempt 15','<div id="cost"></div><p>Counts of scorer evaluations include center, probe, trial and hard calls. Trust-region counts also include 30 diagnostic calls per seed for an equal-length gradient comparison. Timing excludes shared setup and the slot audit. First-order methods use no scorer curvature probes. All values except validity are per-start means.</p>')+
+ sec('Does the winner improve on the founder after reordering?','<div id="fresh"></div><p>Positive values mean lower loss. Fix the original best valid graph from each path, re-encode, and average contact gains across 12 fresh slot assignments. Same model and pocket throughout. This checks sensitivity to representation.</p>')+
+ sec('Did the trust-region quadratic predict the first step?',table(['Start','Predicted gain','Actual gain','Smallest radius','Beat same-length SGD¹'],seedIDs.map(k=>{let t=D.paths[k].trust;return [k,fmt(t.initial_predicted),fmt(t.initial_actual),fmt(t.min_radius,5),t.beats_shadow+'/15']}))+'<p>¹ At each trust proposal, the gradient was scored from that same point at the same length. The comparison never affected the trajectory. Positive gain means improvement.</p>');
+ view.insertAdjacentHTML('beforeend',sec('How local is the gradient?',table(['Latent radius','Median slope error¹','Downhill moves','Curvature sign agreement²'],D.derivatives.rows.filter(r=>r.direction==='steepest').map(r=>[r.h,fmt(r.error.median,3),r.downhill+'/9',r.curvature_sign_agreement+'/9']))+'<p>Nine fixed Newton centers at attempts 0, 6 and 12. ¹ Absolute central-difference slope error along the negative gradient divided by gradient norm. ² Directional curvature from gradient differences versus scalar second differences. Tiny radii magnify rounding errors.</p>'));
+ let checks=[...view.querySelectorAll('.key input')];
+ function draw(){
+  let ss=$('seed').value==='all'?seedIDs:[$('seed').value],mode=$('metric').value,pos=+$('position').value;
+  let data=Object.fromEntries(arms.map(k=>[k,ss.map(s=>D.paths[s].arms[k])]));
+  let curves={};
+  for(let k of arms)curves[k]=Array.from({length:16},(_,i)=>mean(data[k].map(t=>mode==='loss'?t.loss[i]:Math.min(...t.hard.slice(0,i+1).filter(x=>x!=null)))));
+  let show=checks.filter(c=>c.checked).map(c=>c.value);
+  let W=Math.max(290,$('chart').clientWidth),H=280,L=60,R=W-17,T=16,B=H-32;
+  let all=Object.values(curves).flat(),lo=Math.min(...all)-.004,hi=Math.max(...all)+.004;
+  let x=i=>L+i/15*(R-L), y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  let out='';
+  for(let j=0;j<=4;j++){let v=lo+(hi-lo)*j/4,h=y(v);out+='<path d="M'+L+' '+h+'H'+R+'" stroke="#d8e1dd"/><text text-anchor="end" x="'+(L-8)+'" y="'+(h+5)+'">'+fmt(v)+'</text>'}
+  for(let j=0;j<=15;j+=3)out+='<text text-anchor="middle" x="'+x(j)+'" y="'+(B+23)+'">'+j+'</text>';
+  out+='<path stroke="#708180" stroke-dasharray="4 3" d="M'+x(pos)+' '+T+'V'+B+'"/>';
+  for(let k of show){
+   let path=curves[k].map((v,i)=>!i?'M'+x(i)+' '+y(v):mode==='hard'?'H'+x(i)+'V'+y(v):'L'+x(i)+' '+y(v)).join(' ');
+   out+='<path d="'+path+'" fill="none" stroke="'+colors[k]+'" stroke-width="2.5"/><circle cx="'+x(pos)+'" cy="'+y(curves[k][pos])+'" r="4" fill="'+colors[k]+'"/>';
+  }
+  $('chart').setAttribute('viewBox','0 0 '+W+' '+H);$('chart').innerHTML=out;
+  $('chart').onpointermove=e=>{let b=$('chart').getBoundingClientRect(),p=Math.round(((e.clientX-b.left)*W/b.width-L)/(R-L)*15);if(p>=0&&p<=15&&p!==pos){$('position').value=p;draw()}};
+  $('idx').textContent=pos;$('dots').innerHTML=show.map(k=>'<span>'+badge(k)+' <b>'+fmt(curves[k][pos],4)+'</b></span>').join('')||'Select a method above.';
+  $('fresh').innerHTML=table(['Method',...ss.map(s=>'Seed '+s), 'Mean gain'],arms.map(k=>{
+    let gains=ss.map(s=>D.winners[s+'/'+k]?.gain?.mean);
+    return [badge(k),...gains.map(x=>fmt(x,4)),fmt(mean(gains.filter(x=>x!=null)),4)]}));
+  $('molecules').innerHTML=ss.length>1?'<p>Select a single start above to inspect the molecules at each attempt.</p>':'<p>'+(mode==='loss'?'Argmax at attempt '+pos:'Best valid argmax through attempt '+pos)+'. Fixed slots. Connectivity only.</p><div class="mols">'+show.map(k=>{
+   let t=data[k][0],i=mode==='loss'?pos:t.hard.indexOf(curves[k][pos]),sm=t.molecules[i];
+   return '<figure><figcaption>'+badge(k)+' · '+i+'</figcaption>'+(sm?picture(sm)+'<code>'+esc(sm)+'</code>':'<p>Invalid graph</p>')+'</figure>'
+  }).join('')+'</div>';
+  $('cost').innerHTML=table(['Method','Relaxed','Best valid','End valid','Moves','Distinct valid','Calls','Seconds'],arms.map(k=>{
+   let t=data[k],avg=(fn,n=1)=>fmt(mean(t.map(fn)),n);
+   return [badge(k),avg(r=>last(r.loss),4),avg(r=>r.best,4),count(t,r=>r.end_valid),avg(r=>r.moves),avg(r=>r.distinct),avg(r=>sum(Object.values(r.calls)),0),avg(r=>r.seconds,0)]}));
+ }
+ for(let x of [$('seed'),$('metric'),$('position'),...checks])x.oninput=draw;
+ window.onresize=draw;draw();
+}
+
+function nearby(){
+ view.innerHTML='<h2>Stability at three different scales</h2><p>Repeating one start tests reproducibility. Moving it slightly tests local sensitivity. Unrelated starts test whether quality persists across different molecules.</p>'+
+ sec('Move the initial latent, then optimize','<p>Three seeds × one random unit direction with both signs at radius 0.10. Each result is compared with its own clean start. Replays use a separate L40S allocation. Distances and absolute loss differences are medians.</p><label>Nearby pairs <select id="subset"><option value="all">All six</option><option value="same">Same starting graph</option><option value="changed">Different starting graph</option></select></label><div class="slider"><label for="nearpos">Attempt <span id="nearidx"></span></label><input id="nearpos" type="range" min="0" max="6" value="6"></div><div id="nearrows"></div>')+
+ sec('Perturb without optimizing',table(['Location','Valid centers','Radius','Same molecule','Valid after move'],Object.entries(D.decode).flatMap(([k,t])=>t.draws.map(d=>[k,t.valid_centers+'/'+t.states,d.radius,fmt(100*d.same/d.n,1)+'%',fmt(100*d.valid/d.n,1)+'%'])))+'<p>Three archived Base starts and four 30-attempt paths per start. Identical latents are deduplicated within each location. Each valid center gets 32 perturbations per radius. Percentages condition on the center being valid.</p>')+
+ sec('Start from a measured series',table(['Start','Method','Relaxed gain','Best valid gain','Fresh gain¹','Valid end','Distinct valid','End similarity'],D.anchors.rows.map(r=>[r.id,badge(r.arm),fmt(r.loss[0]-last(r.loss),4),fmt(r.hard[0]-r.best,4),fmt(D.winners[r.id+'/'+r.arm]?.gain?.mean,4),r.end_valid?'Yes':'No',r.distinct,fmt(r.similarity)]))+'<p>¹ Twelve fresh atom assignments of the original best valid graph. Scaled SGD uses LR 656.95, equal to the Newton multiplier divided by its minimum curvature of 0.5. All three methods keep the same cap and backtracking. Six attempts from encoder means. We chose the lowest, middle and highest measured IC50 among exact slot-label reconstructions in the AlphaLisa series. Optimization sees only connectivity. New analogues do not inherit the parent’s measured activity.</p>');
+ function update(){
+ let i=+$('nearpos').value;$('nearidx').textContent=i;
+ $('nearrows').innerHTML=table(['Comparison','Method','Latent distance','Absolute loss gap','Both valid','Same valid molecule','Best hard gap at 6'],[true,false].flatMap(replay=>['sgd','newton'].map(k=>{
+ let a=D.noise.filter(t=>t.arm===k&&(t.side==='replay')===replay&&(replay||$('subset').value==='all'||t.same[0]===($('subset').value==='same')));
+ return [replay?'Exact replay':'Nearby',badge(k),fmt(median(a.map(t=>t.distance[i])),4),fmt(median(a.map(t=>t.gaps[i])),4),count(a,t=>t.both_valid[i]),count(a,t=>t.same[i]),fmt(median(a.map(t=>t.best_gap)),4)]})));
+ }
+ $('nearpos').oninput=update;$('subset').oninput=update;update()
+}
+const groups={base:'Generated · Base',CHEMBL4836631:'TR-FRET',CHEMBL5732833:'AlphaLisa',JQ1:'JQ1'};
+function judges(){
+ let assay=D.assay, keys=['nesso','nesso_binder','boltz','boltz_binder','original','shuffle'];
+ let label=['Nesso-1 affinity','Nesso-1 binder','Boltz-2 affinity','Boltz-2 binder','Base contact · canonical','Base contact · 6 orders'];
+ let controls=['all','distant'].map((k,i)=>[i?'Five neighbors · distant':'Five neighbors',...A.map(a=>rank(D.neighbors.groups[a][k].rho))]);
+ function rank(r){return r.rho==null?(r.n?'n = '+r.n:'—'):fmt(r.rho,2)+' ['+r.interval.map(x=>fmt(x,2)).join(', ')+'] · n = '+r.n}
+ const names2=['JQ1','JQ1-inverted','tiny-29-best','vina-founder','vina-joint-hessian','vina-control-hessian'];
+ view.innerHTML='<h2>Do the scores agree with measurements?</h2><p>For each ligand series, positive Spearman correlation means the model orders compounds in the same direction as measured potency. The two assays are never pooled.</p>'+
+ sec('Within-assay rank correlation',table(['Scorer',...A.map(x=>groups[x])],keys.map((k,i)=>[label[i],...A.map(a=>rank(assay[a].rho[k]))]).concat(controls))+'<p>Brackets show descriptive 95% molecule bootstrap intervals. TR-FRET has many ties. The AlphaLisa range is narrow. Model training overlap is unknown. A dash means the panel was not scored. The five-neighbor baseline holds out both source documents and identical connectivity. The distant variant excludes any training graph with Tanimoto ≥ 0.65 to any test graph. These tests cannot establish prospective accuracy.</p>')+
+ sec('Known stereochemical control and selected molecules',table(['Ligand','Nesso binder ↑','Nesso affinity ↓','Boltz binder ↑','Boltz affinity ↓'],names2.map(k=>{let r=assay.finalists[k];return [k,fmt(r.binder.mean),fmt(r.nesso.mean),fmt(r.boltz_binder),fmt(r.boltz)]}))+'<p>JQ1 is the active enantiomer. Nesso values average three fresh seeds. Boltz uses one. Binder scores are classifier outputs. Affinity is a separate predicted log-scale quantity. Neither is a binding measurement.</p>')+
+ sec('Do Boltz poses preserve the requested stereoisomer?',table(['Protocol','Requested S¹','Requested R¹','S affinity','R affinity','S RMSD · Å','R RMSD · Å'],Object.entries(D.poses).map(([k,v])=>{let s=v.JQ1,r=v['JQ1-inverted'],n=k==='panel'?'Panel · off':k.split('-')[0]+' · '+(k.endsWith('-1')?'on':'off');return [n,s.assigned[0]?.[1]||'—',r.assigned[0]?.[1]||'—',fmt(s.affinity),fmt(r.affinity),fmt(s.ligand_rmsd,2),fmt(r.ligand_rmsd,2)]}))+'<p>¹ Letters in the table are assigned from the predicted coordinates. On and off refer to physical restraints in pose generation. Both poses are compared with the same active S crystal geometry, after pocket alignment. A close R match can indicate an inversion error.</p>')+
+ sec('Pose check for JQ1', table(['Repeat','Vina · kcal/mol','Crystal RMSD · Å','Asn140 distance · Å'],D.dock.poses.map(r=>[r.seed,fmt(r.vina),fmt(r.crystal_rmsd,2),fmt(r.asn140,2)]))+'<p>Heavy-atom RMSD uses the receptor frame without ligand alignment. The shortest triazole N to Asn140 ND2 distance in 3MXF is '+fmt(D.dock.crystal_asn140,2)+' Å. The most favorable Vina scores miss this contact.</p>')+
+ sec('Joint Vina optimization · seed 18',table(['Joint method minus comparator','Mean difference','SD','Better'],Object.entries(D.dock.paired).map(([k,r])=>[esc(k),fmt(r.delta.mean),fmt(r.delta.sd),r.wins+'/'+r.delta.n]))+'<p>Five paired preparation and docking seeds at exhaustiveness 8. Negative differences favor joint optimization. Repeated docking of the same molecule is not independent evidence across optimizer seeds.</p>')+
+ sec('Does a fixed two-model weight stay balanced?',table(['Seed','Tiny + Nesso','Median norm ratio','Opposed gradients','Both losses improved'],D.joint.map(r=>[r.seed,r.arm,fmt(r.all_centers.ratio.median,1),r.all_centers.opposed+'/100',r.both+'/'+r.moved_centers.ratio.n+' moves']))+'<p>Archived 100-attempt experiments set the weighted Nesso to Tiny gradient norm ratio to 2.5 at the start. The medians include repeated centers. Opposed means a negative cosine.</p>');
+}
+function quality(){
+ let rows=Object.entries(D.reconstruction).map(([k,d])=>[groups[k],d.n,d.scored,...d.steps.map(t=>t.exact)]);
+ view.innerHTML='<h2>Is the scored object a usable molecule?</h2><p>The VAE encodes atom, bond and charge labels. Its exact graph matches below exclude stereochemistry. Slot order, chemical plausibility and pose remain separate checks.</p>'+
+ sec('Can the VAE reconstruct these graphs?',table(['Series','Input','Encodable','Encoder mean','10 fit steps','40 fit steps'],rows)+'<p>Exact, valid connectivity matches at each checkpoint. Fitting uses the target graph labels and only changes the latent. It does not optimize protein scores or show that an optimizer can rediscover a ligand.</p>')+
+ sec('The same JQ1 graph can be fragile or robust',table(['Latent point','Radius 0.10','Radius 0.50','Radius 2.0'],['mean','first_exact','fit40'].map((k,i)=>[['Encoder mean','First exact point','After supervised fit'][i],...D.jq1.successes[k].map(n=>n+'/32')]))+'<p>Counts of exact connectivity after perturbation, without protein scoring. Along the straight line from encoder mean to fit, '+D.jq1.exact_indices.length+' of 21 sampled points decoded to JQ1. The VAE maps opposite enantiomers to the same graph and fitted latent.</p>')+
+ sec('Chemical differences',table(['Series','Has aromatic ring','Unspecified centers','Bridgehead atoms','Fraction sp³ C','Nesso binder'],['base',...A].map(k=>{let t=D.assay[k];return [groups[k],t.aromatic+'/'+t.rows.length,...['unspecified','bridgeheads','fsp3','nesso_binder'].map(x=>fmt(t.stats[x].median,2))]}))+'<p>Medians except for the aromatic-ring count. These describe distribution differences. An aromatic ring is not a requirement for binding.</p>')+
+ sec('What if we only change the atom order?',table(['Start','Graphs','Base range¹','Base rank ρ²','Original winner gain³','Six-order winner gain³'],seedIDs.map(k=>{let s=D.orders[k];return [k,s.entries.length,fmt(s.stats.b.spread.median,4),fmt(s.stats.b.rank.rho,2),fmt(s.selections.original?.heldout_gain,4),fmt(s.selections.mean6?.heldout_gain,4)]}))+'<p>¹ Median max–min contact loss over seven slot assignments of the same graph. ² Rank agreement between original and six-order mean. ³ Gain over the founder on six fresh assignments after canonical re-encoding. Slot metadata stays fixed. This tests the whole interface.</p>')+
+ sec('Inspect a graph',select('lig','Panel ID',D.panel.map(x=>[x.id,x.id+' · '+(x.labels[0].name||groups[x.labels[0].group]||'other')]))+'<p id="ligtext"></p>');
+ $('lig').oninput=()=>{let r=D.panel.find(x=>x.id===$('lig').value);$('ligtext').innerHTML=picture(r.smiles)+'<code>'+esc(r.smiles)+'</code><br>'+r.heavy+' heavy atoms · '+r.labels.map(l=>esc(l.name||groups[l.group])+(l.nm?' · '+l.nm+' nM':'')).join(' / ')};
+ $('lig').oninput();
+}
+function portfolio(){
+ let a=D.tiny.arms;
+ view.innerHTML='<h2>Keep more than one good solution</h2><div class="tip">Historical Protenix Tiny · First 12 complete triplets by slot · 60 attempts per method · Preliminary subset of the 100-seed study.</div>'+
+ sec('Per-start outcomes',table(['Method','End valid','Mean relaxed gain','Mean best valid gain','Any hard gain','Distinct valid¹'],Object.entries(a).map(([k,r])=>[names[k],r.valid+'/12',fmt(r.soft_gain.mean),fmt(r.best_gain.mean),r.best_improved+'/12',fmt(r.distinct.mean,1)]))+'<p>¹ Mean number visited, including the founder. Gains are founder minus optimized loss. Best valid loss includes the unchanged start. A method visiting more graphs has more chances to win.</p>')+
+ sec('One best valid molecule per start',table(['Pool','Distinct','Mean pairwise distance','Median similarity to own founder'],Object.entries(D.tiny.diversity).map(([k,r])=>[names[k]||'Founders',r.distinct,fmt(r.distance.mean),fmt(r.similarity_to_start.median)]))+'<p>This includes unchanged founders. Comparing with the initial distance prevents crediting the optimizer for inherited diversity.</p>')+
+ sec('Two ways of making a shortlist',table(['Method','Rule','Selected / pool','Mean hard loss ↓','Distance ↑','Starts','Scaffolds'],Object.entries(a).flatMap(([k,t])=>['top','diverse'].map(i=>{let q=t.portfolio,r=q[i];return [names[k],i==='top'?'Top loss':'Diverse',r.n+'/'+q.pool,fmt(r.loss.mean),fmt(r.distance.mean),r.starts,r.scaffolds]})))+'<p>Each pool contains distinct valid improvements different from the founder. The diverse rule keeps the best and picks the most chemically distant remaining candidates from the top 20. Distance is mean pairwise 1 − Tanimoto on 2,048-bit Morgan fingerprints of radius 2. Scaffolds use Bemis–Murcko frameworks.</p>')+
+ sec('Paired difference in gains',table(['Newton minus guarded SGD','Mean difference','95% seed interval','Newton wins','Ties'],Object.entries(D.tiny.paired).map(([k,r])=>[k==='soft_gain'?'Final relaxed':'Best valid argmax',fmt(r.delta),r.interval.map(x=>fmt(x,3)).join(' to '),r.wins+'/12',r.ties]))+'<p>Resampling units are matched starts. Intervals are descriptive. Hard selection still uses the same scorer as optimization.</p>');
+}
+function gap(){
+ const labels={sgd:'Relaxed SGD',newton:'Relaxed Newton',hard:'Argmax-first SGD',straight:'Straight-through SGD',hardnewton:'Argmax-first Newton',adaptive:'Adaptive blend SGD'};
+ const modes=Object.keys(labels),all=Object.values(D.gap);
+ view.innerHTML='<h2>Does the gain survive argmax?</h2><p>Two separate tests. During search, require new graphs to improve valid argmax contact. After selection, fit the latent to that exact graph and measure the remaining gap at temperature 1 and 0.25.</p>'+
+ '<div class="tip"><b>Step cap and backtracking enabled.</b> Both Newton methods use rank 16. Argmax-first rules scan nine step lengths for a valid hard improvement. On an unchanged graph they can accept a lower relaxed loss. Straight-through gradients evaluate a hard input and differentiate through the soft decoder.</div>'+
+ '<section><div class="controls">'+select('gseed','Seed',seedIDs.map(k=>[k,k]))+select('garm','Method',modes.map(k=>[k,labels[k]]))+'</div><p>Protenix Base contact loss · Lower is better · Missing argmax points are invalid.</p>'+
+ '<svg class="chart" id="gcurve" role="img" aria-label="Relaxed and valid argmax loss"></svg><div class="slider"><label for="gstep">Attempt <span id="gn"></span></label><input type="range" id="gstep" min="0" max="15" value="15"></div><div class="dots" id="gvalues"></div><details><summary>Inspect current and selected molecules</summary><div class="mols" id="gmols"></div></details></section>'+
+ sec('Which rule improves the discrete molecule?',table(['Method','End valid','Valid attempts','Mean |gap|¹','Signed gap','Optimism','Best valid gain²','Fresh gain³','Distinct valid','Seconds'],modes.map(k=>{
+  let v=all.filter(r=>r.arm===k),avg=(fn,n=4)=>fmt(mean(v.map(fn).filter(x=>x!=null)),n);
+  return [labels[k],count(v,r=>r.path.end_valid),sum(v.map(r=>r.path.valid_steps))+'/45',avg(r=>r.abs_gap.mean),avg(r=>r.gap.mean),avg(r=>(r.abs_gap.mean+r.gap.mean)/2),avg(r=>r.path.hard[0]-r.path.best),avg(r=>r.fresh.mean),avg(r=>r.path.distinct,1),avg(r=>r.path.seconds,0)];
+ }))+'<p>¹ Average absolute hard–soft gap over valid attempts, averaged equally across seeds. Signed gap is hard minus warm relaxed. Optimism averages only the positive part, counting pessimism as zero. ² Founder minus best valid hard loss. ³ Same winner on 12 fresh atom assignments. Positive gains are better. No pose or assay is used to pick a step. Runtime excludes post-selection fitting.</p>')+
+ sec('Adaptive blending during the search',table(['Start','Mean hard weight','Mean |input gap|','Max |input gap|','Mean |warm gap|¹','Fresh gain'],all.filter(r=>r.arm==='adaptive').map(r=>{
+  let v=r.blend.map(x=>Math.abs(x.gap)),warm=r.path.loss.slice(0,-1).map((a,i)=>Math.abs(a-r.path.hard[i]));
+  return [r.seed,fmt(mean(r.blend.map(x=>x.alpha)),2),fmt(mean(v),5),fmt(Math.max(...v),5),fmt(mean(warm),5),fmt(r.fresh.mean,4)]
+ }))+'<p>Choose the first hard weight in 0, 0.5, 0.8, 0.95, 1 that scores within 0.005 of the argmax. Keep the full soft decoder Jacobian. The input gap is bounded by construction. ¹ The unblended T = 1 decoder is evaluated at the same 15 gradient centers.</p>')+
+ sec('Can the decoder represent the selected molecule faithfully?',select('gpool','Summarize',[['selected','Selected seed and method'],['base','Six relaxed-search controls'],['all','All 18 selections'],['stress','Six largest Base gaps'],['combined','All 24 cases including stress']])+'<div id="fitrows"></div><p>Means across selections except for median gradient norm. Each search contributes the point with the lowest relaxed loss for its winning hard graph. The separate stress test takes the largest positive valid gap per start and method in the older 30-attempt Base runs. The decoder fit uses 30 label-fitting steps within 2 latent units. Atom mass sums the probability of other elements over the 25 sites. Bond mass sums deviations in bond presence over the 300 pairs. Both approach zero as the inputs become hard. Retention tests 16 small perturbations per point. The argmax graph stays fixed during every reported readout. Closing this gap by itself cannot improve the hard score.</p>')+
+ sec('How much cooling does this graph need?','<div id="confidence"></div><p>The same selection filter as the previous table applies. Choose the warmest temperature where the sum of off-argmax probabilities over 350 labels is at most the specified budget. Temperature selection uses only decoder logits. In exact arithmetic, a 0.05 budget bounds the probability of any mismatch in a graph sampled with those marginals by 5%. Rounding can slightly exceed the budget. Check the actual mass and measured scorer discrepancy. Norms use a locally frozen temperature.</p>')+
+ sec('What does choosing by relaxed loss cost?',table(['Tiny · 12 starts','Different hard winner','Mean hard penalty','Worst penalty','Gap at relaxed pick'],Object.entries(D.tiny.arms).map(([k,r])=>[names[k],r.different+'/12',fmt(r.regret.mean,4),fmt(r.regret.max,4),fmt(r.selection_gap.mean,4)]))+'<p>Compare the two choices from the same valid states, including the founder. The penalty is the argmax loss of the relaxed winner minus the minimum valid argmax loss. Both still use the original scorer.</p>')+
+ '<p>Try the Steps page for the five-way direction comparison. Graph quality tests atom order, stereochemistry and reconstruction.</p>';
+ $('garm').value='hardnewton';$('gpool').value='base';
+ function draw(){
+  let r=D.gap[$('gseed').value+'-'+$('garm').value],t=r.path,j=+$('gstep').value;
+  let W=Math.max(290,$('gcurve').clientWidth),H=238,L=61,R=W-14,T=15,B=H-28;
+  let vals=t.loss.concat(t.hard.filter(x=>x!=null)),lo=Math.min(...vals)-.004,hi=Math.max(...vals)+.004;
+  let x=i=>L+(R-L)*i/15,y=v=>B-(v-lo)*(B-T)/(hi-lo);
+  let txt='';
+  for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;txt+='<path stroke="#d8e1dd" d="M'+L+' '+y(v)+'H'+R+'"/><text text-anchor="end" x="'+(L-7)+'" y="'+(y(v)+4)+'">'+fmt(v)+'</text>'}
+  for(let i=0;i<=15;i+=3)txt+='<text text-anchor="middle" x="'+x(i)+'" y="'+(B+20)+'">'+i+'</text>';
+  txt+='<path stroke="#708180" stroke-dasharray="4 3" d="M'+x(j)+' '+T+'V'+B+'"/>';
+  for(let [series,color] of [[t.loss,colors.sgd],[t.hard,colors.newton]]){
+   let d='',pts='';
+   series.forEach((v,i)=>{if(v==null)return;
+    let piece=i===0||series[i-1]==null?'M'+x(i)+' '+y(v):series===t.hard?'H'+x(i)+'V'+y(v):'L'+x(i)+' '+y(v);
+    d+=piece;pts+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="'+(i===j?5:2)+'" fill="'+color+'"/>'});
+   txt+='<path d="'+d+'" stroke="'+color+'" stroke-width="2.4" fill="none"/>'+pts
+  }
+  $('gcurve').setAttribute('viewBox','0 0 '+W+' '+H);$('gcurve').innerHTML=txt;
+  $('gn').textContent=j;
+  $('gvalues').innerHTML='<span style="color:'+colors.sgd+'">● Relaxed <b>'+fmt(t.loss[j],4)+'</b></span><span style="color:'+colors.newton+'">● Valid argmax <b>'+fmt(t.hard[j],4)+'</b></span><span>Hard − soft <b>'+fmt(t.hard[j]==null?null:t.hard[j]-t.loss[j],4)+'</b></span>';
+  $('gmols').innerHTML=[['Current · '+j,t.molecules[j]],['Selected valid graph · fit input at '+r.fit.step,r.fit.smiles]].map(([n,s])=>'<figure><figcaption>'+n+'</figcaption>'+(s?picture(s)+'<code>'+esc(s)+'</code>':'Invalid')+'</figure>').join('');
+  let sample=$('gpool').value==='stress'?Object.values(D.stress).map(fit=>({fit})):$('gpool').value==='selected'?[r]:$('gpool').value==='base'?all.filter(x=>['sgd','newton'].includes(x.arm)):all;
+  if($('gpool').value==='combined')sample=all.concat(Object.values(D.stress).map(fit=>({fit})));
+  let ids=$('gpool').value==='combined'?Object.keys(D.confidence):$('gpool').value==='stress'?Object.keys(D.stress).map(k=>'stress-'+k):sample.map(t=>t.seed+'-'+t.arm);
+  let ctrl=[];
+  for(let state of ['original','fit'])for(let budget of [.05,.005]){
+    let rows=ids.map(id=>D.confidence[id].find(t=>t.state===state&&t.budget===budget)).filter(t=>t.temp!=null);
+    let errors=rows.map(t=>Math.abs(t.gap));
+    ctrl.push([state,budget,rows.length+'/'+ids.length,fmt(median(rows.map(t=>t.temp)),5),fmt(rows.length?Math.max(...rows.map(t=>t.mass)):null,6),fmt(mean(errors),6),fmt(errors.length?Math.max(...errors):null,6),median(rows.map(t=>t.norm))?.toExponential(2)||'—'])
+  }
+  $('confidence').innerHTML=table(['Latent','Mass budget','Found T','Median T','Max actual mass','Mean |gap|','Max |gap|','Median gradient norm'],ctrl);
+  $('fitrows').innerHTML=table(['Readout','Signed gap','Mean |gap|','Hard loss','Atom mass','Bond mass','Gradient norm','Same labels at r = 0.10'],['original','cool','fit','fit_cool'].map((key,i)=>{
+   let v=sample.map(x=>x.fit.checks[key]);return [['Original · T = 1','Cool only · T = 0.25','Fit · T = 1','Fit + cool · T = 0.25'][i],fmt(mean(v.map(x=>x.gap)),5),fmt(mean(v.map(x=>Math.abs(x.gap))),5),fmt(mean(v.map(x=>x.hard)),4),fmt(mean(v.map(x=>x.atom_mass)),3),fmt(mean(v.map(x=>x.bond_mass)),3),median(v.map(x=>x.norm)).toExponential(2),sum(v.map(x=>x.retained))+'/'+(16*v.length)]}));
+ }
+ for(let k of ['gseed','garm','gstep','gpool'])$(k).oninput=draw;
+ window.onresize=draw;draw();
+}
+const pages=[['Argmax gap',gap],['Steps',optim],['Nearby starts',nearby],['Scorer checks',judges],['Graph quality',quality],['Diversity',portfolio]];
+const nav=document.querySelector('nav');
+pages.forEach(([title,fn])=>{let b=document.createElement('button');b.textContent=title;b.onclick=()=>{for(let x of nav.children)x.setAttribute('aria-pressed',String(x===b));window.onresize=null;fn()};nav.appendChild(b)});
+nav.firstChild.click();
+</script></body></html>

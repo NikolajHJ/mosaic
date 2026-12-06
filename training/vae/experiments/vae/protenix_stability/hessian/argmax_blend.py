@@ -143,6 +143,10 @@ def screen(args, model, scorer, refs):
 
 
 def run(args):
+    modes = ("cheap_pilot", "trust_pilot", "nearby_pilot")
+    if any(getattr(args, flag, False) for flag in modes):
+        if getattr(args, "gap", None) != "base" or args.case == "screen" or args.vina_labels:
+            raise ValueError("Research pilots require one Base seed without Vina labels")
     plan = read_state(args.plan)
     if file_sha256(args.plan) != args.plan_sha256 or file_sha256(args.checkpoint) != plan["checkpoint_sha256"]:
         raise ValueError("Frozen plan or VAE checkpoint changed")
@@ -198,7 +202,14 @@ def run(args):
         contract = dict(job=os.environ["LSB_JOBID"], hardware=hardware, source=args.manifest, plan=args.plan_sha256,
                         checkpoint=plan["checkpoint_sha256"], vae=identity, native=scorer.identity)
         if gap:
-            from .base_gap import experiment
+            if getattr(args, "cheap_pilot", False):
+                from .cheap_directions import experiment
+            elif getattr(args, "nearby_pilot", False):
+                from .base_nearby import experiment
+            elif getattr(args, "trust_pilot", False):
+                from .trust_pilot import experiment
+            else:
+                from .base_gap import experiment
             result = experiment(args, model, scorer, refs, contract, selected, founders[selected])
         elif args.vina_labels:
             from .vina_balance import optimize
@@ -240,6 +251,10 @@ if __name__ == "__main__":
     parser.add_argument("--plan-sha256", required=True)
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--case", choices=("screen", "17", "18", "29"), required=True)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cheap-pilot", action="store_true")
+    mode.add_argument("--trust-pilot", action="store_true")
+    mode.add_argument("--nearby-pilot", action="store_true")
     parser.add_argument("--gap", choices=("base", "tiny"))
     parser.add_argument("--vina-labels", type=Path)
     run(parser.parse_args())

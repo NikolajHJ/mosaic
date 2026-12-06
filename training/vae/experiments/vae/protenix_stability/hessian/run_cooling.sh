@@ -12,7 +12,7 @@ study=$HOME/dbmol-control/protenix-vae-stability-20261126a
 sweep=$HOME/dbmol-control/protenix-vae-lr-sweep-20261126a
 printf '%s  %s\n' 3c08dcd2413bd24a96040eee71ebe082698eede5ee6caaef298fec0c167981fc "$study/source.tar.gz" | sha256sum -c -
 sha256sum -c sources.sha256
-stage="$PWD/runtime-$LSB_JOBID"
+stage="$PWD/runtime-$LSB_JOBID${LSB_JOBINDEX:+-$LSB_JOBINDEX}"
 mkdir -- "$stage"
 tar -xzf "$study/source.tar.gz" -C "$stage"
 package=$stage/experiments/vae/protenix_stability/hessian
@@ -26,6 +26,9 @@ if [[ "$seed" == blend ]]; then
     initial=(--case "$4" --runs "$(dirname "$reference")" --founders "$control/founders"
              --manifest "$5" --block "$sweep/run/arm-07/arms/latent/raw-blocks/states-000000-000099.npz")
     if [[ "${6:-}" == base || "${6:-}" == tiny ]]; then initial+=(--gap "$6"); fi
+    if [[ "${6:-}" == cheap ]]; then initial+=(--gap base --cheap-pilot); fi
+    if [[ "${6:-}" == nearby ]]; then initial+=(--gap base --nearby-pilot); fi
+    if [[ "${6:-}" == trust ]]; then initial+=(--gap base --trust-pilot); fi
     if [[ "${6:-}" == vina ]]; then initial+=(--vina-labels "$control/labels.json"); fi
 elif [[ -n "$seed" ]]; then
     experiment=prior_cooling

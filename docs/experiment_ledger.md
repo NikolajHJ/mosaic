@@ -1,3 +1,7 @@
+### 2026-12-06 - Tested discrete selection, hardening and stability on BRD4
+
+[Base optimization pilots, findings and readout](../training/vae/experiments/vae/protenix_stability/hessian/research/README.md). On three matched starts at 15 attempts, argmax-first SGD cut the mean absolute warm gap from 0.0128 to 0.0041 and raised the fresh-order hard gain from 0.0249 to 0.0314. A terminal graph-specific temperature kept all 24 checked gaps below 0.00054 without changing the graph. No evidence of measured binding. DTU used 2.98 exclusive L40S GPU-hours including six failed setup tasks, subsequently retried. The two ongoing cohorts were left alone.
+
 ### 2026-12-06 - Restarted the two comparisons blocked by Work3 quota
 
 DTU accepted [Tiny](../training/vae/experiments/vae/protenix_stability/hessian/cohort.md) pilot 30612130 and array 30612131, and [Base](../training/vae/experiments/vae/protenix_stability/hessian/base10.md) pilot 30612132 and array 30612133. No scored updates were lost. Both use the original v2 manifests, a 3.5 GiB reserve and 256 MiB combined output allowance.

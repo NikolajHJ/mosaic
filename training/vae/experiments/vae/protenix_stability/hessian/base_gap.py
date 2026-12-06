@@ -44,7 +44,7 @@ def ablate(model, scorer, refs, out):
     write_json(out / "ablation.json", dict(bits=FIELDS, rows=rows))
 
 
-def advance(arm, previous, step, path, model, scorer, active, design, rates):
+def advance(arm, previous, step, path, model, scorer, active, design, rates, *, direction_provider=None):
     start = monotonic()
     transform = sharpen if arm == "bonds" else lambda graph: graph
     cache = {}
@@ -67,6 +67,7 @@ def advance(arm, previous, step, path, model, scorer, active, design, rates):
     row = one_iteration("gradient" if arm == "sgd" else "hessian", previous, step, model, scorer,
                         active, design, path, rates=rates, hessian_proposal="block-krylov16",
                         batch_width=4, save_matrix=False, evaluate_center=center, evaluate_trials=trial,
+                        direction_provider=direction_provider,
                         probe_transform=transform, rank_trial=(lambda v: hard_loss(v["graph"])) if select else None)
     soft = decode(model, active, row["latent"])
     warm = scorer.value(soft) if arm == "bonds" else row["contact"]
