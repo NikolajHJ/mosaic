@@ -66,6 +66,27 @@ order and the upper-triangle probabilities for each pair. Its fixed neutral
 graph representation has no charge or occupancy gradient. See the
 [export code](export.py) for shapes and metadata.
 
+## Opt in to the reconstruction decoder
+
+The [motifs-degree runtime](motifs-degree-runtime.pt) exports the
+update-650422 encoder and degree-coordinated decoder. For a general
+YAML in `configs/`, select it this way:
+
+```yaml
+use_vae: true
+vae:
+  checkpoint: ../models/dbmol-vae/motifs-degree-runtime.pt
+  temperature: 1.0
+```
+
+The archive uses the same fixed neutral runtime interface. Eager
+versus exported logits, argmax labels and latent gradients were
+checked on the four pilot starts, nearby perturbations and random
+points. Its SHA-256 is
+`a9470854c535651406b7b9080941b78f14f29306f602e6d67aa2526f565611c6`.
+See the [matched pilot](../../experiments/vae-degree-pilot/README.md)
+and [reconstruction study](../../training/vae/experiments/vae/reconstruction-results.md).
+
 [Download `epoch_0045.pt`](epoch_0045.pt). This PyTorch inference export
 contains the exact epoch-45 encoder and decoder tensors, model configuration,
 and graph schema. Load it with the DBMol Exploratory `latentmol` package.

@@ -1,0 +1,15 @@
+{
+  "target": "tests/data/brd4_3mxf/3MXF.pdb",
+  "chain": "A",
+  "pocket": {"kind": "reference_ligand", "ligand": {"residue_name": "JQ1", "chain": "A", "number": 1}, "cutoff_angstrom": 6.0},
+  "optimization_calls": 33,
+  "temperature": 1.0,
+  "learning_rate": 2.69202425649,
+  "contact_cutoff": 8.0,
+  "starts": [
+    {"name": "atoms19", "n_atoms": 19, "source_index": 2599, "seed": 17, "smiles": "CC(NC(N)=O)C(=O)Nc1cccc2ncccc12"},
+    {"name": "atoms25", "n_atoms": 25, "source_index": 42253, "seed": 42, "smiles": "N#Cc1cc(-c2ccccc2)cnc1Nc1cc(C(F)(F)F)ccn1"},
+    {"name": "atoms35", "n_atoms": 35, "source_index": 30423, "seed": 71, "smiles": "COc1cc(-c2nc(C(=O)Nc3ccccc3F)nn2-c2ccc(F)c(Cl)c2)cc(OC)c1OC"},
+    {"name": "atoms43", "n_atoms": 43, "source_index": 21259, "seed": 109, "smiles": "CCCCc1nn(-c2ccccc2C(F)(F)F)c(=O)n1Cc1ccc(-c2ccccc2S(=O)(=O)NC(=O)C(C)(C)C)cc1"}
+  ]
+}
