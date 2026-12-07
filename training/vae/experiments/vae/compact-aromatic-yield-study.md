@@ -5,7 +5,7 @@ joint aromatic and amide setting from the [previous pilot](compact-aromatic-pilo
 The target is at least 20% valid raw argmax molecules with an aromatic ring.
 The evaluation also tracks raw validity, paired exact reconstruction, other
 motifs, ring and scaffold diversity, and replay of available training rows.
-Mosaic's published decoder and checkpoints are unchanged.
+All experiments use opt-in readouts or sampling maps on the research branch.
 
 ## What we tested
 
@@ -45,7 +45,7 @@ Mosaic's published decoder and checkpoints are unchanged.
    complete targets from the best structured order arm to train a new dense
    head. Compare three passes with margin loss alone, three with an additional
    penalty on the spread of target bond margins, and five with that penalty.
-   The student does not run the discrete shortlist.
+   The student uses only differentiable bond states during inference.
 8. **Soften the competition between ring proposals.** Give proposals
    normalized weights, and allow a positive bond margin only if one
    whole ring controls more than half of the total weight. This avoids
@@ -69,15 +69,15 @@ local pair features and endpoint bond counts but disables messages. The
 [training runner](compact_aromatic_bonds.py) fits heads on fixed float16
 inputs from the frozen parent. Model comparisons run in float32. At
 inference only the experimental generation-side correction is applied,
-using the existing continuous routing weight. The bond-only experiments do
-not modify atom or charge logits.
+using the existing continuous routing weight. Atom and charge logits come
+from the frozen decoder.
 
 The [structured readout](compact_aromatic_structured.py) constructs a
 bounded shortlist of chordless five- or six-membered perimeters from the
 frozen parent graph's intermediate labels. Training verifies hypothetical
-whole-ring targets with RDKit. Inference uses only learned scores and a
-shared margin before the final argmax. No chemistry check, repair, filtering,
-or repeat draw is used to change that final result. The shortlist and its
+whole-ring targets with RDKit. At inference a learned score and shared
+margin produce the final logits. The first argmax goes directly to evaluation,
+including invalid outcomes. The shortlist and its
 winning index are discrete. Gradients propagate through the selected
 proposal's relaxed inputs and output, so the readout is piecewise
 differentiable. The first carbon pilot activated the common margin above a
@@ -90,8 +90,8 @@ The [shift](compact_aromatic_prior.py),
 [Gaussian neighborhood](compact_aromatic_neighborhood.py) runners define
 different sampling distributions over the frozen decoder. Report those
 separately from architectural improvements on unmodified Gaussian latents.
-Novelty is measured relative to the available training cohort and saved bank
-where applicable. It should not be read as novelty against the entire corpus.
+Novelty uses membership in the available training cohort and saved bank
+where applicable.
 
 ## Initial results
 
@@ -99,8 +99,7 @@ The offline [opportunity audit](compact_aromatic_audit.py) used 8,192
 saved joint outputs from a different panel. It found 457 aromatic outputs,
 93 invalid outputs, 3,151 additional graphs with a valid order-only
 proposal and 4,286 more with only a closure proposal. The audit is an
-estimate of reachable chemistry under this teacher's edits. It is not a
-generation measurement.
+estimate of reachable chemistry under this teacher's edits.
 
 The matched screening jobs used seed 26127101, 8,192 independent Gaussian
 draws and 2,048 validation graphs for architectural arms. The joint update
@@ -252,6 +251,22 @@ how much of the heteroaromatic gain survives.
 The archive `mixed-order-confirmation.tgz` was verified with SHA-256
 `714174dd0bcecd5320510a376c424a438c459db6925b82600fad92dfd9e52b8e`.
 
+The conservative 0.22 setting produced 13,722 aromatic molecules
+(27.44%) with a different set of 50,000 Gaussian draws. The joint
+control yielded 2,976 (5.95%) on that panel. The setting increased
+heteroaromatic molecules from 819 to 2,413 and distinct aromatic
+scaffolds from 2,232 to 10,788. Amides moved from 12,722 to 12,713.
+Exact reconstruction remained 7,657/7,765.
+
+Raw validity was 99.088%, with a 95% Wilson interval of
+99.001–99.168%. The paired change was −0.01 percentage points
+with six fixes and eleven regressions. This setting offers a stronger
+heteroaromatic gain than either carbon-only setting while preserving
+connectivity. The lower confidence bound is only marginally above 99%.
+
+The archive `conservative-mixed-confirmation.tgz` was verified with SHA-256
+`263895be943fcb38e24e033bb16b562998418dd5ce2787b3085f4bcaaf94faf5`.
+
 ## Dense distillation
 
 The training bank retained 2,686 verified teacher targets and 9,480 valid
@@ -285,12 +300,32 @@ The same small local check at temperature 0.02 produced a gradient norm of
 5.58 and a directional finite difference of 5.80. Both checks modified 12
 undirected aromatic logits across the six tested draws.
 
+On the 8,192-draw competition screen, temperatures 0.004 and 0.02
+reproduced the hard scorer's totals of 3,222 aromatic and 8,114 valid
+outputs. Temperature 0.08 produced 3,221 aromatic and 8,114 valid
+outputs and kept every exact validation match. It entered confirmation
+as the warmest tested setting that passed the screen.
+
+On the fresh 50,000-draw panel, soft competition at that temperature
+produced 19,395 aromatic molecules, compared with 19,397 for hard
+selection. Both produced 4,747 heteroaromatic molecules, 49,527 valid
+outputs and the same 7,657 exact reconstructions. The per-input
+validity decisions were identical. The soft readout lost two
+aromatic outputs, a paired change of −0.004 percentage points with
+a 95% interval of −0.010 to 0.002. The shared validity interval was
+98.965–99.135%. The replacement removes the hard winner in candidate
+ranking. Candidate enumeration still uses the frozen graph's
+intermediate bond labels.
+
+The archive `soft-ring-confirmation.tgz` was verified with SHA-256
+`e59d57fbe823e2952e3b33ab8ade5310f24666114d42996ca9f32ceb7a3b6c4d`.
+
 ## Reproduce the locked experiments
 
 The Work3 launch script adds the sealed training and experiment packages to
 `PYTHONPATH`, checks each source digest, and uses the existing Mosaic training
 environment. Keep the release version alongside the checkpoint and selection
-receipt. The two carbon confirmations used `structured-v1`; mixed-element
+receipt. The two carbon confirmations used `structured-v1`. The mixed-element
 screens and confirmation used `structured-v2`.
 
 From the Work3 study directory, the original carbon order confirmation uses
