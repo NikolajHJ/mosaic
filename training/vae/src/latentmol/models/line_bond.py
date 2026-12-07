@@ -15,8 +15,8 @@ class LineBondHead(nn.Module):
 
     def __init__(self, spec, passes=1):
         super().__init__()
-        if passes not in (1, 2):
-            raise ValueError("Expected one or two shared passes")
+        if type(passes) is not int or passes < 0:
+            raise ValueError("Expected a nonnegative shared pass count")
         self.passes = passes
         labels = len(spec.bond_names)
         nodes = len(spec.atomic_numbers) + len(spec.formal_charges)
@@ -45,7 +45,8 @@ class LineBondHead(nn.Module):
         mask = occ[:, :, None] * occ[:, None, :] * (1 - torch.eye(n, device=node.device))
         shared = node[:, :, None].expand(-1, -1, n, -1)
         memory = 0.0
-        for _ in range(self.passes):
+        steps = max(1, self.passes)
+        for _ in range(steps):
             probs = logits.softmax(-1)
             present = mask[..., None] * probs[..., 1:]
             count = present.sum(2, keepdim=True) - present
@@ -54,14 +55,18 @@ class LineBondHead(nn.Module):
                 (shared, shared.transpose(1, 2), probs, gaps, count, count.transpose(1, 2)), -1
             )
             h = self.encode(features) + memory
-            incoming = self.messages(h, present.sum(-1))
+            incoming = (
+                self.messages(h, present.sum(-1))
+                if self.passes
+                else torch.zeros_like(h[..., :32])
+            )
             updated = h + self.update(torch.cat((h, incoming), -1))
             other = updated.transpose(1, 2)
             memory = (updated + other) * 0.5
             delta = self.out(torch.cat((memory, (updated - other).abs()), -1))
             # Keep the maximum cumulative correction identical across arms.
             # Receiver gating depends only on occupancy, never on bond existence.
-            logits = logits + mask[..., None] * (4 / self.passes) * (delta / 4).tanh()
+            logits = logits + mask[..., None] * (4 / steps) * (delta / 4).tanh()
             # Remove roundoff differences between orientations before recycling.
             logits = (logits + logits.transpose(1, 2)) * 0.5
         return DecoderOutput(raw.atoms, raw.charges, logits)
