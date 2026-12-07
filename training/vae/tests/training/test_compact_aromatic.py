@@ -3,6 +3,7 @@ from collections import Counter
 import numpy as np
 import pytest
 import torch
+from experiments.vae.compact_aromatic_competition import competitive_output
 from experiments.vae.compact_aromatic_prior import conditional_gaussian, score_shift
 from experiments.vae.compact_aromatic_structured import proposals, shared_ring_output
 from experiments.vae.compact_aromatic_targets import aromatic_targets
@@ -90,6 +91,9 @@ def test_shared_aromatic_ring_crosses_argmax_together():
     assert torch.equal(raw.bonds.argmax(-1), off.bonds.argmax(-1))
     assert torch.equal(raw.bonds, back.bonds)
     assert (on.bonds.argmax(-1) == 4).sum() == 12
+    for route in torch.linspace(0, 1, 21):
+        middle = shared_ring_output(raw, spec, indices, score, 1, route[None])
+        assert int((middle.bonds.argmax(-1) == 4).sum()) in (0, 12)
     graph = on.harden(spec)
     assert (
         inspect_graph(graph.atoms[0], graph.charges[0], graph.bonds[0], spec).smiles
@@ -97,3 +101,13 @@ def test_shared_aromatic_ring_crosses_argmax_together():
     )
     on.bonds[..., 4].sum().backward()
     assert score.grad.item() == 12
+
+    tied = tuple(torch.cat((field, field), dim=0) for field in indices)
+    tied_score = torch.tensor([2.0, 2.0])
+    blocked = competitive_output(raw, spec, tied, tied_score, 1, torch.ones(1), 0.02)
+    assert torch.equal(blocked.bonds.argmax(-1), raw.bonds.argmax(-1))
+    strongest = torch.tensor([2.002, 2.0], requires_grad=True)
+    confident = competitive_output(raw, spec, tied, strongest, 1, torch.ones(1), 0.02)
+    assert (confident.bonds.argmax(-1) == 4).sum() == 12
+    confident.bonds[..., 4].sum().backward()
+    assert strongest.grad[0] > 0 and strongest.grad[1] < 0

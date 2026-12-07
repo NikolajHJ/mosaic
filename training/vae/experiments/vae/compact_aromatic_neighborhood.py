@@ -55,7 +55,10 @@ def aromatic_directions(experiment, centers, batch):
             living[:, :, None] & living[:, None, :]
         ).triu(1)
         count += int(edge.flatten(1).any(-1).sum())
-        margins = bonds[..., category] - bonds[..., :category].amax(-1)
+        alternative = torch.cat(
+            (bonds[..., :category], bonds[..., category + 1 :]), -1
+        ).amax(-1)
+        margins = bonds[..., category] - alternative
         loss = (F.softplus(1 - margins) * edge).sum()
         (direction,) = torch.autograd.grad(loss, z)
         if not direction.isfinite().all():

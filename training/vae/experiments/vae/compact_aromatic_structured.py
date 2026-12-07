@@ -209,7 +209,9 @@ def shared_ring_output(raw, spec, plan, score, threshold, route):
     rows = owner[:, None].expand_as(left)
     bond = output[rows, left, right]
     current = bond[..., category]
-    alternative = bond[..., :category].amax(-1)
+    alternative = torch.cat((bond[..., :category], bond[..., category + 1 :]), -1).amax(
+        -1
+    )
     lowest = (current - alternative).masked_fill(~valid, torch.inf).amin(-1) - 1
     active = ((route[owner] - 0.60) / 0.38).clamp(0, 1)
     # Interpolate the common margin instead of each bond's distinct logit gap.
