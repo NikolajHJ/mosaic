@@ -1,10 +1,29 @@
 import pytest
 import torch
+from experiments.vae.compact_motif_pilot import bond_order_update
 from experiments.vae.reconstruction_presence import presence_loss
 from experiments.vae.reconstruction_study import oracle_graphs
 from latentmol.models.presence_head import PresenceHead
 from latentmol.models.reconstruction_adapter import MeanCorrection
 from latentmol.representation import DecoderOutput, HardGraphBatch
+
+
+def test_motif_update_changes_bond_order_but_preserves_presence_margin():
+    n = 3
+    b = torch.tensor([2.0, 1.0, -1.0, -1.0, -1.0]).expand(2, n, n, 5).clone()
+    b[:, 0, 1, 1] = b[:, 1, 0, 1] = 3.0
+    state = torch.randn(2, n, 3)
+    parent = DecoderOutput(state, state, b)
+    delta = torch.zeros_like(b)
+    delta[..., 4] = 32.0
+    proposal = DecoderOutput(state, state, (b + delta).requires_grad_())
+    result = bond_order_update(parent, proposal, torch.tensor([0.0, 1.0]))
+    torch.testing.assert_close(result.bonds[0], b[0], rtol=0, atol=0)
+    assert torch.equal(result.bonds.argmax(-1).eq(0), b.argmax(-1).eq(0))
+    assert torch.equal(result.bonds, result.bonds.transpose(1, 2))
+    assert result.bonds[1, 0, 1].argmax().item() == 4
+    (g,) = torch.autograd.grad(result.bonds[1, 0, 1, 1], proposal.bonds)
+    assert g.isfinite().all() and g.norm() > 0
 
 
 def test_presence_changes_only_none_and_starts_at_identity():
