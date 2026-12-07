@@ -69,6 +69,26 @@ offsets entered separate locked confirmations. The second offset was
 selected from the screen using a minimum 99.1% validity point estimate.
 The joint setting was locked separately for a 25,000-draw confirmation.
 
+## Locked Runpod confirmation
+
+The joint setting increased valid aromatic molecules from 1,178 to 1,305
+on 25,000 matched new draws, a gain of 0.508 points (paired 95% interval
+0.416–0.600). Total aromatic rings rose from 1,237 to 1,369, molecules
+with a heteroaromatic ring from 279 to 330, and amide molecules from
+6,482 to 6,579. Raw validity was 24,791/25,000 (99.164%, 95% Wilson
+interval 99.043–99.270%), compared with 24,805/25,000 for the control.
+It retained the same 7,657 exact identities on 7,765 held-out graphs.
+There were 19,577 distinct nonempty scaffolds versus 19,586 for control.
+
+Both aromatic refit offsets were independently tested on the same 50,000
+new draws. The frozen control produced 49,605 valid outputs and 2,399
+aromatic molecules. At offset 4.0, the refit produced 49,511 valid (99.022%)
+and 3,142 aromatic (6.284%). At offset 4.4 it produced 49,528 valid
+(99.056%) and 3,033 aromatic (6.066%). The 95% Wilson lower bounds were
+98.932% and 98.967%. Both retained the same 7,657 exact reconstructions.
+The refits offer more aromatic gain and give weaker evidence for clearing
+the validity floor than the joint setting.
+
 ## DTU runs
 
 The sealed release and launcher are under
@@ -80,7 +100,7 @@ directory is `C:/Users/nikol/mosaic-artifacts/vae-compact-motifs-20261207a`.
 | 30626158 | A10 launch, frozen-control parity and gradient preflight |
 | 30626164 | Aromatic refit with existing-layer offset controls |
 | 30626165 | Joint aromatic and amide update, with amide-only control |
-| 30626174 | Conservative calibration of the saved A100 refit |
+| 30626174 → 30626178 | Conservative calibration of the saved A100 refit |
 
 The two matched A10 jobs use seed 26123906, four CPU cores each, an 8,192-draw
 training bank, 350 updates, and an independent 16,384-draw screen. Candidate
@@ -92,3 +112,44 @@ The conservative job uses the same DTU evaluation draws and loads the
 SHA-256-pinned A100 refit. It evaluates offsets 4.4, 4.6, 4.8, 5.0 and 5.2.
 Its selection floor is 99.1% raw validity to reserve some headroom on the
 smaller screen. The independent 50,000-draw gate remains above 99%.
+The initial 45-minute request was still pending with a whole-duration
+resource message after both other jobs finished. It was canceled before
+launch and submitted again for 25 minutes with the same input and runner.
+
+In the 16,384-draw A10 screen, the frozen compact control produced 16,239
+valid, 844 aromatic and 4,142 amide outputs. The independent refit raised
+aromatic yield to 1,096 at offset 4.0, with 16,208 valid outputs (98.93%).
+Its higher screened offsets also fell below the validity floor. The
+aromatic job selected the original loop scorer at offset 3.45, with
+16,226 valid and 977 aromatic outputs. The joint job selected offsets
+3.45 and 4.2, with 16,224 valid, 977 aromatic and 4,213 amide outputs.
+All arms matched 4,045/4,096 exact validation reconstructions. The
+selected fixed-offset candidates both passed the locked tests.
+
+| DTU arm, matched 50,000 draws | Valid | Aromatic molecules | Aromatic rings | Heteroaromatic | Amide | Exact / 7,765 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Frozen compact | 49,595 | 2,510 | 2,640 | 623 | 12,637 | 7,657 |
+| Aromatic offset 3.45 | 49,555 | 2,859 | 3,023 | 786 | 12,616 | 7,657 |
+| Joint offsets 3.45 and 4.2 | 49,547 | 2,858 | 3,022 | 786 | 12,815 | 7,657 |
+
+The joint arm gave 99.094% validity (95% Wilson interval 99.007–99.173%).
+Its paired aromatic gain was 0.696 points (0.622–0.770), and amide gain
+0.356 points (0.294–0.418). Raw validity moved by −0.096 points and
+the exact comparison had zero gains and zero losses. The aromatic-only
+candidate achieved 99.110% raw validity and a 99.024% interval lower bound.
+
+Local archive `screens.tgz` has SHA-256
+`d5373ba3970f2f622a5a008e57b31597f0d80938bad92c4a4235fe249d227e14`.
+`dtu-screens.tgz` has SHA-256
+`ded61b7748f454facc8f9139ced6020a3451458642674f164e46c4f62286536b`.
+`dtu-confirmations.tgz` has SHA-256
+`0a1dbb853a78652cf5f1bd8c014e955ced9c5a25e77079bc6104fc598c2dddd5`.
+`joint-confirmation.tgz` has SHA-256
+`556b721f3aa4c02cb3f747d8241016e9f65bf2a417c3c62a8fd378a0f6a56b6f`.
+`locked-refits.tgz` has SHA-256
+`25ec288a6c914d3434df5ae4f9be5e7837e33202646f9ebe8ae3c437ace4d062`.
+
+The A100 pod `uta99tn70fsy9k` was created at 06:56:58 UTC and its deletion
+was verified at 07:20:13 UTC on 7 December. At US$2.19/hour the elapsed
+compute estimate is US$0.85. The billing API had posted no itemized rows at
+the first post-deletion check. The local CPU regression suite passed 11 tests.
