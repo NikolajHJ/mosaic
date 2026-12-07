@@ -1,4 +1,4 @@
-# One-pass reconstruction research · 6 December 2026
+# One-pass reconstruction research · 6–7 December 2026
 
 This study froze the portable `motifs-degree` checkpoint from update 650422.
 It targets at least 95% stereo-free graph identity under one decode and
@@ -200,11 +200,101 @@ canonical slots. For the 41–50 bin, directed bond-destination entropy was
 These marginal statistics support the interpretation that relative coordinates
 make the common local cases easier to represent with five coordinates per atom.
 
+At 36,000 updates with all 49,152 fit graphs, the relative model reached
+4,045/4,096 (98.75%) on validation and 992/1,024 (96.88%) for 41–50 atoms.
+It retained 8,114/8,192 raw valid Gaussian draws and the parent’s aromatic
+and amide counts on the validation panel. Selection of the 36,000-update
+checkpoint used these validation metrics before the held-out comparison.
+
+| Target heavy atoms | Held-out graphs | Frozen exact | 256-coordinate exact | 1,856-coordinate exact |
+| --- | ---: | ---: | ---: | ---: |
+| 11–20 | 2,048 | 1,993 | 2,045 | 2,045 |
+| 21–30 | 2,048 | 1,906 | 2,039 | 2,046 |
+| 31–40 | 2,048 | 1,470 | 2,009 | 2,036 |
+| 41–50 | 1,621 | 503 | 1,564 | 1,593 |
+| All | 7,765 | 5,872 (75.62%) | 7,657 (98.61%) | 7,720 (99.42%) |
+
+The compact model gained 1,811 and lost 26 exact identities versus the
+parent. Its paired gain was 22.99 points (95% interval 22.03–23.94). It
+gained 43 and lost 106 versus the wider model, a paired change of −0.81
+points (95% interval −1.12 to −0.50). In the 41–50 bin it kept 1,464/1,501
+aromatic targets and 1,107/1,136 amide targets. The corresponding wide
+counts are 1,487 and 1,125. The compact model’s larger-graph losses are
+primarily chemical failures, including 32 valence exceptions and 10
+kekulization exceptions in the 41–50 bin. The 11 valid reconstructions with
+wrong identities in that bin match the wider model’s count.
+
+A directional bond audit used 512 validation graphs per large size bin.
+Within the 41–50 bin the raw endpoint predictions disagreed on 25,026
+of 491,830 occupied pairs for the compact model and 7,307 for the wide
+model. Symmetrization still gave only 17 and 14 incorrect bond labels,
+respectively, in the chosen canonical slots. Endpoint disagreement was
+present at 14 of the compact model’s 17 remaining errors and at seven
+of its nine extra edges. Many thousands of disagreements resolved to
+the correct category, so broad agreement alone would be a poor selector
+for additional training supervision.
+
+The compact checkpoint is `slot-relative-36000.pt`, SHA-256
+`4bf39d6231109380f59abe0640a9bcd9251194183b3eebff2475cf8a34e28bbd`.
+Use the relative checkpoint with `shared_latent=True`, cycle threshold 0.17,
+cycle width 0.02 and residual strength 0.50. CPU inference reproduced all
+32 selected A10 holdout outputs across the four size bins.
+
+On the locked 50,000-draw panel, the compact model produced 49,584 valid
+graphs (99.168%). Every recorded outcome matched its frozen A10 reference.
+Each produced 2,424 aromatic molecules and 12,663 amide molecules, with
+six outputs above 30 heavy atoms. The wide A40 panel recorded 2,423 aromatic
+molecules. The matched reference within each environment is the comparator
+for preservation.
+
+On a second 50,000-draw panel (seed 26123279), the compact model and its
+parent each produced 49,590 valid graphs, 2,537 aromatic molecules and
+12,542 amide molecules. All 50,000 inspection records matched again.
+Across the two seeds, compact-model validity was 99,174/100,000 (99.174%),
+with a Wilson 95% interval of 99.116–99.228%. Eleven decoded graphs had
+more than 30 atoms across the two Gaussian panels.
+
+For deployment experiments, load `load_slot_reconstruction` with the
+stored checkpoint and route values, encode known inputs using the model’s
+own `encode_canonical`, and pass the continuous output of
+`decode(z).probabilities()` to a scorer adapter. In the compact model,
+codec compatibility still depends on the checkpoint identity. A test of
+32 molecules and five shuffled inputs each produced 160 identical
+canonical atom, charge and bond tensor triples.
+
+On a 16-start path probe, each random molecule was recovered exactly at the
+re-encoded endpoint in both models. Only five compact and 12 wide straight
+paths stayed valid at all seven measured points. None kept the same graph
+at every point. Holding the wide model’s original global coordinates fixed
+while moving its local coordinates kept 14 paths valid at all measured
+points and four at the same identity throughout. This probes how the two
+regions connect for downstream optimization. It uses no binding scorer.
+
 DTU inversion further showed that the original 256-coordinate decoder can
 represent many targets its encoder misses. Using the true target and up to
 128 numerical updates reached 367/384 exact graphs from 284/384 initially.
 The 41–50 bin improved from 37/96 to 84/96. These numbers measure
 target-informed recoverability only. They are separate from one-pass results.
+
+## Independent PubChem scaffold panel
+
+The appended PubChem test partition provided 1,024 molecules at 11–20
+atoms, 1,024 at 21–30, and 908 at 31–40 after identity and scaffold
+exclusion. The panel covers 2,916 distinct Murcko scaffolds that were absent
+from this study’s training and validation samples. The appended split had
+no eligible 41–50 molecules for this panel. The separate 7,765-graph
+holdout covers that size range.
+
+The wide checkpoint reconstructed 2,949/2,956 (99.76%) exactly versus
+2,621/2,956 (88.67%) for the frozen reference. The paired gain was 11.10
+points (95% interval 9.94–12.25), with 333 gains and five regressions.
+Valid outputs increased from 2,798 to 2,950 and aromatic outputs from
+2,619 to 2,759. In the 31–40 bin the gain was from 725 to 906 exact of 908.
+
+The compact model reconstructed 2,937/2,956 (99.36%) exactly. In the 31–40
+bin it reached 897/908. Its paired gain over the frozen reference was 10.69
+points (95% interval 9.54–11.84), with 326 gains and ten regressions. It
+produced 2,941 valid, 2,750 aromatic, and 1,448 amide outputs on this panel.
 
 ## Single decoder with a fitted prior
 
@@ -253,6 +343,8 @@ density loss was insufficient for raw graph validity in this comparison.
 | DTU 30622486 → 30622763 | Independent fixed width-32 checkpoint scaffold test | `slot-scaffold/` |
 | DTU 30622760 | Invertible learned prior for an independently decoded slot graph | `slot-flow/` |
 | DTU 30622811 | Larger learned prior fit with validation checkpoint selection | `slot-flow-large/` |
+| DTU 30622938 | Compact checkpoint on the separate PubChem scaffold panel | `slot-relative-scaffold/` |
+| DTU 30622949 | Compact checkpoint on a second new Gaussian seed | `slot-relative-replicate/` |
 | Runpod `ibbqpeg86kujpm` | A40 fit, ablations and locked 50,000-draw confirmation | Local archives below |
 
 The DTU files are under `/work3/s234818/mosaic/vae-exact-session-20261206a`.
@@ -267,5 +359,16 @@ The DTU `suffix-relative-dtu.tgz` SHA-256 is
 `eb8c36e6cf326a9d1151eab26895556952d105c53373bb65acb9294418912b1c`.
 The local DTU archives `slot-dtu-independent.tgz`, `slot-flow-dtu.tgz` and
 `slot-flow-large-dtu.tgz` contain the supporting validation and prior runs.
+The `slot-compact-confirm-dtu.tgz` SHA-256 is
+`9aa644f7dcc27a490bb513f3cf99bf2dedd68efcd1b0a3ce07c0754779aea31c`.
+The `slot-scaffold-wide-dtu.tgz` SHA-256 is
+`f5d42bda7cdd4138b5905ab98b9443209a3891e3893437acbafa5fd7a9fc0261`.
+The final `slot-compact-replicate-dtu.tgz` SHA-256 is
+`54e3cc1ec82d0bf7c84eb7cab7f5c900e48911e220c8ee6321a53aa10ecd996d`.
+`checkpoint-index.json` indexes the two opt-in checkpoint variants and
+their confirmed results. All current research allocations have completed.
 The A40 started at 22:31:08 UTC and its deletion was confirmed at 23:11:47
-UTC on 6 December. The live rate was US$0.59/hour, for an estimated US$0.40.
+UTC on 6 December. The live rate was US$0.59/hour. Runpod’s final posted
+itemized charge was US$0.31153 including ephemeral disk. The local
+checkout passed 47 selected CPU regression tests. There are separate CPU
+parity checks for 32 observations per locked checkpoint.
