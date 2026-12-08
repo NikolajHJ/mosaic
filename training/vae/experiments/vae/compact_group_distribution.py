@@ -36,9 +36,10 @@ GROUPS = {
 }
 
 
-def group_report(path, training_rows):
+def group_report(path, training_rows, *, queries=None):
     """Count all attempts by size and compare against real graphs and the fit bank."""
-    queries = {k: Chem.MolFromSmarts(x) for k, x in GROUPS.items()}
+    patterns = GROUPS if queries is None else queries
+    queries = {k: Chem.MolFromSmarts(x) for k, x in patterns.items()}
     seen = {r["smiles"] for r in training_rows}
     out = defaultdict(Counter)
     sizes = defaultdict(Counter)
