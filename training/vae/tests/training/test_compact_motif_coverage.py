@@ -1,6 +1,7 @@
 import numpy as np
 import torch
 from experiments.vae.compact_group_repeat import FOCUS, comparison_checks
+from experiments.vae.compact_motif_combined import decisions, predict
 from experiments.vae.compact_motif_fragments import (
     Fragment,
     apply_replacements,
@@ -8,7 +9,7 @@ from experiments.vae.compact_motif_fragments import (
     rewrite,
 )
 from experiments.vae.compact_motif_growth import apply_action, candidates
-from experiments.vae.compact_motif_stack import margins
+from experiments.vae.compact_motif_stack import RankedEdits, margins
 from latentmol.representation import DecoderOutput, GraphSpec, HardGraphBatch
 
 
@@ -98,3 +99,54 @@ def test_confirmation_rejects_reconstruction_and_non_target_motif_losses():
         "reconstruction": False,
         "motif_retention": False,
     }
+
+
+def test_composition_ranks_each_stage_on_its_actual_prefix():
+    calls = []
+
+    def stage(name):
+        def rank(prefix, focus):
+            calls.append((name, prefix, focus))
+            return RankedEdits(torch.empty(1), lambda limits, gate: (*prefix, name))
+
+        return rank
+
+    stages = {name: (stage(name), {name: 0.0}) for name in "abc"}
+    decoder = predict(
+        lambda z, prepared: (), stages, {"abc": tuple("abc"), "acb": tuple("acb")}
+    )
+    assert decoder(None, (None, None, None, None)) == {
+        "fixed": (),
+        "abc": ("a", "b", "c"),
+        "acb": ("a", "c", "b"),
+    }
+    assert calls == [
+        ("a", (), ("a",)),
+        ("b", ("a",), ("b",)),
+        ("c", ("a", "b"), ("c",)),
+        ("c", ("a",), ("c",)),
+        ("b", ("a", "c"), ("b",)),
+    ]
+
+
+def test_combined_gate_requires_each_gain_not_their_average():
+    metrics = {
+        "points": 1000,
+        "valid": 995,
+        "aromatic": 650,
+        "shape_totals": {"triangle": 0},
+    }
+    panel = {"results": dict.fromkeys(("fixed", "joint"), metrics)}
+    base = dict.fromkeys(FOCUS, 100)
+    edited = dict(base, nitro=300, nitrile=126)
+    checks, _ = decisions(
+        panel,
+        {"fixed": base, "joint": edited},
+        "joint",
+        {"nitro": 0.04, "nitrile": 0.03},
+        0,
+        retain=0.90,
+    )
+    assert checks["gain_nitro"]
+    assert not checks["gain_nitrile"]
+    assert all(v for k, v in checks.items() if k != "gain_nitrile")

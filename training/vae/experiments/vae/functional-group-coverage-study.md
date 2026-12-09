@@ -243,3 +243,52 @@ Release archive `functional-gaps-v1.tgz` has SHA-256
 `dc5b310708b97abca41039a5a39e5fdfe366447e52454e826054bda9e963a8a1`.
 All three generated command lines parsed on DTU before submission.
 Twenty-four local regression tests passed.
+
+### Confirming the three specialists together
+
+The three individual jobs passed all gates. On their shared
+50,000-draw panel, nitrile moved from 0.494% to 3.946%, nitro
+from 0% to 4.136%, acid/carboxylate from 4.856% to 8.080%, and
+amide from 47.734% to 53.482%. The carbonyl selection retained
+amide and acid thresholds. Esters stayed close to 9.77% across
+the panel. All three kept the same 49,559 valid and 37,430
+aromatic outputs, and recovered the same 7,657 out of 7,765
+held-out graphs exactly.
+
+The [combined runner](compact_motif_combined.py) keeps the
+fragment-then-growth decoder as the control. Each variant adds
+the three successful specialists at their previously confirmed
+thresholds and performs one raw argmax after all stages. It screens
+all six orderings on 8,192 new draws. It then freezes the chosen
+ordering for 50,000 separate draws and the full held-out
+reconstruction panel. The seed 26138253 differs from the
+individual comparisons. The held-out check requires at least
+90% of the isolated improvement for **each** of the four groups,
+along with the earlier raw validity, aromatic yield, 3-member
+ring, exact reconstruction, other-group retention and target
+distance checks. A successful screen alone does not release the pilot.
+
+The [conditional pilot](compact_motif_combined_pilot.py) uses four
+common Gaussian starts with identical valid raw graphs across arms
+and matched fixed slots. Each arm gets 33 frozen Protenix-Tiny BRD4
+contact evaluations, including the initial and final states, with
+32 normalized updates capped at L2 length 0.20. The model loads
+the same validated native source and pocket as the degree pilot.
+Each arm freshly evaluates its one-hot founder and every distinct
+valid edit representable in that same context. It records charged
+graphs, changed occupied slots and vocabulary mismatches as
+separate rescoring exclusions. Protenix in this setup receives
+elements and bond existence at fixed slots and cannot score the
+full charged nitro graph. The score is a frozen-context predicted
+contact proxy and does not include a new pose or affinity estimate.
+
+DTU output root is
+`/work3/s234818/mosaic/vae-combined-motifs-20261209a`. The two
+stages share DTU job **30682920**, one A10 with four cores and a
+150-minute limit. The launcher checks the held-out
+decision before loading Protenix. The sealed overlay
+`combined-motifs-v2.tgz` has SHA-256
+`fc46c99d18f5dbac16d80ec7db79822d7b3cecda145fc425208ea511385ebd4e`.
+Both entry points passed their DTU preflight, and 26 focused local
+regression tests passed. The allocated worker runs a real-input
+gradient smoke check before starting the ordering screen.
