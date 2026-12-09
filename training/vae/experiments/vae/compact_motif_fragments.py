@@ -141,7 +141,7 @@ def mine_catalog(args, exp, rows):
                         seen.add(key)
     choices = defaultdict(set)
     for size in range(1, args.fragment_size + 1):
-        for group in GROUPS:
+        for group in getattr(args, "catalog_focus", None) or GROUPS:
             ranked = sorted(
                 (
                     key
@@ -372,12 +372,17 @@ def fit(args, exp, baseline, catalog, options):
             counts.update(gain)
             if step % 32 == 0:
                 print("fragment-bank", step * args.batch, dict(counts), flush=True)
-    x, token, y = map(torch.cat, (feats, tokens, outcomes))
     write_json(
         args.output / "coverage.json",
-        {"draws": args.bank, "proposals": len(y), **counts},
+        {"draws": args.bank, "proposals": sum(map(len, outcomes)), **counts},
     )
-    pos = [p.nonzero().flatten() for p in y[:, 1:].T if p.any()]
+    if not outcomes:
+        return None
+    x, token, y = map(torch.cat, (feats, tokens, outcomes))
+    focus = getattr(args, "fit_focus", None) or GROUPS
+    focus_columns = [GROUPS.index(g) + 1 for g in focus]
+    positive_labels = y[:, focus_columns]
+    pos = [p.nonzero().flatten() for p in positive_labels.T if p.any()]
     if not pos:
         return None
     torch.manual_seed(args.seed)
@@ -395,7 +400,9 @@ def fit(args, exp, baseline, catalog, options):
                         x[idx].to(exp.device, dtype=torch.float32),
                         token[idx].to(exp.device),
                     )
-                    score.append(torch.minimum(z[:, 0], z[:, 1:].amax(1)).cpu())
+                    score.append(
+                        torch.minimum(z[:, 0], z[:, focus_columns].amax(1)).cpu()
+                    )
                 hard = danger[torch.cat(score).topk(min(len(danger), 8192)).indices]
         batch = [torch.randint(len(x), (384 if hard is None else 256,), generator=rand)]
         if hard is not None:
@@ -416,7 +423,7 @@ def fit(args, exp, baseline, catalog, options):
         if step in (1, args.steps) or step % 500 == 0:
             print("fragment-fit", step, float(loss.detach()), flush=True)
     torch.save(model.state_dict(), args.output / "fragment-head.pt")
-    return model.eval()
+    return model.eval().requires_grad_(False)
 
 
 def apply_replacements(raw, owners, fragments, branches, margin, gate):

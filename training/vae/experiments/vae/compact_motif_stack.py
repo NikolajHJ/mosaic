@@ -3,8 +3,10 @@
 import argparse
 import ast
 import json
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
+from typing import NamedTuple
 
 import torch
 from experiments.vae.compact_aromatic_common import (
@@ -37,6 +39,7 @@ from experiments.vae.compact_motif_growth import (
 )
 from experiments.vae.compact_motif_growth import candidates as growth_candidates
 from latentmol.experiments import file_sha256, write_json
+from latentmol.representation import DecoderOutput
 
 
 def policy(path, groups):
@@ -58,11 +61,23 @@ def policy(path, groups):
     return settings, {g: float(t) + offset for g, t in thresholds.items()}
 
 
-def load_growth(args, exp):
-    path = args.growth_dir / "motif-head.pt"
-    if file_sha256(path) != args.growth_sha:
+class RankedEdits(NamedTuple):
+    """Best score per molecule and class, and an application with shared candidates."""
+
+    peaks: torch.Tensor
+    apply: Callable[[dict[str, float], torch.Tensor], DecoderOutput]
+
+
+def margins(scores, focus, thresholds):
+    cols = [focus.index(g) for g in thresholds]
+    return scores[..., cols] - scores.new_tensor(list(thresholds.values()))
+
+
+def growth_rankings(exp, directory, head_sha, pair_sha):
+    path = directory / "motif-head.pt"
+    if file_sha256(path) != head_sha:
         raise ValueError("Wrong growth head")
-    settings, limit = policy(args.growth_dir, GROWTH)
+    settings = json.loads((directory / "inputs.json").read_text())["args"]
     spec = exp.model.compact.spec
     content = torch.load(path, weights_only=True, map_location="cpu")
     width = content["0.weight"].shape[1]
@@ -72,13 +87,13 @@ def load_growth(args, exp):
     pairs = None
     if settings.get("double") == "True":
         pairs = load_pair_catalog(
-            args.growth_dir / "terminal-pair-catalog.json",
-            args.pair_sha,
+            directory / "terminal-pair-catalog.json",
+            pair_sha,
             spec,
             exp.device,
         )
 
-    def run(raw, gate):
+    def rank(raw, focus):
         _, plan, keep, x = growth_candidates(
             raw,
             spec,
@@ -92,48 +107,97 @@ def load_growth(args, exp):
         if pairs is None and x.shape[-1] == width + len(spec.atomic_numbers):
             x = torch.cat((x[..., : -len(spec.atomic_numbers) - 2], x[..., -2:]), -1)
         p = model(x)
-        idx = [GROWTH.index(g) + 1 for g in limit]
-        score = (
-            torch.minimum(p[..., :1], p[..., idx]) - p.new_tensor(list(limit.values()))
-        ).amax(-1)
-        margin, where = score.masked_fill(~keep, -1e4).max(1)
-        action = plan[torch.arange(len(where), device=where.device), where]
-        return apply_action(raw, spec, action, margin, gate)
+        idx = [GROWTH.index(g) + 1 for g in focus]
+        score = torch.minimum(p[..., :1], p[..., idx]).masked_fill(
+            ~keep[..., None], -torch.inf
+        )
 
-    return run
+        def apply(thresholds, gate):
+            margin, where = margins(score, focus, thresholds).amax(-1).max(1)
+            action = plan[torch.arange(len(where), device=where.device), where]
+            return apply_action(raw, spec, action, margin, gate)
+
+        return RankedEdits(score.amax(1), apply)
+
+    return rank
+
+
+def fragment_replay_options(directory, head_sha, catalog_sha, *, sites=None):
+    source = json.loads((directory / "inputs.json").read_text())["args"]
+    return SimpleNamespace(
+        replay_head=directory / "fragment-head.pt",
+        replay_head_sha=head_sha,
+        replay_catalog=directory / "catalog.json",
+        replay_catalog_sha=catalog_sha,
+        sites=int(source["sites"]) if sites is None else sites,
+        fragment_size=int(source["fragment_size"]),
+        branch_context=source.get("branch_context") == "True",
+    )
+
+
+def fragment_rankings(exp, opts, catalog, options, net, edits):
+    spec = exp.model.compact.spec
+
+    def rank(raw, focus):
+        proposal = fragment_candidates(raw, spec, catalog, options, opts)
+        peaks = raw.atoms.new_full((len(raw.atoms), len(focus)), -torch.inf)
+        if proposal is None:
+            return RankedEdits(peaks, lambda thresholds, gate: raw)
+
+        owner, parent, ids, side, x = proposal
+        out = net(x, ids)
+        idx = [FRAGMENTS.index(g) + 1 for g in focus]
+        score = torch.minimum(out[:, :1], out[:, idx])
+        peaks.scatter_reduce_(
+            0, owner[:, None].expand_as(score), score, reduce="amax", include_self=True
+        )
+
+        def apply(thresholds, gate):
+            return select_edits(
+                raw,
+                spec,
+                owner,
+                parent,
+                ids,
+                side,
+                catalog,
+                margins(score, focus, thresholds),
+                gate,
+                0,
+                edits,
+            )
+
+        return RankedEdits(peaks, apply)
+
+    return rank
+
+
+def load_growth(args, exp):
+    _, limit = policy(args.growth_dir, GROWTH)
+    rank = growth_rankings(exp, args.growth_dir, args.growth_sha, args.pair_sha)
+    return lambda raw, gate: rank(raw, tuple(limit)).apply(limit, gate)
 
 
 def load_fragments(args, exp):
-    spec = exp.model.compact.spec
     settings, limit = policy(args.fragment_policy, FRAGMENTS)
-    source = json.loads((args.fragment_dir / "inputs.json").read_text())["args"]
-    opts = SimpleNamespace(
-        replay_head=args.fragment_dir / "fragment-head.pt",
-        replay_head_sha=args.fragment_sha,
-        replay_catalog=args.fragment_dir / "catalog.json",
-        replay_catalog_sha=args.catalog_sha,
-        sites=int(settings["sites"]),
-        fragment_size=int(settings["fragment_size"]),
-        branch_context=source.get("branch_context") == "True",
+    opts = fragment_replay_options(
+        args.fragment_dir, args.fragment_sha, args.catalog_sha
     )
+    opts.sites = int(settings["sites"])
+    opts.fragment_size = int(settings["fragment_size"])
     catalog, options, net = replay(opts, exp)
     edits = int(settings.get("edits", 1))
+    rank = fragment_rankings(exp, opts, catalog, options, net, edits)
+    return lambda raw, gate: rank(raw, tuple(limit)).apply(limit, gate)
 
-    def run(raw, gate):
-        proposal = fragment_candidates(raw, spec, catalog, options, opts)
-        if proposal is None:
-            return raw
-        owner, parent, ids, side, x = proposal
-        out = net(x, ids)
-        idx = [FRAGMENTS.index(g) + 1 for g in limit]
-        score = torch.minimum(out[:, :1], out[:, idx]) - out.new_tensor(
-            list(limit.values())
-        )
-        return select_edits(
-            raw, spec, owner, parent, ids, side, catalog, score, gate, 0, edits
-        )
 
-    return run
+def add_stack_arguments(parser):
+    add_locked_heads(parser)
+    for key in ("growth-dir", "fragment-dir", "fragment-policy"):
+        parser.add_argument("--" + key, type=Path, required=True)
+    for key in ("growth-sha", "fragment-sha", "catalog-sha"):
+        parser.add_argument("--" + key, required=True)
+    parser.add_argument("--pair-sha")
 
 
 def main(args):
@@ -178,11 +242,6 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     add_common_arguments(parser)
-    add_locked_heads(parser)
-    for key in ("growth-dir", "fragment-dir", "fragment-policy"):
-        parser.add_argument("--" + key, type=Path, required=True)
-    for key in ("growth-sha", "fragment-sha", "catalog-sha"):
-        parser.add_argument("--" + key, required=True)
-    parser.add_argument("--pair-sha")
+    add_stack_arguments(parser)
     parser.add_argument("--target-profile", type=Path)
     main(parser.parse_args())

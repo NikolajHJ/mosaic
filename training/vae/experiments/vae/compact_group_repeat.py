@@ -123,6 +123,12 @@ def calibration_grid(args, exp, focus, best_scores):
     return grid
 
 
+def prevalence_distance(rates):
+    return sum(
+        abs(v["target"] - v["actual"]) / max(0.02, v["target"]) for v in rates.values()
+    )
+
+
 def target_distance(path, profile, names, focus):
     """Use observed molecule size to weight the measured training reference."""
     data = defaultdict(Counter)
@@ -153,12 +159,8 @@ def target_distance(path, profile, names, focus):
             )
             actual = sum(row.get(group, 0) for row in sizes.values()) / seen
             rates[group] = {"target": want, "actual": actual}
-        distance = sum(
-            abs(v["target"] - v["actual"]) / max(0.02, v["target"])
-            for v in rates.values()
-        )
         out[arm] = {
-            "distance": distance,
+            "distance": prevalence_distance(rates),
             "groups": rates,
             "size_coverage": covered / seen,
         }
@@ -205,6 +207,22 @@ def calibrate_families(args, screen, measured, focus, grid):
     return kept
 
 
+def comparison_checks(parent, row, count, exact_lost, base, counts):
+    """Keep the original matched-screen safeguards as explicit outcomes."""
+    return {
+        "validity": row["valid"] >= max(0.99 * count, parent["valid"] - 0.001 * count),
+        "aromatic": row["aromatic"] >= 0.995 * parent["aromatic"],
+        "triangles": row["shape_totals"]["triangle"]
+        <= parent["shape_totals"]["triangle"],
+        "reconstruction": exact_lost == 0,
+        "motif_retention": all(
+            counts[k] >= base[k] - max(1, 0.02 * base[k])
+            for k in FOCUS
+            if k != "ketone"
+        ),
+    }
+
+
 def select_variant(args, screen, validation, measured, focus, prefix):
     """Choose a threshold on the screen; the confirmation stays independent."""
     base = measured["fixed"]
@@ -229,19 +247,9 @@ def select_variant(args, screen, validation, measured, focus, prefix):
             benefit = sum((counts[k] - base[k]) / max(50, base[k]) for k in focus)
         else:
             benefit = profile["fixed"]["distance"] - profile[name]["distance"]
-        if (
-            benefit > 0
-            and row["valid"]
-            >= max(0.99 * args.screen, parent["valid"] - 0.001 * args.screen)
-            and row["aromatic"] >= 0.995 * parent["aromatic"]
-            and row["shape_totals"]["triangle"] <= parent["shape_totals"]["triangle"]
-            and not validation["pairs"][f"{name} vs fixed"]["exact"]["lost"]
-            and all(
-                counts[k] >= base[k] - max(1, 0.02 * base[k])
-                for k in FOCUS
-                if k != "ketone"
-            )
-        ):
+        exact_lost = validation["pairs"][f"{name} vs fixed"]["exact"]["lost"]
+        checks = comparison_checks(parent, row, args.screen, exact_lost, base, counts)
+        if benefit > 0 and all(checks.values()):
             scores[t] = benefit
     selected = max(scores, key=scores.get, default=None)
     write_json(

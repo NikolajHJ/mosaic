@@ -186,3 +186,60 @@ references, with 8,118 valid graphs in both arms. The stronger
 sparsity offsets lowered the ester and amide gains simultaneously.
 The paired-terminal policy is worth testing at scale because its
 short confirmation stayed nearer to both targets.
+
+## Completed DTU comparisons and follow-up
+
+The five jobs above completed. The strongest combined policy used
+fragment replacement before terminal growth in job 30653373.
+Across 50,000 matched draws it had 99.136% raw validity and 75.106%
+aromatic yield. All arms in that job retained the same 7,657 exact
+reconstructions out of 7,765 held-out graphs.
+
+| Group | Combined policy | Size-matched training reference |
+| --- | ---: | ---: |
+| Amide | 47.972% | 52.140% |
+| Ester | 9.750% | 10.315% |
+| Acid/carboxylate | 4.718% | 9.260% |
+| Sulfonamide | 8.108% | 7.817% |
+| Nitrile | 0.504% | 4.747% |
+| Nitro | 0.002% | 4.271% |
+| Carbon-bound halogen | 37.990% | 38.275% |
+
+Reversing the edit order reduced sulfonamides to 4.634%.
+The rare-context job 30652939 reached 7.012% acids/carboxylates,
+2.132% nitriles and 0.816% nitro in a separate readout.
+
+### December 9 matched comparisons
+
+The [targeted runner](compact_motif_gaps.py) uses the frozen
+fragment-then-growth policy as its shared control. The output key
+`fixed` refers to that combined control. All comparisons draw the
+same latent vectors from seed 26133741 with matching panel offsets.
+No variant updates the shared VAE or its existing edit heads.
+
+| Job | Run | Hypothesis | Allocation |
+| --- | --- | --- | --- |
+| 30669637 | `gap-nitrile` | Recalibrate the successful nitrile fragment ranker from 30652849 on the combined output and accept one edit. | A10, 90 minutes |
+| 30669638 | `gap-nitro` | Train a nitro-specific fragment ranker on the combined output. Mine the nitro branches from real training graphs, screen up to six sites per branch size and use nitro gains when sampling positives and mining unsafe negatives. | L40S, 120 minutes |
+| 30669639 | `gap-carbonyl` | Replay the independently trained two-terminal head from 30652935 as a second growth pass. Calibrate amide, ester and acid separately, measure each single-group policy and screen their joint thresholds. | A10, 105 minutes |
+
+The 4,096-draw calibration and 8,192-draw selection panels are
+independent. Each passing selection triggers a locked 50,000-draw
+confirmation and held-out reconstruction check. The confirmation
+decision records targeted prevalence distance and the existing raw
+validity, aromatic yield, 3-member ring, exact-reconstruction and
+other-group retention checks. A failed gate leaves the per-draw
+output and metrics for diagnosis.
+
+DTU experiment root is
+`/work3/s234818/mosaic/vae-functional-gaps-20261209a`. The release
+adds four runner modules to the sealed coverage-v2 source and
+verifies their SHA-256 digests before each worker runs. Each job
+performs a real-input two-latent GPU smoke check first. The matched
+run reserves 0.5 GiB of output space through the existing quota
+guard.
+
+Release archive `functional-gaps-v1.tgz` has SHA-256
+`dc5b310708b97abca41039a5a39e5fdfe366447e52454e826054bda9e963a8a1`.
+All three generated command lines parsed on DTU before submission.
+Twenty-four local regression tests passed.

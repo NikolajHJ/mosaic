@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+from experiments.vae.compact_group_repeat import FOCUS, comparison_checks
 from experiments.vae.compact_motif_fragments import (
     Fragment,
     apply_replacements,
@@ -7,6 +8,7 @@ from experiments.vae.compact_motif_fragments import (
     rewrite,
 )
 from experiments.vae.compact_motif_growth import apply_action, candidates
+from experiments.vae.compact_motif_stack import margins
 from latentmol.representation import DecoderOutput, GraphSpec, HardGraphBatch
 
 
@@ -74,3 +76,25 @@ def test_two_terminal_additions_use_the_same_joint_budget():
     assert result.atoms[0, branch].eq(3).all()
     assert result.bonds[0, branch].ne(0).sum(dim=-1).tolist() == [1, 1]
     assert result.bonds[0, two[0, 0], branch].tolist() == [1, 2]
+
+
+def test_class_thresholds_compare_the_requested_columns_only():
+    scores = torch.tensor([[10.0, 2.0, 3.0], [8.0, 4.0, 1.0]])
+    focus = ("amide", "nitro", "carboxyl")
+    threshold = {"carboxyl": 2.0, "nitro": 3.0}
+    expected = torch.tensor([[1.0, -1.0], [-1.0, 1.0]])
+    torch.testing.assert_close(margins(scores, focus, threshold), expected)
+
+
+def test_confirmation_rejects_reconstruction_and_non_target_motif_losses():
+    parent = {"valid": 995, "aromatic": 650, "shape_totals": {"triangle": 0}}
+    base = dict.fromkeys(FOCUS, 100)
+    edited = dict(base, nitro=200, sulfonamide=97)
+    result = comparison_checks(parent, parent, 1000, 1, base, edited)
+    assert result == {
+        "validity": True,
+        "aromatic": True,
+        "triangles": True,
+        "reconstruction": False,
+        "motif_retention": False,
+    }
