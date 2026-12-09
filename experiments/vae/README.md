@@ -9,3 +9,5 @@
 [Encoder slot allocation](encoder-slot-allocation/README.md) tests padded graph placement.
 
 [Encoder edit permutations](encoder-edit-permutations/README.md) compares latent displacements for two matched edits.
+
+- [Prior validity](prior-validity/README.md)

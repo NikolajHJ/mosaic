@@ -60,3 +60,13 @@ The same 20 pilot molecules have Boltz affinity and Protenix iPAE. A100 array 30
 
 Job <30564539> is submitted to queue <gpua100>.
 Job <30564540> is submitted to queue <hpc>.
+
+## Completion and handoff
+
+The replacement collector 30564772 ran from 22:49:52 to 22:50:05 Copenhagen
+time on 3 December 2026 and produced 1,002 matched rows. The 1,000 prior samples,
+JQ1 and the sole qualifying optimized molecule each have Boltz affinity and
+Protenix iPAE. Per-worker start and finish times are in scheduler-terminal.txt.
+
+On 4 December 2026, the score-matrix PNG and complete CSV were copied to the
+local results folder with matching SHA-256 digests. No experiment was rerun.

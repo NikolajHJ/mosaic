@@ -624,3 +624,171 @@ Job 30568579 ran from 2026-12-03T21:49:11Z to 2026-12-04T01:49:47Z and exited at
 Seven elements completed and five reached the time limit. Exported all
 twelve to the standalone size-sweep HTML using saved artifacts.
 See the [run record](../experiments/brd4/vae-stage1-variable-size/runs/20261203T123138Z-vae-size-krylov-v100-02/README.md).
+
+### 2026-12-04T10:49:51Z - BRD4 VAE Boltz affinity and Protenix iPAE - completed and handed off
+
+Verified 1,002 paired predictions and copied the matrix PNG and CSV. Collector 30564772 finished at 21:50:05 UTC on 3 December 2026. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261203T100206Z-vae-prior-affinity-ipae-01/README.md). No experiment was rerun.
+
+### 2026-12-04T11:27:24Z - BRD4 archived high-contact Vina - prepared
+
+Staged a saved-graph search and CPU docking readout for the [archived candidates](../experiments/brd4/vae-prior-vina-contact/runs/20261204T112432Z-brd4-high-contact-vina-01/README.md). No experiment ran during preparation.
+
+### 2026-12-04T11:27:51Z - BRD4 archived high-contact Vina - started
+
+Started saved-state docking in interactive allocation 736596.hnode41. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T112432Z-brd4-high-contact-vina-01/README.md).
+
+### 2026-12-04T11:31:54Z - BRD4 archived high-contact Vina - completed and handed off
+
+Two distinct JQ1-pocket molecules above 0.40 logged atom contact produced Vina scores in allocation 736596.hnode41. The [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T112432Z-brd4-high-contact-vina-01/README.md) records the source states and audit coverage.
+
+### 2026-12-04T11:38:48Z - BRD4 fixed-size seed 41 score and matrix - prepared
+
+Staged state 16 from the fixed-size seed 41 run as the only additional molecule. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T113642Z-vae-seed41-matrix-01/README.md). No model ran during preparation.
+
+### 2026-12-04T11:38:59Z - BRD4 fixed-size seed 41 score and matrix - submitted
+
+Job 30583016 scores Protenix and Boltz and renders the amended matrix. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T113642Z-vae-seed41-matrix-01/README.md).
+
+### 2026-12-04T11:42:55Z - BRD4 VAE 10,000-sample matrix - prepared
+
+Staged the 9,000 additional prior draws and matched scoring arrays. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T113944Z-vae-prior-extra-9000-01/README.md). No model ran during preparation.
+
+### 2026-12-04T11:44:59Z - BRD4 fixed-size seed 41 - A100 replacement
+
+Canceled the pending L40S job 30583016. A100 replacement 30583090 uses the same protocol and output folder. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T114438Z-vae-seed41-a100-retry-02/README.md).
+
+### 2026-12-04T11:47:58Z - BRD4 fixed-size seed 41 - started
+
+A100 replacement 30583090 started at 11:45:01 UTC.
+
+### 2026-12-04T11:53:20Z - BRD4 VAE 10,000-sample matrix - submitted
+
+Submitted 450 CPU shards of 20 new accepted draws and the matched GPU readout and collector jobs. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T113944Z-vae-prior-extra-9000-01/README.md).
+
+### 2026-12-04T11:53:49Z - BRD4 fixed-size seed 41 score and matrix - completed and handed off
+
+Job 30583090 rendered 1,003 matched rows. The PNG and scores were copied locally. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T113642Z-vae-seed41-matrix-01/README.md).
+
+### 2026-12-04T11:54:25Z - BRD4 VAE 10,000-sample matrix - docking started
+
+Docking arrays 30583205 and 30583207 have started. Shard-scoring arrays 30583206 and 30583208 follow the corresponding CPU elements. Collector 30583209 will produce the final PNG and CSV.
+
+### 2026-12-04T12:32:06Z - BRD4 Hessian SDF score and matrix - prepared
+
+Staged a saved-molecule readout. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T123042Z-vae-hessian-sdf-score-01/README.md). No model ran during preparation.
+
+### 2026-12-04T14:13:56Z - BRD4 Hessian SDF score and matrix - interactive docking started
+
+Docking started in 736692.hnode41.
+
+### 2026-12-04T14:16:39Z - BRD4 Hessian SDF score and matrix - interactive GPU submitted
+
+Interactive allocation 30584917 covers Protenix and Boltz. Vina completed on the interactive CPU.
+
+### 2026-12-04T14:18:13Z - BRD4 Hessian SDF score and matrix - direct interactive CPU start
+
+Canceled pending GPU request 30584917 as requested. Started the script directly in 736692.hnode41. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T141746Z-vae-hessian-direct-cpu-02/README.md).
+
+### 2026-12-04T14:40:50Z - BRD4 Hessian SDF score and matrix - FP32 CPU retry
+
+Stopped emulated BF16 structure prediction before it completed. Resumed in native FP32 on the same interactive CPU node.
+
+### 2026-12-04T15:03:54Z - BRD4 Hessian SDF score and matrix - completed and handed off
+
+All five metrics completed in direct interactive CPU scripts. The updated PNG and scores were copied locally. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261204T123042Z-vae-hessian-sdf-score-01/README.md).
+
+### 2026-12-07T11:15:44Z - BRD4 VAE 10,000-sample Hessian overlay - prepared
+
+Saved logs show 450 successful docking shards and five Boltz conformer failures. Staged the [saved-results renderer](../experiments/brd4/vae-prior-vina-contact/runs/20261207T111404Z-vae-10000-overlay-01/README.md). No model ran.
+
+### 2026-12-07T11:16:34Z - BRD4 VAE 10,000-sample Hessian overlay - completed
+
+Rendered all available scores, including 9,995 random-sample affinity scores and the Hessian overlay. See the [run record](../experiments/brd4/vae-prior-vina-contact/runs/20261207T111404Z-vae-10000-overlay-01/README.md). No models were rerun.
+
+### 2026-12-09T12:22:22Z - DBMol VAE prior validity - prepared
+
+Staged 10,000 unconditional prior draws. See the [run record](../experiments/vae/prior-validity/runs/20261209T122058Z-vae-prior-validity-01/README.md). No experiment ran during preparation.
+
+### 2026-12-09T12:22:32Z - DBMol VAE prior validity - started
+
+Decoded prior draws and ran PCA then classification in interactive CPU allocation 738171.hnode41.
+
+### 2026-12-09T12:37:33Z - DBMol VAE prior validity - completed and handed off
+
+Completed 10,000 unconditional decodes, a shared PCA and two held-out classifiers. See the [run record](../experiments/vae/prior-validity/runs/20261209T122058Z-vae-prior-validity-01/README.md).
+
+### 2026-12-09T12:47:27Z - DBMol VAE prior validity k-nearest neighbors - prepared
+
+Staged saved-latent analysis. See the [run record](../experiments/vae/prior-validity/runs/20261209T124558Z-vae-prior-knn-01/README.md). No model ran.
+
+### 2026-12-09T12:47:37Z - DBMol VAE prior validity k-nearest neighbors - started
+
+Started on allocated CPU 738171.hnode41.
+
+### 2026-12-09T12:48:33Z - DBMol VAE prior validity k-nearest neighbors - completed
+
+Selected k = 2,401 using five folds and evaluated the fixed test set. See the [run record](../experiments/vae/prior-validity/runs/20261209T124558Z-vae-prior-knn-01/README.md).
+
+### 2026-12-09T12:55:36Z - DBMol VAE valid and invalid PCA fits - prepared
+
+Staged a saved-latent analysis. See the [run record](../experiments/vae/prior-validity/runs/20261209T125457Z-vae-class-fitted-pca-01/README.md). No model ran during preparation.
+
+### 2026-12-09T12:55:48Z - DBMol VAE valid and invalid PCA fits - started
+
+Started saved-latent analysis in 738171.hnode41.
+
+### 2026-12-09T12:56:17Z - DBMol VAE valid and invalid PCA fits - export retry
+
+Fixed the coordinate export after a duplicate key. The replacement started on interactive CPU allocation 738171.hnode41.
+
+### 2026-12-09T12:56:21Z - DBMol VAE valid and invalid PCA fits - completed
+
+Rendered both class-fitted projections. See the [run record](../experiments/vae/prior-validity/runs/20261209T125700Z-vae-class-fitted-pca-02/README.md). No model ran.
+
+### 2026-12-09T13:08:20Z - DBMol VAE cosine k-nearest neighbors - prepared
+
+Staged a cosine-distance follow-up. See the [run record](../experiments/vae/prior-validity/runs/20261209T130749Z-vae-prior-knn-cosine-01/README.md). No model ran during preparation.
+
+### 2026-12-09T13:08:28Z - DBMol VAE cosine k-nearest neighbors - started
+
+Started on allocated CPU 738171.hnode41.
+
+### 2026-12-09T13:09:16Z - DBMol VAE cosine k-nearest neighbors - completed
+
+Selected k = 1,601 and evaluated the fixed held-out split. See the [run record](../experiments/vae/prior-validity/runs/20261209T130749Z-vae-prior-knn-cosine-01/README.md).
+
+### 2026-12-09T13:21:33Z - DBMol VAE cosine neighbor agreement - prepared
+
+Staged a saved-latent analysis. See the [run record](../experiments/vae/prior-validity/runs/20261209T132044Z-vae-cosine-neighbor-agreement-01/README.md). No model ran during preparation.
+
+### 2026-12-09T13:21:47Z - DBMol VAE cosine neighbor agreement - started
+
+Started on allocated CPU 738171.hnode41.
+
+### 2026-12-09T13:21:52Z - DBMol VAE cosine neighbor agreement - completed
+
+Plotted mean same-class counts and fractions for all draws. See the [run record](../experiments/vae/prior-validity/runs/20261209T132044Z-vae-cosine-neighbor-agreement-01/README.md). No model ran.
+
+### 2026-12-09T13:26:58Z - DBMol VAE whitened inner-product agreement - prepared
+
+Staged a saved-latent follow-up. See the [run record](../experiments/vae/prior-validity/runs/20261209T132623Z-vae-wip-neighbor-agreement-01/README.md). No model ran.
+
+### 2026-12-09T13:27:11Z - DBMol VAE whitened inner-product neighbor agreement - started
+
+Started on allocated CPU 738171.hnode41.
+
+### 2026-12-09T13:27:17Z - DBMol VAE whitened inner-product neighbor agreement - completed
+
+Rendered same-class counts and fractions. See the [run record](../experiments/vae/prior-validity/runs/20261209T132623Z-vae-wip-neighbor-agreement-01/README.md). No model ran.
+
+### 2026-12-09T13:34:28Z - DBMol VAE whitened neighbor extremes - prepared
+
+Staged saved-latent ranking. See the [run record](../experiments/vae/prior-validity/runs/20261209T133344Z-vae-wip-neighbor-extremes-01/README.md). No model ran.
+
+### 2026-12-09T13:34:44Z - DBMol VAE whitened neighbor extremes - started
+
+Started on allocated CPU 738171.hnode41.
+
+### 2026-12-09T13:34:48Z - DBMol VAE whitened neighbor extremes - completed
+
+Verified the rankings against aggregate counts. See the [run record](../experiments/vae/prior-validity/runs/20261209T133344Z-vae-wip-neighbor-extremes-01/README.md). No model ran.
