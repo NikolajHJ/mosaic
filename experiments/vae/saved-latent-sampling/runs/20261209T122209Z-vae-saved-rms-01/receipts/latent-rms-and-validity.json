@@ -1,0 +1,1022 @@
+{
+  "sampling_seed": 17,
+  "rms_definition": "L2 norm from zero divided by sqrt(latent dimension).",
+  "sample_method": "Five stored records per run sampled uniformly without replacement, regardless of recorded validity.",
+  "random_samples": [
+    {
+      "run": "Aspirin random directions",
+      "sources": [
+        "results/vae/aspirin-latent-directions/20261126T102640Z-aspirin-vae-01/samples/latent_samples.npz",
+        "results/vae/aspirin-latent-directions/20261126T102640Z-aspirin-vae-01/samples/samples.csv"
+      ],
+      "eligible_count": 81,
+      "samples": [
+        {
+          "sample_id": "row-66",
+          "source_row": 66,
+          "direction": 9,
+          "l2_offset_from_reference": 0.5,
+          "latent_rms_distance": 0.44105668824568284,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+        },
+        {
+          "sample_id": "row-53",
+          "source_row": 53,
+          "direction": 7,
+          "l2_offset_from_reference": 4.0,
+          "latent_rms_distance": 0.5066684260188301,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Oc1ccccc1[SH](=O)=O"
+        },
+        {
+          "sample_id": "row-38",
+          "source_row": 38,
+          "direction": 5,
+          "l2_offset_from_reference": 8.0,
+          "latent_rms_distance": 0.6895348206402752,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Oc1ccccc1C(N)=O"
+        },
+        {
+          "sample_id": "row-46",
+          "source_row": 46,
+          "direction": 6,
+          "l2_offset_from_reference": 8.0,
+          "latent_rms_distance": 0.6681468616986462,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Oc1ccccc1C(=O)Oc1ccccc1"
+        },
+        {
+          "sample_id": "row-37",
+          "source_row": 37,
+          "direction": 5,
+          "l2_offset_from_reference": 4.0,
+          "latent_rms_distance": 0.5215387622252544,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+        }
+      ]
+    },
+    {
+      "run": "Ibuprofen random directions",
+      "sources": [
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/ibuprofen/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/ibuprofen/samples/samples.csv"
+      ],
+      "eligible_count": 81,
+      "samples": [
+        {
+          "sample_id": "row-22",
+          "source_row": 22,
+          "direction": 3,
+          "l2_offset_from_reference": 8.0,
+          "latent_rms_distance": 0.6141399221806727,
+          "rdkit_valid": true,
+          "smiles": "CC(C)Cc1ccc(C2OS2(=O)=O)cc1"
+        },
+        {
+          "sample_id": "row-69",
+          "source_row": 69,
+          "direction": 9,
+          "l2_offset_from_reference": 4.0,
+          "latent_rms_distance": 0.48155701979414156,
+          "rdkit_valid": true,
+          "smiles": "CC(C)Cc1ccc(C(C)C(=O)O)cc1"
+        },
+        {
+          "sample_id": "row-35",
+          "source_row": 35,
+          "direction": 5,
+          "l2_offset_from_reference": 1.0,
+          "latent_rms_distance": 0.4450878053500413,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "row-14",
+          "source_row": 14,
+          "direction": 2,
+          "l2_offset_from_reference": 8.0,
+          "latent_rms_distance": 0.6900608192192571,
+          "rdkit_valid": true,
+          "smiles": "CC(C)Cc1ccc2c(c1)S(=O)(=O)C2C"
+        },
+        {
+          "sample_id": "row-3",
+          "source_row": 3,
+          "direction": 1,
+          "l2_offset_from_reference": 1.0,
+          "latent_rms_distance": 0.4410697817807667,
+          "rdkit_valid": false,
+          "smiles": null
+        }
+      ]
+    },
+    {
+      "run": "Doxylamine random directions",
+      "sources": [
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/doxylamine/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/doxylamine/samples/samples.csv"
+      ],
+      "eligible_count": 81,
+      "samples": [
+        {
+          "sample_id": "row-31",
+          "source_row": 31,
+          "direction": 4,
+          "l2_offset_from_reference": 12.0,
+          "latent_rms_distance": 0.8324939116573701,
+          "rdkit_valid": true,
+          "smiles": "CC1NCCCNCCNCCCNC2(CC2)CNCCCO1"
+        },
+        {
+          "sample_id": "row-49",
+          "source_row": 49,
+          "direction": 7,
+          "l2_offset_from_reference": 0.25,
+          "latent_rms_distance": 0.42166927376166824,
+          "rdkit_valid": true,
+          "smiles": "CN(C)CCOC(C)(c1ccccc1)c1ccccn1"
+        },
+        {
+          "sample_id": "row-53",
+          "source_row": 53,
+          "direction": 7,
+          "l2_offset_from_reference": 4.0,
+          "latent_rms_distance": 0.4833506246708183,
+          "rdkit_valid": true,
+          "smiles": "CN(C)CCOC(C)(c1ccccc1)c1ccccn1"
+        },
+        {
+          "sample_id": "row-32",
+          "source_row": 32,
+          "direction": 4,
+          "l2_offset_from_reference": 16.0,
+          "latent_rms_distance": 1.055808495291785,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "row-64",
+          "source_row": 64,
+          "direction": 8,
+          "l2_offset_from_reference": 16.0,
+          "latent_rms_distance": 1.0470369243029187,
+          "rdkit_valid": true,
+          "smiles": "COCC1COC2(C)OCCCCNC23CCCC1C3"
+        }
+      ]
+    },
+    {
+      "run": "Indomethacin random directions",
+      "sources": [
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/indomethacin/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/indomethacin/samples/samples.csv"
+      ],
+      "eligible_count": 81,
+      "samples": [
+        {
+          "sample_id": "row-40",
+          "source_row": 40,
+          "direction": 5,
+          "l2_offset_from_reference": 16.0,
+          "latent_rms_distance": 1.145415393848229,
+          "rdkit_valid": true,
+          "smiles": "CC(CCC(N)=O)O[SH](O)O.CNC1=CCCCC1"
+        },
+        {
+          "sample_id": "row-51",
+          "source_row": 51,
+          "direction": 7,
+          "l2_offset_from_reference": 1.0,
+          "latent_rms_distance": 0.4922717260991861,
+          "rdkit_valid": true,
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1"
+        },
+        {
+          "sample_id": "row-17",
+          "source_row": 17,
+          "direction": 3,
+          "l2_offset_from_reference": 0.25,
+          "latent_rms_distance": 0.4890065416683595,
+          "rdkit_valid": true,
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1"
+        },
+        {
+          "sample_id": "row-70",
+          "source_row": 70,
+          "direction": 9,
+          "l2_offset_from_reference": 8.0,
+          "latent_rms_distance": 0.7095573716870686,
+          "rdkit_valid": true,
+          "smiles": "COc1ccc2c(c1)N1CC3OC3C1CN2C(=O)c1ccc(Cl)cc1"
+        },
+        {
+          "sample_id": "row-7",
+          "source_row": 7,
+          "direction": 1,
+          "l2_offset_from_reference": 12.0,
+          "latent_rms_distance": 0.8685717636654007,
+          "rdkit_valid": true,
+          "smiles": "CCC12C(C3OO3)C3CCC(OC)C1C32.O=C1CCCC(O)N1"
+        }
+      ]
+    },
+    {
+      "run": "Fenofibrate random directions",
+      "sources": [
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/fenofibrate/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/fenofibrate/samples/samples.csv"
+      ],
+      "eligible_count": 81,
+      "samples": [
+        {
+          "sample_id": "row-17",
+          "source_row": 17,
+          "direction": 3,
+          "l2_offset_from_reference": 0.25,
+          "latent_rms_distance": 0.44828809844183154,
+          "rdkit_valid": true,
+          "smiles": "CC(C)OC(=O)C(C)(C)Oc1ccc(C(=O)c2ccc(Cl)cc2)cc1"
+        },
+        {
+          "sample_id": "row-25",
+          "source_row": 25,
+          "direction": 4,
+          "l2_offset_from_reference": 0.25,
+          "latent_rms_distance": 0.44754170483101313,
+          "rdkit_valid": true,
+          "smiles": "CC(C)OC(=O)C(C)(C)Oc1ccc(C(=O)c2ccc(Cl)cc2)cc1"
+        },
+        {
+          "sample_id": "row-19",
+          "source_row": 19,
+          "direction": 3,
+          "l2_offset_from_reference": 1.0,
+          "latent_rms_distance": 0.4554797880334297,
+          "rdkit_valid": true,
+          "smiles": "CC(C)OC(=O)C(C)(C)Oc1ccc(C(=O)c2ccc(Cl)cc2)cc1"
+        },
+        {
+          "sample_id": "row-68",
+          "source_row": 68,
+          "direction": 9,
+          "l2_offset_from_reference": 2.0,
+          "latent_rms_distance": 0.46402308673167225,
+          "rdkit_valid": true,
+          "smiles": "CC(C)OC(=O)C(C)(C)Oc1ccc(C(=O)c2ccc(Cl)cc2)cc1"
+        },
+        {
+          "sample_id": "row-71",
+          "source_row": 71,
+          "direction": 9,
+          "l2_offset_from_reference": 12.0,
+          "latent_rms_distance": 0.8728077263896924,
+          "rdkit_valid": true,
+          "smiles": "C[SH]1OOC12OC2(C)O.OC1CCCC(F)CCC2CC(Cl)CCC12"
+        }
+      ]
+    },
+    {
+      "run": "Aspirin interpolation",
+      "sources": [
+        "results/vae/aspirin-interpolation/20261126T123255Z-aspirin-interpolation-01/index.html",
+        "results/vae/aspirin-latent-directions/20261126T102640Z-aspirin-vae-01/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/ibuprofen/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/doxylamine/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/indomethacin/samples/latent_samples.npz",
+        "results/vae/aromatic-molecule-directions/20261126T121135Z-aromatic-vae-01/fenofibrate/samples/latent_samples.npz"
+      ],
+      "population": "All four paths with the common aspirin start counted once. Latents derived from the saved fractions and endpoints.",
+      "eligible_count": 10,
+      "samples": [
+        {
+          "sample_id": "doxylamine-0.5",
+          "path": "Aspirin \u2192 Doxylamine",
+          "fraction": 0.5,
+          "latent_rms_distance": 0.31573190800652406,
+          "rdkit_valid": true,
+          "smiles": "CC(O)OC1CCCCC1C1OC1Cc1ccccn1"
+        },
+        {
+          "sample_id": "indomethacin-0.5",
+          "path": "Aspirin \u2192 Indomethacin",
+          "fraction": 0.5,
+          "latent_rms_distance": 0.37802876780502354,
+          "rdkit_valid": true,
+          "smiles": "CC(=O)Nc1ccccc1S(C)(=O)=O"
+        },
+        {
+          "sample_id": "ibuprofen-0.5",
+          "path": "Aspirin \u2192 Ibuprofen",
+          "fraction": 0.5,
+          "latent_rms_distance": 0.384906513802223,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "fenofibrate-0.66666667",
+          "path": "Aspirin \u2192 Fenofibrate",
+          "fraction": 0.6666666666666666,
+          "latent_rms_distance": 0.30887448988436217,
+          "rdkit_valid": true,
+          "smiles": "CC(C)OC(=O)C12CC1CC2CCNC(=O)c1ccc(Cl)cc1"
+        },
+        {
+          "sample_id": "indomethacin-1",
+          "path": "Aspirin \u2192 Indomethacin",
+          "fraction": 1.0,
+          "latent_rms_distance": 0.4906486061681093,
+          "rdkit_valid": true,
+          "smiles": "COc1ccc2c(c1)c(CC(=O)O)c(C)n2C(=O)c1ccc(Cl)cc1"
+        }
+      ]
+    },
+    {
+      "run": "20261209T115424Z-vae-outside-prior-01",
+      "sources": [
+        "results/vae/outside-prior/20261209T115424Z-vae-outside-prior-01/decoded-molecules.json"
+      ],
+      "eligible_count": 30,
+      "samples": [
+        {
+          "sample_id": "2sd-03",
+          "latent_rms_distance": 1.9999999992352335,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "2sd-10",
+          "latent_rms_distance": 1.9999999977952083,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "5sd-04",
+          "latent_rms_distance": 4.999999986879178,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "5sd-07",
+          "latent_rms_distance": 4.999999979682193,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "10sd-08",
+          "latent_rms_distance": 9.999999969898253,
+          "rdkit_valid": false,
+          "smiles": null
+        }
+      ]
+    },
+    {
+      "run": "20261209T120222Z-vae-outside-prior-02",
+      "sources": [
+        "results/vae/outside-prior/20261209T120222Z-vae-outside-prior-02/decoded-molecules.json"
+      ],
+      "eligible_count": 140,
+      "samples": [
+        {
+          "sample_id": "3sd-12",
+          "latent_rms_distance": 2.9999999975887968,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "0.5sd-07",
+          "latent_rms_distance": 0.49999999964674013,
+          "rdkit_valid": true,
+          "smiles": "COCCCCCCCCCCCCN1OC1NCCOC"
+        },
+        {
+          "sample_id": "2sd-25",
+          "latent_rms_distance": 2.000000000169583,
+          "rdkit_valid": true,
+          "smiles": "CC1NC(CCCCO)C(CNCNNN(C)NCCNCNO)N1"
+        },
+        {
+          "sample_id": "3sd-20",
+          "latent_rms_distance": 2.9999999930769063,
+          "rdkit_valid": false,
+          "smiles": null
+        },
+        {
+          "sample_id": "1sd-27",
+          "latent_rms_distance": 0.9999999998865247,
+          "rdkit_valid": true,
+          "smiles": "CC1C2COCOCCCCCCCCC3NC4C2CC3C14"
+        }
+      ]
+    },
+    {
+      "run": "BRD4 prior Vina/contact",
+      "population": "Retained samples that passed the original RDKit connectivity and docking filters.",
+      "eligible_count": 1000,
+      "samples": [
+        {
+          "sample_id": "shard-01/sample-019.npz",
+          "source": "results/brd4/vae-prior-vina-contact/20261202T133926Z-vae-vina-contact-01/samples/shard-01/sample-019.npz",
+          "latent_rms_distance": 0.9658958802425633,
+          "rdkit_valid": true,
+          "smiles": "CC(O)CNCCC12CCC3c4ccc(F)cc4C3C(C)CCC1=N2"
+        },
+        {
+          "sample_id": "shard-23/sample-004.npz",
+          "source": "results/brd4/vae-prior-vina-contact/20261202T133926Z-vae-vina-contact-01/samples/shard-23/sample-004.npz",
+          "latent_rms_distance": 0.965616291853872,
+          "rdkit_valid": true,
+          "smiles": "CCCCOC1CCCCC12OC2OCC1C=CC2CNC(C)C2=C1"
+        },
+        {
+          "sample_id": "shard-20/sample-002.npz",
+          "source": "results/brd4/vae-prior-vina-contact/20261202T133926Z-vae-vina-contact-01/samples/shard-20/sample-002.npz",
+          "latent_rms_distance": 1.0223734565156377,
+          "rdkit_valid": true,
+          "smiles": "NC12CCC(CCCC3NNCCCCC4CC4CCN31)C(CO)C2"
+        },
+        {
+          "sample_id": "shard-30/sample-006.npz",
+          "source": "results/brd4/vae-prior-vina-contact/20261202T133926Z-vae-vina-contact-01/samples/shard-30/sample-006.npz",
+          "latent_rms_distance": 1.009438183309843,
+          "rdkit_valid": true,
+          "smiles": "CCCCCCCC1CCCCOCC2CNCCCCC2CC1Cl"
+        },
+        {
+          "sample_id": "shard-03/sample-013.npz",
+          "source": "results/brd4/vae-prior-vina-contact/20261202T133926Z-vae-vina-contact-01/samples/shard-03/sample-013.npz",
+          "latent_rms_distance": 1.0405654780582096,
+          "rdkit_valid": true,
+          "smiles": "C1CNCCC23CC4CC2OCCNC43NCCSC2CCC[SH]2C1"
+        }
+      ]
+    },
+    {
+      "run": "BRD4 prior Vina/contact 9,000-draw extension",
+      "population": "Retained samples that passed the original RDKit connectivity and docking filters.",
+      "eligible_count": 9000,
+      "samples": [
+        {
+          "sample_id": "shard-341/samples/sample-011.npz",
+          "source": "/work3/s235058/mosaic/20261204T113944Z-vae-prior-extra-9000-01/shard-341/samples/sample-011.npz",
+          "latent_rms_distance": 1.0047703424996333,
+          "rdkit_valid": true,
+          "smiles": "NC1CCCCN2CC2CNCCNC(O)CNCCC2CCCN12"
+        },
+        {
+          "sample_id": "shard-092/samples/sample-005.npz",
+          "source": "/work3/s235058/mosaic/20261204T113944Z-vae-prior-extra-9000-01/shard-092/samples/sample-005.npz",
+          "latent_rms_distance": 1.0295295526304233,
+          "rdkit_valid": true,
+          "smiles": "OC12NCCCCC3CCCCC3C1CCCC1CC13CC1CC1C32"
+        },
+        {
+          "sample_id": "shard-441/samples/sample-020.npz",
+          "source": "/work3/s235058/mosaic/20261204T113944Z-vae-prior-extra-9000-01/shard-441/samples/sample-020.npz",
+          "latent_rms_distance": 0.9888249824682736,
+          "rdkit_valid": true,
+          "smiles": "OC12CNC34OC3CCCCCCCCCC3OC5C6N=C1N2C34C65"
+        },
+        {
+          "sample_id": "shard-358/samples/sample-002.npz",
+          "source": "/work3/s235058/mosaic/20261204T113944Z-vae-prior-extra-9000-01/shard-358/samples/sample-002.npz",
+          "latent_rms_distance": 1.003275908310171,
+          "rdkit_valid": true,
+          "smiles": "CCC1CCC(SOOC2NCCCC2CC2CCCC3ON23)CC1"
+        },
+        {
+          "sample_id": "shard-055/samples/sample-005.npz",
+          "source": "/work3/s235058/mosaic/20261204T113944Z-vae-prior-extra-9000-01/shard-055/samples/sample-005.npz",
+          "latent_rms_distance": 1.0248157555797208,
+          "rdkit_valid": true,
+          "smiles": "OCC1SCOOON1CCCC1CCCCNCCC2CC2CC1"
+        }
+      ]
+    }
+  ],
+  "stage1_checkpoints": [
+    {
+      "run": "vae-stage1-pocket/20261126T095015Z-vae-stage1-03",
+      "source": "results/brd4/vae-stage1-pocket/20261126T095015Z-vae-stage1-03/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket/20261126T095015Z-vae-stage1-03/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 4.513761362567065,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-half-retry/20261126T145756Z-vae-half-retry-01/lr-10",
+      "source": "results/brd4/vae-stage1-pocket-half-retry/20261126T145756Z-vae-half-retry-01/lr-10/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-half-retry/20261126T145756Z-vae-half-retry-01/lr-10/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.5348039617393325,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-0p1",
+      "source": "results/brd4/vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-0p1/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-0p1/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9347284957522797,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-1",
+      "source": "results/brd4/vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-1/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-half-retry/20261127T082759Z-vae-half-retry-v100-02/lr-1/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9529840481723015,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-0p1",
+      "source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-0p1/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-0p1/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9352084221206625,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-1",
+      "source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-1/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-1/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9843409101959801,
+      "rdkit_valid": true,
+      "smiles": "NC1(O)CC2OC23NC(CN2CCCCCSCC2=O)NN3CCN1"
+    },
+    {
+      "run": "vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-10",
+      "source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-10/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-lr-sweep/20261126T102010Z-vae-lr-sweep-01/lr-10/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 2.9703141356045752,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-17",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9338312656464889,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-29",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9879137814281345,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-41",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-0-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.017484403293537,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-17",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9324098156869192,
+      "rdkit_valid": true,
+      "smiles": "OC1CC2CCCCCCC(CCCCF)N1N1CC3NC23C12CC2"
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-29",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.988986981797667,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-41",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-100-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0081037508984523,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-17",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9308773050892186,
+      "rdkit_valid": true,
+      "smiles": "OC1C2CCCCCCCC3C2N2OC2NC24C(NN13)C1C(N2O)N14"
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-29",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9864095272529109,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-41",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-25-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0136899755583695,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-17",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.932689832528238,
+      "rdkit_valid": true,
+      "smiles": "NC1CNN2C(O)CCCCCCCCC2CNCCNC2OC2C1"
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-29",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9877125447288828,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-41",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-50-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.014632263886954,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-17",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9325881615304913,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-29",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9852358431745774,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-41",
+      "source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-krylov/20261204T122416Z-vae-residue-krylov-v100-01/residue-75-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0101232294633455,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-0",
+      "source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-0/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-0/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9735832426984645,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-100",
+      "source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-100/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-100/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9484664766127876,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-25",
+      "source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-25/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-25/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9440512914827041,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-50",
+      "source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-50/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-50/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0086046548481857,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-75",
+      "source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-75/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-pocket-residue-sweep/20261202T103840Z-vae-residue-sweep-01/residue-75/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9589195338689163,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-53",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-53/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-53/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9980553471036091,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-67",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-67/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-67/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0288925413636032,
+      "rdkit_valid": true,
+      "smiles": "CC1C2C(CCCCCC3CCC45CC4N5C31)NC(=O)N1CCC21"
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-83",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-83/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-penalty-seed-83/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0164311427340056,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-53",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-53/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-53/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0002958452484927,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-67",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-67/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-67/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0284151167611493,
+      "rdkit_valid": true,
+      "smiles": "CC1C2C(CCCCCC3NC(=O)N4CCC4C31)CCC1CC12"
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-83",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-83/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/add-remove-seed-83/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0150998821213626,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-53",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-53/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-53/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9987817089269305,
+      "rdkit_valid": true,
+      "smiles": "CC.FC1C2CCCCC2N1C1CCOC2OC2CCC1C(F)(F)F"
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-67",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-67/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-67/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0259145317119922,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-83",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-83/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/fixed-seed-83/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0261245730519946,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-53",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-53/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-53/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9991326789779228,
+      "rdkit_valid": true,
+      "smiles": "CCC(F)(F)C1CCCC(C)OCCC1N1C(F)C2C=CCCC21"
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-67",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-67/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-67/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0279278784315744,
+      "rdkit_valid": true,
+      "smiles": "CC1C2C(CCCCCC3NC(=O)N4CCC4C31)CCC1CC12"
+    },
+    {
+      "run": "vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-83",
+      "source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-83/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-size-backtracking/20261204T115336Z-vae-size-krylov-backtracking-01/threshold-seed-83/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0167757512599176,
+      "rdkit_valid": true,
+      "smiles": "CSc1ccc2c(c1C(C)C)C1CCCCC1CNC(=O)NC2"
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T100734Z-vae-size-01/fixed-seed-17",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T100734Z-vae-size-01/fixed-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T100734Z-vae-size-01/fixed-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9801447072011916,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-17",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.98542625851725,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-29",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "running",
+      "state": 95,
+      "latent_rms_distance": 1.0477779938889744,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-41",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-penalty-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "running",
+      "state": 90,
+      "latent_rms_distance": 1.0559633074521488,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-17",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "running",
+      "state": 95,
+      "latent_rms_distance": 0.9844822622434444,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-29",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "running",
+      "state": 95,
+      "latent_rms_distance": 1.0587981089472926,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-41",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/add-remove-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "running",
+      "state": 95,
+      "latent_rms_distance": 1.0497184195347709,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-17",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9753598698243656,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-29",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9945499626279695,
+      "rdkit_valid": true,
+      "smiles": "N#CC12CC(=O)N3CCOCC3CCC3(N)N4C(CNNC15OC25)N43"
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-41",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/fixed-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0535242537360743,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-17",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-17/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-17/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9422304159753553,
+      "rdkit_valid": true,
+      "smiles": "CC(C)CNC(=O)Nc1cnn(-c2ccccc2C(N)=O)n1"
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-29",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-29/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-29/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 0.9776003689373026,
+      "rdkit_valid": false,
+      "smiles": null
+    },
+    {
+      "run": "vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-41",
+      "source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-41/stage1/checkpoint.npz",
+      "validity_source": "results/brd4/vae-stage1-variable-size/20261203T123138Z-vae-size-krylov-v100-02/threshold-seed-41/stage1/hard_readouts.jsonl",
+      "run_status": "complete",
+      "state": 100,
+      "latent_rms_distance": 1.0546795998638034,
+      "rdkit_valid": true,
+      "smiles": "Cc1nc(-c2ccccn2)nn1-c1cc(C(O)C(F)(F)F)c(F)cn1"
+    }
+  ],
+  "unmatched_stage1_checkpoints": []
+}

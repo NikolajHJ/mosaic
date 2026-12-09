@@ -792,3 +792,22 @@ Started on allocated CPU 738171.hnode41.
 ### 2026-12-09T13:34:48Z - DBMol VAE whitened neighbor extremes - completed
 
 Verified the rankings against aggregate counts. See the [run record](../experiments/vae/prior-validity/runs/20261209T133344Z-vae-wip-neighbor-extremes-01/README.md). No model ran.
+
+### 2026-12-09T11:58:07Z — DBMol VAE shells outside the typical radius — completed and handed off
+
+The [attempt](../experiments/vae/outside-prior/runs/20261209T115424Z-vae-outside-prior-01/README.md) completed 30 decodes on an allocated DTU HPC CPU
+and saved a single verified results JSON. The 2, 5 and 10 standard
+deviation shells contained 7, 1 and 0 RDKit-valid decodes out of 10 each.
+
+### 2026-12-09T12:04:10Z — DBMol VAE shell extension — completed and handed off
+
+The [attempt](../experiments/vae/outside-prior/runs/20261209T120222Z-vae-outside-prior-02/README.md) decoded 140 new samples on allocated DTU HPC CPU
+resources. The combined JSON contains 170 entries, including the original
+30 rows field-for-field. The requested 0.25, 0.5, 1, 2 and 3 standard-deviation
+shells each contain 30 samples.
+
+### 2026-12-09T12:24:07Z — saved VAE latent sampling — completed and handed off
+
+The [collector](../experiments/vae/saved-latent-sampling/runs/20261209T122209Z-vae-saved-rms-01/README.md) saved 50 random observations across ten runs
+and 52 Stage 1 checkpoint observations. The JSON copied locally matched
+the HPC checksum. No model or optimization ran.

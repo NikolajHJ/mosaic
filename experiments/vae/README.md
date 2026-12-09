@@ -11,3 +11,6 @@
 [Encoder edit permutations](encoder-edit-permutations/README.md) compares latent displacements for two matched edits.
 
 - [Prior validity](prior-validity/README.md)
+
+- [Sampling outside the typical prior radius](outside-prior/README.md) decodes latent shells centered at zero.
+- [Saved latent sampling](saved-latent-sampling/README.md) reports RMS distances and RDKit validity for saved decodes.
