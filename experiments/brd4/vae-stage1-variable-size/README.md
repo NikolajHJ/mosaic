@@ -74,3 +74,7 @@ See the [experiment ledger](../../../docs/experiment_ledger.md).
 ## Krylov comparison
 
 The [matched rank-16 Krylov array](runs/20261203T101316Z-vae-size-krylov-01/README.md) was submitted as array 30564470 with identical starts and sizing policies.
+
+## Backtracking comparison
+
+See the [safeguarded Krylov size sweep](../vae-stage1-size-backtracking/README.md) for the follow-up with new matched seeds, clipping, and backtracking.

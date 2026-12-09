@@ -23,12 +23,12 @@ def error_text(error):
     return f"{type(error).__name__}: {error}"
 
 
-def panel(path):
+def panel(path, expected_count):
     with path.open(newline="") as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     pairs = [f"{row['pdb_id']}_{row['ligand_ccd']}" for row in rows]
-    if len(pairs) != 100 or len(set(pairs)) != 100:
-        raise ValueError("Expected 100 distinct PoseBusters IDs")
+    if len(pairs) != expected_count or len(set(pairs)) != expected_count:
+        raise ValueError(f"Expected {expected_count} distinct PoseBusters IDs")
     return pairs
 
 
@@ -210,7 +210,7 @@ def protenix(args, pairs):
     model = FrozenProtenixTiny.load(cache_dir=args.cache).model
 
     @eqx.filter_jit
-    def contacts(features, ligand, pocket):
+    def contacts(model, features, ligand, pocket):
         _, key = jax.random.split(jax.random.key(17))
         initial, trunk = _native_trunk(model, features, key)
         logits = model.distogram_head(trunk.z)[ligand[:, None], pocket[None, :], :]
@@ -218,7 +218,7 @@ def protenix(args, pairs):
         return initial, trunk, probabilities
 
     @eqx.filter_jit
-    def pae(features, initial, trunk, ligand, frames, reps, slots):
+    def pae(model, features, initial, trunk, ligand, frames, reps, slots):
         spaces = features["ref_space_uid"]
         features = features | {"atom_rep_atom_idx": reps,
                                "ref_space_uid": spaces.at[slots].set(spaces.max() + 1 + jnp.arange(slots.size))}
@@ -234,6 +234,7 @@ def protenix(args, pairs):
         logits = confidence.pae_logits[0, frames[:, None], ligand[None, :], :]
         return (jax.nn.softmax(logits, axis=-1) * jnp.asarray(PAE_BINS, dtype=logits.dtype)).sum(-1).mean(-1)
 
+    processed = 0
     for pair in pairs:
         folder = args.output / "pairs" / pair
         dest = folder / "protenix.json"
@@ -245,7 +246,7 @@ def protenix(args, pairs):
         result = {}
         try:
             feat, ligand, pocket, frames, reps, residues, indices, elements, slots = native_features(prepared)
-            initial, trunk, matrix = contacts(feat, jnp.asarray(ligand), jnp.asarray(pocket))
+            initial, trunk, matrix = contacts(model, feat, jnp.asarray(ligand), jnp.asarray(pocket))
             matrix = np.asarray(matrix)
             if not np.isfinite(matrix).all():
                 raise ValueError("Nonfinite contact probabilities")
@@ -261,7 +262,7 @@ def protenix(args, pairs):
             try:
                 if not len(frames) or not np.isin(frames, pocket).any():
                     raise ValueError("No valid protein frames in the pocket")
-                values = np.asarray(pae(feat, initial, trunk, jnp.asarray(ligand), jnp.asarray(frames),
+                values = np.asarray(pae(model, feat, initial, trunk, jnp.asarray(ligand), jnp.asarray(frames),
                                         jnp.asarray(reps), jnp.asarray(slots)))
                 if not np.isfinite(values).all():
                     raise ValueError("Nonfinite PAE")
@@ -273,16 +274,20 @@ def protenix(args, pairs):
         save(dest, result)
         print(f"{pair} Protenix contacts {'ok' if 'atom_contact' in result else 'unavailable'}, "
               f"PAE {'ok' if 'protenix_pocket_pae_angstrom' in result else 'unavailable'}", flush=True)
-        jax.clear_caches()
-        gc.collect()
+        processed += 1
+        # Bound compiled executable memory for variable-size complexes.
+        if processed % 4 == 0:
+            jax.clear_caches()
+            gc.collect()
 
 
-def boltz(args, pairs):
+def boltz(args, pairs, group=None):
     output = args.output / "boltz"
     output.mkdir(exist_ok=True)
     env = os.environ.copy()
     env.pop("PYTHONPATH", None)
-    for start in range(0, len(pairs), 10):
+    starts = range(0, len(pairs), 10) if group is None else (10 * (group - 1),)
+    for start in starts:
         inputs = output / f"group-{1 + start // 10:02d}"
         inputs.mkdir(exist_ok=True)
         for pair in pairs[start:start + 10]:
@@ -355,11 +360,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("panel", "archive", "output", "cache", "boltz-runtime"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--stage", choices=("all", "protenix"), default="all")
+    parser.add_argument("--stage", choices=("all", "protenix", "boltz", "collect"), default="all")
+    parser.add_argument("--expected-count", type=int, default=100)
+    parser.add_argument("--group", type=int, default=int(os.environ.get("LSB_JOBINDEX", "0")) or None)
+    parser.add_argument("--protenix-groups", type=Path)
     args = parser.parse_args()
-    pairs = panel(args.panel)
+    pairs = panel(args.panel, args.expected_count)
     if args.stage == "protenix":
+        if args.protenix_groups:
+            groups = json.loads(args.protenix_groups.read_text())
+            if args.group is None or not 1 <= args.group <= len(groups):
+                parser.error("Select a Protenix group")
+            pairs = groups[args.group - 1]
         protenix(args, pairs)
+        return
+    if args.stage == "boltz":
+        if args.group is not None and not 1 <= args.group <= (len(pairs) + 9) // 10:
+            parser.error("Select an existing Boltz group")
+        boltz(args, pairs, args.group)
+        return
+    if args.stage == "collect":
+        collect(args, pairs)
         return
     tasks = [(pair, args.archive, args.output) for pair in pairs]
     with ProcessPoolExecutor(max_workers=4) as pool:

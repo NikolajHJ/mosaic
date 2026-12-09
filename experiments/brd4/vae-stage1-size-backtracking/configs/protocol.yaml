@@ -1,0 +1,22 @@
+seeds: [53, 67, 83]
+stage:
+  stage: stage1
+  use_vae: true
+  readout_every: 5
+  vae:
+    optimizer: hessian
+    rank: 16
+    gradient_clip: 1.0
+    step_clip: 0.5
+    backtracking: true
+policies:
+  fixed:
+    mode: fixed
+  threshold:
+    mode: threshold
+    absent_threshold: 0.50
+  add-remove:
+    mode: add_remove
+  add-remove-penalty:
+    mode: add_remove
+    size_penalty_weight: 0.001

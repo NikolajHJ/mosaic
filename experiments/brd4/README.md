@@ -13,3 +13,7 @@
 - [BRD4 VAE residue weighting](vae-stage1-pocket-residue-sweep/README.md)
 
 - [BRD4 latent prior and Vina](vae-prior-vina-contact/README.md)
+
+- [VAE sizing with safeguarded Krylov updates](vae-stage1-size-backtracking/README.md) compares four sizing policies over three matched starts.
+
+- [Residue-weight Krylov sweep](vae-stage1-pocket-residue-krylov/README.md)

@@ -62,11 +62,11 @@ def join(attempt):
     return rows
 
 
-def plot(rows, output):
+def plot(rows, output, *, expected_prior=1000):
     colors = {"prior": "#006680", "optimized": "#d97706", "jq1": "#a61b62"}
     prior = [row for row in rows if row["kind"] == "prior"]
     highlights = [row for row in rows if row["kind"] != "prior"]
-    if len(prior) != 1000 or sum(row["kind"] == "jq1" for row in highlights) != 1:
+    if len(prior) != expected_prior or sum(row["kind"] == "jq1" for row in highlights) != 1:
         raise ValueError("Unexpected count of prior samples or JQ1 controls")
     limits = {}
     for key, _ in VARIABLES:
@@ -91,8 +91,9 @@ def plot(rows, output):
                 if x_index == 0:
                     ax.set_ylabel("Count")
             else:
-                ax.scatter([row[x] for row in prior], [row[y] for row in prior], s=7,
-                           color=colors["prior"], alpha=0.34, linewidths=0)
+                ax.scatter([row[x] for row in prior], [row[y] for row in prior],
+                           s=5 if expected_prior > 1000 else 7, color=colors["prior"],
+                           alpha=0.12 if expected_prior > 1000 else 0.34, linewidths=0)
                 for row in highlights:
                     kind = row["kind"]
                     ax.scatter(row[x], row[y], s=76 if kind == "jq1" else 48, color=colors[kind],
@@ -110,7 +111,7 @@ def plot(rows, output):
             ax.set_axisbelow(True)
             ax.grid(alpha=0.16, linewidth=0.55)
 
-    groups = [("prior", "1,000 VAE prior samples"), ("jq1", "JQ1")]
+    groups = [("prior", f"{expected_prior:,} VAE prior samples"), ("jq1", "JQ1")]
     count = sum(row["kind"] == "optimized" for row in highlights)
     if count:
         groups.append(("optimized", f"Optimized molecules above 0.40 ({count})"))

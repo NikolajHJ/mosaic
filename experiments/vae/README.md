@@ -9,3 +9,9 @@
 [Encoder slot allocation](encoder-slot-allocation/README.md) tests padded graph placement.
 
 [Encoder edit permutations](encoder-edit-permutations/README.md) compares latent displacements for two matched edits.
+
+- [Sampling outside the typical prior radius](outside-prior/README.md) decodes three shells centered at zero.
+
+- [Prior validity](prior-validity/README.md)
+
+- [Saved latent sampling](saved-latent-sampling/README.md) links random saved decodes to RMS distances and validity.

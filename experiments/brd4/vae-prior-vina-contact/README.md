@@ -27,3 +27,5 @@ The [highlight follow-up](runs/20261203T095228Z-vae-vina-highlights-01/README.md
 The [cutoff follow-up](runs/20261203T095637Z-vae-vina-highlights-over-04-01/README.md) includes only dockable optimized molecules above 0.40 atom-contact probability.
 
 The [affinity and iPAE follow-up](runs/20261203T100206Z-vae-prior-affinity-ipae-01/README.md) extends the comparison to a five-metric matrix.
+
+The [10,000-sample extension](runs/20261204T113944Z-vae-prior-extra-9000-01/README.md) adds disjoint prior draws and preserves the scored highlights.
