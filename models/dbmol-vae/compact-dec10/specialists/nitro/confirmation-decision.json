@@ -1,0 +1,15 @@
+{
+  "arm": "edit--0.2",
+  "checks": {
+    "aromatic": true,
+    "motif_retention": true,
+    "reconstruction": true,
+    "target_distance": true,
+    "triangles": true,
+    "validity": true
+  },
+  "pass": true,
+  "thresholds": {
+    "nitro": 8.1371
+  }
+}

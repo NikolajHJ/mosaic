@@ -84,3 +84,7 @@ model.eval()
 | --- | --- |
 | Inference export (15,853,952 bytes) | `104e1be32954b98f3ae33dded19cbf6e56326f23a4a89cdd8b9209a324a34da3` |
 | Source training checkpoint | `5c4946c15515e70bd01281eea7b74693c18598c4b47f6724fcc9898deb1302be` |
+
+## Compact December 10 checkpoint
+
+The [published compact bundle](compact-dec10/README.md) contains the 50,000-update checkpoint and validated motif heads. Its sampler uses the training runtime and coordinated assets from commit `a1dfd5d` on `codex/compact-vae-checkpoint-dec10`.

@@ -1,0 +1,16 @@
+{
+  "arm": "edit-0",
+  "checks": {
+    "aromatic": true,
+    "motif_retention": true,
+    "reconstruction": true,
+    "target_distance": true,
+    "triangles": true,
+    "validity": true
+  },
+  "pass": true,
+  "thresholds": {
+    "amide": 1.52674,
+    "carboxyl": 2.66206
+  }
+}

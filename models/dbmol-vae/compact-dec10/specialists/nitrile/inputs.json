@@ -1,0 +1,8 @@
+{
+  "args": {
+    "edits": "3",
+    "focus": "['sulfonamide', 'carboxyl', 'nitrile', 'nitro', 'organohalogen']",
+    "fragment_size": "6",
+    "sites": "3"
+  }
+}

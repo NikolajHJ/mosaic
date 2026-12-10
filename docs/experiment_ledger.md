@@ -811,3 +811,15 @@ shells each contain 30 samples.
 The [collector](../experiments/vae/saved-latent-sampling/runs/20261209T122209Z-vae-saved-rms-01/README.md) saved 50 random observations across ten runs
 and 52 Stage 1 checkpoint observations. The JSON copied locally matched
 the HPC checksum. No model or optimization ran.
+
+### 2026-12-10T09:53:53Z - Compact December 10 VAE prior validity - prepared
+
+Copied the published bundle and verified hashes. See the [run record](../experiments/vae/prior-validity/runs/20261210T095229Z-compact-dec10-prior-01/README.md). No model ran during preparation.
+
+### 2026-12-10T09:54:23Z - Compact December 10 VAE prior validity - started
+
+Started on allocated CPU 738506.hnode41.
+
+### 2026-12-10T10:00:40Z - Compact December 10 VAE prior validity - completed
+
+Verified all 1,000 outcomes. See the [run record](../experiments/vae/prior-validity/runs/20261210T095229Z-compact-dec10-prior-01/README.md) for the published checkpoint identity, protocol and results.

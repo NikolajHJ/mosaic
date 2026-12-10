@@ -15,3 +15,5 @@
 - [Whitened inner-product neighbor counts](20261209T132623Z-vae-wip-neighbor-agreement-01/README.md)
 
 - [Extreme whitened neighborhoods](20261209T133344Z-vae-wip-neighbor-extremes-01/README.md)
+
+- [Compact December 10 checkpoint prior test](20261210T095229Z-compact-dec10-prior-01/README.md)

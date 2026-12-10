@@ -1,0 +1,38 @@
+{
+  "carbonyl": {
+    "catalog_sha": "0928336a502c6c425ae09258b1b79fa867e7f815f81d0d78e0af5ee057cd22a6",
+    "decision": "specialists/carbonyl/confirmation-decision.json",
+    "decision_sha": "93bec33526c0a1d756830ef8bc1604db85251d85d11cf7f40dd12725733b4399",
+    "directory": "specialists/carbonyl",
+    "gains_per_50k": {
+      "amide": 2874,
+      "carboxyl": 1612
+    },
+    "head_sha": "08a946c58db0516c2bda2e14a9c4b625a5c9fd3b1c891921d6ea350e76fb205d",
+    "inputs_sha": "60528378ba77f2c50273833698ced0ab9e73fb7ff789f43d4e732122fdc0445f"
+  },
+  "nitrile": {
+    "catalog_sha": "609ebb821e06f1c0fc92a4177204240c256f8c94d96066582ff469e0d527457e",
+    "decision": "specialists/nitrile/confirmation-decision.json",
+    "decision_sha": "7b91d0258fb2efb6fdf34fa46f7da2ee080e9b43e7266656e4d506b3b172a884",
+    "directory": "specialists/nitrile",
+    "gains_per_50k": {
+      "nitrile": 1726
+    },
+    "head_sha": "71defa96dc673fe17646980c5f01d2dc9c8fc7f010a2c8b28680a0ff29ea951a",
+    "inputs_sha": "cfd18bd6fcc293181b6c0ac7c2a24e54e9a6f0a4ff3898cc2f9d3e4345a75136",
+    "sites": 2
+  },
+  "nitro": {
+    "catalog_sha": "b83137573d546f0b1605abd20c671b1ec5dfabcee2b0f0bc08657077442689fd",
+    "decision": "specialists/nitro/confirmation-decision.json",
+    "decision_sha": "8d1e88939ce079e85f4cd61b8a6faf0714e4be2a9a9859236b7f9a8f4880278d",
+    "directory": "specialists/nitro",
+    "gains_per_50k": {
+      "nitro": 2068
+    },
+    "head_sha": "234c9cc5df2b94832d4a3ef291d294f3ad6c4418226540cbbeb3ad629660d2ef",
+    "inputs_sha": "f4d268e92d1e4f0cfea9d8c28a3bd3771d677625e1b05532c3abfeef8d162420",
+    "sites": 6
+  }
+}

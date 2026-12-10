@@ -1,0 +1,360 @@
+{
+  "checks": {
+    "aromatic": true,
+    "groups": true,
+    "prior_validity": true,
+    "reconstruction": true
+  },
+  "continue": true,
+  "prior_groups": {
+    "continued": {
+      "amide": 1120,
+      "aromatic": 1555,
+      "atoms_sum": 47269,
+      "carboxyl": 152,
+      "draws": 2048,
+      "ester": 222,
+      "fit_bank_repeats": 0,
+      "ketone": 247,
+      "nitrile": 74,
+      "nitro": 90,
+      "organohalogen": 773,
+      "readable": 2035,
+      "sulfonamide": 169
+    },
+    "distilled": {
+      "amide": 190,
+      "aromatic": 416,
+      "atoms_sum": 48123,
+      "carboxyl": 10,
+      "draws": 2048,
+      "ester": 70,
+      "fit_bank_repeats": 0,
+      "ketone": 61,
+      "nitrile": 10,
+      "nitro": 0,
+      "organohalogen": 156,
+      "readable": 581,
+      "sulfonamide": 8
+    },
+    "reference": {
+      "amide": 1118,
+      "aromatic": 1556,
+      "atoms_sum": 47245,
+      "carboxyl": 150,
+      "draws": 2048,
+      "ester": 218,
+      "fit_bank_repeats": 0,
+      "ketone": 250,
+      "nitrile": 75,
+      "nitro": 88,
+      "organohalogen": 774,
+      "readable": 2035,
+      "sulfonamide": 170
+    }
+  },
+  "reconstruction": {
+    "pairs": {
+      "continued vs reference": {
+        "amide": {
+          "ci95_pp": [
+            -0.017495222238007924,
+            0.9940577222380079
+          ],
+          "gained": 6,
+          "lost": 1,
+          "pp": 0.48828125
+        },
+        "aromatic": {
+          "ci95_pp": [
+            -0.21447718097661328,
+            0.9957271809766133
+          ],
+          "gained": 7,
+          "lost": 3,
+          "pp": 0.390625
+        },
+        "at_capacity": {
+          "ci95_pp": null,
+          "gained": 0,
+          "lost": 0,
+          "pp": 0.0
+        },
+        "exact": {
+          "ci95_pp": [
+            0.21290460730628513,
+            1.7402203926937148
+          ],
+          "gained": 13,
+          "lost": 3,
+          "pp": 0.9765625
+        },
+        "fixes_by_reason": {
+          "AtomKekulizeException": 2,
+          "AtomValenceException": 5,
+          "KekulizeException": 1
+        },
+        "readable": {
+          "ci95_pp": [
+            -0.14614644538465804,
+            1.122708945384658
+          ],
+          "gained": 8,
+          "lost": 3,
+          "pp": 0.48828125
+        },
+        "valid": {
+          "ci95_pp": [
+            -0.14614644538465804,
+            1.122708945384658
+          ],
+          "gained": 8,
+          "lost": 3,
+          "pp": 0.48828125
+        }
+      },
+      "reference vs continued": {
+        "amide": {
+          "ci95_pp": [
+            -0.9940577222380079,
+            0.017495222238007924
+          ],
+          "gained": 1,
+          "lost": 6,
+          "pp": -0.48828125
+        },
+        "aromatic": {
+          "ci95_pp": [
+            -0.9957271809766133,
+            0.21447718097661328
+          ],
+          "gained": 3,
+          "lost": 7,
+          "pp": -0.390625
+        },
+        "at_capacity": {
+          "ci95_pp": null,
+          "gained": 0,
+          "lost": 0,
+          "pp": 0.0
+        },
+        "exact": {
+          "ci95_pp": [
+            -1.7402203926937148,
+            -0.21290460730628513
+          ],
+          "gained": 3,
+          "lost": 13,
+          "pp": -0.9765625
+        },
+        "fixes_by_reason": {
+          "AtomValenceException": 3
+        },
+        "readable": {
+          "ci95_pp": [
+            -1.122708945384658,
+            0.14614644538465804
+          ],
+          "gained": 3,
+          "lost": 8,
+          "pp": -0.48828125
+        },
+        "valid": {
+          "ci95_pp": [
+            -1.122708945384658,
+            0.14614644538465804
+          ],
+          "gained": 3,
+          "lost": 8,
+          "pp": -0.48828125
+        }
+      }
+    },
+    "results": {
+      "continued": {
+        "amide": 603,
+        "aromatic": 950,
+        "at_capacity": 11,
+        "exact": 1015,
+        "failures": {
+          "AtomKekulizeException": 2,
+          "AtomValenceException": 6,
+          "KekulizeException": 1
+        },
+        "mean_atoms": 30.70703125,
+        "points": 1024,
+        "readable": 1015,
+        "scaffold_errors": 0,
+        "shape_totals": {
+          "cycles": 3882,
+          "large_ring": 22,
+          "radical": 0,
+          "triangle": 86
+        },
+        "size_bins": {
+          "1": {
+            "amide": 114,
+            "aromatic": 240,
+            "at_capacity": 0,
+            "exact": 256,
+            "points": 256,
+            "readable": 256,
+            "valid": 256
+          },
+          "2": {
+            "amide": 150,
+            "aromatic": 252,
+            "at_capacity": 0,
+            "exact": 256,
+            "points": 256,
+            "readable": 256,
+            "valid": 256
+          },
+          "3": {
+            "amide": 161,
+            "aromatic": 241,
+            "at_capacity": 0,
+            "exact": 252,
+            "points": 256,
+            "readable": 252,
+            "valid": 252
+          },
+          "4": {
+            "amide": 178,
+            "aromatic": 217,
+            "at_capacity": 11,
+            "exact": 251,
+            "points": 256,
+            "readable": 251,
+            "valid": 251
+          }
+        },
+        "sulfur_atoms": 388,
+        "unique_nonempty_scaffolds": 867,
+        "unique_valid": 1015,
+        "valid": 1015,
+        "valid_ci95": [
+          0.9833809256772761,
+          0.9953692418380973
+        ]
+      },
+      "reference": {
+        "amide": 598,
+        "aromatic": 946,
+        "at_capacity": 11,
+        "exact": 1005,
+        "failures": {
+          "AtomKekulizeException": 4,
+          "AtomValenceException": 8,
+          "KekulizeException": 2
+        },
+        "mean_atoms": 30.70703125,
+        "points": 1024,
+        "readable": 1010,
+        "scaffold_errors": 0,
+        "shape_totals": {
+          "cycles": 3850,
+          "large_ring": 24,
+          "radical": 0,
+          "triangle": 85
+        },
+        "size_bins": {
+          "1": {
+            "amide": 114,
+            "aromatic": 240,
+            "at_capacity": 0,
+            "exact": 256,
+            "points": 256,
+            "readable": 256,
+            "valid": 256
+          },
+          "2": {
+            "amide": 149,
+            "aromatic": 251,
+            "at_capacity": 0,
+            "exact": 255,
+            "points": 256,
+            "readable": 255,
+            "valid": 255
+          },
+          "3": {
+            "amide": 159,
+            "aromatic": 239,
+            "at_capacity": 0,
+            "exact": 248,
+            "points": 256,
+            "readable": 250,
+            "valid": 250
+          },
+          "4": {
+            "amide": 176,
+            "aromatic": 216,
+            "at_capacity": 11,
+            "exact": 246,
+            "points": 256,
+            "readable": 249,
+            "valid": 249
+          }
+        },
+        "sulfur_atoms": 388,
+        "unique_nonempty_scaffolds": 862,
+        "unique_valid": 1010,
+        "valid": 1010,
+        "valid_ci95": [
+          0.9771823273777381,
+          0.9918387132239636
+        ]
+      }
+    },
+    "target_size": {
+      "20": {
+        "continued": {
+          "exact": 256,
+          "points": 256,
+          "valid": 256
+        },
+        "reference": {
+          "exact": 256,
+          "points": 256,
+          "valid": 256
+        }
+      },
+      "30": {
+        "continued": {
+          "exact": 256,
+          "points": 256,
+          "valid": 256
+        },
+        "reference": {
+          "exact": 255,
+          "points": 256,
+          "valid": 255
+        }
+      },
+      "40": {
+        "continued": {
+          "exact": 252,
+          "points": 256,
+          "valid": 252
+        },
+        "reference": {
+          "exact": 248,
+          "points": 256,
+          "valid": 250
+        }
+      },
+      "50": {
+        "continued": {
+          "exact": 251,
+          "points": 256,
+          "valid": 251
+        },
+        "reference": {
+          "exact": 246,
+          "points": 256,
+          "valid": 249
+        }
+      }
+    }
+  }
+}
