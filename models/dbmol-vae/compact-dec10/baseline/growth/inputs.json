@@ -1,0 +1,9 @@
+{
+  "args": {
+    "double": "True",
+    "focus": "['amide', 'ester', 'carboxyl']",
+    "joint": "True",
+    "modes": "['grow']",
+    "per_element": "6"
+  }
+}

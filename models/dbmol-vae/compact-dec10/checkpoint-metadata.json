@@ -1,0 +1,18 @@
+{
+  "position": {
+    "update": 50000,
+    "rows": 12800000
+  },
+  "recipe": {
+    "dataset": "64247d04ec1f94d00320bb1e5a0d9c5540419eb37830050d3100775bf4385e18",
+    "slot": "4bf39d6231109380f59abe0640a9bcd9251194183b3eebff2475cf8a34e28bbd",
+    "latent": 256,
+    "plan": "6973d4f444827d9bc819b9d67578ada32102ae24b224ecc866def195ffa60caa",
+    "decision": "600d1f53b90850c3340454040d500103bffea5471e065e3511e52492023e2052",
+    "seed": 26139257,
+    "batch": 256,
+    "bank": 8192,
+    "lr": 0.0001,
+    "distill_every": 8
+  }
+}

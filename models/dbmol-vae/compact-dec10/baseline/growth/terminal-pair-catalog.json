@@ -1,0 +1,200 @@
+[
+  {
+    "atoms": [
+      6,
+      6
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 1283
+  },
+  {
+    "atoms": [
+      9,
+      9
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 797
+  },
+  {
+    "atoms": [
+      8,
+      8
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 466
+  },
+  {
+    "atoms": [
+      8,
+      8
+    ],
+    "bonds": [
+      "DOUBLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 440
+  },
+  {
+    "atoms": [
+      6,
+      8
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 259
+  },
+  {
+    "atoms": [
+      7,
+      8
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 145
+  },
+  {
+    "atoms": [
+      6,
+      8
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 70
+  },
+  {
+    "atoms": [
+      6,
+      7
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 45
+  },
+  {
+    "atoms": [
+      8,
+      17
+    ],
+    "bonds": [
+      "DOUBLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 22
+  },
+  {
+    "atoms": [
+      7,
+      16
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 17
+  },
+  {
+    "atoms": [
+      6,
+      6
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 15
+  },
+  {
+    "atoms": [
+      17,
+      17
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 12
+  },
+  {
+    "atoms": [
+      8,
+      8
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 11
+  },
+  {
+    "atoms": [
+      7,
+      7
+    ],
+    "bonds": [
+      "SINGLE",
+      "DOUBLE"
+    ],
+    "training_occurrences": 10
+  },
+  {
+    "atoms": [
+      8,
+      9
+    ],
+    "bonds": [
+      "DOUBLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 6
+  },
+  {
+    "atoms": [
+      6,
+      17
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 6
+  },
+  {
+    "atoms": [
+      7,
+      7
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 6
+  },
+  {
+    "atoms": [
+      6,
+      9
+    ],
+    "bonds": [
+      "SINGLE",
+      "SINGLE"
+    ],
+    "training_occurrences": 5
+  }
+]

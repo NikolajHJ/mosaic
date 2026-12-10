@@ -1,0 +1,9 @@
+{
+  "args": {
+    "branch_context": "True",
+    "edits": "3",
+    "focus": "['sulfonamide', 'nitrile', 'nitro', 'organohalogen']",
+    "fragment_size": "6",
+    "sites": "2"
+  }
+}
