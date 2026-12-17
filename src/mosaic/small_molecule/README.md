@@ -15,7 +15,7 @@ share for preparing inputs, calling the models, and updating the molecule.
 | `generate_molecule.py` | Start here. See how the two YAML files are read and how the requested stage is selected. |
 | `Stage0/pipeline.py` | Read this next for the full run: prepare the pocket and ligand, score each candidate, update it, and save the trajectory. |
 | `core/pocket.py` | Reads the protein structure and identifies pocket residues from a reference ligand or a residue list. |
-| `core/boltz2/` | Prepares the fixed protein–ligand pose and runs the Boltz2 affinity worker. |
+| `core/boltz2/` | Prepares the fixed proteinÃ¢â‚¬â€œligand pose and runs the Boltz2 affinity worker. |
 | `core/experiment.py` | Extracts the target sequence and pocket from the structure file. Also works out the loss weights at each update. |
 | `core/state.py` | Defines the atom and bond probability arrays. Each possible bond is stored once, including pairs that currently have no bond. |
 | `core/features.py` | Prepares the model input once, then fills in the current ligand probabilities at each update. |
@@ -107,6 +107,39 @@ count. Mosaic scores its six neutral element
 categories and five bond states. Raw hard readouts use this same graph.
 Stage 1 can resume a saved VAE `checkpoint.npz` with the same model and slots.
 
+#### Mix contact and synthesizability
+
+Stage 1 with Protenix-Tiny accepts an optional `synthesis` block in the stage YAML.
+It works with fixed atom counts, threshold sizing, and add/remove sizing.
+
+```yaml
+synthesis:
+  model: synfrag
+  weight: 0.1
+  checkpoint: /path/to/synfrag_default.pth
+```
+
+Set `model: dfrscore` and provide `Best_model_163.pt` to use DFRscore.
+Set the weight to zero or omit the block for contact-only optimization.
+Otherwise the minimized objective is
+`(1 - weight) * contact_loss + weight * synthesis_difficulty`.
+Both terms are in their native units. The weight sets the loss coefficients.
+The separate atom-count penalty still applies when configured.
+
+The adapters use the current occupied atom slots, atom probabilities and
+symmetric bond probabilities. Their chemical features approximate the original
+discrete features, including ring membership and hybridization. Both frozen
+networks supply first derivatives to the VAE update. The Krylov probes and
+backtracking trials use the same mixed objective. Stage 1 records the loss,
+raw contact term, synthesis difficulty and checkpoint hash separately.
+
+Use a checkpoint in your own authorized storage. Relative checkpoint paths
+resolve from the stage YAML. The pinned weights are
+[SynFrag's synfrag_default.pth](https://raw.githubusercontent.com/simmzx/SynFrag/2c6cacec198c2746cade22643330d38cc19c62a4/checkpoints/synfrag_default.pth)
+and [DFRscore's Best_model_163.pt](https://github.com/Hwoo-Kim/DFRscore/blob/main/save/PubChem/DFRscore/Best_model_163.pt).
+The loader checks the published files against the hashes used by the original
+[relaxed adapters](https://github.com/NikolajHJ/mosaic/blob/2a5665a13aedc9fe992a178111b7816b1c62b46b/experiments/latent-design/protenix-vae/restart-evaluation.md).
+
 #### Choose the latent optimizer
 
 Existing configurations use SGD. To try damped Newton, add the following
@@ -134,7 +167,7 @@ and backtracking flag under `vae` for both runs.
 Set either limit to `null` to disable it. SGD steps along the negative
 gradient. Hessian mode constructs a fresh block Krylov basis containing the
 gradient and estimates curvature from **unclipped** latent gradients at
-offsets of ±0.0025. It symmetrizes the projected Hessian and shifts the
+offsets of Ã‚Â±0.0025. It symmetrizes the projected Hessian and shifts the
 eigenvalues by a common amount until the smallest is at least the larger
 of 0.5 and 0.001 times the spectral radius. It solves the resulting Newton
 system in the subspace and maps the direction back to the full latent.

@@ -19,3 +19,9 @@ vae_size:
   # absent_threshold: 0.50
   # Optional for threshold and add_remove. The default is 0.0.
   # size_penalty_weight: 0.001
+
+# Optional relaxed synthesizability objective for Stage 1 Protenix-Tiny contact scoring.
+# synthesis:
+#   model: synfrag  # Or dfrscore.
+#   weight: 0.1  # Contact loss gets the remaining weight.
+#   checkpoint: /path/to/synfrag_default.pth  # Relative paths resolve from this YAML.

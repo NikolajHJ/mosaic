@@ -80,6 +80,18 @@ def optimize(
     if "vae_hessian" in general or "vae_hessian" in stage:
         raise ValueError("Replace the legacy vae_hessian block with vae.optimizer and vae.rank.")
 
+    synthesis = None
+    if "synthesis" in general:
+        raise ValueError("Put synthesis in the Stage 1 config.")
+    if "synthesis" in stage:
+        if not (model_name == "protenix-tiny" and stage["stage"].lower() in ("stage1", "vae")
+                and prepare_loss is None):
+            raise ValueError("Synthesis scoring requires the Stage 1 Protenix-Tiny contact objective.")
+        from mosaic.small_molecule.VAE.synthesis_loss import SynthesisLoss
+
+        synthesis = SynthesisLoss.from_config(stage["synthesis"], stage_path)
+    synthesis_record = synthesis.identity() if synthesis is not None else None
+
     contact_scope = general.get("contact_scope", "whole_target")
     if contact_scope not in ("whole_target", "pocket"):
         raise ValueError("contact_scope must be whole_target or pocket.")
@@ -173,6 +185,11 @@ def optimize(
             model_record["prepared_inputs_by_atom_count"] = prepared_by_count
             rng_policy = "same model key for every state, resize candidate and hard readout"
 
+    @cache
+    def objective_for_atom_count(count):
+        native = loss_for_atom_count(count)[0] if variable_size else loss
+        return synthesis.mix(native) if synthesis is not None else native
+
     parent = None
     latent = None
     if checkpoint := initialization.get("checkpoint"):
@@ -182,6 +199,7 @@ def optimize(
         if (
             parent_manifest["objective"] != objective
             or parent_manifest.get("contact_residue_percent", 0) != residue_percent
+            or parent_manifest.get("synthesis") != synthesis_record
             or parent_manifest["model"] != model_record["model"]
             or parent_manifest["prepared_input"] != model_record["prepared_input"]
             or parent_target["structure_sha256"] != target["structure_sha256"]
@@ -216,8 +234,7 @@ def optimize(
     loss_for_state = prepare_loss(loss, epochs) if prepare_loss is not None else None
 
     def score_candidate(candidate):
-        candidate_loss, _, _ = loss_for_atom_count(candidate.n_atoms)
-        return candidate_loss(candidate, key=model_key)[0]
+        return objective_for_atom_count(candidate.n_atoms)(candidate, key=model_key)[0]
 
     manifest = {
         "status": "running",
@@ -225,6 +242,7 @@ def optimize(
         **(stage_details or {}),
         **({"starting_checkpoint": parent} if parent else {}),
         "objective": objective,
+        **({"synthesis": synthesis_record} if synthesis_record is not None else {}),
         **({"contact_residue_percent": residue_percent} if residue_percent else {}),
         "model_name": model_name,
         **model_record,
@@ -261,11 +279,16 @@ def optimize(
         ).open("w", encoding="utf-8") as readouts:
             for state in range(epochs + 1):
                 native_loss = loss_for_atom_count(graph.n_atoms)[0] if variable_size else loss
-                current_loss = loss_for_state(graph, state) if loss_for_state else native_loss
+                current_loss = (
+                    loss_for_state(graph, state) if loss_for_state else objective_for_atom_count(graph.n_atoms)
+                )
                 evaluation = evaluate_graph(current_loss, graph, model_key)
                 # A prepared loss may add a prior. Keep the model score separate
                 # from that combined objective, including between readouts.
-                native_value = evaluation.aux.get("defog_native_loss", evaluation.value)
+                if synthesis is not None:
+                    native_value = evaluation.aux["synthesis_contact_loss"]
+                else:
+                    native_value = evaluation.aux.get("defog_native_loss", evaluation.value)
                 soft_score = score_sign * float(native_value)
                 atoms.append(np.asarray(graph.X))
                 bonds.append(np.asarray(graph.E_upper))
@@ -299,12 +322,18 @@ def optimize(
                     )
                 if variable_size:
                     row.update(latent.state_metrics(float(evaluation.value)))
+                if synthesis is not None:
+                    row["contact_loss"] = float(native_value)
+                    row["synthesis_difficulty"] = float(evaluation.aux["synthesis_difficulty"])
                 if use_vae and latent.last_gradient_norm is not None:
                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
                     update = latent.last_update.copy()
                     resize = update.pop("resize", None)
                     row["previous_latent_update"] = update
                     if resize is not None:
+                        if synthesis is not None:
+                            for candidate in resize.get("candidates", ()):
+                                candidate["objective_loss"] = candidate.pop("contact_loss")
                         row["previous_resize"] = resize
                 if model_name == "boltz2":
                     row.update({name: float(value) for name, value in evaluation.aux.items()
