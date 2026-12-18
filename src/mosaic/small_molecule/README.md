@@ -15,7 +15,7 @@ share for preparing inputs, calling the models, and updating the molecule.
 | `generate_molecule.py` | Start here. See how the two YAML files are read and how the requested stage is selected. |
 | `Stage0/pipeline.py` | Read this next for the full run: prepare the pocket and ligand, score each candidate, update it, and save the trajectory. |
 | `core/pocket.py` | Reads the protein structure and identifies pocket residues from a reference ligand or a residue list. |
-| `core/boltz2/` | Prepares the fixed proteinÃ¢â‚¬â€œligand pose and runs the Boltz2 affinity worker. |
+| `core/boltz2/` | Prepares the fixed proteinÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ligand pose and runs the Boltz2 affinity worker. |
 | `core/experiment.py` | Extracts the target sequence and pocket from the structure file. Also works out the loss weights at each update. |
 | `core/state.py` | Defines the atom and bond probability arrays. Each possible bond is stored once, including pairs that currently have no bond. |
 | `core/features.py` | Prepares the model input once, then fills in the current ligand probabilities at each update. |
@@ -126,6 +126,15 @@ Otherwise the minimized objective is
 Both terms are in their native units. The weight sets the loss coefficients.
 The separate atom-count penalty still applies when configured.
 
+Set `synthesis.log_losses: true` to combine the logarithms of the positive objectives.
+The contact term becomes log(max(1 - contact probability, 1e-6)).
+The synthesis term becomes log(max(difficulty, 1e-6)). Values at or
+below the floor are saturated. The weight still sets the coefficients
+and the atom-count penalty is added separately. The trace records the raw
+scores and the unweighted log terms. The default combination is linear.
+With logarithmic weighting, a zero synthesis weight evaluates the log
+contact objective without loading a synthesis checkpoint.
+
 The adapters use the current occupied atom slots, atom probabilities and
 symmetric bond probabilities. Their chemical features approximate the original
 discrete features, including ring membership and hybridization. Both frozen
@@ -167,7 +176,7 @@ and backtracking flag under `vae` for both runs.
 Set either limit to `null` to disable it. SGD steps along the negative
 gradient. Hessian mode constructs a fresh block Krylov basis containing the
 gradient and estimates curvature from **unclipped** latent gradients at
-offsets of Ã‚Â±0.0025. It symmetrizes the projected Hessian and shifts the
+offsets of Ãƒâ€šÃ‚Â±0.0025. It symmetrizes the projected Hessian and shifts the
 eigenvalues by a common amount until the smallest is at least the larger
 of 0.5 and 0.001 times the spectral radius. It solves the resulting Newton
 system in the subspace and maps the direction back to the full latent.

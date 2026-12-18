@@ -24,4 +24,5 @@ vae_size:
 # synthesis:
 #   model: synfrag  # Or dfrscore.
 #   weight: 0.1  # Contact loss gets the remaining weight.
+#   log_losses: true  # Log each positive loss before weighting.
 #   checkpoint: /path/to/synfrag_default.pth  # Relative paths resolve from this YAML.

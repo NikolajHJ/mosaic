@@ -324,7 +324,9 @@ def optimize(
                     row.update(latent.state_metrics(float(evaluation.value)))
                 if synthesis is not None:
                     row["contact_loss"] = float(native_value)
-                    row["synthesis_difficulty"] = float(evaluation.aux["synthesis_difficulty"])
+                    for name in ("synthesis_difficulty", "synthesis_log_contact_loss", "synthesis_log_difficulty"):
+                        if name in evaluation.aux:
+                            row[name] = float(evaluation.aux[name])
                 if use_vae and latent.last_gradient_norm is not None:
                     row["previous_latent_gradient_norm"] = latent.last_gradient_norm
                     update = latent.last_update.copy()
