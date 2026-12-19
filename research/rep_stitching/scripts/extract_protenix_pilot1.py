@@ -38,7 +38,7 @@ def _seeded_embed(mol, *args, **kwargs):
     return _orig_embed(mol, *args, **kwargs)
 
 
-def extract_for_entries(runner, entries, pocket_idx_list, n_protein, n_cycle, seed, label_prefix):
+def extract_for_entries(runner, entries, pocket_idx_list, n_protein, n_cycle, seed, label_prefix, out_npz: Path | None = None, ckpt_every: int = 100):
     global CURRENT_SEED
     CURRENT_SEED = seed
     t0 = time.time()
@@ -56,13 +56,23 @@ def extract_for_entries(runner, entries, pocket_idx_list, n_protein, n_cycle, se
         n = len(entries)
         P_p = len(pocket_idx_list)
         out = None
+        done_mask = np.zeros(n, dtype=bool)
+        if out_npz is not None and out_npz.exists():
+            prev = np.load(out_npz)
+            if len(prev["ok"]) == n:
+                out = {k: prev[k].copy() for k in prev.files}
+                done_mask = out["ok"].astype(bool).copy()
+                print(f"[{label_prefix}] Resuming from {out_npz}: {int(done_mask.sum())}/{n} already ok", flush=True)
 
         bin_params = sample_confidence.get_bin_params(runner.model.configs.loss.distogram)
         device = next(runner.model.parameters()).device
         dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
 
+        n_new = 0
         with patch.object(AllChem, "EmbedMolecule", _seeded_embed):
             for i in range(n):
+                if done_mask[i]:
+                    continue
                 seed_everything(seed, deterministic=False)
                 rdBase.SeedRandomNumberGenerator(seed)
                 try:
@@ -173,6 +183,7 @@ def extract_for_entries(runner, entries, pocket_idx_list, n_protein, n_cycle, se
                     out["pocket_loss"][i] = pocket_loss
                     out["max_contact"][i] = max_contact
                     out["ok"][i] = True
+                    n_new += 1
                 except Exception as e:
                     if i < 5:
                         print(f"[{label_prefix}] item {i} error: {e}", flush=True)
@@ -180,10 +191,16 @@ def extract_for_entries(runner, entries, pocket_idx_list, n_protein, n_cycle, se
                         raise
                     continue
 
+                if out_npz is not None and out is not None and ((i + 1) % ckpt_every == 0 or (i + 1) == n):
+                    tmp_p = out_npz.with_suffix(".tmp.npz")
+                    np.savez(tmp_p, **out)
+                    tmp_p.replace(out_npz)
+
                 if (i + 1) in (5, 25, 100) or (i + 1) % 200 == 0 or (i + 1) == n:
                     dt = time.time() - t0
-                    rate = (i + 1) / max(dt, 1e-6)
-                    eta = (n - i - 1) / max(rate, 1e-6)
+                    rate = max(n_new, 1) / max(dt, 1e-6)
+                    rem = int((~done_mask[i + 1 :]).sum())
+                    eta = rem / max(rate, 1e-6)
                     ok_c = out["contact_prob"][: i + 1][out["ok"][: i + 1]]
                     print(
                         f"[{label_prefix}] {i+1}/{n} ok={int(out['ok'][:i+1].sum())} "
@@ -245,18 +262,20 @@ def main():
     if has_ref:
         main_entries.append(make_entry(f"{args.target}_REF", refs[args.target]["smiles"]))
 
+    main_npz = ROOT / "data" / f"{args.out_prefix}_{args.target}_main.npz"
     main_out = extract_for_entries(
-        runner, main_entries, pocket_idx, n_protein, args.n_cycle, seed=17, label_prefix=f"{args.target}_main"
+        runner, main_entries, pocket_idx, n_protein, args.n_cycle, seed=17, label_prefix=f"{args.target}_main", out_npz=main_npz, ckpt_every=100
     )
-    np.savez_compressed(ROOT / "data" / f"{args.out_prefix}_{args.target}_main.npz", **main_out)
+    np.savez_compressed(main_npz, **main_out)
     print(f"Saved main features for {args.target} ({args.out_prefix})", flush=True)
 
     # Extract 2nd-conformer repeat on first n_noise anchors for exact empirical noise covariance Sigma_noise!
     noise_entries = [make_entry(f"{args.target}_nw_{m['idx']}", m["smiles"]) for m in mols[: args.n_noise]]
+    noise_npz = ROOT / "data" / f"{args.out_prefix}_{args.target}_noise2.npz"
     noise_out = extract_for_entries(
-        runner, noise_entries, pocket_idx, n_protein, args.n_cycle, seed=29, label_prefix=f"{args.target}_noise2"
+        runner, noise_entries, pocket_idx, n_protein, args.n_cycle, seed=29, label_prefix=f"{args.target}_noise2", out_npz=noise_npz, ckpt_every=100
     )
-    np.savez_compressed(ROOT / "data" / f"{args.out_prefix}_{args.target}_noise2.npz", **noise_out)
+    np.savez_compressed(noise_npz, **noise_out)
     print(f"Saved noise2 features for {args.target} ({args.out_prefix}) in {time.time()-t0:.1f}s total", flush=True)
 
 

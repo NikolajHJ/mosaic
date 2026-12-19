@@ -3,6 +3,7 @@
 These 64 anchors already have precomputed Protenix Base + Boltz-2 Trunk embeddings and GNINA Vina scores,
 forming the zero-leakage seed bank for Direction 3 (Nonlinear Boltz-2-Guided Iterative Embedding-Space Optimization)!
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -15,10 +16,15 @@ ROOT = Path("/work3/s224177/stitching_mol_20261219")
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--target", default="brd4")
+    args = ap.parse_args()
+    tgt = args.target
+
     mols = json.loads((ROOT / "data/pilot1_molecules.json").read_text())
-    px = np.load(ROOT / "data/protenix_base_brd4_main.npz")
-    bz = np.load(ROOT / "data/boltz2_brd4_main.npz")
-    vina_rows = json.loads((ROOT / "data/pilot1_vina_brd4.json").read_text())
+    px = np.load(ROOT / f"data/protenix_base_{tgt}_main.npz")
+    bz = np.load(ROOT / f"data/boltz2_{tgt}_main.npz")
+    vina_rows = json.loads((ROOT / f"data/pilot1_vina_{tgt}.json").read_text())
     vina_by_idx = {r["idx"]: r for r in vina_rows}
 
     ok = px["ok"][:1536] & bz["ok"][:1536]
@@ -71,10 +77,10 @@ def main():
         ai = idxs[pos]
         tier = "top48_diverse" if k < 48 else "contrast16_diverse"
         panel.append({
-            "label": f"anc_brd4_{ai:04d}",
+            "label": f"anc_{tgt}_{ai:04d}",
             "arm": tier,
             "anchor_idx": int(ai),
-            "target": "brd4",
+            "target": tgt,
             "smiles": mols[ai]["smiles"],
             "vina": float(vina_by_idx[ai]["vina"]),
             "heavy_atoms": int(mols[ai]["heavy_atoms"]),
@@ -83,11 +89,11 @@ def main():
             "bz_contact": float(bz["pocket_contact_mean"][ai]),
         })
 
-    out = ROOT / "data/boltz_panel_brd4_seed64.json"
+    out = ROOT / f"data/boltz_panel_{tgt}_seed64.json"
     out.write_text(json.dumps(panel, indent=2) + "\n")
     v_top = [p["vina"] for p in panel[:48]]
     v_con = [p["vina"] for p in panel[48:]]
-    print(f"Wrote {len(panel)} zero-leakage BRD4 seed anchors to {out}")
+    print(f"Wrote {len(panel)} zero-leakage {tgt.upper()} seed anchors to {out}")
     print(f"  top48 Vina: avg={np.mean(v_top):.2f}, best={np.min(v_top):.2f} | contrast16 Vina: avg={np.mean(v_con):.2f}")
 
 

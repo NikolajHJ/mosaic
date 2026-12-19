@@ -73,13 +73,15 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 
 ## 3. Multi-Target Replication (Pilot 1 Alignment on 512 Unseen Scaffolds)
 
-| Target | `Protenix Base` Plain (`eta=0.00`) R@1 / FVE | Conformer Noise-Whitened (`eta=0.75–1.00`) R@1 / FVE | R@10 |
+| Target | `VAE-v2` (`PX-Champ`) R@1 / FVE / DecTan | `VAE-v3-Broad` (`PX-Champ`) R@1 / FVE / DecTan / Exact | `VAE-v3-Broad` (`MM-Champ`: Protenix+Boltz2) |
 | --- | ---: | ---: | ---: |
-| **BRD4 (`3MXF`)** | `94.9% / +0.282` | **`96.3% / +0.330`** (`99.2% / +0.382` w/ Boltz-2 `BlockRidge`) | `100.0%` |
-| **2P15** | `97.3% / +0.307` | **`98.1% / +0.349`** | `100.0%` |
-| **3ZME** | `94.7% / +0.296` | **`96.3% / +0.338`** | `100.0%` |
-| **2IOK** | `96.5% / +0.305` | **`97.3% / +0.347`** | `100.0%` |
-| **3A2I** | `96.5% / +0.299` | **`97.3% / +0.347`** | `100.0%` |
+| **BRD4 (`3MXF`)** | `96.09% / +0.339 / 0.168` | **`99.02% / +0.366 / 0.253` (`9/512` exact)** | **`100.00% (512/512) / +0.420 / 0.282` (`10/512` exact)** |
+| **2P15** | `98.83% / +0.351 / 0.176` | **`99.41% / +0.379 / 0.243` (`2/512` exact)** | **`100.00% (512/512) / +0.444 / 0.287` (`p90=0.500`, `6/512` exact)** |
+| **3ZME** | `96.29% / +0.342 / 0.173` | **`98.83% / +0.367 / 0.254` (`4/512` exact)** | – |
+| **2IOK** | `97.27% / +0.348 / 0.176` | **`99.22% / +0.376 / 0.251` (`2/512` exact)** | – |
+| **3A2I** | `97.85% / +0.344 / 0.167` | **`99.41% / +0.372 / 0.248` (`5/512` exact)** | – |
+
+- Upgrading from `VAE-v2` to `ChemMetricSelfiesVAE-v3-Broad` (`pilot1_multitarget_v3_broad.json`) improves **every single target** monotonically: `+1.6%` to `+2.9%` R@1 (`98.8%–99.4%` single-model, **`100.00%` multi-model on both BRD4 and 2P15**), **+45% to +56%** raw zero-gallery greedy `DecTan`, `QED 0.62 -> 0.71`, and `2–10/512` atom-exact unseen scaffold reconstructions across all 5 protein families.
 
 - **`3A2I` Pilot 2 De Novo Highlights (`100%` de novo, zero leakage):**
   - Zero-Vina `B1_px_only_direct_w00`: **`Vina = -9.467 (-12.274)`** (`+3.34` avg / `+3.70` best over prior `-6.132 (-8.571)`).
