@@ -120,6 +120,41 @@
   },
   {
     "method": "v3.2_linear_neu",
+    "label": "v32_2iok_c25",
+    "target": "2iok",
+    "start_id": "blank_c25",
+    "smi": "Cc1cc(O)ccc1CCc1cccc2c1CC1C(N)=NCCNC21"
+  },
+  {
+    "method": "v3.2_linear_neu",
+    "label": "v32_2p15_benz",
+    "target": "2p15",
+    "start_id": "benzene",
+    "smi": "NC(=O)c1cc2c(c(NC(=O)C(F)F)c1Cl)-c1oc(C(F)(F)F)nc1C2"
+  },
+  {
+    "method": "v3.2_linear_neu",
+    "label": "v32_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "C=CC1CCC=C1CCC12CCCCN1CC(c1ncccn1)CCC2"
+  },
+  {
+    "method": "v3.2_linear_neu",
+    "label": "v32_3zme_benz",
+    "target": "3zme",
+    "start_id": "benzene",
+    "smi": "CC(=O)Nc1cc(-n2nc(NC(C)=O)nc2C(C)=O)c2cnc3c(c2c1)CC=C(C(N)=O)O3"
+  },
+  {
+    "method": "v3.2_linear_neu",
+    "label": "v32_3zme_c25",
+    "target": "3zme",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)c1ccc(CCn2c3c(c4c2CCC4)CC(C)=C3)c(F)c1"
+  },
+  {
+    "method": "v3.2_linear_neu",
     "label": "v32_brd4_benz",
     "target": "brd4",
     "start_id": "benzene",
@@ -166,5 +201,110 @@
     "target": "brd4",
     "start_id": "rand_viable",
     "smi": "Cn1c(N)nc(N)c(-c2cc3c(c(-c4cc(Cl)ccc4N)c2)C(=O)C3)c1=O"
+  },
+  {
+    "method": "s3_lin_pxbase_vina",
+    "label": "s3_lin_pxbase_vina_blank_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)C1CC(C2CCCC2CCC2=C(C)CC3(F)NC=NC23)C1C"
+  },
+  {
+    "method": "s3_lin_pxbase_vina",
+    "label": "s3_lin_pxbase_vina_benzene",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "Fc1ccc(C2=CC(=Cc3cn[nH]c3)C=C2)c2ccccc12"
+  },
+  {
+    "method": "s3_lin_pxbase_vina",
+    "label": "s3_lin_pxbase_vina_rand_viable",
+    "target": "brd4",
+    "start_id": "rand_viable",
+    "smi": "COC1=CC(N)=C(C)OC1N(C)c1c(O)nc2c3c(c(NC(C)=O)cc2c1C(F)(F)F)CC=NCC3"
+  },
+  {
+    "method": "s3_log_ens_charged",
+    "label": "s3_log_ens_charged_blank_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "C=C1CCC1Sc1c(-c2ccc[nH]2)nc(-c2ccccc2F)c(C[O-])c1CCC"
+  },
+  {
+    "method": "s3_log_ens_charged",
+    "label": "s3_log_ens_charged_benzene",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "[NH3+]COC(=O)C1=CC=C(Br)C2=CC(c3cccc4c3OC3=C(C=NCCN3)C4)=CCC12"
+  },
+  {
+    "method": "s3_log_ens_charged",
+    "label": "s3_log_ens_charged_rand_viable",
+    "target": "brd4",
+    "start_id": "rand_viable",
+    "smi": "Cc1cc2c(-c3ccco3)c(N3CCOC(N)=C(C=O)C3)c(O)nc2cc1C=O"
+  },
+  {
+    "method": "s3_log_ens_neutral",
+    "label": "s3_log_ens_neutral_blank_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CCc1ccccc1CCCCc1cccc2c1CC1C=NNC21"
+  },
+  {
+    "method": "s3_log_ens_neutral",
+    "label": "s3_log_ens_neutral_benzene",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "CC(=O)NC=C(C(=O)S1=CN=C(C2=CCCC(O)=CC2)N=C1O)c1ccsc1C1=CC(C(F)(F)F)=CC1N"
+  },
+  {
+    "method": "s3_log_ens_neutral",
+    "label": "s3_log_ens_neutral_rand_viable",
+    "target": "brd4",
+    "start_id": "rand_viable",
+    "smi": "CNC(=O)C(=CC12C=CN=C1OCC(C)N2c1c(O)nc2ccccc2c1OC)SCC(N)=O"
+  },
+  {
+    "method": "s3_pxbase_neutral",
+    "label": "s3_pxbase_neutral_blank_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC1=C(CC=C2CC=CC=C2CCC(F)(F)F)C(=O)C2(C)C(CNN2c2ccsc2)C1=O"
+  },
+  {
+    "method": "s3_pxbase_neutral",
+    "label": "s3_pxbase_neutral_benzene",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "COc1nc2c(cc(C(=O)OCF)c3c(C(C#N)OC)c32)c1C(F)Cl"
+  },
+  {
+    "method": "s3_pxbase_neutral",
+    "label": "s3_pxbase_neutral_rand_viable",
+    "target": "brd4",
+    "start_id": "rand_viable",
+    "smi": "C=C(C)C=c1c(Cl)c2c(c(C)c1=C)N=C(O)C(N(CSO)C(=O)CC)C2"
+  },
+  {
+    "method": "s3_vina_cnn_neutral",
+    "label": "s3_vina_cnn_neutral_blank_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)Nc1ccc2c(c1)CC(C1=CC=C(C)C(C3(F)CC3)C(C)(N)C1)=C2C"
+  },
+  {
+    "method": "s3_vina_cnn_neutral",
+    "label": "s3_vina_cnn_neutral_benzene",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "CC=Cc1cc(S(=NCC)c2cc3nc4n(c3cc2NC(CC)S(C)=O)C=NCCN4)nn1C"
+  },
+  {
+    "method": "s3_vina_cnn_neutral",
+    "label": "s3_vina_cnn_neutral_rand_viable",
+    "target": "brd4",
+    "start_id": "rand_viable",
+    "smi": "CCN(c1cc2c3c(ccc2nn1)C(=O)NN=CC3)C(CO)c1nn(C)c2ccncc12"
   }
 ]
