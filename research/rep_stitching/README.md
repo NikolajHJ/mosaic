@@ -142,10 +142,12 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 
 ---
 
-## 5. Starting-Point Convergence & Pocket-Specific Pharmacophores
-Starting from 20–24 weak, unrelated unseen random molecules (`pwTan = 0.11`), steering in Protenix Base space converges smoothly in both affinity and latent geometry (`latCos 0.10 -> 0.97+`, `pwTan 0.11 -> 0.36–0.43`) while automatically discovering distinct target-specific chemistry from the same generic VAE:
-- **BRD4:** converges to `100%` aromatic, `79%` heterocyclic, `96%` amide, `100%` halogenated scaffolds (`Vina -6.65 -> -8.50 (-9.42)`, `QED = 0.805`).
-- **2P15 (ERα):** converges to `100%` aromatic, `100%` halogenated, `0%` heterocyclic, `5%` amide hydrophobic biaryl scaffolds (`Vina -5.56 -> -8.76 (-10.02)`, `LE = 0.478`, `QED = 0.807`).
+## 5. Starting-Point Convergence (`C25` vs Random Starts), Cross-Pocket Specificity & Objective Sensitivity
+
+- **5-Target Unified Convergence Study (`reachability_convergence_v3_all5.json`, `VAE-v3-Broad`, zero gallery):** Starting from the **exact same 21 weak molecules (`C25` linear carbon chain + 20 unrelated unseen random molecules, `latCos = -0.05, pwTan = 0.137`)**:
+  - **Starting-point independence:** Across all 5 targets and all 4 BRD4 objectives, latent cosine converges from **`-0.05 -> +1.000`** (`C25 <-> Random` latent cosine = **`+1.000`** on every run; `C25` converges into the same aromatic functionalized scaffold family as random drug-like starts, with `C25 <-> Random` Tanimoto `0.681` on BRD4, `0.505` on 2P15, `0.494` on 3ZME, `0.364` on 2IOK).
+  - **Cross-pocket pharmacophore specificity (`2.88×` ratio):** Mean within-pocket pairwise Tanimoto is **`0.454`** vs between-pocket Tanimoto **`0.157`** across 5 targets from identical starts: **BRD4** (`100%` arom, `0%` het, `100%` amide, `71%` halo, `Vina -8.64 (-9.83)`), **2P15** (`100%` arom, `0%` het, `86%` amide, `100%` halo, `Vina -9.60 (-9.72)`), **3ZME** (`100%` arom, `86%` het, `95%` amide, `100%` halo, `Vina -8.30 (-8.93)`), **2IOK** (`100%` arom, `0%` het, `100%` amide, `0%` halo, `Vina -11.13 (-12.89)`), **3A2I** (`100%` arom, `0%` het, `90%` amide, `90%` halo, `Vina -12.55 (-13.67)`).
+  - **Objective sensitivity inside BRD4:** Changing only the objective on the same pocket & starts shifts the converged distribution dramatically (`cross-objective Tanimoto = 0.102–0.156`): `px_contact_only` (`57%` het, `Vina -7.69 (-8.96)`), `vina_only` (`5%` halo, `Vina -10.13 (-10.13)`), `le_qed_compact` (`pwTan = 1.000`, collapses to small high-LE fragment at `Vina -4.92`), vs balanced `joint_pareto` (`Vina -8.64 (-9.83)`).
 
 ---
 
