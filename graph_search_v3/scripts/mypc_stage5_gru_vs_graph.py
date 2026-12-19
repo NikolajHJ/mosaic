@@ -66,6 +66,7 @@ from free_vae import STEPS as VAE_STEPS, VOCAB as VAE_VOCAB, generate as vae_gen
 from flua_selected_structure import load_spec, native_specs  # type: ignore
 from full_grammar_graph_v3 import (
     AdaptiveOpBandit,
+    _has_forbidden_motif,
     chem_profile,
     draw_edit_v3,
     drug_likeness_penalty,
@@ -305,22 +306,23 @@ def gru_decode_batch(decoder, z_batch: torch.Tensor) -> list[tuple[str | None, t
 
 
 def sample_gru_prior_starts(decoder, n: int = 3, seed: int = 20261219) -> list[tuple[str, str, torch.Tensor]]:
-    """Sample n completely target-blind, chemically valid starting molecules from z ~ N(0, I)."""
+    """Sample n target-blind, chemically sane starting molecules from z ~ N(0, I)."""
     gen = torch.Generator(device="cpu").manual_seed(seed)
     starts = []
     seen = set()
-    attempt = 0
-    while len(starts) < n and attempt < 50:
-        attempt += 1
-        z = torch.randn((4, VAE_STEPS, VAE_VOCAB), generator=gen)
+    total_draws = 0
+    for _ in range(100):
+        z = torch.randn((8, VAE_STEPS, VAE_VOCAB), generator=gen)
         for smi, zi in gru_decode_batch(decoder, z):
+            total_draws += 1
             if smi and smi not in seen:
                 m = Chem.MolFromSmiles(smi)
-                if m is not None and 12 <= m.GetNumHeavyAtoms() <= 26:
+                if m is not None and 10 <= m.GetNumHeavyAtoms() <= 28 and not _has_forbidden_motif(m):
                     seen.add(smi)
-                    starts.append((f"gru_prior_{len(starts)+1:02d}", smi, zi))
+                    starts.append((f"clean_gru_{len(starts)+1:02d}", smi, zi))
                     if len(starts) >= n:
-                        break
+                        print(f"  [GRU Prior Filter] Found {n} medchem-sane starts out of {total_draws} draws ({100*n/total_draws:.1f}%)", flush=True)
+                        return starts
     return starts
 
 
@@ -462,10 +464,12 @@ def run_arm(
                     raw_total += 1
                     n_graph = 3
                     for smi_c, lbl_c, z_c in propose_gru_neighbors(decoder, in_z, 1, seed_i, in_stall):
-                        raw_valid += 1
-                        if smi_c not in seen and smi_c not in used_set:
-                            props.append((smi_c, lbl_c, z_c))
-                            used_set.add(smi_c)
+                        m_c = Chem.MolFromSmiles(smi_c)
+                        if m_c is not None and not _has_forbidden_motif(m_c):
+                            raw_valid += 1
+                            if smi_c not in seen and smi_c not in used_set:
+                                props.append((smi_c, lbl_c, z_c))
+                                used_set.add(smi_c)
                 for req_op in bandit.select_batch(in_cur, n_graph, rng, max_atoms=38):
                     raw_total += 1
                     cand, used_op, ok = draw_edit_v3(in_cur, req_op, rng, allow_charges=False, max_atoms=38)
