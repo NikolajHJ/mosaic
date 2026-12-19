@@ -63,60 +63,95 @@
     "smi": "CC(=O)C=C(O)c1cc(C(F)(F)F)c(O)c(N2CCOC3c4ncnc(C)c4OC32)c1C"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "2v3d_benz",
     "target": "2v3d",
     "start_id": "benzene",
     "smi": "CN1C(=O)c2c1c(C=C1NC(=O)ON=CS1=O)cc1oc(C(=O)OCC(O)(F)F)cc(=O)c21"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "2v3d_c25",
     "target": "2v3d",
     "start_id": "blank_c25",
     "smi": "C=C1CSCCC(C=CC2C=CC(n3cncn3)=C2C)[SH]1C1=NS(=O)CC(C)(N)C1"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "3a2i_benz",
     "target": "3a2i",
     "start_id": "benzene",
     "smi": "C=c1cc2c(cc1=C(C)c1cnn3ncc(Br)cc13)CC(c1ccccn1)=[SH]CC2"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "3a2i_c25",
     "target": "3a2i",
     "start_id": "blank_c25",
     "smi": "C1=CC2CC3CC3CC(C3CCCC3)C2(CCCc2ccccc2)N1"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "4zzn_benz",
     "target": "4zzn",
     "start_id": "benzene",
     "smi": "NC(C=CO)=C1C=CCCC(F)(OCC2=C(c3ncc4nc(N)ncc4n3)CCC(=NC=O)C2)C1"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "4zzn_c25",
     "target": "4zzn",
     "start_id": "blank_c25",
     "smi": "CNC(=O)C1(C)C(C(=O)OC)C2(C)NCCC21Cc1cccc(-c2c(C)ccc(C)c2CCC(N)=O)c1"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "5l2m_benz",
     "target": "5l2m",
     "start_id": "benzene",
     "smi": "CC(=O)Nc1ccn(-c2cc(-c3[nH]nc4ccccc34)cc3[nH]c(C=CC=CO)cc23)c1"
   },
   {
-    "method": "v3.1_twotier_lin",
+    "method": "v3.1_linear_neu",
     "label": "5l2m_c25",
     "target": "5l2m",
     "start_id": "blank_c25",
     "smi": "CC1CC(C2=c3c(c4c(cc3=CC=C3CC(=O)N(C)CNC3=O)COC=C4)CC2)C1"
+  },
+  {
+    "method": "v3.1_linear_chg",
+    "label": "brd4_charged_benz",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "CC(F)=C1CC=NCCC1=CCc1nc2c(c(-c3ccc(C)c(C(N)O)c3)n1)C=NC(O)C2=O"
+  },
+  {
+    "method": "v3.1_linear_chg",
+    "label": "brd4_charged_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "O=C1CC(CC=C2CC=CC2)=C2C3=C(Cc4ccccc4)CC=C3C2N=N1"
+  },
+  {
+    "method": "v3.1_logprod_neu",
+    "label": "brd4_logprod_benz",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "C=C1C2=C(C(=O)N(C)C2=O)c2cc(-c3[nH]cc4c(O)nc(N)cc34)[nH]c2C1(F)F"
+  },
+  {
+    "method": "v3.1_logprod_neu",
+    "label": "brd4_logprod_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)Nc1ccc(C2CCC(NC=O)Cc3ncnn32)c2c1Cc1cc[nH]c1-2"
+  },
+  {
+    "method": "v3.2_linear_neu",
+    "label": "v32_2iok_benz",
+    "target": "2iok",
+    "start_id": "benzene",
+    "smi": "CC=C(C1=CC(c2ccncc2)=NC=NC1)c1c(C)[nH]c(F)c1-c1ccccn1"
   },
   {
     "method": "v3.2_linear_neu",
