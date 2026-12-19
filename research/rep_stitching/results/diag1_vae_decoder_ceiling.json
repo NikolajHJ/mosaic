@@ -1,0 +1,1033 @@
+{
+  "elapsed_s": 610.2,
+  "items": [
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_benz.json",
+      "label": "v32_brd4_benz",
+      "target": "brd4",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "Cc1cccc(-c2ccccc2-c2coc(C3CNc4ccccc4C=N3)n2)c1",
+      "orig_vina": -10.338,
+      "orig_iptm": 0.8571,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.5164,
+      "orig_aff_val": -0.866,
+      "orig_qed": 0.4818,
+      "can_smi": "Cc1cccc(-c2ccccc2-c2coc(C3CNc4ccccc4C=N3)n2)c1",
+      "heavy_atoms": 29,
+      "qed": 0.482,
+      "sa": 3.28,
+      "has_charge": false,
+      "max_zinc_tan": 0.279,
+      "n_selfies_toks": 45,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "C1=CCN=C2C=Cc3c(cccc3N=Cc3ccccc3NCC2)CC=C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.22,
+          "greedy_ha": 27,
+          "latcons32_smi": "C1=CCN=C(C2CNc3ccccc3C=N2)C=Cc2ccccc2CC=C1",
+          "latcons32_tan": 0.352,
+          "latcons32_ha": 27,
+          "sample32_best_tan": 0.352,
+          "greedy_vina": -7.93137,
+          "latcons32_vina": -9.54946
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC=CC=CCc1cccc2c1C=CSC(CCNc1ccccc1)=N2",
+          "greedy_exact": false,
+          "greedy_tan": 0.086,
+          "greedy_ha": 26,
+          "greedy_vina": -8.26712
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "N=C(C=Cc1ccccc1C1C=CC=CC1)C1CNc2ccccc2C=N1",
+          "greedy_exact": false,
+          "greedy_tan": 0.256,
+          "greedy_ha": 27
+        }
+      },
+      "redocked_vina": -10.33353
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_c25.json",
+      "label": "v32_brd4_c25",
+      "target": "brd4",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "Nc1ccc2c(c1)Cc1cccc(C=C3CNC(=O)C3C(F)(F)F)c1-2",
+      "orig_vina": -9.904,
+      "orig_iptm": 0.9542,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.6654,
+      "orig_aff_val": -0.864,
+      "orig_qed": 0.6637,
+      "can_smi": "Nc1ccc2c(c1)Cc1cccc(C=C3CNC(=O)C3C(F)(F)F)c1-2",
+      "heavy_atoms": 25,
+      "qed": 0.664,
+      "sa": 3.63,
+      "has_charge": false,
+      "max_zinc_tan": 0.277,
+      "n_selfies_toks": 45,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "Nc1ccc2c(c1)Cc1cccc(C=C3C(=O)CNC3C(F)(F)F)c1-2",
+          "greedy_exact": false,
+          "greedy_tan": 0.644,
+          "greedy_ha": 25,
+          "latcons32_smi": "Nc1ccc2c(c1)Cc1cccc(C=C3C(=O)CNC3C(F)(F)F)c1-2",
+          "latcons32_tan": 0.644,
+          "latcons32_ha": 25,
+          "sample32_best_tan": 0.644,
+          "greedy_vina": -8.54661,
+          "latcons32_vina": -8.54661
+        },
+        "z256_denoise": {
+          "greedy_smi": "Nc1cccc(C2C=CC=CC(C=CCNC(=O)C(F)(F)F)=C2)c1",
+          "greedy_exact": false,
+          "greedy_tan": 0.198,
+          "greedy_ha": 24,
+          "greedy_vina": -8.83926
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "Nc1cccc(CC=CC=CC(F)C=CC(=O)Cn2cccc2C(F)F)c1",
+          "greedy_exact": false,
+          "greedy_tan": 0.149,
+          "greedy_ha": 27
+        }
+      },
+      "redocked_vina": -10.00282
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_charged_benz.json",
+      "label": "v32_brd4_charged_benz",
+      "target": "brd4",
+      "start_id": "benzene",
+      "allow_charges": true,
+      "smiles": "Fc1ccc(-c2cc3c(c4ccoc24)NCCN=C3)c2ccoc12",
+      "orig_vina": -9.793,
+      "orig_iptm": 0.9428,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.7708,
+      "orig_aff_val": -1.507,
+      "orig_qed": 0.5463,
+      "can_smi": "Fc1ccc(-c2cc3c(c4ccoc24)NCCN=C3)c2ccoc12",
+      "heavy_atoms": 24,
+      "qed": 0.546,
+      "sa": 3.36,
+      "has_charge": false,
+      "max_zinc_tan": 0.203,
+      "n_selfies_toks": 40,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "OC=CC1=CC2=C(C=CF)C(C1)C(c1ccco1)=CC=C2",
+          "greedy_exact": false,
+          "greedy_tan": 0.098,
+          "greedy_ha": 21,
+          "latcons32_smi": "NC1=C2OCC(=CC=C2F)c2ccc(C=C3C=CON3)cc2OC1",
+          "latcons32_tan": 0.152,
+          "latcons32_ha": 24,
+          "sample32_best_tan": 0.152,
+          "greedy_vina": -8.16117,
+          "latcons32_vina": -9.1809
+        },
+        "z256_denoise": {
+          "greedy_smi": "CN1C=NCCNC2=CC=C(CNC=CC2)C2=C(C=CF)C=CC1OC2",
+          "greedy_exact": false,
+          "greedy_tan": 0.146,
+          "greedy_ha": 26,
+          "greedy_vina": -6.55007
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C=CC1=COC(=CC=CF)C=CC(Cc2ccco2)CC=CN1",
+          "greedy_exact": false,
+          "greedy_tan": 0.115,
+          "greedy_ha": 23
+        }
+      },
+      "redocked_vina": -9.78025
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_charged_c25.json",
+      "label": "v32_brd4_charged_c25",
+      "target": "brd4",
+      "start_id": "blank_c25",
+      "allow_charges": true,
+      "smiles": "CC1=C(c2cnc3oc4ncccc4c3c2)c2cc(C(N)N)c(C)nc2C1=O",
+      "orig_vina": -12.369,
+      "orig_iptm": 0.955,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.7321,
+      "orig_aff_val": -1.23,
+      "orig_qed": 0.5195,
+      "can_smi": "CC1=C(c2cnc3oc4ncccc4c3c2)c2cc(C(N)N)c(C)nc2C1=O",
+      "heavy_atoms": 28,
+      "qed": 0.519,
+      "sa": 3.4,
+      "has_charge": false,
+      "max_zinc_tan": 0.246,
+      "n_selfies_toks": 48,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "Cc1nc2c(=O)c(C)c(c1C(N)=O)C=CN=c1oc3ccccc3c1=CC2=N",
+          "greedy_exact": false,
+          "greedy_tan": 0.216,
+          "greedy_ha": 28,
+          "latcons32_smi": "CC1=NC=C(C(N)=O)NC=CC(c2cnc3oc4ccccc4c3c2)=CC1",
+          "latcons32_tan": 0.313,
+          "latcons32_ha": 27,
+          "sample32_best_tan": 0.313,
+          "greedy_vina": -9.14623,
+          "latcons32_vina": -9.52447
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=Cc1ccccconc1C=NC=CC1=CC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.082,
+          "greedy_ha": 18,
+          "greedy_vina": -6.29079
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CC=C1C=C2N=c3cnc(cc3=N2)C(C=O)=NN(C)N1C",
+          "greedy_exact": false,
+          "greedy_tan": 0.094,
+          "greedy_ha": 21
+        }
+      },
+      "redocked_vina": -12.35042
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_logprod_benz.json",
+      "label": "v32_brd4_logprod_benz",
+      "target": "brd4",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "Cc1cc(-c2nncc(-c3cc[nH]c3)n2)c2c(c1)-c1scnc1NC2",
+      "orig_vina": -10.474,
+      "orig_iptm": 0.8334,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.6926,
+      "orig_aff_val": -1.864,
+      "orig_qed": 0.5755,
+      "can_smi": "Cc1cc(-c2nncc(-c3cc[nH]c3)n2)c2c(c1)-c1scnc1NC2",
+      "heavy_atoms": 25,
+      "qed": 0.575,
+      "sa": 3.54,
+      "has_charge": false,
+      "max_zinc_tan": 0.236,
+      "n_selfies_toks": 42,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC=CC(=C1CSC=C1NC=Nn1cncn1)c1nncc(-c2ccsc2)n1",
+          "greedy_exact": false,
+          "greedy_tan": 0.184,
+          "greedy_ha": 28,
+          "latcons32_smi": "Cc1cc(-c2nncc(-c3ccsc3)n2)ccc1-n1cnc(-c2cn[nH]c2)n1",
+          "latcons32_tan": 0.259,
+          "latcons32_ha": 28,
+          "sample32_best_tan": 0.355,
+          "greedy_vina": -7.47257,
+          "latcons32_vina": -8.08235
+        },
+        "z256_denoise": {
+          "greedy_smi": "CCN=CNC(=O)N=CC1=C(C=NN=CC(=NC)c2cc[nH]c2)C=C1C",
+          "greedy_exact": false,
+          "greedy_tan": 0.125,
+          "greedy_ha": 26,
+          "greedy_vina": -7.11627
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CC=CCCC1=NC(=C2C=C(C=NN=CC(=N)c3cc[nH]c3)C=C2C)C=C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.134,
+          "greedy_ha": 27
+        }
+      },
+      "redocked_vina": -10.45199
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_logprod_c25.json",
+      "label": "v32_brd4_logprod_c25",
+      "target": "brd4",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "C1=NC(CCC2=CCCc3c2ccc2c3CCC2)=CC1",
+      "orig_vina": -9.056,
+      "orig_iptm": 0.9535,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.534,
+      "orig_aff_val": -0.365,
+      "orig_qed": 0.7528,
+      "can_smi": "C1=NC(CCC2=CCCc3c2ccc2c3CCC2)=CC1",
+      "heavy_atoms": 20,
+      "qed": 0.753,
+      "sa": 3.34,
+      "has_charge": false,
+      "max_zinc_tan": 0.235,
+      "n_selfies_toks": 32,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "C1=CC2=CCCC=C2C(CC2=CC=N2)CCCCC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.152,
+          "greedy_ha": 19,
+          "latcons32_smi": "C=CC=C(CCC=C1CC=CC2=C1C1C=C2CCC1)N=C",
+          "latcons32_tan": 0.073,
+          "latcons32_ha": 21,
+          "sample32_best_tan": 0.39,
+          "greedy_vina": -8.28028,
+          "latcons32_vina": -7.79687
+        },
+        "z256_denoise": {
+          "greedy_smi": "C1=CCC(=CCCC2=CC=N2)C(C=CCC2CCC2)=C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.123,
+          "greedy_ha": 20,
+          "greedy_vina": -8.20552
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C1=CC2=C3CC=CC4=C3CC=CC4CC(CCC2)N=C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.083,
+          "greedy_ha": 20
+        }
+      },
+      "redocked_vina": -8.99245
+    },
+    {
+      "source": "stage3c_v32",
+      "file": "run_v32_brd4_rand.json",
+      "label": "v32_brd4_rand",
+      "target": "brd4",
+      "start_id": "rand_viable",
+      "allow_charges": false,
+      "smiles": "Cn1c(N)nc(N)c(-c2cc3c(c(-c4cc(Cl)ccc4N)c2)C(=O)C3)c1=O",
+      "orig_vina": -11.246,
+      "orig_iptm": 0.967,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.6092,
+      "orig_aff_val": -1.036,
+      "orig_qed": 0.5834,
+      "can_smi": "Cn1c(N)nc(N)c(-c2cc3c(c(-c4cc(Cl)ccc4N)c2)C(=O)C3)c1=O",
+      "heavy_atoms": 27,
+      "qed": 0.583,
+      "sa": 2.97,
+      "has_charge": false,
+      "max_zinc_tan": 0.277,
+      "n_selfies_toks": 52,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC1=Nc2cc(O)ccc2C=C(Cl)C=C1C1=C(N)N=C(N)NC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.133,
+          "greedy_ha": 23,
+          "latcons32_smi": "CNC1=NC(N)=C(C=C2C(Cl)=Cc3c(C)cccc3CN=C2C(C)Cl)OC(=O)N1",
+          "latcons32_tan": 0.147,
+          "latcons32_ha": 29,
+          "sample32_best_tan": 0.429,
+          "greedy_vina": -8.09963,
+          "latcons32_vina": -7.29794
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=C(C=CC12C=CC(C=O)=C(N)N=C(N)N(CC1=O)C2)c1cc(Cl)ccc1N",
+          "greedy_exact": false,
+          "greedy_tan": 0.235,
+          "greedy_ha": 28,
+          "greedy_vina": -7.99131
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CNC(N)=NC=CC(=CC(=O)c1ccccc1C=O)N=Cc1cc(Cl)ccc1C",
+          "greedy_exact": false,
+          "greedy_tan": 0.13,
+          "greedy_ha": 29
+        }
+      },
+      "redocked_vina": -11.2429
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_2iok_benzene.json",
+      "label": "run_2iok_benzene",
+      "target": "2iok",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "C=C1Cc2nc3c(c(F)c21)=NCNC=3c1nc(C)nc(=CC(C)(F)F)c1=CC=C(C)N=CO",
+      "orig_vina": -10.489,
+      "orig_iptm": 0.8986,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.0265,
+      "orig_aff_val": -1.529,
+      "orig_qed": 0.5296,
+      "can_smi": "C=C1Cc2nc3c(c(F)c21)=NCNC=3c1nc(C)nc(=CC(C)(F)F)c1=CC=C(C)N=CO",
+      "heavy_atoms": 33,
+      "qed": 0.53,
+      "sa": 4.97,
+      "has_charge": false,
+      "max_zinc_tan": 0.143,
+      "n_selfies_toks": 55,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "C1=CCC23C=NC=1C=NC2=NC3",
+          "greedy_exact": false,
+          "greedy_tan": 0.069,
+          "greedy_ha": 12,
+          "latcons32_smi": "C=CCC1C=NC(C(F)(F)F)=NC1=NCN=C(C)NC1=C2CC=CCC(C)NC(F)=CCC(F)=CC=C21",
+          "latcons32_tan": 0.138,
+          "latcons32_ha": 37,
+          "sample32_best_tan": 0.161,
+          "greedy_vina": null,
+          "latcons32_vina": null
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=CC1C2=NC(C(F)(F)F)=NC21",
+          "greedy_exact": false,
+          "greedy_tan": 0.084,
+          "greedy_ha": 12,
+          "greedy_vina": -5.73872
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C=C1C(C=CCN2CC=C3C(=CC(C)=CC)N=C3N2)N=C2N=C(C(F)(F)F)N=CC12",
+          "greedy_exact": false,
+          "greedy_tan": 0.123,
+          "greedy_ha": 30
+        }
+      },
+      "redocked_vina": null
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_2iok_blank_c25.json",
+      "label": "run_2iok_blank_c25",
+      "target": "2iok",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "CC1=C(C=CCC2(CC(C3CC=CC=CC3)C(F)(F)F)C=C3NCON=CN3C2)CC(=O)C1",
+      "orig_vina": -11.19,
+      "orig_iptm": 0.863,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.4685,
+      "orig_aff_val": -1.858,
+      "orig_qed": 0.5781,
+      "can_smi": "CC1=C(C=CCC2(CC(C3CC=CC=CC3)C(F)(F)F)C=C3NCON=CN3C2)CC(=O)C1",
+      "heavy_atoms": 33,
+      "qed": 0.578,
+      "sa": 5.48,
+      "has_charge": false,
+      "max_zinc_tan": 0.198,
+      "n_selfies_toks": 57,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "NC(=O)C1COCCC(CC(CC(F)(F)F)C2=CC=CN=CN2)CC=C1C1=CC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.149,
+          "greedy_ha": 29,
+          "latcons32_smi": "CC1CC(CC=CC2=CCC=C2)CC(CC(F)(F)F)c2cnccc2C(=O)NO1",
+          "latcons32_tan": 0.204,
+          "latcons32_ha": 29,
+          "sample32_best_tan": 0.204,
+          "greedy_vina": -8.77045,
+          "latcons32_vina": -10.67178
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=CC=C1CC2C(CC)C3NC=C4C=CC(=C3C)C(=O)NCC2(C=C1C(F)(F)F)CC4",
+          "greedy_exact": false,
+          "greedy_tan": 0.158,
+          "greedy_ha": 31,
+          "greedy_vina": -3.65159
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "COC(=O)C1SC=NCC(=CC=CC2=CC2)C1C(CC=CC=CN)CC(F)(F)F",
+          "greedy_exact": false,
+          "greedy_tan": 0.161,
+          "greedy_ha": 29
+        }
+      },
+      "redocked_vina": -11.42714
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_2p15_benzene.json",
+      "label": "run_2p15_benzene",
+      "target": "2p15",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "CC(=O)c1cncc(NC2=CC(F)(c3ccc(C=O)cc3-c3ccccc3)CS2=O)c1",
+      "orig_vina": -11.222,
+      "orig_iptm": 0.8357,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.3864,
+      "orig_aff_val": -1.469,
+      "orig_qed": 0.4517,
+      "can_smi": "CC(=O)c1cncc(NC2=CC(F)(c3ccc(C=O)cc3-c3ccccc3)CS2=O)c1",
+      "heavy_atoms": 31,
+      "qed": 0.452,
+      "sa": 3.96,
+      "has_charge": false,
+      "max_zinc_tan": 0.273,
+      "n_selfies_toks": 53,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC(=O)C=C1C=C(NC2=Cc3c(c(=CC=CN)c4c(cc3=O)C(F)=CC=4)CS2=O)C=N1",
+          "greedy_exact": false,
+          "greedy_tan": 0.192,
+          "greedy_ha": 31,
+          "latcons32_smi": "CC(=O)C=CN=CC(=O)NC=CC1=CC=C(c2ccc(F)cc2-c2ccccc2CS)C1=O",
+          "latcons32_tan": 0.152,
+          "latcons32_ha": 33,
+          "sample32_best_tan": 0.206,
+          "greedy_vina": -7.47069,
+          "latcons32_vina": null
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC(=O)C=C1C=CN(NC=C2SCC(c3ccc(C=O)cc3-c3ccccc3)=C2C)OC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.295,
+          "greedy_ha": 32,
+          "greedy_vina": null
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CC(=O)C=CN=CCN1C=CC(C=O)=C(C=O)C=Cc2ccccc2C=CC1=O",
+          "greedy_exact": false,
+          "greedy_tan": 0.165,
+          "greedy_ha": 29
+        }
+      },
+      "redocked_vina": -11.24191
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_2p15_blank_c25.json",
+      "label": "run_2p15_blank_c25",
+      "target": "2p15",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "CC1C(=CCC2CCC3CCC(c4cncnc4)CCC23)CCC=C[SH]1O",
+      "orig_vina": -10.915,
+      "orig_iptm": 0.8685,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.4969,
+      "orig_aff_val": -0.684,
+      "orig_qed": 0.4757,
+      "can_smi": "CC1C(=CCC2CCC3CCC(c4cncnc4)CCC23)CCC=C[SH]1O",
+      "heavy_atoms": 27,
+      "qed": 0.476,
+      "sa": 5.17,
+      "has_charge": false,
+      "max_zinc_tan": 0.205,
+      "n_selfies_toks": 41,
+      "oov_toks": [
+        "[SH1]"
+      ],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "OC1CCC(=CCCC2CCC3CCN(c4cncnc4)CCC23)CC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.315,
+          "greedy_ha": 26,
+          "latcons32_smi": "CCC(=CCCCCC1CCC2N=CCc3cncnc3CCC12CC)CO",
+          "latcons32_tan": 0.158,
+          "latcons32_ha": 28,
+          "sample32_best_tan": 0.552,
+          "greedy_vina": -10.08807,
+          "latcons32_vina": -9.4213
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC12CCC(c3cccnc3)CCC1CCC2C=C1CCOCC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.198,
+          "greedy_ha": 24,
+          "greedy_vina": -10.30777
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CCC1CCC(O)C2=C(c3cccnc3)CCC3(C)C(CCCC23)C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.17,
+          "greedy_ha": 25
+        }
+      },
+      "redocked_vina": -10.91687
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_3zme_benzene.json",
+      "label": "run_3zme_benzene",
+      "target": "3zme",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "Oc1cocc1-c1cc(-c2ccc(F)o2)c2nc(C3=NC=CCC3O)[nH]c2c1",
+      "orig_vina": -9.848,
+      "orig_iptm": 0.9312,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.7146,
+      "orig_aff_val": -0.856,
+      "orig_qed": 0.4987,
+      "can_smi": "Oc1cocc1-c1cc(-c2ccc(F)o2)c2nc(C3=NC=CCC3O)[nH]c2c1",
+      "heavy_atoms": 28,
+      "qed": 0.499,
+      "sa": 4.26,
+      "has_charge": false,
+      "max_zinc_tan": 0.188,
+      "n_selfies_toks": 45,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "O=COC=CC=C1C=C(C2=CC(F)=CC2)ONC2=C(C1)C1=CC=CNC1OO2",
+          "greedy_exact": false,
+          "greedy_tan": 0.071,
+          "greedy_ha": 28,
+          "latcons32_smi": "O=Cc1c[nH]cc1C1=CC=C(C2=NC(F)=CC2)OC2NCC=CC2=C1",
+          "latcons32_tan": 0.108,
+          "latcons32_ha": 25,
+          "sample32_best_tan": 0.146,
+          "greedy_vina": -6.86835,
+          "latcons32_vina": -8.30089
+        },
+        "z256_denoise": {
+          "greedy_smi": "O=COC=C1C2=COC(c3cccnn3)OC(=CC1O)c1cc(F)ccc12",
+          "greedy_exact": false,
+          "greedy_tan": 0.126,
+          "greedy_ha": 27,
+          "greedy_vina": -6.57407
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "O=COC=CC=CC=CCc1ccco1",
+          "greedy_exact": false,
+          "greedy_tan": 0.047,
+          "greedy_ha": 15
+        }
+      },
+      "redocked_vina": -9.84617
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_3zme_blank_c25.json",
+      "label": "run_3zme_blank_c25",
+      "target": "3zme",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "C=C(CC)C1=CC(c2cc(C)cc3ncccc23)CN=C2C=COC12",
+      "orig_vina": -8.236,
+      "orig_iptm": 0.9123,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.5554,
+      "orig_aff_val": 0.195,
+      "orig_qed": 0.8031,
+      "can_smi": "C=C(CC)C1=CC(c2cc(C)cc3ncccc23)CN=C2C=COC12",
+      "heavy_atoms": 25,
+      "qed": 0.803,
+      "sa": 4.37,
+      "has_charge": false,
+      "max_zinc_tan": 0.264,
+      "n_selfies_toks": 41,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "C=C(C=CC(CN=Cc1ccco1)c1cc(C)cc2ncccc12)CC",
+          "greedy_exact": false,
+          "greedy_tan": 0.318,
+          "greedy_ha": 26,
+          "latcons32_smi": "C=C(C=C1C(c2cc(C)cc3ncccc23)CN=CC2OC=CC12)CC",
+          "latcons32_tan": 0.443,
+          "latcons32_ha": 26,
+          "sample32_best_tan": 0.443,
+          "greedy_vina": -7.60831,
+          "latcons32_vina": -6.46729
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=C1C=CC(c2cc(C)cc3ncccc23)CN=CC=CCCC1",
+          "greedy_exact": false,
+          "greedy_tan": 0.39,
+          "greedy_ha": 24,
+          "greedy_vina": -6.99653
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "Cc1cc(C)c(C=N)c(CC2=CC=CC=CC=NCC=C2)c1",
+          "greedy_exact": false,
+          "greedy_tan": 0.126,
+          "greedy_ha": 22
+        }
+      },
+      "redocked_vina": -8.20707
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_brd4_benzene.json",
+      "label": "run_brd4_benzene",
+      "target": "brd4",
+      "start_id": "benzene",
+      "allow_charges": false,
+      "smiles": "NC(=O)NC(=O)C(=O)C1=NC(O)=C(Cl)CC(c2cc(C(=O)O)c(-c3ncon3)c3c2N=CC3)=C1",
+      "orig_vina": -11.835,
+      "orig_iptm": 0.9431,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.5919,
+      "orig_aff_val": -1.864,
+      "orig_qed": 0.4533,
+      "can_smi": "NC(=O)NC(=O)C(=O)C1=NC(O)=C(Cl)CC(c2cc(C(=O)O)c(-c3ncon3)c3c2N=CC3)=C1",
+      "heavy_atoms": 34,
+      "qed": 0.453,
+      "sa": 4.21,
+      "has_charge": false,
+      "max_zinc_tan": 0.211,
+      "n_selfies_toks": 62,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "C=NCc1occc1-c1c(N=CC(=O)NC(N)=O)ocncc(C(=O)[O-])cc(O)c1=O",
+          "greedy_exact": false,
+          "greedy_tan": 0.173,
+          "greedy_ha": 31,
+          "latcons32_smi": "NC(=O)NC(=O)C=Nc1ocncc(C(=O)[O-])cc(O)c(=O)c1C1=C=C2C=NCC(N3C=COC3)=CC1=N2",
+          "latcons32_tan": 0.168,
+          "latcons32_ha": 38,
+          "sample32_best_tan": 0.183,
+          "greedy_vina": -7.31025,
+          "latcons32_vina": null
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=CC=C(C=CCCC(=O)ON=CC=CC)OCC(=O)C=C(Cl)N=CC(=O)NC(N)=O",
+          "greedy_exact": false,
+          "greedy_tan": 0.117,
+          "greedy_ha": 31,
+          "greedy_vina": null
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C=C1C=CC(c2cnco2)C(O)=CC1(O)C(=O)C1N=CNC(C(=O)NC(N)=O)=CC(O)=N1",
+          "greedy_exact": false,
+          "greedy_tan": 0.15,
+          "greedy_ha": 32
+        }
+      },
+      "redocked_vina": -11.83091
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_brd4_blank_c25.json",
+      "label": "run_brd4_blank_c25",
+      "target": "brd4",
+      "start_id": "blank_c25",
+      "allow_charges": false,
+      "smiles": "O=C1OCC2CCC3CCC(c4n[nH]cc4Cl)=CCC3C(F)=C12",
+      "orig_vina": -9.864,
+      "orig_iptm": 0.9843,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.792,
+      "orig_aff_val": -1.951,
+      "orig_qed": 0.7869,
+      "can_smi": "O=C1OCC2CCC3CCC(c4n[nH]cc4Cl)=CCC3C(F)=C12",
+      "heavy_atoms": 23,
+      "qed": 0.787,
+      "sa": 4.47,
+      "has_charge": false,
+      "max_zinc_tan": 0.233,
+      "n_selfies_toks": 37,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "O=C1OCC2CCC3CCC(c4n[nH]cc4Cl)CCC3=C(F)C12",
+          "greedy_exact": false,
+          "greedy_tan": 0.406,
+          "greedy_ha": 23,
+          "latcons32_smi": "O=C1OCC2CCC3CCC(c4n[nH]cc4Cl)CCC3=C(F)C12",
+          "latcons32_tan": 0.406,
+          "latcons32_ha": 23,
+          "sample32_best_tan": 0.406,
+          "greedy_vina": -8.73438,
+          "latcons32_vina": -8.73438
+        },
+        "z256_denoise": {
+          "greedy_smi": "Cc1c[nH]nc1C1=CC(Cl)=C2CC(C=O)CCCCC2C1",
+          "greedy_exact": false,
+          "greedy_tan": 0.231,
+          "greedy_ha": 21,
+          "greedy_vina": -8.13531
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "O=CCCCCCCCC1NC(C2C=CCCC2)=NNC=C1Cl",
+          "greedy_exact": false,
+          "greedy_tan": 0.112,
+          "greedy_ha": 23
+        }
+      },
+      "redocked_vina": -9.86869
+    },
+    {
+      "source": "stage3b_twotier",
+      "file": "run_brd4_rand_viable.json",
+      "label": "run_brd4_rand_viable",
+      "target": "brd4",
+      "start_id": "rand_viable",
+      "allow_charges": false,
+      "smiles": "CC(=O)C=C(O)c1cc(C(F)(F)F)c(O)c(N2CCOC3c4ncnc(C)c4OC32)c1C",
+      "orig_vina": -10.416,
+      "orig_iptm": 0.8483,
+      "orig_ipsae": null,
+      "orig_aff_prob": 0.6034,
+      "orig_aff_val": -2.175,
+      "orig_qed": 0.5389,
+      "can_smi": "CC(=O)C=C(O)c1cc(C(F)(F)F)c(O)c(N2CCOC3c4ncnc(C)c4OC32)c1C",
+      "heavy_atoms": 32,
+      "qed": 0.539,
+      "sa": 4.38,
+      "has_charge": false,
+      "max_zinc_tan": 0.267,
+      "n_selfies_toks": 58,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC(=O)C=C1CC2C3=CN=C(C)N=COCC3OCC2NC=CC=C(C(F)(F)F)O1",
+          "greedy_exact": false,
+          "greedy_tan": 0.185,
+          "greedy_ha": 30,
+          "latcons32_smi": "CC(=O)C1=C(C)OC(C(F)(F)F)=CCOCCOc2ccnc(O)c2OC=C1",
+          "latcons32_tan": 0.2,
+          "latcons32_ha": 28,
+          "sample32_best_tan": 0.242,
+          "greedy_vina": -7.51796,
+          "latcons32_vina": -7.51995
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC(=O)C=C(O)C=CC(=C(N)OCCCCOC=NC=CC(C)=CC=N)C(F)(F)F",
+          "greedy_exact": false,
+          "greedy_tan": 0.136,
+          "greedy_ha": 30,
+          "greedy_vina": null
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CC(=O)C=C(O)C=C1OC=C2N=CN=CC2(O)COCCNC=COC(C(F)(F)F)=C1O",
+          "greedy_exact": false,
+          "greedy_tan": 0.204,
+          "greedy_ha": 32
+        }
+      },
+      "redocked_vina": -10.47101
+    },
+    {
+      "source": "crystal_ref",
+      "label": "ref_brd4",
+      "target": "brd4",
+      "allow_charges": false,
+      "smiles": "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+      "orig_vina": null,
+      "orig_aff_val": null,
+      "can_smi": "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+      "heavy_atoms": 31,
+      "qed": 0.486,
+      "sa": 3.33,
+      "has_charge": false,
+      "max_zinc_tan": 0.346,
+      "n_selfies_toks": 56,
+      "oov_toks": [
+        "[C@@H1]"
+      ],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC1=NN=C2NC(=O)C(C)(C)CC3C4=CS(NNc5cc(Cl)ccc53)(C(C)=C4C)C12",
+          "greedy_exact": false,
+          "greedy_tan": 0.117,
+          "greedy_ha": 30,
+          "latcons32_smi": "CC1=C(C)[SH]2C=C1C(c1ccc(Cl)cn1)=CCC(C)(C)C(=O)Nc1ccc(Cl)cc12",
+          "latcons32_tan": 0.122,
+          "latcons32_ha": 30,
+          "sample32_best_tan": 0.242,
+          "greedy_vina": -8.07287,
+          "latcons32_vina": -7.97817
+        },
+        "z256_denoise": {
+          "greedy_smi": "C=CC=CC(C)(C)C12NC(=O)OC(C)(C)C3C=NN(C)N3C1c1scc2c1C",
+          "greedy_exact": false,
+          "greedy_tan": 0.115,
+          "greedy_ha": 28,
+          "greedy_vina": null
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CC(Cl)=CC=C1C(NN(CC(=O)OC(C)(C)C)C(=N)N)=C1c1csc(C)c1C",
+          "greedy_exact": false,
+          "greedy_tan": 0.211,
+          "greedy_ha": 28
+        }
+      },
+      "redocked_vina": -9.0061
+    },
+    {
+      "source": "crystal_ref",
+      "label": "ref_2p15",
+      "target": "2p15",
+      "allow_charges": false,
+      "smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F",
+      "orig_vina": null,
+      "orig_aff_val": null,
+      "can_smi": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F",
+      "heavy_atoms": 32,
+      "qed": 0.543,
+      "sa": 4.05,
+      "has_charge": false,
+      "max_zinc_tan": 0.386,
+      "n_selfies_toks": 51,
+      "oov_toks": [
+        "[/C]",
+        "[C@@H1]",
+        "[C@@]",
+        "[C@H1]",
+        "[C@]"
+      ],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC1Cc2c3cc(O)cc2C(F)(F)CC(O)(c2ccccc2)CC1C3",
+          "greedy_exact": false,
+          "greedy_tan": 0.202,
+          "greedy_ha": 25,
+          "latcons32_smi": "CCC1Cc2cc3c(O)cc2CC1CC(O)(c1ccccc1)CC=C3C(F)(F)F",
+          "latcons32_tan": 0.202,
+          "latcons32_ha": 29,
+          "sample32_best_tan": 0.316,
+          "greedy_vina": -9.80225,
+          "latcons32_vina": -10.93096
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC1COc2ccc(O)cc2CC2(C1)OCCO2",
+          "greedy_exact": false,
+          "greedy_tan": 0.205,
+          "greedy_ha": 18,
+          "greedy_vina": -7.89892
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C=C1C=C2CC(O)(C(F)(F)F)CC3C2c2ccc(O)cc2CC13O",
+          "greedy_exact": false,
+          "greedy_tan": 0.263,
+          "greedy_ha": 24
+        }
+      },
+      "redocked_vina": -14.00315
+    },
+    {
+      "source": "crystal_ref",
+      "label": "ref_3zme",
+      "target": "3zme",
+      "allow_charges": false,
+      "smiles": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+      "orig_vina": null,
+      "orig_aff_val": null,
+      "can_smi": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+      "heavy_atoms": 22,
+      "qed": 0.723,
+      "sa": 2.46,
+      "has_charge": false,
+      "max_zinc_tan": 0.351,
+      "n_selfies_toks": 36,
+      "oov_toks": [],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+          "greedy_exact": true,
+          "greedy_tan": 1.0,
+          "greedy_ha": 22,
+          "latcons32_smi": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+          "latcons32_tan": 1.0,
+          "latcons32_ha": 22,
+          "sample32_best_tan": 1.0,
+          "greedy_vina": -7.79967,
+          "latcons32_vina": -7.79967
+        },
+        "z256_denoise": {
+          "greedy_smi": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+          "greedy_exact": true,
+          "greedy_tan": 1.0,
+          "greedy_ha": 22,
+          "greedy_vina": -7.79967
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+          "greedy_exact": true,
+          "greedy_tan": 1.0,
+          "greedy_ha": 22
+        }
+      },
+      "redocked_vina": -7.79967
+    },
+    {
+      "source": "crystal_ref",
+      "label": "ref_2iok",
+      "target": "2iok",
+      "allow_charges": false,
+      "smiles": "C[C@H](CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+      "orig_vina": null,
+      "orig_aff_val": null,
+      "can_smi": "C[C@H](CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+      "heavy_atoms": 30,
+      "qed": 0.4,
+      "sa": 2.56,
+      "has_charge": false,
+      "max_zinc_tan": 0.508,
+      "n_selfies_toks": 46,
+      "oov_toks": [
+        "[C@H1]"
+      ],
+      "exceeds_maxlen": false,
+      "roundtrips": {
+        "chem_v2_z160": {
+          "greedy_smi": "CC(CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+          "greedy_exact": false,
+          "greedy_tan": 1.0,
+          "greedy_ha": 30,
+          "latcons32_smi": "C=C(CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+          "latcons32_tan": 0.632,
+          "latcons32_ha": 30,
+          "sample32_best_tan": 1.0,
+          "greedy_vina": -11.18696,
+          "latcons32_vina": -11.01517
+        },
+        "z256_denoise": {
+          "greedy_smi": "CC(CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+          "greedy_exact": false,
+          "greedy_tan": 1.0,
+          "greedy_ha": 30,
+          "greedy_vina": -11.18696
+        },
+        "chem_v1_z128": {
+          "greedy_smi": "C=C(CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+          "greedy_exact": false,
+          "greedy_tan": 0.632,
+          "greedy_ha": 30
+        }
+      },
+      "redocked_vina": -11.14935
+    }
+  ]
+}

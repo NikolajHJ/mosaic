@@ -33,8 +33,24 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 | `joint_px_boltz2` noise-whitened (`eta = 1.00`) | `98.24%` | `100.00%` | `0.593` | `+0.353` |
 | **`BlockRidge(Protenix Base + Boltz-2, rescale=False)`** | **`99.22%`** | **`100.00%`** | **`0.618`** | **`+0.382`** |
 
-- **Cross-structure-model isomorphism (`Protenix Base <-> Boltz-2` directly, 160-d PCA):** `Boltz-2 -> Protenix Base` achieves **`96.48% R@1, 100.0% R@10, cos = 0.769, FVE = +0.617`** (`Protenix Base -> Boltz-2`: `81.45% R@1, cos = 0.753, FVE = +0.584`).
+- **Cross-structure-model isomorphism (`Protenix Base <-> Boltz-2` directly, 160-d PCA):**
+  - **BRD4:** `Boltz-2 -> Protenix Base` reaches **`96.48% R@1, 100.0% R@10, cos = 0.769, FVE = +0.617`** (`Protenix -> Boltz-2`: `81.45% R@1, FVE = +0.584`).
+  - **2P15:** `BlockRidge(Protenix Base + Boltz-2)` reaches **`99.41% R@1 (509/512 unseen), 100.0% R@10, cos = 0.639, FVE = +0.4083`** (`Boltz-2 -> Protenix Base`: **`99.02% R@1, 100.0% R@10, cos = 0.811, FVE = +0.6796`**; `Protenix -> Boltz-2`: `94.53% R@1, FVE = +0.6710`).
 - **Anchor-count scaling (`ablation_anchor_scaling_brd4.json`):** At just `N = 512` anchors, `BlockRidge(Protenix Base + Boltz-2)` already reaches **`95.51% R@1, FVE = +0.254`** (and `88.87% R@1` at `N = 256` anchors), while conformer noise whitening eliminates the `N = 512` plain-Ridge double-descent dip (`45.1% -> 85.9% R@1`, `FVE -1.564 -> +0.189`).
+
+---
+
+## 2b. Bottleneck Diagnostics (VAE Decoder Ceiling + Nonlinear Mapping & Decoding)
+
+- **Diagnostic 1 (`diag1_vae_decoder_ceiling.json`) – Direct `encode -> decode` round-trip (bypassing the stitcher completely):**
+  - **Crystal references (`n=4`, mean max ZINC Tanimoto `0.40`):** `ChemMetric-v2` greedy `RT Tan = 0.580` (exact `1.00` on `2IOK`), `Vina -10.49 -> -9.22` (`-9.43` with `LC32`).
+  - **Graph-search top hits (`stage3c_v32` `n=7`, `stage3b_twotier` `n=9`):** Tokenization is clean (`OOV = 0/7` and `1/9`, `>72 tok = 0/16`), yet **OOD fused/polycyclic distribution shift (`mean max ZINC Tan = 0.22–0.25`)** causes greedy round-trips to drop to `RT Tan = 0.235 / 0.209` and lose `~2.2 kcal/mol` Vina (`-10.45 -> -8.23` and `-10.48 -> -8.05`).
+  - **Zero-oracle test-time Latent-Consistency Decoding (`LC32`: sample 32 decodes, pick `argmin ||E(x) - z||`)** immediately recovers `+0.34–0.47 kcal/mol` Vina (`-8.57 / -8.52`) and raises `RT Tan` (`0.235 -> 0.277`).
+  - *Action taken:* Training `ChemMetricSelfiesVAE-v3-Broad` (`hid=512, z=192, max_len=80`) on ~200k zero-leakage molecules (full ZINC250k + 25k generic fused/polycyclic ring augmentations) with randomized non-canonical SMILES->SELFIES traversal augmentation.
+- **Diagnostic 2 (`diag2_mapping_fve_norm_brd4.json`) – Mapping, Norm Shrinkage, Nonlinear Stitchers & Zero-Gallery `LC16` (BRD4, 512 unseen):**
+  - **Exact-LOO RBF Kernel Ridge on noise-whitened `(Protenix Base + Boltz-2)`** broke the `0.40` FVE barrier: **`FVE = +0.4051, cos = 0.634, DecTan = 0.187`** (vs linear `BlockRidge` `+0.382 / 0.174`; a 2-layer conformer-noise-augmented Residual MLP overfit at `+0.153 / 0.168`).
+  - **Norm shrinkage is NOT the main bottleneck:** Scaling predicted norms from `0.71 -> 1.17` barely changed greedy `DecTan` (`0.185 -> 0.178`) while lowering QED (`0.61 -> 0.53`).
+  - **Zero-gallery `LC16` decoding** lifted raw stitched `DecTan` by **+25% for free** (`0.185 -> 0.231, p90 = 0.361, QED 0.612 -> 0.648`; ensemble `ens_scale1.30`: **`DecTan = 0.2364, p90 = 0.394`**).
 
 ---
 
