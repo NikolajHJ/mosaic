@@ -68,16 +68,52 @@ Upgrades in `v3.2`: adds `GNINA CNNscore` to the outer gate, uses official RDKit
 
 ---
 
+## 4. Strict Independent Held-Out Cross-Evaluation (`results/stage4_heldout/stage4_batch1_manifest_results.json`, 49 Endpoints + 8 Crystal Refs)
+Every endpoint from Stage 3 (single-tier), `v3.1` Two-Tier, and `v3.2` Two-Tier was re-evaluated on a **completely independent protocol** never used during search:
+- **`Boltz-2 seed=42` (full 3 recycling steps, 50 sampling steps)**: exact directional `ipSAE` from the full PAE matrix, `ipTM`, `AffProb`, `AffVal`, and **3D Pocket-Contact Jaccard (`PktJacc`)** vs each target's real crystal complex.
+- **Independent 2-seed `GNINA` (`seeds 7771 & 7772`, `exhaustiveness=8`)**: mean/best `Vina` and `CNNscore`.
+- **Official RDKit `QED` and Ertl `SA`**.
+
+### BRD4 (`3MXF`) Strict Held-Out Comparison Across All 11 Methods
+
+| Method | N | Vina Mean (Best) | CNNscore | ipSAE Mean (Best) | ipTM | AffProb | AffVal | PktJacc | QED | Ertl SA |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `s3_pxbase_neutral` (Protenix Base only) | 3 | -7.38 (-7.95) | 0.738 | 0.503 (0.654) | 0.908 | 0.394 | -0.78 | 0.823 | 0.57 | 4.71 |
+| `s3_vina_cnn_neutral` (Docking only) | 3 | -7.80 (-8.78) | 0.781 | 0.311 (0.376) | 0.808 | 0.205 | -1.33 | 0.665 | 0.58 | 4.65 |
+| `s3_lin_pxbase_vina` (PxBase + Vina lin) | 3 | -8.29 (-8.92) | 0.572 | 0.445 (0.486) | 0.882 | 0.391 | -1.00 | 0.660 | 0.63 | 4.33 |
+| `s3_log_ens_neutral` (PxBase + Vina log) | 3 | -7.46 (-8.45) | 0.482 | 0.503 (0.748) | 0.875 | 0.391 | -1.45 | 0.672 | 0.53 | 4.55 |
+| `s3_log_ens_charged` (PxBase + Vina chg) | 3 | -8.35 (-9.14) | 0.817 | 0.345 (0.532) | 0.848 | 0.406 | -1.56 | 0.607 | 0.56 | 4.12 |
+| `v3.1_twotier_lin` (Two-Tier `Vina+B2`) | 3 | -8.22 (-9.65) | 0.581 | 0.618 (0.810) | 0.920 | 0.656 | **-1.97** | 0.733 | 0.59 | 4.35 |
+| `v3.1_logprod_neu` (Two-Tier logprod) | 2 | -8.82 (-10.00) | 0.706 | 0.619 (0.662) | 0.932 | 0.750 | -1.76 | 0.708 | 0.47 | 4.11 |
+| `v3.1_linear_chg` (Two-Tier chg-enabled) | 2 | -9.54 (-10.01) | 0.755 | **0.687 (0.820)** | 0.953 | **0.767** | -1.66 | 0.627 | 0.62 | 4.72 |
+| `v3.2_linear_neu` (+ CNNscore + Ertl SA) | 3 | -9.43 (-10.35) | 0.788 | 0.559 (0.679) | 0.928 | 0.592 | -1.04 | 0.669 | 0.58 | **3.29** |
+| `v3.2_logprod_neu` (+ CNNscore + Ertl SA) | 2 | -8.59 (-10.19) | 0.721 | 0.605 (0.734) | 0.944 | 0.637 | -1.30 | 0.708 | **0.66** | **3.44** |
+| **`v3.2_linear_chg`** (final winners neutral) | **2** | **-11.16 (-12.40)** | **0.909** | **0.658 (0.671)** | **0.957** | **0.759** | **-1.51** | **0.696** | **0.53** | **3.38** |
+
+**All 7 DBMol LIT-PCBA Targets Strict Held-Out (`v3.1`, N=14 zero-leakage runs):** Mean 2-seed **`Vina = -9.18`** (beating DBMol paper `-8.7` at 100% validity), **`CNNscore = 0.597`**, **`ipSAE = 0.328`**, **`ipTM = 0.825`**, **`AffProb = 0.473`**, **`AffVal = -1.21`**, **`3D Pocket-Contact Jaccard vs Crystal = 0.614`** (`QED 0.52`, Ertl `SA 4.62`). On the first 3 DBMol targets completed on `v3.2` (`2IOK`, `2P15`, `3ZME`, N=6), held-out **`CNNscore` jumped to `0.785`**, **`QED` rose to `0.68`**, and **Ertl `SA` dropped by a full point to `3.60`**.
+
+---
+
+## 5. Phase 2: Paired Recurrent GRU VAE vs Ergodic Graph Search vs Hybrid (`results/phase2_gru_vs_graph/`)
+- **GRU Prior Sanity Audit (`natural-gru-1024`)**: Out of 81 Gaussian prior draws, only **3.7% (3/81)** passed standard medicinal-chemistry sanity filters (`_has_forbidden_motif`), vs **100%** compliance for ergodic `v3` graph edits.
+- **First Paired Equal-Budget 3-Arm Head-to-Head (`clean_gru_01`, BRD4, `v3.2 log-product` oracle, start `outer = -1.143`)**:
+  - `gru_latent` (Recurrent GRU + suffix-targeted latent mutations): `outer = +0.747` (`Vina -9.37`, `CNNscore 0.722`, `ipTM 0.772`, `AffProb 0.501`, `AffVal -0.46`, `QED 0.81`, `SA 3.07`).
+  - `ergodic_graph` (Ergodic `v3.2` Graph Search): `outer = +1.270` (`Vina -10.21`, `CNNscore 0.855`, `ipTM 0.946`, `AffProb 0.662`, `AffVal -0.95`, `QED 0.49`, `SA 3.43`).
+  - **`hybrid_gru_graph` (GRU global jumps + Ergodic Graph local edits)**: **`outer = +1.538`** (`Vina -10.26`, `CNNscore 0.925`, `ipTM 0.951`, `AffProb 0.832`, `AffVal -1.94`, `QED 0.66`, `SA 3.60`).
+
+---
+
 ## Metric Glossary
 - **Vina (`kcal/mol`)**: Physics-based docking score (more negative = tighter binding).
 - **GNINA CNNscore (`0–1`)**: 3D CNN probability that the docked pose is native-like.
+- **Boltz-2 ipSAE (`0–1`)**: Directional interface predicted aligned error score (higher = tighter, lower-PAE protein-ligand binding interface).
 - **Boltz-2 ipTM (`0–1`)**: Interface predicted TM-score measuring confidence in the predicted protein-ligand complex.
 - **Boltz-2 AffProb (`0–1`)**: Predicted probability that the ligand is an active binder.
 - **Boltz-2 AffVal (`log10 IC50 in uM`)**: Predicted binding potency (more negative = stronger; `-2.0` ≈ 10 nM).
+- **PktJacc (`0–1`)**: 3D Pocket-Contact Jaccard overlap between the de-novo ligand's predicted complex contacts (`<= 4.0 Å`) and the real crystal binder's contacts.
 - **QED (`0–1`)**: Quantitative Estimate of Drug-likeness (Bickerton et al.).
 - **Ertl SA (`1–10`)**: RDKit Synthetic Accessibility score (lower = easier to synthesize; drug-like binders typically `2–4`).
 
 ## In Progress (Next Pushes)
-- Strict independent held-out cross-evaluation (`scripts/hpc_stage4_crossexam.py`, `manifests/stage4_batch1_manifest.json`): independent `seed=42` Boltz-2 (3 recycling steps, 50 sampling steps, directional `ipSAE`), 3D Pocket-Contact Jaccard vs each target's crystal complex, 2-seed GNINA (`exhaustiveness=8`), and 3D USRCAT similarity.
-- `v3.2` `log-product` across all 7 DBMol LIT-PCBA targets (`scripts/hpc_stage3c_twotier_v32.py` + `scripts/mypc_stage3c_v32.py`).
-- Stage 3 single-tier BRD4 comparison (`Protenix Base`, `Protenix Base + Vina`, `log_ens_neutral`, `log_ens_charged`, `vina_cnn_neutral`).
+- Remaining Phase 2 paired starts (`clean_gru_02`, `clean_gru_03`, and DBMol `2P15` on `mypc` RTX 4080).
+- `v3.2 log-product` across all 7 DBMol LIT-PCBA targets on DTU HPC (`30840397` on `gpuv100` & `30836257` on `gpua100`).
