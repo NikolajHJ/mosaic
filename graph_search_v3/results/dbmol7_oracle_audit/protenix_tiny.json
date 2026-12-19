@@ -1,0 +1,436 @@
+{
+  "2iok": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.1194,
+      "pocket_loss": 2.2201
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.1539,
+      "pocket_loss": 2.0203
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0752,
+      "pocket_loss": 2.6158
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.1387,
+      "pocket_loss": 2.1969
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.1473,
+      "pocket_loss": 2.0761
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.0828,
+      "pocket_loss": 2.5255
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.1546,
+      "pocket_loss": 2.1584
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.171,
+      "pocket_loss": 2.2215
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.1374,
+      "pocket_loss": 2.2194
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.0942,
+      "pocket_loss": 2.3103
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.135,
+      "pocket_loss": 2.2657
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.1307,
+      "pocket_loss": 2.2333
+    }
+  },
+  "2p15": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.1239,
+      "pocket_loss": 2.2686
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.2173,
+      "pocket_loss": 1.9222
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0729,
+      "pocket_loss": 2.6456
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.1941,
+      "pocket_loss": 1.9447
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.1406,
+      "pocket_loss": 2.1636
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.1192,
+      "pocket_loss": 2.2932
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.2168,
+      "pocket_loss": 2.0074
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.1824,
+      "pocket_loss": 2.1127
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.183,
+      "pocket_loss": 2.0675
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.1245,
+      "pocket_loss": 2.1211
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.1678,
+      "pocket_loss": 2.1592
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.1677,
+      "pocket_loss": 2.0888
+    }
+  },
+  "2v3d": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.0717,
+      "pocket_loss": 2.9683
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.1052,
+      "pocket_loss": 2.8479
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0429,
+      "pocket_loss": 3.3585
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.107,
+      "pocket_loss": 2.8456
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.0489,
+      "pocket_loss": 3.2888
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.0762,
+      "pocket_loss": 2.939
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.0958,
+      "pocket_loss": 2.9346
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.1233,
+      "pocket_loss": 2.9928
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.084,
+      "pocket_loss": 3.0043
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.0701,
+      "pocket_loss": 2.9665
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.086,
+      "pocket_loss": 2.9217
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.0968,
+      "pocket_loss": 2.9137
+    }
+  },
+  "3a2i": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.2199,
+      "pocket_loss": 2.0145
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.3376,
+      "pocket_loss": 1.7527
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0925,
+      "pocket_loss": 2.7197
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.2048,
+      "pocket_loss": 2.0206
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.1402,
+      "pocket_loss": 2.1179
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.1371,
+      "pocket_loss": 2.168
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.187,
+      "pocket_loss": 2.0537
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.2113,
+      "pocket_loss": 2.1626
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.1536,
+      "pocket_loss": 2.164
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.1029,
+      "pocket_loss": 2.2907
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.1268,
+      "pocket_loss": 2.2968
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.1533,
+      "pocket_loss": 2.1728
+    }
+  },
+  "3zme": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.1352,
+      "pocket_loss": 2.3297
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.4586,
+      "pocket_loss": 1.511
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.067,
+      "pocket_loss": 2.8903
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.3817,
+      "pocket_loss": 1.5447
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.1841,
+      "pocket_loss": 1.9047
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.2039,
+      "pocket_loss": 2.0807
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.2547,
+      "pocket_loss": 2.0305
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.2725,
+      "pocket_loss": 1.9824
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.217,
+      "pocket_loss": 2.0876
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.0884,
+      "pocket_loss": 2.4619
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.1667,
+      "pocket_loss": 2.2392
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.249,
+      "pocket_loss": 2.0051
+    }
+  },
+  "4zzn": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.0714,
+      "pocket_loss": 2.7414
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.1192,
+      "pocket_loss": 2.5252
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0277,
+      "pocket_loss": 3.4838
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.1063,
+      "pocket_loss": 2.531
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.0647,
+      "pocket_loss": 2.7481
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.0571,
+      "pocket_loss": 2.965
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.0891,
+      "pocket_loss": 2.693
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.1287,
+      "pocket_loss": 2.8062
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.0687,
+      "pocket_loss": 2.8292
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.0511,
+      "pocket_loss": 3.0263
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.0531,
+      "pocket_loss": 2.9489
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.0662,
+      "pocket_loss": 2.7943
+    }
+  },
+  "5l2m": {
+    "crystal_2iok": {
+      "status": "ok",
+      "contact": 0.0865,
+      "pocket_loss": 2.5829
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "contact": 0.0824,
+      "pocket_loss": 2.6808
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "contact": 0.0507,
+      "pocket_loss": 3.0959
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "contact": 0.0721,
+      "pocket_loss": 2.8147
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "contact": 0.0976,
+      "pocket_loss": 2.5494
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "contact": 0.0894,
+      "pocket_loss": 2.6884
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "contact": 0.1106,
+      "pocket_loss": 2.5725
+    },
+    "blank_c25": {
+      "status": "ok",
+      "contact": 0.0801,
+      "pocket_loss": 2.9168
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "contact": 0.0963,
+      "pocket_loss": 2.6276
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "contact": 0.0572,
+      "pocket_loss": 2.8078
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "contact": 0.0987,
+      "pocket_loss": 2.5337
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "contact": 0.0903,
+      "pocket_loss": 2.6642
+    }
+  }
+}

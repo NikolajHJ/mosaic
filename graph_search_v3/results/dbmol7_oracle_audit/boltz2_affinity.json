@@ -1,0 +1,772 @@
+{
+  "2iok": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 77.5,
+      "iptm": 0.8193028569221497,
+      "ptm": 0.9415218234062195,
+      "confidence_score": 0.8844262957572937,
+      "affinity_pred_value": -0.3047981262207031,
+      "affinity_probability_binary": 0.2093903124332428
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 76.7,
+      "iptm": 0.9405819177627563,
+      "ptm": 0.9635670781135559,
+      "confidence_score": 0.9359243512153625,
+      "affinity_pred_value": -0.6661121845245361,
+      "affinity_probability_binary": 0.6372759938240051
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 75.2,
+      "iptm": 0.7806510329246521,
+      "ptm": 0.9572656750679016,
+      "confidence_score": 0.8709492087364197,
+      "affinity_pred_value": 1.4589416980743408,
+      "affinity_probability_binary": 0.27862587571144104
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 77.2,
+      "iptm": 0.8985336422920227,
+      "ptm": 0.9488537907600403,
+      "confidence_score": 0.9018282294273376,
+      "affinity_pred_value": -0.392120361328125,
+      "affinity_probability_binary": 0.5258744955062866
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 76.8,
+      "iptm": 0.7921123504638672,
+      "ptm": 0.9558150768280029,
+      "confidence_score": 0.8893755078315735,
+      "affinity_pred_value": 1.0673201084136963,
+      "affinity_probability_binary": 0.1371879130601883
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 75.7,
+      "iptm": 0.8039184808731079,
+      "ptm": 0.9472853541374207,
+      "confidence_score": 0.9023889899253845,
+      "affinity_pred_value": 0.49959516525268555,
+      "affinity_probability_binary": 0.15150772035121918
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 76.6,
+      "iptm": 0.913890540599823,
+      "ptm": 0.9628821015357971,
+      "confidence_score": 0.9187570810317993,
+      "affinity_pred_value": 0.5974688529968262,
+      "affinity_probability_binary": 0.24879160523414612
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 76.4,
+      "iptm": 0.7480877637863159,
+      "ptm": 0.9224992990493774,
+      "confidence_score": 0.8591351509094238,
+      "affinity_pred_value": 1.3107430934906006,
+      "affinity_probability_binary": 0.05555964633822441
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 76.4,
+      "iptm": 0.9040704369544983,
+      "ptm": 0.9691455960273743,
+      "confidence_score": 0.9225577712059021,
+      "affinity_pred_value": 1.297813892364502,
+      "affinity_probability_binary": 0.08616290986537933
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 76.3,
+      "iptm": 0.8066195249557495,
+      "ptm": 0.9447460770606995,
+      "confidence_score": 0.9040080904960632,
+      "affinity_pred_value": 0.811699628829956,
+      "affinity_probability_binary": 0.2245183140039444
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 76.6,
+      "iptm": 0.889790415763855,
+      "ptm": 0.9670488238334656,
+      "confidence_score": 0.919062077999115,
+      "affinity_pred_value": 1.5175501108169556,
+      "affinity_probability_binary": 0.2041204422712326
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 78.1,
+      "iptm": 0.8765121698379517,
+      "ptm": 0.9514894485473633,
+      "confidence_score": 0.919433057308197,
+      "affinity_pred_value": 2.0963242053985596,
+      "affinity_probability_binary": 0.18042582273483276
+    }
+  },
+  "2p15": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 80.1,
+      "iptm": 0.910741925239563,
+      "ptm": 0.9606871604919434,
+      "confidence_score": 0.9113711714744568,
+      "affinity_pred_value": -0.9650890827178955,
+      "affinity_probability_binary": 0.2108420431613922
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 76.8,
+      "iptm": 0.9459070563316345,
+      "ptm": 0.9675390720367432,
+      "confidence_score": 0.9275895357131958,
+      "affinity_pred_value": -0.8588571548461914,
+      "affinity_probability_binary": 0.6071798801422119
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 78.8,
+      "iptm": 0.9232941269874573,
+      "ptm": 0.9665184020996094,
+      "confidence_score": 0.9271302223205566,
+      "affinity_pred_value": 1.2258051633834839,
+      "affinity_probability_binary": 0.23439179360866547
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 77.8,
+      "iptm": 0.9403224587440491,
+      "ptm": 0.9594607949256897,
+      "confidence_score": 0.920065701007843,
+      "affinity_pred_value": -0.3775475025177002,
+      "affinity_probability_binary": 0.5623251795768738
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 81.3,
+      "iptm": 0.8430067896842957,
+      "ptm": 0.9619179368019104,
+      "confidence_score": 0.9069628119468689,
+      "affinity_pred_value": 0.5883288383483887,
+      "affinity_probability_binary": 0.2171173095703125
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 77.8,
+      "iptm": 0.784325361251831,
+      "ptm": 0.9504095911979675,
+      "confidence_score": 0.8947643637657166,
+      "affinity_pred_value": -0.2766225337982178,
+      "affinity_probability_binary": 0.19871467351913452
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 78.2,
+      "iptm": 0.8452368974685669,
+      "ptm": 0.9518612027168274,
+      "confidence_score": 0.9037999510765076,
+      "affinity_pred_value": 0.5888609886169434,
+      "affinity_probability_binary": 0.25799986720085144
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 77.7,
+      "iptm": 0.8062569499015808,
+      "ptm": 0.9452922940254211,
+      "confidence_score": 0.8849539756774902,
+      "affinity_pred_value": 1.4111579656600952,
+      "affinity_probability_binary": 0.09170730412006378
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 77.4,
+      "iptm": 0.92957603931427,
+      "ptm": 0.9728811383247375,
+      "confidence_score": 0.9341604113578796,
+      "affinity_pred_value": 0.8846133947372437,
+      "affinity_probability_binary": 0.11061093956232071
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 82.5,
+      "iptm": 0.9316505789756775,
+      "ptm": 0.9703071117401123,
+      "confidence_score": 0.9348052144050598,
+      "affinity_pred_value": 1.0105756521224976,
+      "affinity_probability_binary": 0.31769928336143494
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 79.2,
+      "iptm": 0.9279267191886902,
+      "ptm": 0.966870129108429,
+      "confidence_score": 0.9295699000358582,
+      "affinity_pred_value": 0.9532160758972168,
+      "affinity_probability_binary": 0.2595146596431732
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 78.4,
+      "iptm": 0.9226683974266052,
+      "ptm": 0.9669186472892761,
+      "confidence_score": 0.9314991235733032,
+      "affinity_pred_value": 1.7473143339157104,
+      "affinity_probability_binary": 0.3032916188240051
+    }
+  },
+  "2v3d": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 88.4,
+      "iptm": 0.6932156682014465,
+      "ptm": 0.9596284627914429,
+      "confidence_score": 0.9060943722724915,
+      "affinity_pred_value": -1.609309196472168,
+      "affinity_probability_binary": 0.6616449356079102
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 87.9,
+      "iptm": 0.7768420577049255,
+      "ptm": 0.9636170268058777,
+      "confidence_score": 0.917089581489563,
+      "affinity_pred_value": -0.3097116947174072,
+      "affinity_probability_binary": 0.3893812596797943
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 85.8,
+      "iptm": 0.9182114005088806,
+      "ptm": 0.9775074124336243,
+      "confidence_score": 0.9665122032165527,
+      "affinity_pred_value": 0.81789231300354,
+      "affinity_probability_binary": 0.5246837139129639
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 87.8,
+      "iptm": 0.8645671010017395,
+      "ptm": 0.9685243368148804,
+      "confidence_score": 0.9463805556297302,
+      "affinity_pred_value": -1.2237544059753418,
+      "affinity_probability_binary": 0.7056070566177368
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 85.2,
+      "iptm": 0.8087404370307922,
+      "ptm": 0.9719201922416687,
+      "confidence_score": 0.9330288171768188,
+      "affinity_pred_value": -0.31522226333618164,
+      "affinity_probability_binary": 0.5808389186859131
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 86.7,
+      "iptm": 0.7913028001785278,
+      "ptm": 0.9707145690917969,
+      "confidence_score": 0.9356452822685242,
+      "affinity_pred_value": -0.606128454208374,
+      "affinity_probability_binary": 0.35151994228363037
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 86.8,
+      "iptm": 0.8165627717971802,
+      "ptm": 0.9690525531768799,
+      "confidence_score": 0.9306923151016235,
+      "affinity_pred_value": -0.06607294082641602,
+      "affinity_probability_binary": 0.3939775824546814
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 88.1,
+      "iptm": 0.7021246552467346,
+      "ptm": 0.9516538381576538,
+      "confidence_score": 0.9002685546875,
+      "affinity_pred_value": 0.21768856048583984,
+      "affinity_probability_binary": 0.07945019006729126
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 86.6,
+      "iptm": 0.8445351719856262,
+      "ptm": 0.9755049347877502,
+      "confidence_score": 0.9476068615913391,
+      "affinity_pred_value": -0.43695592880249023,
+      "affinity_probability_binary": 0.6421058177947998
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 87.2,
+      "iptm": 0.8784034252166748,
+      "ptm": 0.9745616912841797,
+      "confidence_score": 0.9566859602928162,
+      "affinity_pred_value": 0.49849510192871094,
+      "affinity_probability_binary": 0.5480473041534424
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 87.3,
+      "iptm": 0.820985734462738,
+      "ptm": 0.9748836755752563,
+      "confidence_score": 0.9423195719718933,
+      "affinity_pred_value": 0.7709195613861084,
+      "affinity_probability_binary": 0.5832056999206543
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 86.1,
+      "iptm": 0.8651489615440369,
+      "ptm": 0.974766194820404,
+      "confidence_score": 0.9499257206916809,
+      "affinity_pred_value": 0.8948904275894165,
+      "affinity_probability_binary": 0.5153669118881226
+    }
+  },
+  "3a2i": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 79.6,
+      "iptm": 0.9447819590568542,
+      "ptm": 0.9676207304000854,
+      "confidence_score": 0.9596933722496033,
+      "affinity_pred_value": -0.7813608646392822,
+      "affinity_probability_binary": 0.5024509429931641
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 78.9,
+      "iptm": 0.9531641006469727,
+      "ptm": 0.9660038352012634,
+      "confidence_score": 0.9706277847290039,
+      "affinity_pred_value": 0.5035114288330078,
+      "affinity_probability_binary": 0.45523858070373535
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 80.8,
+      "iptm": 0.7298771142959595,
+      "ptm": 0.9509128928184509,
+      "confidence_score": 0.9201067090034485,
+      "affinity_pred_value": 1.097366213798523,
+      "affinity_probability_binary": 0.24229192733764648
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 87.4,
+      "iptm": 0.9768499732017517,
+      "ptm": 0.9731561541557312,
+      "confidence_score": 0.9783592224121094,
+      "affinity_pred_value": 0.11241531372070312,
+      "affinity_probability_binary": 0.6944853067398071
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 80.2,
+      "iptm": 0.9463809132575989,
+      "ptm": 0.9716222286224365,
+      "confidence_score": 0.9696514010429382,
+      "affinity_pred_value": 0.8387173414230347,
+      "affinity_probability_binary": 0.21285203099250793
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 84.7,
+      "iptm": 0.9493964314460754,
+      "ptm": 0.9697933197021484,
+      "confidence_score": 0.9686132669448853,
+      "affinity_pred_value": -0.35574865341186523,
+      "affinity_probability_binary": 0.2887933850288391
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 82.4,
+      "iptm": 0.9200271368026733,
+      "ptm": 0.9597258567810059,
+      "confidence_score": 0.9553326964378357,
+      "affinity_pred_value": 1.0746351480484009,
+      "affinity_probability_binary": 0.4360211491584778
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 78.5,
+      "iptm": 0.8632058501243591,
+      "ptm": 0.9566620588302612,
+      "confidence_score": 0.9422538876533508,
+      "affinity_pred_value": 0.8366879224777222,
+      "affinity_probability_binary": 0.10148858278989792
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 88.3,
+      "iptm": 0.9465856552124023,
+      "ptm": 0.9734905362129211,
+      "confidence_score": 0.9699100852012634,
+      "affinity_pred_value": 1.0275808572769165,
+      "affinity_probability_binary": 0.28172698616981506
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 78.2,
+      "iptm": 0.9232951402664185,
+      "ptm": 0.9692952632904053,
+      "confidence_score": 0.9572991728782654,
+      "affinity_pred_value": 1.33401358127594,
+      "affinity_probability_binary": 0.5951076745986938
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 92.5,
+      "iptm": 0.8391848802566528,
+      "ptm": 0.9663176536560059,
+      "confidence_score": 0.9474604725837708,
+      "affinity_pred_value": 1.3922208547592163,
+      "affinity_probability_binary": 0.40108245611190796
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 79.4,
+      "iptm": 0.9046635627746582,
+      "ptm": 0.9696717262268066,
+      "confidence_score": 0.9575989842414856,
+      "affinity_pred_value": 1.5857179164886475,
+      "affinity_probability_binary": 0.3982012867927551
+    }
+  },
+  "3zme": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 77.3,
+      "iptm": 0.8612914681434631,
+      "ptm": 0.9366925358772278,
+      "confidence_score": 0.9045321345329285,
+      "affinity_pred_value": -0.22313427925109863,
+      "affinity_probability_binary": 0.4208556115627289
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 80.5,
+      "iptm": 0.47232046723365784,
+      "ptm": 0.878821611404419,
+      "confidence_score": 0.779491662979126,
+      "affinity_pred_value": 0.32767200469970703,
+      "affinity_probability_binary": 0.5895504355430603
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 76.1,
+      "iptm": 0.7926577925682068,
+      "ptm": 0.9443908929824829,
+      "confidence_score": 0.9110463261604309,
+      "affinity_pred_value": 1.5140466690063477,
+      "affinity_probability_binary": 0.3485051393508911
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 76.2,
+      "iptm": 0.5797691941261292,
+      "ptm": 0.9045783877372742,
+      "confidence_score": 0.816979706287384,
+      "affinity_pred_value": 0.17127561569213867,
+      "affinity_probability_binary": 0.6220681667327881
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 80.7,
+      "iptm": 0.7617137432098389,
+      "ptm": 0.9363642334938049,
+      "confidence_score": 0.9074434638023376,
+      "affinity_pred_value": 0.6284523010253906,
+      "affinity_probability_binary": 0.20347635447978973
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 76.4,
+      "iptm": 0.6536388993263245,
+      "ptm": 0.9320728778839111,
+      "confidence_score": 0.8748148083686829,
+      "affinity_pred_value": 0.2517092227935791,
+      "affinity_probability_binary": 0.3532767593860626
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 79.3,
+      "iptm": 0.8728575110435486,
+      "ptm": 0.9485516548156738,
+      "confidence_score": 0.9295558929443359,
+      "affinity_pred_value": 0.5981154441833496,
+      "affinity_probability_binary": 0.4247782826423645
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 79.2,
+      "iptm": 0.7707478404045105,
+      "ptm": 0.9202226996421814,
+      "confidence_score": 0.8809065222740173,
+      "affinity_pred_value": 1.4234097003936768,
+      "affinity_probability_binary": 0.0907941460609436
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 76.8,
+      "iptm": 0.86943119764328,
+      "ptm": 0.9638252258300781,
+      "confidence_score": 0.9361365437507629,
+      "affinity_pred_value": 0.4501330852508545,
+      "affinity_probability_binary": 0.2519848942756653
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 83.1,
+      "iptm": 0.759147584438324,
+      "ptm": 0.9479190707206726,
+      "confidence_score": 0.9017548561096191,
+      "affinity_pred_value": 0.9891252517700195,
+      "affinity_probability_binary": 0.6301419734954834
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 78.3,
+      "iptm": 0.8277520537376404,
+      "ptm": 0.9464631676673889,
+      "confidence_score": 0.9282543063163757,
+      "affinity_pred_value": 0.9641708135604858,
+      "affinity_probability_binary": 0.3836681842803955
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 77.5,
+      "iptm": 0.48679760098457336,
+      "ptm": 0.9263249039649963,
+      "confidence_score": 0.8346384167671204,
+      "affinity_pred_value": 1.4796133041381836,
+      "affinity_probability_binary": 0.34558242559432983
+    }
+  },
+  "4zzn": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 85.3,
+      "iptm": 0.8910337686538696,
+      "ptm": 0.9575892090797424,
+      "confidence_score": 0.9412338137626648,
+      "affinity_pred_value": -0.6084680557250977,
+      "affinity_probability_binary": 0.16725662350654602
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 79.7,
+      "iptm": 0.6849911212921143,
+      "ptm": 0.9332320094108582,
+      "confidence_score": 0.8697425127029419,
+      "affinity_pred_value": -0.10453629493713379,
+      "affinity_probability_binary": 0.03004053235054016
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 82.7,
+      "iptm": 0.6269558668136597,
+      "ptm": 0.9690185189247131,
+      "confidence_score": 0.8793370127677917,
+      "affinity_pred_value": 2.001624822616577,
+      "affinity_probability_binary": 0.09223577380180359
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 78.7,
+      "iptm": 0.7485719919204712,
+      "ptm": 0.9457258582115173,
+      "confidence_score": 0.8790478110313416,
+      "affinity_pred_value": -1.3141732215881348,
+      "affinity_probability_binary": 0.11476108431816101
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 80.8,
+      "iptm": 0.6652073860168457,
+      "ptm": 0.9645000696182251,
+      "confidence_score": 0.8823394775390625,
+      "affinity_pred_value": 0.5927674770355225,
+      "affinity_probability_binary": 0.19285422563552856
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 81.3,
+      "iptm": 0.986472487449646,
+      "ptm": 0.9784890413284302,
+      "confidence_score": 0.9765756726264954,
+      "affinity_pred_value": -1.3666157722473145,
+      "affinity_probability_binary": 0.7857205867767334
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 82.2,
+      "iptm": 0.9172354936599731,
+      "ptm": 0.9706618189811707,
+      "confidence_score": 0.9470046162605286,
+      "affinity_pred_value": 0.989405632019043,
+      "affinity_probability_binary": 0.20959433913230896
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 79.0,
+      "iptm": 0.5304520726203918,
+      "ptm": 0.9378842115402222,
+      "confidence_score": 0.8316571116447449,
+      "affinity_pred_value": 1.9977030754089355,
+      "affinity_probability_binary": 0.060825444757938385
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 79.3,
+      "iptm": 0.9220940470695496,
+      "ptm": 0.9798182845115662,
+      "confidence_score": 0.9560969471931458,
+      "affinity_pred_value": 1.0471744537353516,
+      "affinity_probability_binary": 0.16173303127288818
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 78.9,
+      "iptm": 0.9317899942398071,
+      "ptm": 0.9745004177093506,
+      "confidence_score": 0.9559728503227234,
+      "affinity_pred_value": 0.9493685960769653,
+      "affinity_probability_binary": 0.4344542622566223
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 80.9,
+      "iptm": 0.9810466766357422,
+      "ptm": 0.9821376800537109,
+      "confidence_score": 0.9636449813842773,
+      "affinity_pred_value": 1.698912262916565,
+      "affinity_probability_binary": 0.26268309354782104
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 79.2,
+      "iptm": 0.8367000222206116,
+      "ptm": 0.9711818695068359,
+      "confidence_score": 0.9294230341911316,
+      "affinity_pred_value": 1.6752277612686157,
+      "affinity_probability_binary": 0.1978926658630371
+    }
+  },
+  "5l2m": {
+    "crystal_2iok": {
+      "status": "ok",
+      "sec": 86.1,
+      "iptm": 0.4037756621837616,
+      "ptm": 0.25797197222709656,
+      "confidence_score": 0.34959620237350464,
+      "affinity_pred_value": -1.599231243133545,
+      "affinity_probability_binary": 0.6894302368164062
+    },
+    "crystal_2p15": {
+      "status": "ok",
+      "sec": 88.9,
+      "iptm": 0.31328219175338745,
+      "ptm": 0.2334638386964798,
+      "confidence_score": 0.3218398988246918,
+      "affinity_pred_value": -0.009405851364135742,
+      "affinity_probability_binary": 0.5080186724662781
+    },
+    "crystal_2v3d": {
+      "status": "ok",
+      "sec": 86.2,
+      "iptm": 0.3088325560092926,
+      "ptm": 0.23100726306438446,
+      "confidence_score": 0.31503021717071533,
+      "affinity_pred_value": 1.859368085861206,
+      "affinity_probability_binary": 0.29801833629608154
+    },
+    "crystal_3a2i": {
+      "status": "ok",
+      "sec": 86.3,
+      "iptm": 0.3366489112377167,
+      "ptm": 0.24724695086479187,
+      "confidence_score": 0.3216440975666046,
+      "affinity_pred_value": -0.18305182456970215,
+      "affinity_probability_binary": 0.6735060811042786
+    },
+    "crystal_3zme": {
+      "status": "ok",
+      "sec": 86.9,
+      "iptm": 0.350441575050354,
+      "ptm": 0.2254120111465454,
+      "confidence_score": 0.32377710938453674,
+      "affinity_pred_value": 0.2997744083404541,
+      "affinity_probability_binary": 0.46403512358665466
+    },
+    "crystal_4zzn": {
+      "status": "ok",
+      "sec": 85.2,
+      "iptm": 0.3869503438472748,
+      "ptm": 0.26878821849823,
+      "confidence_score": 0.36043140292167664,
+      "affinity_pred_value": -1.26011323928833,
+      "affinity_probability_binary": 0.6921601295471191
+    },
+    "crystal_5l2m": {
+      "status": "ok",
+      "sec": 84.3,
+      "iptm": 0.37829694151878357,
+      "ptm": 0.2445482313632965,
+      "confidence_score": 0.34583792090415955,
+      "affinity_pred_value": -0.2784240245819092,
+      "affinity_probability_binary": 0.6146830916404724
+    },
+    "blank_c25": {
+      "status": "ok",
+      "sec": 84.8,
+      "iptm": 0.27095329761505127,
+      "ptm": 0.22473487257957458,
+      "confidence_score": 0.31593799591064453,
+      "affinity_pred_value": 0.8523837327957153,
+      "affinity_probability_binary": 0.08497682213783264
+    },
+    "rand_viable_01": {
+      "status": "ok",
+      "sec": 83.7,
+      "iptm": 0.3199290633201599,
+      "ptm": 0.22757352888584137,
+      "confidence_score": 0.320953369140625,
+      "affinity_pred_value": 0.23991084098815918,
+      "affinity_probability_binary": 0.46663641929626465
+    },
+    "rand_viable_03": {
+      "status": "ok",
+      "sec": 84.2,
+      "iptm": 0.33983442187309265,
+      "ptm": 0.22205577790737152,
+      "confidence_score": 0.31874462962150574,
+      "affinity_pred_value": 0.8353919982910156,
+      "affinity_probability_binary": 0.6621931791305542
+    },
+    "rand_viable_04": {
+      "status": "ok",
+      "sec": 84.9,
+      "iptm": 0.320189505815506,
+      "ptm": 0.23270732164382935,
+      "confidence_score": 0.3293038308620453,
+      "affinity_pred_value": 0.9391140937805176,
+      "affinity_probability_binary": 0.6414756178855896
+    },
+    "rand_viable_07": {
+      "status": "ok",
+      "sec": 88.6,
+      "iptm": 0.31928518414497375,
+      "ptm": 0.23046468198299408,
+      "confidence_score": 0.3232741057872772,
+      "affinity_pred_value": 0.6680870056152344,
+      "affinity_probability_binary": 0.5846539735794067
+    }
+  }
+}

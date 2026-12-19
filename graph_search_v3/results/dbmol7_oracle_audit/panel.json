@@ -1,0 +1,73 @@
+{
+  "targets": [
+    "2iok",
+    "2p15",
+    "2v3d",
+    "3a2i",
+    "3zme",
+    "4zzn",
+    "5l2m"
+  ],
+  "panel": [
+    {
+      "id": "crystal_2iok",
+      "cognate_for": "2iok",
+      "smiles": "C[C@H](CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12"
+    },
+    {
+      "id": "crystal_2p15",
+      "cognate_for": "2p15",
+      "smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F"
+    },
+    {
+      "id": "crystal_2v3d",
+      "cognate_for": "2v3d",
+      "smiles": "CCCCN1C[C@H](O)[C@@H](O)[C@H](O)[C@H]1CO"
+    },
+    {
+      "id": "crystal_3a2i",
+      "cognate_for": "3a2i",
+      "smiles": "C=C1C[C@H](C[C@H](C)[C@H]2CC[C@H]3/C(=C/C=C4/C[C@@H](O)C[C@H](O)C4=C)CCC[C@]23C)OC1=O"
+    },
+    {
+      "id": "crystal_3zme",
+      "cognate_for": "3zme",
+      "smiles": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1"
+    },
+    {
+      "id": "crystal_4zzn",
+      "cognate_for": "4zzn",
+      "smiles": "CNC(=O)c1ccccc1Nc1cc(NC2CCOCC2)ncc1Cl"
+    },
+    {
+      "id": "crystal_5l2m",
+      "cognate_for": "5l2m",
+      "smiles": "Cc1oc2cc3oc(=O)c(CCC(=O)N4CCCCC4)c(C)c3cc2c1C"
+    },
+    {
+      "id": "blank_c25",
+      "cognate_for": null,
+      "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC"
+    },
+    {
+      "id": "rand_viable_01",
+      "cognate_for": null,
+      "smiles": "O=C1NN(c2ccc3ccsc3c2)CCO1"
+    },
+    {
+      "id": "rand_viable_03",
+      "cognate_for": null,
+      "smiles": "Nc1cc(C(=O)O)c2cc(-c3ccccc3)nnc2c1"
+    },
+    {
+      "id": "rand_viable_04",
+      "cognate_for": null,
+      "smiles": "Oc1nc2ccccc2cc1N1CCOCC1"
+    },
+    {
+      "id": "rand_viable_07",
+      "cognate_for": null,
+      "smiles": "Cc1c(O)nc(-c2cccnc2)c2ccccc12"
+    }
+  ]
+}
