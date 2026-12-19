@@ -68,6 +68,11 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
     - **`B_linear_boltz2_gal45_lc8` (Boltz-2-guided linear):** **`ipSAE = 0.679 (0.862)`** (`+0.151` avg / `+0.198` peak over `A`), **`ipTM = 0.899 (0.957)`**, **`AffP = 0.489 (0.642)`** (`+74%`), **`AffV = -0.422 (-0.733)`** (`-0.324` avg gain over `A`), **`Vina = -10.011 (-10.520)`**.
     - **`C_nonlin_gp_ucb_lc16_nogal` (ZERO GALLERY!):** **`ipSAE = 0.695 (0.844)`** (highest average `ipSAE` of all 4 arms with zero gallery, `+0.167` over `A`!), **`ipTM = 0.906 (0.954)`**, `AffP = 0.414 (0.637)`, `AffV = +0.041 (-0.661)`, `Vina = -9.828 (-10.114)`, top hits at **`QED = 0.880–0.885`**.
     - **`D_nonlin_gp_ucb_gal45_lc8` (nonlinear GP-UCB):** `ipSAE = 0.689 (0.843)`, `ipTM = 0.902 (0.955)`, **`AffP = 0.406 (0.768)`**, **`AffV = -0.296 (-0.872)`**, **`Vina = -9.837 (-10.984)`**; single joint champion hit achieves **`AffV = -0.872, AffP = 0.768, ipSAE = 0.843, ipTM = 0.955, Vina = -10.98, QED = 0.757`**.
+  - **Pilot 4 Round 2 Active Closed-Loop Refinement (`boltz2_p4_brd4_r2_v3.json`, `23/24` ok, `N = 110` Boltz-2 seeds + elite-densified stitcher + `AffV`-prioritized GP-UCB + decoded-latent GP pre-ranking):**
+    - **`R2_A_linear_boltz111_gal45`:** **`ipSAE = 0.812 (0.877)`** (`+0.284` avg over trunk-only `A`!), **`ipTM = 0.944 (0.965)`**, **`AffP = 0.591 (0.742)`** (`2.1×` trunk-only), `AffV = +0.024 (-0.599)`, **`Vina = -9.972 (-10.866)`**.
+    - **`R2_B_gp_ucb111_nogal_lc16` (ZERO GALLERY!):** **`ipSAE = 0.725 (0.806)`**, **`ipTM = 0.915 (0.942)`**, **`AffP = 0.515 (0.655)`**, **`AffV = -0.334 (-0.834)`** (`-0.375` avg `AffV` gain over Round-1 zero-gallery!), `Vina = -9.525 (-10.273)`, top hit at **`QED = 0.863`**.
+    - **`R2_C_gp_ucb111_gal35_lc12`:** **`ipSAE = 0.747 (0.913)`** (`ipTM = 0.974` peak at `QED = 0.923`, approaching crystal JQ1's `0.943 / 0.984`!), `AffP = 0.536 (0.693)`, `Vina = -9.340 (-9.834)`.
+    - **`R2_D_hybrid_elite_gp_rerank` (Champion):** **`ipSAE = 0.724 (0.902)`**, **`ipTM = 0.916 (0.970)`**, **`AffP = 0.571 (0.771)`**, **`AffV = -0.385 (-0.885)`** (4/6 hits `AffV <= -0.573`, 5/6 hits `AffV <= -0.159`, all with **`QED = 0.800–0.896`**!), **`Vina = -9.763 (-10.124)`** (standout joint hit: **`ipSAE = 0.902, ipTM = 0.970, AffV = -0.597, AffP = 0.572, Vina = -9.91, QED = 0.880`**).
 
 ---
 
@@ -82,6 +87,7 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 | **3A2I** | `97.85% / +0.344 / 0.167` | **`99.41% / +0.372 / 0.248` (`5/512` exact)** | – |
 
 - Upgrading from `VAE-v2` to `ChemMetricSelfiesVAE-v3-Broad` (`pilot1_multitarget_v3_broad.json`) improves **every single target** monotonically: `+1.6%` to `+2.9%` R@1 (`98.8%–99.4%` single-model, **`100.00%` multi-model on both BRD4 and 2P15**), **+45% to +56%** raw zero-gallery greedy `DecTan`, `QED 0.62 -> 0.71`, and `2–10/512` atom-exact unseen scaffold reconstructions across all 5 protein families.
+- **Unified 5-Target Zero-Gallery `VAE-v3-Broad` De Novo Benchmark (`pilot2_v3_unified_{brd4,2p15,3zme,2iok,3a2i}.json`, `100%` de novo, zero Boltz-2):** With `VAE-v3-Broad` + zero-oracle `LC16`, zero-gallery decoding beats light-gallery (`w=0.35`) across all 5 targets on Vina, SA (`1.9–3.0`), and uniqueness: **BRD4** `B2_nogal` `-9.51 (-9.97), LE 0.385 (0.506), QED 0.747, SA 2.82`; **2P15** zero-Vina `B1_nogal` `-9.65 (-12.01)` & `B3_gp_nogal` `-9.62, LE 0.481, QED 0.873, SA 2.41`; **3ZME** `B2_nogal` `-8.42 (-9.38), SA 2.67`; **2IOK** `B2_nogal` `-11.15 (-13.25)`; **3A2I** `B2_nogal` `-12.10 (-14.59), LE 0.441, QED 0.701, SA 3.03`.
 
 - **`3A2I` Pilot 2 De Novo Highlights (`100%` de novo, zero leakage):**
   - Zero-Vina `B1_px_only_direct_w00`: **`Vina = -9.467 (-12.274)`** (`+3.34` avg / `+3.70` best over prior `-6.132 (-8.571)`).
