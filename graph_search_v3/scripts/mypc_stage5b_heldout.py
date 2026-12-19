@@ -27,6 +27,8 @@ from pathlib import Path
 
 os.environ["LAYERNORM_TYPE"] = "torch"
 os.environ["FUSED_DROPOUT_RESIDUAL"] = "False"
+os.environ["PROTENIX_ROOT_DIR"] = "/opt/bachelor-latent-study-20261217/official-px"
+os.chdir("/opt/bachelor-latent-study-20261217/official-px")
 
 import numpy as np
 import torch

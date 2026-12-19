@@ -87,7 +87,7 @@ def main():
     all_res = []
     with ProcessPoolExecutor(max_workers=4) as pool:
         for label, tname, arm, sid, smi0, z0 in jobs:
-            all_res.append(s5.run_arm(label, tname, arm, sid, smi0, z0, decoder, pool, macro_steps=12))
+            all_res.append(s5.run_arm(arm, label, tname, sid, smi0, z0, decoder, pool, macro_steps=12))
 
     (STAGE6_DEST / "stage6_scaling_all.json").write_text(json.dumps(all_res, indent=2))
     (STAGE6_DEST / "done.txt").write_text("STAGE6_SCALING_DONE\n")
