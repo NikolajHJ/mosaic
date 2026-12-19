@@ -1,0 +1,90 @@
+# Representation Stitching & Embedding-Space Hallucination for De Novo Ligand Design
+
+Dedicated research branch (`experiments/rep-stitching`) investigating closed-form latent-space representation stitching (building on `irp_keyswap` – conformer noise whitening, combined whitening, `BlockRidge`, `LocalWIP`, task-specific pocket anchors, and gallery-denoised decoding) to bridge frozen protein-pocket structure predictors (**Protenix Base v1.0.0**, **Protenix Tiny**, and **Boltz-2**) directly into a smooth, 100%-valid molecular latent space (**`ChemMetricSelfiesVAE-v2`**).
+
+## Strict Zero-Leakage Protocol
+- All VAE training molecules (`61,403` neutral drug-like ZINC250k SELFIES), unlabeled 16k decoding gallery molecules, and `2,048` scaffold-disjoint Pilot 1 molecules (`1,536` anchors / `512` held-out test) exclude any molecule with Morgan-r2 Tanimoto `>= 0.60` to any of the 11 reference crystal ligands (`brd4`, `2p15`, `3zme`, `2iok`, `3a2i`, `4zzn`, `2v3d`, `5l2m`, `t4l`, `flua`, `male`).
+- Every VAE is trained with zero protein or target information.
+- All independent held-out Boltz-2 evaluations (`ipSAE`, `ipTM`, `AffP`, `AffV`) score molecules generated with **zero Boltz-2 supervision**.
+
+---
+
+## 1. Decoder Architecture Ladder (BRD4, `Protenix Base -> Decoder`, 512 Unseen Scaffolds)
+
+| Decoder Latent Space | R@1 | R@10 | Cosine | FVE | Notes |
+| --- | ---: | ---: | ---: | ---: | --- |
+| DTU `CausalVAE` (`gru-42071`, sparse action latent `mu`) | `8.2%` | `32.6%` | `0.260` | `+0.072` | Per-step graph-edit spikes rather than holistic molecular structure |
+| DTU `CausalVAE` (`gru-42071`, pooled GRU hidden `h_mean`, 64-d) | `14.6%` | `48.0%` | `0.799` | `+0.754` | Non-decodable low-dim summary; weak molecular identity |
+| Vanilla `SelfiesVAE-z128` | `70.7%` | `96.3%` | `0.409` | `+0.115` | Holistic latent organized mainly by token order |
+| Denoising `SelfiesVAE-z256` | `78.3%` | `98.2%` | `0.464` | `+0.171` | Denoising improves smoothness |
+| `ChemAlignedSelfiesVAE-v1` (128-d, Morgan + physchem heads) | `91.6%` | `99.6%` | `0.531` | `+0.278` | Generic chemical heads align geometry with 3D folding models |
+| **`ChemMetricSelfiesVAE-v2` (160-d + Tanimoto-Isometry + `eta=0.75`)** | **`96.3%`** | **`100.0%`** | **`0.575`** | **`+0.330`** | **11.7× higher R@1 than `CausalVAE` latent** |
+
+---
+
+## 2. Multi-Model Fusion & Cross-Structure-Model Alignment (BRD4, 512 Unseen Scaffolds)
+
+| Source Representation (`-> ChemMetricSelfiesVAE-v2`) | R@1 | R@10 | Cosine | FVE |
+| --- | ---: | ---: | ---: | ---: |
+| `protenix_base` plain (`eta = 0.00`) | `94.92%` | `99.80%` | `0.536` | `+0.282` |
+| `protenix_base` combined whitening (`eta = 0.75`) | `96.29%` | `100.00%` | `0.574` | `+0.327` |
+| `boltz2_trunk` plain (`eta = 0.00`) | `94.73%` | `100.00%` | `0.493` | `+0.231` |
+| **`boltz2_trunk` conformer noise-whitened (`eta = 1.00`)** | **`97.46%`** | **`100.00%`** | **`0.580`** | **`+0.338`** |
+| `joint_px_boltz2` noise-whitened (`eta = 1.00`) | `98.24%` | `100.00%` | `0.593` | `+0.353` |
+| **`BlockRidge(Protenix Base + Boltz-2, rescale=False)`** | **`99.22%`** | **`100.00%`** | **`0.618`** | **`+0.382`** |
+
+- **Cross-structure-model isomorphism (`Protenix Base <-> Boltz-2` directly, 160-d PCA):** `Boltz-2 -> Protenix Base` achieves **`96.48% R@1, 100.0% R@10, cos = 0.769, FVE = +0.617`** (`Protenix Base -> Boltz-2`: `81.45% R@1, cos = 0.753, FVE = +0.584`).
+- **Anchor-count scaling (`ablation_anchor_scaling_brd4.json`):** At just `N = 512` anchors, `BlockRidge(Protenix Base + Boltz-2)` already reaches **`95.51% R@1, FVE = +0.254`** (and `88.87% R@1` at `N = 256` anchors), while conformer noise whitening eliminates the `N = 512` plain-Ridge double-descent dip (`45.1% -> 85.9% R@1`, `FVE -1.564 -> +0.189`).
+
+---
+
+## 3. Multi-Target Replication (Pilot 1 Alignment on 512 Unseen Scaffolds)
+
+| Target | `Protenix Base` Plain (`eta=0.00`) R@1 / FVE | Conformer Noise-Whitened (`eta=0.75–1.00`) R@1 / FVE | R@10 |
+| --- | ---: | ---: | ---: |
+| **BRD4 (`3MXF`)** | `94.9% / +0.282` | **`96.3% / +0.330`** (`99.2% / +0.382` w/ Boltz-2 `BlockRidge`) | `100.0%` |
+| **2P15** | `97.3% / +0.307` | **`98.1% / +0.349`** | `100.0%` |
+| **3ZME** | `94.7% / +0.296` | **`96.3% / +0.338`** | `100.0%` |
+| **2IOK** | `96.5% / +0.305` | **`97.3% / +0.347`** | `100.0%` |
+
+---
+
+## 4. Independent Held-Out Boltz-2 Verification Across 3 Targets (`avg (best)`, Zero Boltz-2 Supervision)
+
+### BRD4 (67 candidates across Wave 1 + LE-Compact Wave 2)
+| Method (Zero Boltz-2 Supervision) | n | Boltz-2 ipSAE | Boltz-2 ipTM | Boltz-2 AffP | Boltz-2 AffV (lower = tighter) | Vina (kcal/mol) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `ref_crystal_jq1` (reference) | 1 | `0.943 (0.943)` | `0.984 (0.984)` | `0.989 (0.989)` | `-1.885 (-1.885)` | – |
+| **`tiny_arm_A1_pairformer_halluc_pocket`** (zero Vina) | 3 | `0.647 (0.831)` | `0.886 (0.950)` | `0.449 (0.576)` | **`-0.364 (-1.467)`** | `-7.308 (-7.366)` |
+| **`le_LE_local_wip_w00`** (`LocalWIP` + LE) | 3 | `0.549 (0.778)` | `0.847 (0.932)` | `0.397 (0.522)` | **`-0.413 (-1.346)`** | **`-10.381 (-10.810)`** |
+| **`v2_B1_px_only_gal_w45_k1`** (zero Vina) | 1 | `0.743 (0.743)` | `0.925 (0.925)` | `0.645 (0.645)` | **`-0.757 (-0.757)`** | `-9.230 (-9.230)` |
+| `v2_B3_pareto_gal_w50_k4` | 2 | `0.552 (0.646)` | `0.863 (0.890)` | `0.461 (0.513)` | `-0.538 (-0.670)` | `-10.594 (-11.516)` |
+| `v2_B3_pareto_gal_w65_k1` | 2 | **`0.862 (0.901)`** | **`0.960 (0.972)`** | `0.491 (0.686)` | `-0.028 (-0.159)` | `-10.172 (-10.363)` |
+| `le_LE_global_gal_w50_k4` | 3 | `0.721 (0.838)` | `0.912 (0.949)` | `0.319 (0.479)` | `+0.530 (+0.462)` | `-8.736 (-9.172)` |
+| `base_ctrl_vae_prior` (control) | 3 | `0.704 (0.954)` | `0.904 (0.986)` | `0.562 (0.852)` | `+0.158 (-0.007)` | `-7.463 (-7.513)` |
+| `base_ctrl_shuffled_stitch` (null stitch) | 2 | `0.805 (0.812)` | `0.941 (0.943)` | `0.256 (0.299)` | `+0.233 (+0.231)` | `-7.130 (-7.220)` |
+
+### 2P15 (22 candidates)
+- Crystal reference `ref_crystal_2p15`: `ipSAE = 0.685`, `ipTM = 0.936`, `AffP = 0.621`, `AffV = -0.159`.
+- `p3_elite_pareto_2p15`: **`AffV = +0.296 (-0.626)`**, **`Vina = -11.636 (-12.415)`**, `QED = 0.69–0.70` (two de novo hits beat crystal `AffV`).
+- `v2_B1_px_only_direct_w00` (**zero Vina, zero Boltz-2**): **`AffV = +0.489 (-0.217)`** (beats crystal!), `ipSAE = 0.558 (0.658)`, `Vina = -10.584 (-11.487)`.
+- `v2_B3_pareto_gal_w50_k4`: **`ipSAE = 0.524 (0.696)`, `ipTM = 0.886 (0.938)`** (beats crystal!), `Vina = -11.142 (-11.537)`, `QED = 0.703`.
+- Controls (`ctrl_vae_prior`, `ctrl_shuffled`): `AffV >= +0.264`.
+
+### 3ZME (21 candidates)
+- Crystal reference `ref_crystal_3zme`: `ipSAE = 0.593`, `ipTM = 0.914`, `AffP = 0.219`, `AffV = +1.028`.
+- `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.257 (-0.094)`** (1.12 log-IC50 tighter than crystal), plus a joint hit beating crystal on every metric (`ipSAE = 0.659`, `ipTM = 0.929`, `AffP = 0.516`, `AffV = +0.590`, `Vina = -8.67`, `QED = 0.737`).
+- `le_LE_local_wip_w00`: **`ipSAE = 0.624 (0.731)`, `ipTM = 0.923 (0.945)`** (beats crystal on both average and best).
+
+---
+
+## 5. Starting-Point Convergence & Pocket-Specific Pharmacophores
+Starting from 20–24 weak, unrelated unseen random molecules (`pwTan = 0.11`), steering in Protenix Base space converges smoothly in both affinity and latent geometry (`latCos 0.10 -> 0.97+`, `pwTan 0.11 -> 0.36–0.43`) while automatically discovering distinct target-specific chemistry from the same generic VAE:
+- **BRD4:** converges to `100%` aromatic, `79%` heterocyclic, `96%` amide, `100%` halogenated scaffolds (`Vina -6.65 -> -8.50 (-9.42)`, `QED = 0.805`).
+- **2P15 (ERα):** converges to `100%` aromatic, `100%` halogenated, `0%` heterocyclic, `5%` amide hydrophobic biaryl scaffolds (`Vina -5.56 -> -8.76 (-10.02)`, `LE = 0.478`, `QED = 0.807`).
+
+---
+
+## Directory Layout
+- `scripts/` – Corpus preparation, VAE training, Protenix/Boltz-2 trunk extraction, stitching ablations, Pilot 2/3 generation, and independent Boltz-2 evaluation scripts.
+- `results/` – Machine-readable JSON outputs from all completed DTU HPC runs (lightweight metadata & metrics only; large `.npz` / `.pt` artifacts remain on DTU HPC `/work3/s224177/stitching_mol_20261219/`).
