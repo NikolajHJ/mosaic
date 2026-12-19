@@ -51,6 +51,12 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
   - **Exact-LOO RBF Kernel Ridge on noise-whitened `(Protenix Base + Boltz-2)`** broke the `0.40` FVE barrier: **`FVE = +0.4051, cos = 0.634, DecTan = 0.187`** (vs linear `BlockRidge` `+0.382 / 0.174`; a 2-layer conformer-noise-augmented Residual MLP overfit at `+0.153 / 0.168`).
   - **Norm shrinkage is NOT the main bottleneck:** Scaling predicted norms from `0.71 -> 1.17` barely changed greedy `DecTan` (`0.185 -> 0.178`) while lowering QED (`0.61 -> 0.53`).
   - **Zero-gallery `LC16` decoding** lifted raw stitched `DecTan` by **+25% for free** (`0.185 -> 0.231, p90 = 0.361, QED 0.612 -> 0.648`; ensemble `ens_scale1.30`: **`DecTan = 0.2364, p90 = 0.394`**).
+- **Direction 3A (`pilot4a_nonlinear_gp_embed_{brd4,2p15}.json`) – Nonlinear RBF-GP-UCB Optimization Directly in `(Protenix Base + Boltz-2 Trunk)` Space (Zero Boltz-2 Diffusion):**
+  - Exact-LOO RBF GP accuracy directly from protein-pocket embeddings: **BRD4** (`-Vina R² = +0.652`, `LE +0.828`, `PxC_res +0.788`, `BzC_res +0.831`, `QED +0.708`, `-SA +0.780`); **2P15** (`-Vina +0.515`, `LE +0.712`, `PxC_res +0.831`, `BzC_res +0.946`, `QED +0.741`, `-SA +0.789`).
+  - **BRD4 (`100%` de novo):** `nonlin_gp_pareto_gal45_lc8` reached **`Vina = -9.308 (-11.228)`** avg (best), `SA = 3.04`, beating linear (`-8.984 (-11.107)`); **zero-gallery** `nonlin_gp_pareto_lc16_nogal` hit **`Vina = -9.072 (-9.517)`** avg (`QED = 0.655`) and compact `nonlin_gp_le_lc16_nogal` hit `HA = 21.8, Vina = -8.277 (-10.567), LE = 0.379 (0.459), QED = 0.699`.
+  - **2P15 (`100%` de novo):** `nonlin_gp_pareto_gal45_lc8` hit **`Vina = -9.777 (-11.000), QED = 0.852, LE = 0.407 (0.479)`**; **zero-gallery** `nonlin_gp_pareto_lc16_nogal` hit **`Vina = -9.756 (-11.022), LE = 0.415 (0.472), 75% unique`**.
+- **Direct Boltz-2 Trunk & Multi-Model Full Boltz-2 Verification (`boltz2_brd4_mm.json`, `n=14`):**
+  - Zero-Vina, zero-diffusion `bz_B1_resContact_gal50` (steered solely by Boltz-2 trunk residualized contact) achieved **`ipSAE = 0.752 (0.873), ipTM = 0.923 (0.961), AffP = 0.408 (0.507), AffV = -0.078 (-0.319), held-out Vina = -9.05, QED = 0.802`**. Zero-gallery `bz_B3_pareto_w00` hit `ipSAE = 0.668, Vina = -9.92, QED = 0.904`.
 
 ---
 
