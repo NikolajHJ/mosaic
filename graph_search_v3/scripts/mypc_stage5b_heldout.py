@@ -47,6 +47,10 @@ BOLTZ_BIN = f"{BASE}/venv-boltz/bin/boltz"
 BOLTZ_CACHE = f"{BASE}/assets/boltz-cache"
 
 for p in [
+    str(STUDY / "decoder_protein"),
+    str(STUDY / "flua-architecture-fallback-1217"),
+    str(STUDY / "flua-architecture-fallback-1217" / "size-training"),
+    "/opt/vae-validity-20261215",
     str(STUDY / "official-px" / "feature-deps"),
     str(STUDY / "official-px"),
     str(STUDY / "native_t4l"),

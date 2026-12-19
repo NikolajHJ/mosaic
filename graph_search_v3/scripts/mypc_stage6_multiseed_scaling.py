@@ -49,7 +49,10 @@ RAND_STARTS = {
 
 def main():
     STAGE6_DEST.mkdir(exist_ok=True, parents=True)
-    decoder = s5.load_gru_decoder()
+    s5.torch.set_num_threads(2)
+    spec = [s for s in s5.native_specs(s5.TRAIN) if s["reference"] == "natural-gru-1024"][0]
+    decoder = s5.load_spec(s5.TRAIN, spec)
+    decoder.eval()
 
     # Draw 5 deterministic clean GRU prior starts (01..03 match Stage 5; 04 & 05 are fresh!)
     clean_starts = s5.sample_gru_prior_starts(decoder, n=5, seed=20261219)
