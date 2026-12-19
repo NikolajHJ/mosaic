@@ -18,7 +18,8 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 | Vanilla `SelfiesVAE-z128` | `70.7%` | `96.3%` | `0.409` | `+0.115` | Holistic latent organized mainly by token order |
 | Denoising `SelfiesVAE-z256` | `78.3%` | `98.2%` | `0.464` | `+0.171` | Denoising improves smoothness |
 | `ChemAlignedSelfiesVAE-v1` (128-d, Morgan + physchem heads) | `91.6%` | `99.6%` | `0.531` | `+0.278` | Generic chemical heads align geometry with 3D folding models |
-| **`ChemMetricSelfiesVAE-v2` (160-d + Tanimoto-Isometry + `eta=0.75`)** | **`96.3%`** | **`100.0%`** | **`0.575`** | **`+0.330`** | **11.7× higher R@1 than `CausalVAE` latent** |
+| `ChemMetricSelfiesVAE-v2` (160-d + Tanimoto-Isometry + `eta=0.75`) | `96.3%` (`99.2%` MM) | `100.0%` | `0.575` (`0.618` MM) | `+0.330` (`+0.382` MM) | 11.7× higher R@1 than `CausalVAE` latent |
+| **`ChemMetricSelfiesVAE-v3-Broad` (192-d, 225k + polycyclic + random traversal)** | **`100.0%` (`512/512` MM)** | **`100.0%`** | **`0.654`** | **`+0.430`** | **Raw zero-gallery `DecTan = 0.278` (+60%), `p90 = 0.464`, `1.8%` atom-exact unseen reconstruction, `QED = 0.706`** |
 
 ---
 
@@ -46,7 +47,7 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
   - **Crystal references (`n=4`, mean max ZINC Tanimoto `0.40`):** `ChemMetric-v2` greedy `RT Tan = 0.580` (exact `1.00` on `2IOK`), `Vina -10.49 -> -9.22` (`-9.43` with `LC32`).
   - **Graph-search top hits (`stage3c_v32` `n=7`, `stage3b_twotier` `n=9`):** Tokenization is clean (`OOV = 0/7` and `1/9`, `>72 tok = 0/16`), yet **OOD fused/polycyclic distribution shift (`mean max ZINC Tan = 0.22–0.25`)** causes greedy round-trips to drop to `RT Tan = 0.235 / 0.209` and lose `~2.2 kcal/mol` Vina (`-10.45 -> -8.23` and `-10.48 -> -8.05`).
   - **Zero-oracle test-time Latent-Consistency Decoding (`LC32`: sample 32 decodes, pick `argmin ||E(x) - z||`)** immediately recovers `+0.34–0.47 kcal/mol` Vina (`-8.57 / -8.52`) and raises `RT Tan` (`0.235 -> 0.277`).
-  - *Action taken:* Training `ChemMetricSelfiesVAE-v3-Broad` (`hid=512, z=192, max_len=80`) on ~200k zero-leakage molecules (full ZINC250k + 25k generic fused/polycyclic ring augmentations) with randomized non-canonical SMILES->SELFIES traversal augmentation.
+  - *Upgrade proven (`diag12_vae_v3_broad_eval.json`):* `ChemMetricSelfiesVAE-v3-Broad` (`hid=512, z=192, max_len=80`, 224,889 zero-leakage mols + 31,722 generic polycyclics + 2 randomized SMILES->SELFIES graph traversals/mol; `val_exact = 85.2%, val_tan = 0.918, noisy035_tan = 0.888` in 27 min on 1 V100) raised `LC32 RT Tan` on `stage3c_v32` (`0.277 -> 0.315`) and crystal refs (`0.489 -> 0.644`), and achieved **`R@1 = 100.00% (512/512 unseen)` with `BlockRidge` (`FVE = +0.407`)** and **`FVE = +0.4296, cos = 0.654, raw zero-gallery greedy DecTan = 0.2784 (p90 = 0.464, 1.8% atom-exact unseen reconstruction!), QED = 0.706, SA = 3.56`** with noise-whitened multi-model RBF Kernel Ridge!
 - **Diagnostic 2 (`diag2_mapping_fve_norm_brd4.json`) – Mapping, Norm Shrinkage, Nonlinear Stitchers & Zero-Gallery `LC16` (BRD4, 512 unseen):**
   - **Exact-LOO RBF Kernel Ridge on noise-whitened `(Protenix Base + Boltz-2)`** broke the `0.40` FVE barrier: **`FVE = +0.4051, cos = 0.634, DecTan = 0.187`** (vs linear `BlockRidge` `+0.382 / 0.174`; a 2-layer conformer-noise-augmented Residual MLP overfit at `+0.153 / 0.168`).
   - **Norm shrinkage is NOT the main bottleneck:** Scaling predicted norms from `0.71 -> 1.17` barely changed greedy `DecTan` (`0.185 -> 0.178`) while lowering QED (`0.61 -> 0.53`).
