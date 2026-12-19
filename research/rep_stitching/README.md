@@ -47,6 +47,11 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 | **3ZME** | `94.7% / +0.296` | **`96.3% / +0.338`** | `100.0%` |
 | **2IOK** | `96.5% / +0.305` | **`97.3% / +0.347`** | `100.0%` |
 
+- **`2IOK` Pilot 2 De Novo Highlights (zero leakage, `100%` de novo):**
+  - Zero-Vina `B1_px_only_direct_w00` / `B1_px_only_gal_w45_k1`: **`Vina = -9.141 (-11.627)` / `-9.671 (-11.337)`** (+3.55 to +4.08 kcal/mol over `ctrl_vae_prior` `-5.590 (-8.464)`!).
+  - Pocket-anchor `B3_pareto_pocket_w45_k1`: **`Vina = -10.263 (-11.763)`** (`100%` de novo, beating 16k library retrieval `-8.687 (-10.418)` by `+1.58` avg / `+1.35` best).
+  - Compact `LE_local_wip_w00` / `LE_global_gal_w50_k4`: **`LE = 0.475 (0.699)`** at `19.0` heavy atoms (`Vina -8.749 (-11.472)`) and **`Vina = -9.546 (-11.312)`, `QED = 0.763`**. Independent Boltz-2 (`st_boltz_2iok`, 19 candidates) queued next.
+
 ---
 
 ## 4. Independent Held-Out Boltz-2 Verification Across 3 Targets (`avg (best)`, Zero Boltz-2 Supervision)
