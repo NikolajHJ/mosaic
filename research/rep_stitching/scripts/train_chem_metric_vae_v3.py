@@ -56,7 +56,7 @@ def compute_chem_targets(rows, fp_dim=2048):
 def make_random_traversal_tokens(rows, tok2id, max_len, seed=42):
     """Precompute 1 randomized non-canonical SELFIES traversal per molecule for fast epoch-time graph augmentation."""
     rng = random.Random(seed)
-    arr = np.zeros((len(rows), max_len + 2), dtype=np.int16)
+    arr = np.zeros((len(rows), max_len), dtype=np.int16)
     n_rand_ok = 0
     for i, r in enumerate(rows):
         sfs = r[1]
@@ -66,14 +66,14 @@ def make_random_traversal_tokens(rows, tok2id, max_len, seed=42):
                 rs = Chem.MolToSmiles(m, doRandom=True, canonical=False, isomericSmiles=False)
                 rsf = sf.encoder(rs)
                 rtoks = list(sf.split_selfies(rsf))
-                if len(rtoks) <= max_len and all(t in tok2id for t in rtoks):
+                if len(rtoks) <= max_len - 2 and all(t in tok2id for t in rtoks):
                     ids = [1] + [tok2id[t] for t in rtoks] + [2]
                     arr[i, : len(ids)] = ids
                     n_rand_ok += 1
                     continue
         except Exception:
             pass
-        toks = list(sf.split_selfies(sfs))[:max_len]
+        toks = list(sf.split_selfies(sfs))[: max_len - 2]
         ids = [1] + [tok2id.get(t, 0) for t in toks] + [2]
         arr[i, : len(ids)] = ids
     return arr, n_rand_ok

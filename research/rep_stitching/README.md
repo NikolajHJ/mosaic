@@ -68,6 +68,11 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 | **2P15** | `97.3% / +0.307` | **`98.1% / +0.349`** | `100.0%` |
 | **3ZME** | `94.7% / +0.296` | **`96.3% / +0.338`** | `100.0%` |
 | **2IOK** | `96.5% / +0.305` | **`97.3% / +0.347`** | `100.0%` |
+| **3A2I** | `96.5% / +0.299` | **`97.3% / +0.347`** | `100.0%` |
+
+- **`3A2I` Pilot 2 De Novo Highlights (`100%` de novo, zero leakage):**
+  - Zero-Vina `B1_px_only_direct_w00`: **`Vina = -9.467 (-12.274)`** (`+3.34` avg / `+3.70` best over prior `-6.132 (-8.571)`).
+  - Compact `LE_pocket_gal_w45_k1` / `LE_local_wip_w00` / `LE_global_direct_w00`: **`Vina = -11.129 (-11.738), QED = 0.844`**; **`Vina = -10.255 (-12.544), LE = 0.468 (0.594), 100% unique`**; and **`-12.685` peak Vina**. Independent Boltz-2 (`st_boltz_3a2i`, 19 candidates) queued.
 
 - **`2IOK` Pilot 2 De Novo Highlights (zero leakage, `100%` de novo):**
   - Zero-Vina `B1_px_only_direct_w00` / `B1_px_only_gal_w45_k1`: **`Vina = -9.141 (-11.627)` / `-9.671 (-11.337)`** (+3.55 to +4.08 kcal/mol over `ctrl_vae_prior` `-5.590 (-8.464)`!).
@@ -102,6 +107,12 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 - Crystal reference `ref_crystal_3zme`: `ipSAE = 0.593`, `ipTM = 0.914`, `AffP = 0.219`, `AffV = +1.028`.
 - `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.257 (-0.094)`** (1.12 log-IC50 tighter than crystal), plus a joint hit beating crystal on every metric (`ipSAE = 0.659`, `ipTM = 0.929`, `AffP = 0.516`, `AffV = +0.590`, `Vina = -8.67`, `QED = 0.737`).
 - `le_LE_local_wip_w00`: **`ipSAE = 0.624 (0.731)`, `ipTM = 0.923 (0.945)`** (beats crystal on both average and best).
+
+### 2IOK (19 candidates)
+- Crystal reference `ref_crystal_2iok`: `ipSAE = 0.188`, `ipTM = 0.733`, `AffP = 0.200`, `AffV = +0.521`.
+- `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.001 (-0.146)`** (`0.67` log-IC50 tighter than crystal), `ipSAE = 0.326`, `ipTM = 0.828`, `AffP = 0.337`, `Vina = -10.96`, `QED = 0.799` (beats crystal on every metric).
+- `le_LE_local_wip_w00`: **`ipSAE = 0.506 (0.749)`, `ipTM = 0.869 (0.948)`, `AffP = 0.389 (0.456)`, `Vina = -10.325 (-11.472)`** (4× crystal `ipSAE`).
+- Zero-Vina `v2_B1_px_only_direct_w00`: **`AffV = +0.515 (+0.247)`** (beats crystal on both avg and best with zero Vina and zero Boltz-2!), `Vina = -10.722 (-11.627)`. Controls: `AffV = +0.980–1.017`.
 
 ---
 
