@@ -63,7 +63,11 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
   - **`B_linear_boltz2_gal45_lc8` (Boltz-2-guided linear):** **`AffP = 0.500 (0.622)`** (+58% over Arm A), **`AffV = -0.251 (-1.068)`**, `ipSAE = 0.592 (0.753)`, `Vina = -9.219 (-9.405)`.
   - `C_nonlin_gp_ucb_lc16_nogal` (**zero gallery**): `ipSAE = 0.611 (0.789)`, `AffP = 0.355 (0.518)`, `AffV = -0.148 (-0.428)`, `Vina = -9.604 (-10.107)`.
   - **`D_nonlin_gp_ucb_gal45_lc8` (nonlinear GP-UCB):** **`ipSAE = 0.736 (0.817)`** (`+0.136` avg over Arm A), **`ipTM = 0.922 (0.945)`**, **`Vina = -9.999 (-10.751)`**.
-  - **Upgrading Pilot 4 to `ChemMetricSelfiesVAE-v3-Broad` (`pilot4_boltz2_embed_opt_brd4_r1_v3.json`):** lifted every arm (`B` Vina `-8.36 -> -9.13 (-10.52)`; zero-gallery `C` Vina `-8.76 -> -9.49 (-10.11)`, `QED 0.644 -> 0.739`; `D` best Vina `-10.984, QED = 0.750`); full Boltz-2 scoring (`st_boltz_p4_r1_v3`) running now.
+  - **Upgrading Pilot 4 to `ChemMetricSelfiesVAE-v3-Broad` (`boltz2_p4_brd4_r1_v3.json`, `23/24` ok full Boltz-2 head-to-head):**
+    - `A_linear_trunk_gal45_lc8` (trunk-only baseline): `ipSAE = 0.528 (0.664)`, `ipTM = 0.854 (0.904)`, `AffP = 0.281 (0.539)`, `AffV = -0.098 (-0.733)`, `Vina = -9.726 (-10.160)`.
+    - **`B_linear_boltz2_gal45_lc8` (Boltz-2-guided linear):** **`ipSAE = 0.679 (0.862)`** (`+0.151` avg / `+0.198` peak over `A`), **`ipTM = 0.899 (0.957)`**, **`AffP = 0.489 (0.642)`** (`+74%`), **`AffV = -0.422 (-0.733)`** (`-0.324` avg gain over `A`), **`Vina = -10.011 (-10.520)`**.
+    - **`C_nonlin_gp_ucb_lc16_nogal` (ZERO GALLERY!):** **`ipSAE = 0.695 (0.844)`** (highest average `ipSAE` of all 4 arms with zero gallery, `+0.167` over `A`!), **`ipTM = 0.906 (0.954)`**, `AffP = 0.414 (0.637)`, `AffV = +0.041 (-0.661)`, `Vina = -9.828 (-10.114)`, top hits at **`QED = 0.880–0.885`**.
+    - **`D_nonlin_gp_ucb_gal45_lc8` (nonlinear GP-UCB):** `ipSAE = 0.689 (0.843)`, `ipTM = 0.902 (0.955)`, **`AffP = 0.406 (0.768)`**, **`AffV = -0.296 (-0.872)`**, **`Vina = -9.837 (-10.984)`**; single joint champion hit achieves **`AffV = -0.872, AffP = 0.768, ipSAE = 0.843, ipTM = 0.955, Vina = -10.98, QED = 0.757`**.
 
 ---
 
@@ -79,16 +83,16 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 
 - **`3A2I` Pilot 2 De Novo Highlights (`100%` de novo, zero leakage):**
   - Zero-Vina `B1_px_only_direct_w00`: **`Vina = -9.467 (-12.274)`** (`+3.34` avg / `+3.70` best over prior `-6.132 (-8.571)`).
-  - Compact `LE_pocket_gal_w45_k1` / `LE_local_wip_w00` / `LE_global_direct_w00`: **`Vina = -11.129 (-11.738), QED = 0.844`**; **`Vina = -10.255 (-12.544), LE = 0.468 (0.594), 100% unique`**; and **`-12.685` peak Vina**. Independent Boltz-2 (`st_boltz_3a2i`, 19 candidates) queued.
+  - Compact `LE_pocket_gal_w45_k1` / `LE_local_wip_w00` / `LE_global_direct_w00`: **`Vina = -11.129 (-11.738), QED = 0.844`**; **`Vina = -10.255 (-12.544), LE = 0.468 (0.594), 100% unique`**; and **`-12.685` peak Vina**.
 
 - **`2IOK` Pilot 2 De Novo Highlights (zero leakage, `100%` de novo):**
   - Zero-Vina `B1_px_only_direct_w00` / `B1_px_only_gal_w45_k1`: **`Vina = -9.141 (-11.627)` / `-9.671 (-11.337)`** (+3.55 to +4.08 kcal/mol over `ctrl_vae_prior` `-5.590 (-8.464)`!).
   - Pocket-anchor `B3_pareto_pocket_w45_k1`: **`Vina = -10.263 (-11.763)`** (`100%` de novo, beating 16k library retrieval `-8.687 (-10.418)` by `+1.58` avg / `+1.35` best).
-  - Compact `LE_local_wip_w00` / `LE_global_gal_w50_k4`: **`LE = 0.475 (0.699)`** at `19.0` heavy atoms (`Vina -8.749 (-11.472)`) and **`Vina = -9.546 (-11.312)`, `QED = 0.763`**. Independent Boltz-2 (`st_boltz_2iok`, 19 candidates) queued next.
+  - Compact `LE_local_wip_w00` / `LE_global_gal_w50_k4`: **`LE = 0.475 (0.699)`** at `19.0` heavy atoms (`Vina -8.749 (-11.472)`) and **`Vina = -9.546 (-11.312)`, `QED = 0.763`**.
 
 ---
 
-## 4. Independent Held-Out Boltz-2 Verification Across 3 Targets (`avg (best)`, Zero Boltz-2 Supervision)
+## 4. Independent Held-Out Boltz-2 Verification Across 5 Targets (`avg (best)`, Zero Boltz-2 Supervision)
 
 ### BRD4 (67 candidates across Wave 1 + LE-Compact Wave 2)
 | Method (Zero Boltz-2 Supervision) | n | Boltz-2 ipSAE | Boltz-2 ipTM | Boltz-2 AffP | Boltz-2 AffV (lower = tighter) | Vina (kcal/mol) |
@@ -120,6 +124,13 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 - `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.001 (-0.146)`** (`0.67` log-IC50 tighter than crystal), `ipSAE = 0.326`, `ipTM = 0.828`, `AffP = 0.337`, `Vina = -10.96`, `QED = 0.799` (beats crystal on every metric).
 - `le_LE_local_wip_w00`: **`ipSAE = 0.506 (0.749)`, `ipTM = 0.869 (0.948)`, `AffP = 0.389 (0.456)`, `Vina = -10.325 (-11.472)`** (4× crystal `ipSAE`).
 - Zero-Vina `v2_B1_px_only_direct_w00`: **`AffV = +0.515 (+0.247)`** (beats crystal on both avg and best with zero Vina and zero Boltz-2!), `Vina = -10.722 (-11.627)`. Controls: `AffV = +0.980–1.017`.
+
+### 3A2I (19 candidates, 18 ok)
+- Crystal reference `ref_crystal_3a2i`: `ipSAE = 0.831`, `ipTM = 0.969`, `AffP = 0.696`, `AffV = +0.812`, `QED = 0.489`.
+- Zero-Vina `v2_B1_px_only_direct_w00`: **`ipSAE = 0.681 (0.783)`, `ipTM = 0.935 (0.959)`, `AffP = 0.607 (0.740)`** (beats crystal!), **`AffV = +0.692 (+0.456)`** (beats crystal!), **`Vina = -11.854 (-12.274)`**.
+- `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.340 (+0.180)`** (`0.63` log-IC50 tighter than crystal), `ipSAE = 0.542 (0.701)`, **`Vina = -12.253 (-12.338)`**.
+- `le_LE_local_wip_w00`: `ipSAE = 0.666 (0.726)`, `ipTM = 0.931 (0.945)`, `Vina = -11.184 (-12.544)`.
+- Controls note (transparent): `v2_ctrl_vae_prior` had two sulfur-containing hits with strong Boltz-2 `AffV = -0.072 / -0.052` (though weak Vina `-8.44 / -8.48` vs `-12.34` for stitched hits, and lower `AffP` than zero-Vina `B1`).
 
 ---
 
