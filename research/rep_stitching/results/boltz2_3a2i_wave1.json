@@ -1,0 +1,32 @@
+[
+  {
+    "label": "3a2i_ref_cognate",
+    "arm": "ref_crystal_3a2i",
+    "target": "3a2i",
+    "smiles": "C=C1C[C@H](C[C@H](C)[C@H]2CC[C@H]3/C(=C/C=C4/C[C@@H](O)C[C@H](O)C4=C)CCC[C@]23C)OC1=O",
+    "vina": null,
+    "qed": 0.4889662473887806,
+    "ok": true,
+    "elapsed_s": 87.7,
+    "ipsae": 0.8314521312713623,
+    "iptm": 0.969415545463562,
+    "aff_prob": 0.6959186792373657,
+    "aff_val": 0.8124966621398926
+  },
+  {
+    "label": "p2v2_3a2i_ctrl_vae_prior_0",
+    "arm": "v2_ctrl_vae_prior",
+    "target": "3a2i",
+    "smiles": "CCC=CC=C1CC(=CC=CCCC)N2CC(C)CN2C(=O)CS1",
+    "vina": -8.5708,
+    "qed": 0.7065506244746765,
+    "sa": 4.618969359072273,
+    "heavy_atoms": null,
+    "ok": true,
+    "elapsed_s": 86.0,
+    "ipsae": 0.7789217829704285,
+    "iptm": 0.9575249552726746,
+    "aff_prob": 0.3855525255203247,
+    "aff_val": 1.1003540754318237
+  }
+]

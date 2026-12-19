@@ -58,6 +58,12 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
   - **2P15 (`100%` de novo):** `nonlin_gp_pareto_gal45_lc8` hit **`Vina = -9.777 (-11.000), QED = 0.852, LE = 0.407 (0.479)`**; **zero-gallery** `nonlin_gp_pareto_lc16_nogal` hit **`Vina = -9.756 (-11.022), LE = 0.415 (0.472), 75% unique`**.
 - **Direct Boltz-2 Trunk & Multi-Model Full Boltz-2 Verification (`boltz2_brd4_mm.json`, `n=14`):**
   - Zero-Vina, zero-diffusion `bz_B1_resContact_gal50` (steered solely by Boltz-2 trunk residualized contact) achieved **`ipSAE = 0.752 (0.873), ipTM = 0.923 (0.961), AffP = 0.408 (0.507), AffV = -0.078 (-0.319), held-out Vina = -9.05, QED = 0.802`**. Zero-gallery `bz_B3_pareto_w00` hit `ipSAE = 0.668, Vina = -9.92, QED = 0.904`.
+- **Direction 3 Pilot 4 (`boltz2_p4_brd4_r1_v2.json`, `n=24` full Boltz-2 head-to-head using 64 zero-leakage Boltz-2 seed anchors):**
+  - `A_linear_trunk_gal45_lc8` (trunk-only baseline): `ipSAE = 0.600 (0.737)`, `AffP = 0.316 (0.624)`, `AffV = -0.169 (-0.906)`, `Vina = -9.766 (-10.314)`.
+  - **`B_linear_boltz2_gal45_lc8` (Boltz-2-guided linear):** **`AffP = 0.500 (0.622)`** (+58% over Arm A), **`AffV = -0.251 (-1.068)`**, `ipSAE = 0.592 (0.753)`, `Vina = -9.219 (-9.405)`.
+  - `C_nonlin_gp_ucb_lc16_nogal` (**zero gallery**): `ipSAE = 0.611 (0.789)`, `AffP = 0.355 (0.518)`, `AffV = -0.148 (-0.428)`, `Vina = -9.604 (-10.107)`.
+  - **`D_nonlin_gp_ucb_gal45_lc8` (nonlinear GP-UCB):** **`ipSAE = 0.736 (0.817)`** (`+0.136` avg over Arm A), **`ipTM = 0.922 (0.945)`**, **`Vina = -9.999 (-10.751)`**.
+  - **Upgrading Pilot 4 to `ChemMetricSelfiesVAE-v3-Broad` (`pilot4_boltz2_embed_opt_brd4_r1_v3.json`):** lifted every arm (`B` Vina `-8.36 -> -9.13 (-10.52)`; zero-gallery `C` Vina `-8.76 -> -9.49 (-10.11)`, `QED 0.644 -> 0.739`; `D` best Vina `-10.984, QED = 0.750`); full Boltz-2 scoring (`st_boltz_p4_r1_v3`) running now.
 
 ---
 
