@@ -48,8 +48,14 @@ ALL_TARGETS = ["brd4", "2p15", "3zme", "2iok", "3a2i", "4zzn", "2v3d", "5l2m"]
 
 def steer_and_decode(Z_pool, steer_scores, bridge_fn, vae, vocab, tok2id, max_len, exclude_smis, n_starts=24):
     """Uniform continuous steering in frozen Protenix universal feature space -> bridge -> zero-gallery LC16."""
-    # Fit whitened linear steering direction in Z_pool
-    z_dir = fit_whitened_direction(Z_pool, steer_scores, gamma=0.15)
+    # Exact dual Ridge steering direction directly in whitened Z_pool (handles N=64 or N=1,536 cleanly!)
+    Z_c = (Z_pool - Z_pool.mean(0, keepdim=True)).double()
+    y_c = torch.tensor(steer_scores, dtype=torch.float64)
+    y_c = (y_c - y_c.mean()) / y_c.std().clamp_min(1e-8)
+    K = Z_c @ Z_c.T
+    lam = max(float(K.diag().mean().item()) * 0.25, 1e-3)
+    alpha = torch.linalg.solve(K + lam * torch.eye(len(Z_c), dtype=torch.float64), y_c)
+    z_dir = F.normalize((Z_c.T @ alpha).float(), dim=0)
     top_idx = np.argsort(-steer_scores)[:n_starts]
     alphas = [0.45, 0.70, 0.95, 1.20]
     Z_pts = []
