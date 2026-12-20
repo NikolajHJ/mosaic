@@ -1,0 +1,155 @@
+[
+  {
+    "id": "v32_logprod_3a2i_rand1",
+    "method": "v32_logprod_dbmol7",
+    "target": "3a2i",
+    "start_id": "rand_viable_01",
+    "smi": "Cc1cc(CC=Cc2c(C)sc3cc(N4NC(=O)OCC4=O)ccc23)sc1O",
+    "opt_outer": 1.3842,
+    "qed": 0.6575,
+    "ertl_sa": 3.643,
+    "morgan_ref": 0.1028,
+    "usrcat_ref": 0.1252,
+    "atoms": 28,
+    "rings": 4,
+    "arom_rings": 3,
+    "net_charge": 0,
+    "status": "ok",
+    "vina_2s_mean": -10.588,
+    "vina_2s_best": -10.605,
+    "cnn_score_2s": 0.9458,
+    "cnn_aff_2s": 8.358,
+    "sec": 99.9,
+    "ipsae_s42": 0.6616,
+    "iptm_s42": 0.9733,
+    "conf_s42": 0.9767,
+    "aff_prob_s42": 0.5832,
+    "aff_val_s42": -0.694,
+    "pocket_jaccard_vs_crystal": 0.7143,
+    "n_hbonds": 5,
+    "top_hbonds": [
+      [
+        2.29,
+        "ARG104.NH1",
+        "LIG.O19"
+      ],
+      [
+        2.72,
+        "HIS227.NE2",
+        "LIG.O21"
+      ],
+      [
+        2.86,
+        "SER67.OG",
+        "LIG.O19"
+      ],
+      [
+        3.12,
+        "SER67.OG",
+        "LIG.N41"
+      ]
+    ]
+  },
+  {
+    "id": "v32_logprod_2v3d_rand1",
+    "method": "v32_logprod_dbmol7",
+    "target": "2v3d",
+    "start_id": "rand_viable_01",
+    "smi": "CN1C(=O)OCCN1c1ccc2c(C3=CC(=CN)C=C3)csc2c1",
+    "opt_outer": 1.242,
+    "qed": 0.9096,
+    "ertl_sa": 3.612,
+    "morgan_ref": 0.0667,
+    "usrcat_ref": 0.1038,
+    "atoms": 24,
+    "rings": 4,
+    "arom_rings": 2,
+    "net_charge": 0,
+    "status": "ok",
+    "vina_2s_mean": -8.437,
+    "vina_2s_best": -8.493,
+    "cnn_score_2s": 0.5103,
+    "cnn_aff_2s": 6.328,
+    "sec": 137.3,
+    "ipsae_s42": 0.0503,
+    "iptm_s42": 0.8415,
+    "conf_s42": 0.9401,
+    "aff_prob_s42": 0.7701,
+    "aff_val_s42": -2.389,
+    "pocket_jaccard_vs_crystal": 0.5882,
+    "n_hbonds": 4,
+    "top_hbonds": [
+      [
+        2.38,
+        "ASN234.ND2",
+        "LIG.N36"
+      ],
+      [
+        3.05,
+        "TRP179.NE1",
+        "LIG.N36"
+      ],
+      [
+        3.32,
+        "GLU235.OE1",
+        "LIG.N36"
+      ],
+      [
+        3.47,
+        "ASN234.OD1",
+        "LIG.N36"
+      ]
+    ]
+  },
+  {
+    "id": "deep30_brd4_c25",
+    "method": "v32_deep30",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "Nc1cncc(C(=CCCc2cccc3c4c(ccc23)C(N2CCOC(=O)C2)=NC4)C(F)F)c1",
+    "opt_outer": 0.5635,
+    "qed": 0.5746,
+    "ertl_sa": 3.537,
+    "morgan_ref": 0.0672,
+    "usrcat_ref": 0.1207,
+    "atoms": 34,
+    "rings": 5,
+    "arom_rings": 3,
+    "net_charge": 0,
+    "status": "ok",
+    "vina_2s_mean": -7.944,
+    "vina_2s_best": -8.267,
+    "cnn_score_2s": 0.7113,
+    "cnn_aff_2s": 6.575,
+    "sec": 88.6,
+    "ipsae_s42": 0.5917,
+    "iptm_s42": 0.918,
+    "conf_s42": 0.9458,
+    "aff_prob_s42": 0.7051,
+    "aff_val_s42": -2.231,
+    "pocket_jaccard_vs_crystal": 0.5294,
+    "n_hbonds": 4,
+    "top_hbonds": [
+      [
+        2.4,
+        "PRO41.O",
+        "LIG.N50"
+      ],
+      [
+        2.95,
+        "GLN44.NE2",
+        "LIG.N50"
+      ],
+      [
+        3.04,
+        "ASP47.N",
+        "LIG.N29"
+      ],
+      [
+        3.39,
+        "ASN99.ND2",
+        "LIG.O30"
+      ]
+    ]
+  }
+]
