@@ -1,0 +1,2911 @@
+{
+  "rows": [
+    {
+      "id": "2iok_v32_logprod_benzene",
+      "source": "mypc_stage6",
+      "target": "2iok",
+      "start_id": "benzene",
+      "smiles": "Cc1cc2cc3c(ccc-2c1C)=CCC(C=Cc1nc[nH]c1CN)=CC=3",
+      "opt_outer": 0.9928,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 46.0,
+        "ipsae_s42": 0.1809,
+        "iptm_s42": 0.8693,
+        "conf_s42": 0.9097,
+        "aff_prob_s42": 0.6084,
+        "aff_val_s42": -0.104,
+        "contacts": [
+          "ALA38",
+          "ARG82",
+          "GLU107",
+          "GLU41",
+          "HIS212",
+          "ILE112",
+          "LEU34",
+          "LEU37",
+          "LEU75",
+          "LEU79",
+          "LYS208",
+          "MET76",
+          "PHE92",
+          "VAL106"
+        ],
+        "hbonds": [
+          [
+            2.3,
+            "GLU107.O",
+            "LIG.N44"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.942,
+        "vina_2s_best": -10.594,
+        "cnn_score_2s": 0.4372,
+        "cnn_aff_2s": 7.226
+      },
+      "chem": {
+        "qed": 0.7686,
+        "ertl_sa": 3.643,
+        "morgan_ref": 0.0761,
+        "usrcat_ref": 0.1301,
+        "atoms": 26,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5455,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0963,
+        "pxbase_pocket_loss": 2.4027,
+        "sec": 6.95
+      }
+    },
+    {
+      "id": "2iok_v32_logprod_rand_viable_01",
+      "source": "mypc_stage6",
+      "target": "2iok",
+      "start_id": "rand_viable_01",
+      "smiles": "COC(=O)c1c2c(cc(N3CCOC(=O)N3)c1-c1cc(N3C(=O)COCC3=O)c[nH]1)C(=O)C(O)=C2",
+      "opt_outer": 0.294,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.7,
+        "ipsae_s42": 0.2027,
+        "iptm_s42": 0.8316,
+        "conf_s42": 0.911,
+        "aff_prob_s42": 0.3537,
+        "aff_val_s42": -0.252,
+        "contacts": [
+          "ALA38",
+          "ARG82",
+          "GLU107",
+          "GLU41",
+          "GLY209",
+          "HIS212",
+          "ILE112",
+          "LEU116",
+          "LEU213",
+          "LEU34",
+          "LEU37",
+          "LEU75",
+          "LEU79",
+          "MET109",
+          "MET31",
+          "MET76",
+          "PHE113",
+          "PHE92",
+          "THR35",
+          "VAL106"
+        ],
+        "hbonds": [
+          [
+            2.02,
+            "LEU34.O",
+            "LIG.O20"
+          ],
+          [
+            2.18,
+            "GLU41.OE2",
+            "LIG.O24"
+          ],
+          [
+            3.25,
+            "LEU75.O",
+            "LIG.O19"
+          ],
+          [
+            3.26,
+            "THR35.N",
+            "LIG.O20"
+          ],
+          [
+            3.35,
+            "GLY209.O",
+            "LIG.O23"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.522,
+        "vina_2s_best": -10.549,
+        "cnn_score_2s": 0.4573,
+        "cnn_aff_2s": 7.004
+      },
+      "chem": {
+        "qed": 0.4209,
+        "ertl_sa": 3.924,
+        "morgan_ref": 0.0882,
+        "usrcat_ref": 0.2143,
+        "atoms": 35,
+        "rings": 5,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.7391,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0701,
+        "pxbase_pocket_loss": 2.6859,
+        "sec": 2.45
+      }
+    },
+    {
+      "id": "2p15_v32_logprod_benzene",
+      "source": "mypc_stage6",
+      "target": "2p15",
+      "start_id": "benzene",
+      "smiles": "CC1=CC=C(c2ccc(O)cc2)C2=Cc3cccnc3C(=O)C12Br",
+      "opt_outer": 1.3754,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.4,
+        "ipsae_s42": 0.6365,
+        "iptm_s42": 0.9772,
+        "conf_s42": 0.9309,
+        "aff_prob_s42": 0.6259,
+        "aff_val_s42": -0.432,
+        "contacts": [
+          "ALA43",
+          "ARG87",
+          "GLU46",
+          "HIS217",
+          "ILE117",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU80",
+          "LEU84",
+          "MET114",
+          "MET36",
+          "PHE97",
+          "THR40"
+        ],
+        "hbonds": [
+          [
+            2.39,
+            "GLU46.OE1",
+            "LIG.O18"
+          ],
+          [
+            2.86,
+            "HIS217.ND1",
+            "LIG.O15"
+          ],
+          [
+            3.3,
+            "ARG87.NH2",
+            "LIG.O18"
+          ],
+          [
+            3.46,
+            "GLU46.OE2",
+            "LIG.O18"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -11.21,
+        "vina_2s_best": -11.219,
+        "cnn_score_2s": 0.9636,
+        "cnn_aff_2s": 8.314
+      },
+      "chem": {
+        "qed": 0.7392,
+        "ertl_sa": 3.664,
+        "morgan_ref": 0.1099,
+        "usrcat_ref": 0.2211,
+        "atoms": 24,
+        "rings": 4,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.65,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.113,
+        "pxbase_pocket_loss": 2.3731,
+        "sec": 2.51
+      }
+    },
+    {
+      "id": "2p15_v32_logprod_rand_viable_01",
+      "source": "mypc_stage6",
+      "target": "2p15",
+      "start_id": "rand_viable_01",
+      "smiles": "C=C(C=Cc1ccsc1)N1NC(=O)NC1Cc1ncc(-c2ccccc2)s1",
+      "opt_outer": 0.6607,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.1,
+        "ipsae_s42": 0.3395,
+        "iptm_s42": 0.925,
+        "conf_s42": 0.9006,
+        "aff_prob_s42": 0.3429,
+        "aff_val_s42": -0.964,
+        "contacts": [
+          "ALA43",
+          "ARG87",
+          "GLU46",
+          "HIS217",
+          "ILE117",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU77",
+          "LEU80",
+          "LEU84",
+          "MET114",
+          "MET36",
+          "MET81",
+          "PHE118",
+          "PHE97",
+          "THR40"
+        ],
+        "hbonds": [
+          [
+            2.42,
+            "ARG87.NH2",
+            "LIG.O19"
+          ],
+          [
+            2.94,
+            "GLU46.OE1",
+            "LIG.O19"
+          ],
+          [
+            3.19,
+            "GLU46.OE2",
+            "LIG.O19"
+          ],
+          [
+            3.39,
+            "GLU46.OE1",
+            "LIG.N42"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.18,
+        "vina_2s_best": -10.204,
+        "cnn_score_2s": 0.8166,
+        "cnn_aff_2s": 8.015
+      },
+      "chem": {
+        "qed": 0.6055,
+        "ertl_sa": 3.835,
+        "morgan_ref": 0.1058,
+        "usrcat_ref": 0.1595,
+        "atoms": 27,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.7143,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0737,
+        "pxbase_pocket_loss": 2.6602,
+        "sec": 2.64
+      }
+    },
+    {
+      "id": "2p15_v32_logprod_rand_viable_02",
+      "source": "mypc_stage6",
+      "target": "2p15",
+      "start_id": "rand_viable_02",
+      "smiles": "Cc1cc2c(cc1-c1cnoc1Nc1c(Br)cc(Cl)oc1=O)OC(=S)C2",
+      "opt_outer": 1.1673,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.5,
+        "ipsae_s42": 0.068,
+        "iptm_s42": 0.767,
+        "conf_s42": 0.8787,
+        "aff_prob_s42": 0.6555,
+        "aff_val_s42": -0.931,
+        "contacts": [
+          "ALA43",
+          "ARG87",
+          "GLU46",
+          "GLY214",
+          "HIS217",
+          "ILE117",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU77",
+          "LEU80",
+          "LEU84",
+          "LYS213",
+          "MET114",
+          "MET36",
+          "MET81",
+          "PHE97",
+          "THR40"
+        ],
+        "hbonds": [
+          [
+            2.5,
+            "LEU39.O",
+            "LIG.O17"
+          ],
+          [
+            2.72,
+            "LEU39.O",
+            "LIG.N15"
+          ],
+          [
+            3.03,
+            "LEU39.O",
+            "LIG.O11"
+          ],
+          [
+            3.04,
+            "THR40.N",
+            "LIG.N15"
+          ],
+          [
+            3.4,
+            "ALA43.N",
+            "LIG.O11"
+          ],
+          [
+            3.45,
+            "GLU46.OE2",
+            "LIG.O18"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.787,
+        "vina_2s_best": -10.49,
+        "cnn_score_2s": 0.7839,
+        "cnn_aff_2s": 8.347
+      },
+      "chem": {
+        "qed": 0.5576,
+        "ertl_sa": 3.72,
+        "morgan_ref": 0.0769,
+        "usrcat_ref": 0.1977,
+        "atoms": 26,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.6818,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.094,
+        "pxbase_pocket_loss": 2.4346,
+        "sec": 2.54
+      }
+    },
+    {
+      "id": "3zme_v32_logprod_benzene",
+      "source": "mypc_stage6",
+      "target": "3zme",
+      "start_id": "benzene",
+      "smiles": "Cc1cccc(-c2cn(-n3ncnc3C)nc2-c2c[nH]c(-c3cc(N)ccn3)n2)c1F",
+      "opt_outer": 0.7022,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 43.9,
+        "ipsae_s42": 0.0402,
+        "iptm_s42": 0.6118,
+        "conf_s42": 0.8462,
+        "aff_prob_s42": 0.5518,
+        "aff_val_s42": 0.021,
+        "contacts": [
+          "ALA181",
+          "ARG153",
+          "ARG185",
+          "CYS180",
+          "CYS182",
+          "SER146",
+          "TYR144"
+        ],
+        "hbonds": [
+          [
+            2.49,
+            "TYR144.OH",
+            "LIG.N44"
+          ],
+          [
+            3.02,
+            "ARG153.NH1",
+            "LIG.N21"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.662,
+        "vina_2s_best": -9.673,
+        "cnn_score_2s": 0.7909,
+        "cnn_aff_2s": 7.048
+      },
+      "chem": {
+        "qed": 0.4655,
+        "ertl_sa": 3.602,
+        "morgan_ref": 0.1412,
+        "usrcat_ref": 0.1475,
+        "atoms": 31,
+        "rings": 5,
+        "arom_rings": 5,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1463,
+        "pxbase_pocket_loss": 2.2685,
+        "sec": 1.67
+      }
+    },
+    {
+      "id": "3zme_v32_logprod_rand_viable_01",
+      "source": "mypc_stage6",
+      "target": "3zme",
+      "start_id": "rand_viable_01",
+      "smiles": "CC(=CC=CN)c1cc2c(cc(N3CCOC(=O)N3)c3ncccc32)s1",
+      "opt_outer": 0.9549,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 43.3,
+        "ipsae_s42": 0.2309,
+        "iptm_s42": 0.8953,
+        "conf_s42": 0.9455,
+        "aff_prob_s42": 0.5672,
+        "aff_val_s42": -0.528,
+        "contacts": [
+          "CYS125",
+          "GLU126",
+          "LEU162",
+          "LEU50",
+          "PHE14",
+          "PRO127",
+          "PRO128",
+          "PRO56",
+          "THR135",
+          "THR55",
+          "VAL52",
+          "VAL62"
+        ],
+        "hbonds": []
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.048,
+        "vina_2s_best": -8.052,
+        "cnn_score_2s": 0.8975,
+        "cnn_aff_2s": 6.739
+      },
+      "chem": {
+        "qed": 0.6896,
+        "ertl_sa": 3.585,
+        "morgan_ref": 0.0769,
+        "usrcat_ref": 0.1346,
+        "atoms": 26,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.6429,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0854,
+        "pxbase_pocket_loss": 2.7248,
+        "sec": 1.61
+      }
+    },
+    {
+      "id": "brd4_v32_logprod_rand_viable_01",
+      "source": "mypc_stage6",
+      "target": "brd4",
+      "start_id": "rand_viable_01",
+      "smiles": "CNC(=O)c1cn(C2=CN(c3cc(SC)ccc3F)NC(=O)O2)c2[nH]cnc12",
+      "opt_outer": 0.8352,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 40.7,
+        "ipsae_s42": 0.4725,
+        "iptm_s42": 0.9072,
+        "conf_s42": 0.9385,
+        "aff_prob_s42": 0.6181,
+        "aff_val_s42": -1.887,
+        "contacts": [
+          "ASN99",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "MET108",
+          "PHE42",
+          "TRP40",
+          "TYR56",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            2.88,
+            "ASN99.OD1",
+            "LIG.N19"
+          ],
+          [
+            3.2,
+            "ASN99.ND2",
+            "LIG.O17"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.312,
+        "vina_2s_best": -8.321,
+        "cnn_score_2s": 0.7686,
+        "cnn_aff_2s": 6.723
+      },
+      "chem": {
+        "qed": 0.5795,
+        "ertl_sa": 3.658,
+        "morgan_ref": 0.1121,
+        "usrcat_ref": 0.1265,
+        "atoms": 28,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.6667,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1358,
+        "pxbase_pocket_loss": 2.1244,
+        "sec": 0.86
+      }
+    },
+    {
+      "id": "brd4_v32_logprod_rand_viable_02",
+      "source": "mypc_stage6",
+      "target": "brd4",
+      "start_id": "rand_viable_02",
+      "smiles": "O=C1C(=S)C(F)(F)c2cc(-c3c(-c4cnco4)nsc3N3CCOCC3)cc(O)c21",
+      "opt_outer": 0.8106,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 40.1,
+        "ipsae_s42": 0.5019,
+        "iptm_s42": 0.9101,
+        "conf_s42": 0.9616,
+        "aff_prob_s42": 0.6844,
+        "aff_val_s42": -2.424,
+        "contacts": [
+          "ASN99",
+          "ASP47",
+          "GLN44",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "PRO41",
+          "PRO45",
+          "TRP40",
+          "TYR56",
+          "TYR98",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            2.96,
+            "ASP47.N",
+            "LIG.O21"
+          ],
+          [
+            3.16,
+            "PRO45.O",
+            "LIG.O21"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.947,
+        "vina_2s_best": -7.369,
+        "cnn_score_2s": 0.7404,
+        "cnn_aff_2s": 6.417
+      },
+      "chem": {
+        "qed": 0.6064,
+        "ertl_sa": 3.659,
+        "morgan_ref": 0.1038,
+        "usrcat_ref": 0.1919,
+        "atoms": 30,
+        "rings": 5,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5333,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1482,
+        "pxbase_pocket_loss": 2.0214,
+        "sec": 0.73
+      }
+    },
+    {
+      "id": "brd4_v32_logprod_rand_viable_03",
+      "source": "mypc_stage6",
+      "target": "brd4",
+      "start_id": "rand_viable_03",
+      "smiles": "Cc1nc(-c2cc3c(C(=O)O)c4c(cc3nn2)SCO4)c(C(N)=O)c(Cl)c1O",
+      "opt_outer": 0.9238,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 40.0,
+        "ipsae_s42": 0.6981,
+        "iptm_s42": 0.9611,
+        "conf_s42": 0.9731,
+        "aff_prob_s42": 0.5348,
+        "aff_val_s42": -1.57,
+        "contacts": [
+          "ASN99",
+          "GLN44",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "PHE42",
+          "PRO41",
+          "TRP40",
+          "TYR56",
+          "TYR98",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            2.71,
+            "GLN44.NE2",
+            "LIG.O12"
+          ],
+          [
+            3.41,
+            "GLN44.NE2",
+            "LIG.O18"
+          ],
+          [
+            3.46,
+            "TRP40.O",
+            "LIG.O12"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.96,
+        "vina_2s_best": -7.042,
+        "cnn_score_2s": 0.8678,
+        "cnn_aff_2s": 5.999
+      },
+      "chem": {
+        "qed": 0.5828,
+        "ertl_sa": 3.582,
+        "morgan_ref": 0.1188,
+        "usrcat_ref": 0.1475,
+        "atoms": 28,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.6923,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1162,
+        "pxbase_pocket_loss": 2.2901,
+        "sec": 0.71
+      }
+    },
+    {
+      "id": "v32_brd4_logprod_benz",
+      "source": "mypc_stage3c",
+      "target": "brd4",
+      "start_id": "benzene",
+      "smiles": "Cc1cc(-c2nncc(-c3cc[nH]c3)n2)c2c(c1)-c1scnc1NC2",
+      "opt_outer": 1.279,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 40.4,
+        "ipsae_s42": 0.4793,
+        "iptm_s42": 0.9176,
+        "conf_s42": 0.9233,
+        "aff_prob_s42": 0.7014,
+        "aff_val_s42": -2.01,
+        "contacts": [
+          "ASN99",
+          "ASP103",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "PRO41",
+          "TRP40",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            3.17,
+            "ASN99.ND2",
+            "LIG.N18"
+          ],
+          [
+            3.17,
+            "ASN99.OD1",
+            "LIG.N36"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.906,
+        "vina_2s_best": -10.224,
+        "cnn_score_2s": 0.9263,
+        "cnn_aff_2s": 7.024
+      },
+      "chem": {
+        "qed": 0.5755,
+        "ertl_sa": 3.539,
+        "morgan_ref": 0.1122,
+        "usrcat_ref": 0.178,
+        "atoms": 25,
+        "rings": 5,
+        "arom_rings": 4,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5833,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1638,
+        "pxbase_pocket_loss": 1.9258,
+        "sec": 0.86
+      }
+    },
+    {
+      "id": "v32_brd4_logprod_c25",
+      "source": "mypc_stage3c",
+      "target": "brd4",
+      "start_id": "blank_c25",
+      "smiles": "C1=NC(CCC2=CCCc3c2ccc2c3CCC2)=CC1",
+      "opt_outer": 0.6975,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 40.1,
+        "ipsae_s42": 0.7359,
+        "iptm_s42": 0.9728,
+        "conf_s42": 0.9722,
+        "aff_prob_s42": 0.57,
+        "aff_val_s42": -0.565,
+        "contacts": [
+          "ASN99",
+          "ASP104",
+          "CYS95",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "MET108",
+          "PHE42",
+          "PRO41",
+          "TRP40",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            3.25,
+            "ASN99.ND2",
+            "LIG.N22"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -7.325,
+        "vina_2s_best": -7.329,
+        "cnn_score_2s": 0.5738,
+        "cnn_aff_2s": 5.47
+      },
+      "chem": {
+        "qed": 0.7528,
+        "ertl_sa": 3.344,
+        "morgan_ref": 0.0667,
+        "usrcat_ref": 0.1879,
+        "atoms": 20,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.8333,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1515,
+        "pxbase_pocket_loss": 2.1147,
+        "sec": 0.85
+      }
+    },
+    {
+      "id": "v32_logprod_2iok_benz",
+      "source": "hpc_v32lp",
+      "target": "2iok",
+      "start_id": "benzene",
+      "smiles": "O=C(OCn1ncc2c(C(F)(F)F)c3cc[nH]c3cc21)c1nc2c(o1)CCN=CC2",
+      "opt_outer": 0.0791,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 44.8,
+        "ipsae_s42": 0.2644,
+        "iptm_s42": 0.876,
+        "conf_s42": 0.902,
+        "aff_prob_s42": 0.1886,
+        "aff_val_s42": -0.928,
+        "contacts": [
+          "ALA38",
+          "ASP39",
+          "GLU41",
+          "LEU116",
+          "LEU213",
+          "LEU222",
+          "LEU34",
+          "LEU37",
+          "LEU72",
+          "LEU79",
+          "LYS217",
+          "MET109",
+          "MET216",
+          "MET31",
+          "MET76",
+          "PHE92",
+          "THR35",
+          "TRP71"
+        ],
+        "hbonds": [
+          [
+            2.75,
+            "THR35.OG1",
+            "LIG.O15"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.677,
+        "vina_2s_best": -9.677,
+        "cnn_score_2s": 0.7581,
+        "cnn_aff_2s": 7.973
+      },
+      "chem": {
+        "qed": 0.5147,
+        "ertl_sa": 3.782,
+        "morgan_ref": 0.099,
+        "usrcat_ref": 0.1624,
+        "atoms": 30,
+        "rings": 5,
+        "arom_rings": 4,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.52,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0797,
+        "pxbase_pocket_loss": 2.4137,
+        "sec": 2.37
+      }
+    },
+    {
+      "id": "v32_logprod_2iok_c25",
+      "source": "hpc_v32lp",
+      "target": "2iok",
+      "start_id": "blank_c25",
+      "smiles": "C=C1CCNCCC1=CC(=CCCc1cccc2c1CC2)C1CCCCCC1",
+      "opt_outer": 0.5895,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.1,
+        "ipsae_s42": 0.334,
+        "iptm_s42": 0.9136,
+        "conf_s42": 0.9196,
+        "aff_prob_s42": 0.4817,
+        "aff_val_s42": -0.289,
+        "contacts": [
+          "ALA38",
+          "ASP39",
+          "GLU41",
+          "GLY209",
+          "HIS212",
+          "LEU213",
+          "LEU34",
+          "LEU37",
+          "LEU75",
+          "LEU79",
+          "MET109",
+          "MET216",
+          "MET31",
+          "MET76",
+          "PHE92",
+          "THR35",
+          "TRP71"
+        ],
+        "hbonds": [
+          [
+            3.47,
+            "ASP39.OD1",
+            "LIG.N50"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.473,
+        "vina_2s_best": -10.68,
+        "cnn_score_2s": 0.4543,
+        "cnn_aff_2s": 7.637
+      },
+      "chem": {
+        "qed": 0.5807,
+        "ertl_sa": 3.253,
+        "morgan_ref": 0.1011,
+        "usrcat_ref": 0.1386,
+        "atoms": 28,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5417,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0828,
+        "pxbase_pocket_loss": 2.6348,
+        "sec": 2.24
+      }
+    },
+    {
+      "id": "v32_logprod_2p15_c25",
+      "source": "hpc_v32lp",
+      "target": "2p15",
+      "start_id": "blank_c25",
+      "smiles": "NC(=O)c1cccc2c1CCC2C(=O)C12CCCCCC1CCC2",
+      "opt_outer": 1.1882,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.0,
+        "ipsae_s42": 0.3505,
+        "iptm_s42": 0.9297,
+        "conf_s42": 0.9236,
+        "aff_prob_s42": 0.5968,
+        "aff_val_s42": -0.318,
+        "contacts": [
+          "ALA43",
+          "ARG87",
+          "GLU46",
+          "GLY214",
+          "HIS217",
+          "ILE117",
+          "LEU121",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU80",
+          "LEU84",
+          "MET114",
+          "MET36",
+          "MET81",
+          "PHE118",
+          "PHE97"
+        ],
+        "hbonds": [
+          [
+            2.19,
+            "GLU46.OE2",
+            "LIG.O28"
+          ],
+          [
+            2.67,
+            "LEU80.O",
+            "LIG.N38"
+          ],
+          [
+            2.72,
+            "ARG87.NH2",
+            "LIG.O28"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.964,
+        "vina_2s_best": -9.975,
+        "cnn_score_2s": 0.9335,
+        "cnn_aff_2s": 7.731
+      },
+      "chem": {
+        "qed": 0.9078,
+        "ertl_sa": 3.705,
+        "morgan_ref": 0.1494,
+        "usrcat_ref": 0.1658,
+        "atoms": 24,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.8947,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0854,
+        "pxbase_pocket_loss": 2.4123,
+        "sec": 2.52
+      }
+    },
+    {
+      "id": "v32_logprod_2p15_c25_a100_seed2",
+      "source": "hpc_v32lp",
+      "target": "2p15",
+      "start_id": "blank_c25",
+      "smiles": "CC12Cc3ccccc3C(=O)C=C1CCC=C2C1CCC=CCC1",
+      "opt_outer": 1.0458,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.7,
+        "ipsae_s42": 0.3014,
+        "iptm_s42": 0.9163,
+        "conf_s42": 0.9243,
+        "aff_prob_s42": 0.5652,
+        "aff_val_s42": 0.499,
+        "contacts": [
+          "ALA43",
+          "GLU46",
+          "GLY214",
+          "HIS217",
+          "ILE117",
+          "LEU121",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU77",
+          "LEU80",
+          "LEU84",
+          "MET114",
+          "MET36",
+          "MET81",
+          "PHE97"
+        ],
+        "hbonds": [
+          [
+            2.9,
+            "LEU80.O",
+            "LIG.O27"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -12.332,
+        "vina_2s_best": -12.334,
+        "cnn_score_2s": 0.5617,
+        "cnn_aff_2s": 6.922
+      },
+      "chem": {
+        "qed": 0.5958,
+        "ertl_sa": 3.529,
+        "morgan_ref": 0.1494,
+        "usrcat_ref": 0.1208,
+        "atoms": 24,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.75,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1206,
+        "pxbase_pocket_loss": 2.4039,
+        "sec": 2.52
+      }
+    },
+    {
+      "id": "v32_logprod_2v3d_benz",
+      "source": "hpc_v32lp",
+      "target": "2v3d",
+      "start_id": "benzene",
+      "smiles": "Cc1cccc2c1CC=C(c1cnnc3c(O)c(O)[nH]c13)N2",
+      "opt_outer": 1.6744,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 63.8,
+        "ipsae_s42": 0.3586,
+        "iptm_s42": 0.9168,
+        "conf_s42": 0.9623,
+        "aff_prob_s42": 0.8555,
+        "aff_val_s42": -1.868,
+        "contacts": [
+          "ASN234",
+          "ASN396",
+          "ASP127",
+          "GLN284",
+          "GLU235",
+          "GLU340",
+          "LEU314",
+          "PHE128",
+          "PHE246",
+          "SER345",
+          "TRP179",
+          "TRP381",
+          "TYR313"
+        ],
+        "hbonds": [
+          [
+            2.6,
+            "ASP127.OD1",
+            "LIG.O17"
+          ],
+          [
+            2.69,
+            "ASN396.ND2",
+            "LIG.N15"
+          ],
+          [
+            2.79,
+            "ASP127.OD2",
+            "LIG.N16"
+          ],
+          [
+            2.85,
+            "ASN234.ND2",
+            "LIG.O18"
+          ],
+          [
+            3.1,
+            "GLU235.OE1",
+            "LIG.N34"
+          ],
+          [
+            3.27,
+            "GLU235.OE2",
+            "LIG.N34"
+          ],
+          [
+            3.28,
+            "GLU340.OE2",
+            "LIG.N34"
+          ],
+          [
+            3.31,
+            "TRP179.NE1",
+            "LIG.O17"
+          ],
+          [
+            3.35,
+            "GLU340.OE1",
+            "LIG.O18"
+          ],
+          [
+            3.36,
+            "GLU235.OE1",
+            "LIG.O18"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.774,
+        "vina_2s_best": -10.784,
+        "cnn_score_2s": 0.8957,
+        "cnn_aff_2s": 6.785
+      },
+      "chem": {
+        "qed": 0.5534,
+        "ertl_sa": 3.511,
+        "morgan_ref": 0.0571,
+        "usrcat_ref": 0.1144,
+        "atoms": 22,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.75,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0838,
+        "pxbase_pocket_loss": 2.83,
+        "sec": 14.86
+      }
+    },
+    {
+      "id": "v32_logprod_2v3d_c25",
+      "source": "hpc_v32lp",
+      "target": "2v3d",
+      "start_id": "blank_c25",
+      "smiles": "CC1CCC(C2(C(F)(F)F)CCCC2)Cc2ncccc21",
+      "opt_outer": 0.5045,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 63.5,
+        "ipsae_s42": 0.0428,
+        "iptm_s42": 0.8361,
+        "conf_s42": 0.9416,
+        "aff_prob_s42": 0.4498,
+        "aff_val_s42": 0.112,
+        "contacts": [
+          "ASN396",
+          "ASP127",
+          "CYS342",
+          "GLN284",
+          "GLU235",
+          "GLU340",
+          "PHE128",
+          "PHE246",
+          "SER345",
+          "TRP179",
+          "TRP381",
+          "TYR313",
+          "VAL398"
+        ],
+        "hbonds": [
+          [
+            2.6,
+            "GLU235.OE1",
+            "LIG.N26"
+          ],
+          [
+            3.03,
+            "GLU235.OE2",
+            "LIG.N26"
+          ],
+          [
+            3.43,
+            "GLN284.NE2",
+            "LIG.N26"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.963,
+        "vina_2s_best": -8.012,
+        "cnn_score_2s": 0.6935,
+        "cnn_aff_2s": 5.965
+      },
+      "chem": {
+        "qed": 0.6442,
+        "ertl_sa": 3.835,
+        "morgan_ref": 0.0625,
+        "usrcat_ref": 0.1395,
+        "atoms": 21,
+        "rings": 3,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.8667,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0954,
+        "pxbase_pocket_loss": 3.0693,
+        "sec": 14.81
+      }
+    },
+    {
+      "id": "v32_logprod_2v3d_c25_a100_seed2",
+      "source": "hpc_v32lp",
+      "target": "2v3d",
+      "start_id": "blank_c25",
+      "smiles": "C=C(NCC(N)=O)c1cc2c(cn1)N(CCc1cccc(C)c1C)COC1=C2CC=C1",
+      "opt_outer": 1.2411,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 64.9,
+        "ipsae_s42": 0.0665,
+        "iptm_s42": 0.8147,
+        "conf_s42": 0.9351,
+        "aff_prob_s42": 0.628,
+        "aff_val_s42": -1.345,
+        "contacts": [
+          "ALA238",
+          "ASN234",
+          "ASN396",
+          "ASP127",
+          "ASP283",
+          "CYS342",
+          "GLN284",
+          "GLU235",
+          "GLU340",
+          "LEU314",
+          "PHE246",
+          "PRO245",
+          "SER237",
+          "SER345",
+          "TRP179",
+          "TRP381",
+          "TYR244",
+          "TYR313"
+        ],
+        "hbonds": [
+          [
+            2.72,
+            "SER237.OG",
+            "LIG.O29"
+          ],
+          [
+            2.95,
+            "GLU235.OE1",
+            "LIG.N51"
+          ],
+          [
+            3.02,
+            "GLN284.NE2",
+            "LIG.N51"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.955,
+        "vina_2s_best": -9.268,
+        "cnn_score_2s": 0.9267,
+        "cnn_aff_2s": 7.769
+      },
+      "chem": {
+        "qed": 0.7226,
+        "ertl_sa": 3.518,
+        "morgan_ref": 0.0667,
+        "usrcat_ref": 0.1133,
+        "atoms": 31,
+        "rings": 4,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5714,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.101,
+        "pxbase_pocket_loss": 2.7247,
+        "sec": 15.47
+      }
+    },
+    {
+      "id": "v32_logprod_3a2i_benz",
+      "source": "hpc_v32lp",
+      "target": "3a2i",
+      "start_id": "benzene",
+      "smiles": "O=C(Cc1cc2cc3ccc(Br)cc3nc2o1)C1=CCCN=C1O",
+      "opt_outer": 1.191,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.8,
+        "ipsae_s42": 0.425,
+        "iptm_s42": 0.9453,
+        "conf_s42": 0.9694,
+        "aff_prob_s42": 0.6385,
+        "aff_val_s42": -0.854,
+        "contacts": [
+          "ARG104",
+          "CYS118",
+          "ILE101",
+          "LEU63",
+          "PHE135",
+          "PHE33",
+          "SER105",
+          "SER108",
+          "SER67",
+          "TRP116",
+          "TYR26",
+          "TYR30",
+          "TYR66",
+          "VAL130"
+        ],
+        "hbonds": [
+          [
+            2.26,
+            "ARG104.NH1",
+            "LIG.O18"
+          ],
+          [
+            2.88,
+            "ARG104.NH1",
+            "LIG.N16"
+          ],
+          [
+            3.2,
+            "SER67.OG",
+            "LIG.O18"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -11.077,
+        "vina_2s_best": -11.243,
+        "cnn_score_2s": 0.5356,
+        "cnn_aff_2s": 6.694
+      },
+      "chem": {
+        "qed": 0.7354,
+        "ertl_sa": 3.322,
+        "morgan_ref": 0.0784,
+        "usrcat_ref": 0.1306,
+        "atoms": 24,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.6,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.2028,
+        "pxbase_pocket_loss": 1.8805,
+        "sec": 2.82
+      }
+    },
+    {
+      "id": "v32_logprod_3a2i_c25",
+      "source": "hpc_v32lp",
+      "target": "3a2i",
+      "start_id": "blank_c25",
+      "smiles": "CC1CCC(N2CCCC(C(=O)O)C2)CC(CC2CCCCCC2)C1",
+      "opt_outer": 0.7008,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 45.5,
+        "ipsae_s42": 0.5517,
+        "iptm_s42": 0.9675,
+        "conf_s42": 0.9752,
+        "aff_prob_s42": 0.4184,
+        "aff_val_s42": 0.585,
+        "contacts": [
+          "ARG104",
+          "CYS118",
+          "HIS227",
+          "ILE98",
+          "LEU143",
+          "LEU63",
+          "PHE33",
+          "SER105",
+          "SER108",
+          "SER67",
+          "TRP116",
+          "TYR26",
+          "TYR30",
+          "VAL130",
+          "VAL64"
+        ],
+        "hbonds": [
+          [
+            2.41,
+            "ARG104.NH1",
+            "LIG.O40"
+          ],
+          [
+            2.7,
+            "ARG104.NH1",
+            "LIG.O41"
+          ],
+          [
+            2.94,
+            "SER67.OG",
+            "LIG.O41"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.233,
+        "vina_2s_best": -9.439,
+        "cnn_score_2s": 0.6312,
+        "cnn_aff_2s": 7.112
+      },
+      "chem": {
+        "qed": 0.6966,
+        "ertl_sa": 3.503,
+        "morgan_ref": 0.1099,
+        "usrcat_ref": 0.1672,
+        "atoms": 25,
+        "rings": 3,
+        "arom_rings": 0,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.5714,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.2953,
+        "pxbase_pocket_loss": 1.7003,
+        "sec": 2.81
+      }
+    },
+    {
+      "id": "v32_logprod_3zme_c25",
+      "source": "hpc_v32lp",
+      "target": "3zme",
+      "start_id": "blank_c25",
+      "smiles": "Cc1ccccc1C1C=Cc2c1cc(O)c1c2CCC(=O)N1",
+      "opt_outer": 0.9368,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 43.5,
+        "ipsae_s42": 0.0293,
+        "iptm_s42": 0.7257,
+        "conf_s42": 0.878,
+        "aff_prob_s42": 0.5894,
+        "aff_val_s42": 0.427,
+        "contacts": [
+          "CYS125",
+          "GLU126",
+          "LEU50",
+          "PRO127",
+          "PRO128",
+          "PRO56",
+          "THR135",
+          "THR55",
+          "VAL52"
+        ],
+        "hbonds": [
+          [
+            2.91,
+            "THR55.OG1",
+            "LIG.N35"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -5.217,
+        "vina_2s_best": -6.462,
+        "cnn_score_2s": 0.3784,
+        "cnn_aff_2s": 4.968
+      },
+      "chem": {
+        "qed": 0.7862,
+        "ertl_sa": 3.354,
+        "morgan_ref": 0.0649,
+        "usrcat_ref": 0.1744,
+        "atoms": 22,
+        "rings": 4,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.8182,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.2183,
+        "pxbase_pocket_loss": 2.0051,
+        "sec": 1.55
+      }
+    },
+    {
+      "id": "v32_logprod_3zme_c25_a100_seed2",
+      "source": "hpc_v32lp",
+      "target": "3zme",
+      "start_id": "blank_c25",
+      "smiles": "C1=CC2=Cc3ccccc3N(COC3=CCCCNC3)N=C2C1",
+      "opt_outer": 0.7657,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 43.0,
+        "ipsae_s42": 0.3481,
+        "iptm_s42": 0.9352,
+        "conf_s42": 0.9578,
+        "aff_prob_s42": 0.5539,
+        "aff_val_s42": 0.267,
+        "contacts": [
+          "ASP133",
+          "CYS125",
+          "GLU126",
+          "LEU50",
+          "PRO127",
+          "PRO128",
+          "PRO56",
+          "THR135",
+          "THR55",
+          "VAL52"
+        ],
+        "hbonds": [
+          [
+            2.35,
+            "ASP133.O",
+            "LIG.N38"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.932,
+        "vina_2s_best": -8.938,
+        "cnn_score_2s": 0.7257,
+        "cnn_aff_2s": 5.806
+      },
+      "chem": {
+        "qed": 0.9291,
+        "ertl_sa": 3.659,
+        "morgan_ref": 0.0854,
+        "usrcat_ref": 0.1884,
+        "atoms": 23,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.9091,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0889,
+        "pxbase_pocket_loss": 2.5799,
+        "sec": 1.53
+      }
+    },
+    {
+      "id": "v32_logprod_4zzn_benz",
+      "source": "hpc_v32lp",
+      "target": "4zzn",
+      "start_id": "benzene",
+      "smiles": "NC=Nc1cscc1-c1cccc(C(=CN)c2cc(O)cc(C(N)=O)c2)c1",
+      "opt_outer": 0.9825,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 50.8,
+        "ipsae_s42": 0.4764,
+        "iptm_s42": 0.9595,
+        "conf_s42": 0.9719,
+        "aff_prob_s42": 0.5524,
+        "aff_val_s42": -1.497,
+        "contacts": [
+          "ALA42",
+          "ASN144",
+          "ASP156",
+          "CYS155",
+          "GLN95",
+          "GLU23",
+          "GLU61",
+          "GLY22",
+          "GLY24",
+          "GLY27",
+          "ILE21",
+          "LEU146",
+          "LYS44",
+          "MET98",
+          "SER143",
+          "VAL29"
+        ],
+        "hbonds": [
+          [
+            2.02,
+            "GLN95.OE1",
+            "LIG.O21"
+          ],
+          [
+            2.68,
+            "ASP156.OD1",
+            "LIG.N44"
+          ],
+          [
+            2.7,
+            "ASN144.OD1",
+            "LIG.N45"
+          ],
+          [
+            2.72,
+            "GLU61.OE1",
+            "LIG.N44"
+          ],
+          [
+            2.9,
+            "LYS44.NZ",
+            "LIG.N44"
+          ],
+          [
+            3.21,
+            "GLU61.OE2",
+            "LIG.N44"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -9.01,
+        "vina_2s_best": -9.159,
+        "cnn_score_2s": 0.8435,
+        "cnn_aff_2s": 7.419
+      },
+      "chem": {
+        "qed": 0.4014,
+        "ertl_sa": 3.336,
+        "morgan_ref": 0.1023,
+        "usrcat_ref": 0.2432,
+        "atoms": 27,
+        "rings": 3,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.4091,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.122,
+        "pxbase_pocket_loss": 2.5053,
+        "sec": 5.81
+      }
+    },
+    {
+      "id": "v32_logprod_4zzn_c25",
+      "source": "hpc_v32lp",
+      "target": "4zzn",
+      "start_id": "blank_c25",
+      "smiles": "O=CC1CCCCC2CCC(Cc3cccc4c3CCC4)CC=C12",
+      "opt_outer": -0.1399,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 50.3,
+        "ipsae_s42": 0.0,
+        "iptm_s42": 0.4753,
+        "conf_s42": 0.8212,
+        "aff_prob_s42": 0.2291,
+        "aff_val_s42": -0.78,
+        "contacts": [
+          "ASP114",
+          "HIS115",
+          "THR150",
+          "TYR118",
+          "TYR305"
+        ],
+        "hbonds": [
+          [
+            2.96,
+            "HIS115.NE2",
+            "LIG.O31"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.181,
+        "vina_2s_best": -8.338,
+        "cnn_score_2s": 0.4931,
+        "cnn_aff_2s": 6.274
+      },
+      "chem": {
+        "qed": 0.534,
+        "ertl_sa": 3.762,
+        "morgan_ref": 0.0909,
+        "usrcat_ref": 0.155,
+        "atoms": 24,
+        "rings": 4,
+        "arom_rings": 1,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1072,
+        "pxbase_pocket_loss": 2.5735,
+        "sec": 5.6
+      }
+    },
+    {
+      "id": "v32_logprod_4zzn_rand1",
+      "source": "hpc_v32lp",
+      "target": "4zzn",
+      "start_id": "rand_viable_01",
+      "smiles": "CC1=Cc2c(cc(N3COC(=O)N3)c3cccc(O)c23)C1=O",
+      "opt_outer": 1.1297,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 50.4,
+        "ipsae_s42": 0.6528,
+        "iptm_s42": 0.981,
+        "conf_s42": 0.9741,
+        "aff_prob_s42": 0.5005,
+        "aff_val_s42": -0.697,
+        "contacts": [
+          "ALA42",
+          "ASN144",
+          "ASP101",
+          "ASP156",
+          "ASP96",
+          "CYS155",
+          "GLN95",
+          "GLU99",
+          "ILE21",
+          "LEU146",
+          "LEU97",
+          "LYS104",
+          "LYS44",
+          "MET98",
+          "THR100",
+          "TYR26"
+        ],
+        "hbonds": [
+          [
+            2.72,
+            "LYS104.NZ",
+            "LIG.O13"
+          ],
+          [
+            2.76,
+            "MET98.N",
+            "LIG.O15"
+          ],
+          [
+            2.84,
+            "LYS44.NZ",
+            "LIG.O14"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.973,
+        "vina_2s_best": -9.343,
+        "cnn_score_2s": 0.9139,
+        "cnn_aff_2s": 6.33
+      },
+      "chem": {
+        "qed": 0.8452,
+        "ertl_sa": 3.499,
+        "morgan_ref": 0.1279,
+        "usrcat_ref": 0.2621,
+        "atoms": 22,
+        "rings": 4,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.8235,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0959,
+        "pxbase_pocket_loss": 2.5665,
+        "sec": 5.51
+      }
+    },
+    {
+      "id": "v32_logprod_5l2m_benz",
+      "source": "hpc_v32lp",
+      "target": "5l2m",
+      "start_id": "benzene",
+      "smiles": "Cn1cnc(C2=Cc3ccc4cc(-c5cccc6cc(N)c(=O)ncc56)cnc4c3C2)n1",
+      "opt_outer": 1.2043,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 65.0,
+        "ipsae_s42": 0.0,
+        "iptm_s42": 0.4239,
+        "conf_s42": 0.3922,
+        "aff_prob_s42": 0.8446,
+        "aff_val_s42": -2.263,
+        "contacts": [
+          "ALA454",
+          "ASN143",
+          "ASP141",
+          "GLN158",
+          "GLY142",
+          "GLY239",
+          "GLY419",
+          "GLY459",
+          "GLY460",
+          "ILE140",
+          "ILE170",
+          "ILE214",
+          "PHE458",
+          "PHE461",
+          "PRO216",
+          "PRO268",
+          "PRO457",
+          "SER240",
+          "THR238",
+          "TRP171",
+          "TYR418",
+          "VAL243"
+        ],
+        "hbonds": [
+          [
+            1.61,
+            "TRP171.NE1",
+            "LIG.N47"
+          ],
+          [
+            2.39,
+            "ASP141.O",
+            "LIG.N21"
+          ],
+          [
+            2.75,
+            "GLY459.O",
+            "LIG.N23"
+          ],
+          [
+            2.78,
+            "GLY142.O",
+            "LIG.N47"
+          ],
+          [
+            2.86,
+            "PRO457.O",
+            "LIG.N22"
+          ],
+          [
+            2.87,
+            "TRP171.NE1",
+            "LIG.O19"
+          ],
+          [
+            3.05,
+            "GLY459.O",
+            "LIG.N48"
+          ],
+          [
+            3.25,
+            "PHE461.N",
+            "LIG.N20"
+          ],
+          [
+            3.26,
+            "GLY142.O",
+            "LIG.O19"
+          ],
+          [
+            3.3,
+            "TYR418.O",
+            "LIG.N48"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -14.277,
+        "vina_2s_best": -14.281,
+        "cnn_score_2s": 0.9512,
+        "cnn_aff_2s": 7.882
+      },
+      "chem": {
+        "qed": 0.4701,
+        "ertl_sa": 3.362,
+        "morgan_ref": 0.1064,
+        "usrcat_ref": 0.1234,
+        "atoms": 32,
+        "rings": 6,
+        "arom_rings": 5,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.1282,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1579,
+        "pxbase_pocket_loss": 2.0918,
+        "sec": 15.26
+      }
+    },
+    {
+      "id": "v32_logprod_5l2m_c25",
+      "source": "hpc_v32lp",
+      "target": "5l2m",
+      "start_id": "blank_c25",
+      "smiles": "Cc1ccc2c(c1)-c1ccccc1CC(C1CCCC1)C2",
+      "opt_outer": 0.6672,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 63.1,
+        "ipsae_s42": 0.0129,
+        "iptm_s42": 0.5434,
+        "conf_s42": 0.4255,
+        "aff_prob_s42": 0.4626,
+        "aff_val_s42": 0.71,
+        "contacts": [
+          "ALA297",
+          "ASN143",
+          "CYS295",
+          "GLN455",
+          "GLU262",
+          "HIS291",
+          "LEU420",
+          "PRO268",
+          "THR122",
+          "TRP445",
+          "TYR125",
+          "VAL451"
+        ],
+        "hbonds": []
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.498,
+        "vina_2s_best": -11.378,
+        "cnn_score_2s": 0.8305,
+        "cnn_aff_2s": 5.569
+      },
+      "chem": {
+        "qed": 0.6387,
+        "ertl_sa": 2.543,
+        "morgan_ref": 0.1029,
+        "usrcat_ref": 0.1372,
+        "atoms": 21,
+        "rings": 4,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.0625,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0928,
+        "pxbase_pocket_loss": 2.6574,
+        "sec": 14.51
+      }
+    },
+    {
+      "id": "v32_logprod_5l2m_rand1",
+      "source": "hpc_v32lp",
+      "target": "5l2m",
+      "start_id": "rand_viable_01",
+      "smiles": "Cc1c(N(C)N2CCOC2=O)cc2sc(-c3nnc(-c4oc(N)nc4F)s3)cc2c1C",
+      "opt_outer": 0.9404,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 64.6,
+        "ipsae_s42": 0.0,
+        "iptm_s42": 0.4017,
+        "conf_s42": 0.3964,
+        "aff_prob_s42": 0.7977,
+        "aff_val_s42": -1.934,
+        "contacts": [
+          "ALA454",
+          "ASN163",
+          "ASP141",
+          "CYS456",
+          "GLN158",
+          "GLN292",
+          "GLY142",
+          "GLY217",
+          "GLY293",
+          "GLY460",
+          "HIS291",
+          "ILE140",
+          "PHE164",
+          "PHE458",
+          "PHE461",
+          "PRO216",
+          "PRO457",
+          "TRP171",
+          "TRP367",
+          "TYR147",
+          "VAL167",
+          "VAL215"
+        ],
+        "hbonds": [
+          [
+            1.83,
+            "ASP141.O",
+            "LIG.O18"
+          ],
+          [
+            2.2,
+            "PRO216.O",
+            "LIG.N20"
+          ],
+          [
+            2.25,
+            "PRO216.O",
+            "LIG.N21"
+          ],
+          [
+            2.65,
+            "ASP141.N",
+            "LIG.O18"
+          ],
+          [
+            3.27,
+            "GLY293.N",
+            "LIG.O24"
+          ],
+          [
+            3.28,
+            "GLY142.N",
+            "LIG.O18"
+          ],
+          [
+            3.28,
+            "HIS291.ND1",
+            "LIG.N41"
+          ],
+          [
+            3.4,
+            "GLY293.N",
+            "LIG.N22"
+          ],
+          [
+            3.43,
+            "GLN292.N",
+            "LIG.N41"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.449,
+        "vina_2s_best": -10.469,
+        "cnn_score_2s": 0.9622,
+        "cnn_aff_2s": 7.81
+      },
+      "chem": {
+        "qed": 0.482,
+        "ertl_sa": 3.775,
+        "morgan_ref": 0.1667,
+        "usrcat_ref": 0.1123,
+        "atoms": 31,
+        "rings": 5,
+        "arom_rings": 4,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 0.2941,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1155,
+        "pxbase_pocket_loss": 2.2455,
+        "sec": 15.22
+      }
+    },
+    {
+      "id": "crystal_brd4",
+      "source": "crystal",
+      "target": "brd4",
+      "start_id": "crystal",
+      "smiles": "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 42.5,
+        "ipsae_s42": 0.9012,
+        "iptm_s42": 0.9867,
+        "conf_s42": 0.9838,
+        "aff_prob_s42": 0.9892,
+        "aff_val_s42": -2.823,
+        "contacts": [
+          "ASN99",
+          "ASP104",
+          "ILE105",
+          "LEU51",
+          "LEU53",
+          "MET108",
+          "PHE42",
+          "PRO41",
+          "TRP40",
+          "TYR98",
+          "VAL46"
+        ],
+        "hbonds": [
+          [
+            3.09,
+            "ASN99.ND2",
+            "LIG.N30"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -8.805,
+        "vina_2s_best": -8.936,
+        "cnn_score_2s": 0.9741,
+        "cnn_aff_2s": 7.276
+      },
+      "chem": {
+        "qed": 0.4855,
+        "ertl_sa": 3.333,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.4443,
+        "atoms": 31,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.2168,
+        "pxbase_pocket_loss": 1.7621,
+        "sec": 0.74
+      }
+    },
+    {
+      "id": "crystal_2iok",
+      "source": "crystal",
+      "target": "2iok",
+      "start_id": "crystal",
+      "smiles": "C[C@H](CCc1ccc(O)cc1)NC(=O)Cc1c(-c2ccccc2)[nH]c2ccccc12",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 47.6,
+        "ipsae_s42": 0.2786,
+        "iptm_s42": 0.8888,
+        "conf_s42": 0.9106,
+        "aff_prob_s42": 0.2612,
+        "aff_val_s42": -0.5,
+        "contacts": [
+          "ALA38",
+          "ARG82",
+          "GLU107",
+          "GLU41",
+          "GLY108",
+          "HIS212",
+          "ILE112",
+          "LEU116",
+          "LEU213",
+          "LEU34",
+          "LEU37",
+          "LEU72",
+          "LEU75",
+          "LEU79",
+          "MET109",
+          "MET216",
+          "MET31",
+          "PHE92",
+          "THR35",
+          "VAL106"
+        ],
+        "hbonds": [
+          [
+            2.23,
+            "GLU107.O",
+            "LIG.O28"
+          ],
+          [
+            3.03,
+            "LEU34.O",
+            "LIG.N51"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -11.197,
+        "vina_2s_best": -11.209,
+        "cnn_score_2s": 0.8243,
+        "cnn_aff_2s": 7.742
+      },
+      "chem": {
+        "qed": 0.3995,
+        "ertl_sa": 2.561,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.3107,
+        "atoms": 30,
+        "rings": 4,
+        "arom_rings": 4,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1051,
+        "pxbase_pocket_loss": 2.193,
+        "sec": 2.37
+      }
+    },
+    {
+      "id": "crystal_2p15",
+      "source": "crystal",
+      "target": "2p15",
+      "start_id": "crystal",
+      "smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 49.6,
+        "ipsae_s42": 0.7957,
+        "iptm_s42": 0.9786,
+        "conf_s42": 0.9424,
+        "aff_prob_s42": 0.5851,
+        "aff_val_s42": -0.798,
+        "contacts": [
+          "ALA43",
+          "ARG87",
+          "GLU46",
+          "GLY214",
+          "HIS217",
+          "ILE117",
+          "LEU121",
+          "LEU218",
+          "LEU39",
+          "LEU42",
+          "LEU80",
+          "LEU84",
+          "MET114",
+          "MET35",
+          "MET36",
+          "MET81",
+          "PHE118",
+          "PHE97",
+          "VAL111"
+        ],
+        "hbonds": [
+          [
+            2.25,
+            "GLU46.OE1",
+            "LIG.O33"
+          ],
+          [
+            2.91,
+            "HIS217.ND1",
+            "LIG.O34"
+          ],
+          [
+            3.04,
+            "ARG87.NH2",
+            "LIG.O33"
+          ],
+          [
+            3.12,
+            "GLU46.OE2",
+            "LIG.O33"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -13.944,
+        "vina_2s_best": -13.949,
+        "cnn_score_2s": 0.9735,
+        "cnn_aff_2s": 9.398
+      },
+      "chem": {
+        "qed": 0.5425,
+        "ertl_sa": 4.047,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.3518,
+        "atoms": 32,
+        "rings": 5,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1093,
+        "pxbase_pocket_loss": 2.3071,
+        "sec": 2.75
+      }
+    },
+    {
+      "id": "crystal_2v3d",
+      "source": "crystal",
+      "target": "2v3d",
+      "start_id": "crystal",
+      "smiles": "CCCCN1C[C@H](O)[C@@H](O)[C@H](O)[C@H]1CO",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 63.8,
+        "ipsae_s42": 0.2667,
+        "iptm_s42": 0.9245,
+        "conf_s42": 0.9682,
+        "aff_prob_s42": 0.4921,
+        "aff_val_s42": 0.794,
+        "contacts": [
+          "ASN234",
+          "ASN396",
+          "ASP127",
+          "CYS342",
+          "GLN284",
+          "GLU235",
+          "GLU340",
+          "HIS311",
+          "PHE128",
+          "PHE246",
+          "SER345",
+          "TRP179",
+          "TRP381",
+          "TYR313",
+          "VAL398"
+        ],
+        "hbonds": [
+          [
+            2.26,
+            "ASP127.OD1",
+            "LIG.O24"
+          ],
+          [
+            2.45,
+            "TRP381.NE1",
+            "LIG.O23"
+          ],
+          [
+            2.58,
+            "GLU340.OE1",
+            "LIG.O22"
+          ],
+          [
+            2.7,
+            "ASP127.OD2",
+            "LIG.O23"
+          ],
+          [
+            2.77,
+            "GLU340.OE2",
+            "LIG.N26"
+          ],
+          [
+            2.92,
+            "GLU340.OE2",
+            "LIG.O22"
+          ],
+          [
+            3.19,
+            "ASN234.ND2",
+            "LIG.O22"
+          ],
+          [
+            3.22,
+            "ASP127.OD1",
+            "LIG.O23"
+          ],
+          [
+            3.27,
+            "ASN234.OD1",
+            "LIG.O22"
+          ],
+          [
+            3.27,
+            "TRP179.NE1",
+            "LIG.O24"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.778,
+        "vina_2s_best": -6.821,
+        "cnn_score_2s": 0.9547,
+        "cnn_aff_2s": 5.405
+      },
+      "chem": {
+        "qed": 0.4646,
+        "ertl_sa": 3.623,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.6359,
+        "atoms": 15,
+        "rings": 1,
+        "arom_rings": 0,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0795,
+        "pxbase_pocket_loss": 2.9238,
+        "sec": 14.16
+      }
+    },
+    {
+      "id": "crystal_3a2i",
+      "source": "crystal",
+      "target": "3a2i",
+      "start_id": "crystal",
+      "smiles": "C=C1C[C@H](C[C@H](C)[C@H]2CC[C@H]3/C(=C/C=C4/C[C@@H](O)C[C@H](O)C4=C)CCC[C@]23C)OC1=O",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 48.9,
+        "ipsae_s42": 0.7535,
+        "iptm_s42": 0.9763,
+        "conf_s42": 0.9773,
+        "aff_prob_s42": 0.7025,
+        "aff_val_s42": 0.042,
+        "contacts": [
+          "ALA61",
+          "ARG104",
+          "CYS118",
+          "HIS227",
+          "ILE101",
+          "LEU57",
+          "LEU63",
+          "PHE135",
+          "PHE252",
+          "SER105",
+          "SER108",
+          "SER67",
+          "TRP116",
+          "TYR125",
+          "TYR26",
+          "TYR30",
+          "VAL130",
+          "VAL64"
+        ],
+        "hbonds": [
+          [
+            2.65,
+            "SER67.OG",
+            "LIG.O42"
+          ],
+          [
+            2.71,
+            "HIS227.NE2",
+            "LIG.O40"
+          ],
+          [
+            2.75,
+            "TYR26.OH",
+            "LIG.O41"
+          ],
+          [
+            2.91,
+            "ARG104.NH1",
+            "LIG.O42"
+          ],
+          [
+            2.91,
+            "SER108.OG",
+            "LIG.O41"
+          ],
+          [
+            3.17,
+            "HIS227.NE2",
+            "LIG.O39"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.408,
+        "vina_2s_best": -10.816,
+        "cnn_score_2s": 0.6012,
+        "cnn_aff_2s": 7.627
+      },
+      "chem": {
+        "qed": 0.489,
+        "ertl_sa": 4.872,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.3744,
+        "atoms": 31,
+        "rings": 4,
+        "arom_rings": 0,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.188,
+        "pxbase_pocket_loss": 1.8681,
+        "sec": 3.03
+      }
+    },
+    {
+      "id": "crystal_3zme",
+      "source": "crystal",
+      "target": "3zme",
+      "start_id": "crystal",
+      "smiles": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 44.4,
+        "ipsae_s42": 0.1155,
+        "iptm_s42": 0.848,
+        "conf_s42": 0.9336,
+        "aff_prob_s42": 0.2252,
+        "aff_val_s42": 0.572,
+        "contacts": [
+          "ASP133",
+          "CYS125",
+          "GLU126",
+          "LEU50",
+          "PRO127",
+          "PRO128",
+          "PRO56",
+          "PRO58",
+          "THR135",
+          "THR55",
+          "VAL52"
+        ],
+        "hbonds": []
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -6.805,
+        "vina_2s_best": -7.051,
+        "cnn_score_2s": 0.9149,
+        "cnn_aff_2s": 5.09
+      },
+      "chem": {
+        "qed": 0.7234,
+        "ertl_sa": 2.464,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.6915,
+        "atoms": 22,
+        "rings": 3,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0972,
+        "pxbase_pocket_loss": 2.3627,
+        "sec": 1.53
+      }
+    },
+    {
+      "id": "crystal_4zzn",
+      "source": "crystal",
+      "target": "4zzn",
+      "start_id": "crystal",
+      "smiles": "CNC(=O)c1ccccc1Nc1cc(NC2CCOCC2)ncc1Cl",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 53.5,
+        "ipsae_s42": 0.7175,
+        "iptm_s42": 0.9867,
+        "conf_s42": 0.9774,
+        "aff_prob_s42": 0.7806,
+        "aff_val_s42": -1.301,
+        "contacts": [
+          "ALA42",
+          "ASN144",
+          "ASP101",
+          "ASP156",
+          "ASP96",
+          "CYS155",
+          "GLN95",
+          "GLU99",
+          "ILE21",
+          "LEU146",
+          "LEU97",
+          "LYS104",
+          "MET98",
+          "THR100",
+          "VAL29"
+        ],
+        "hbonds": [
+          [
+            2.86,
+            "MET98.O",
+            "LIG.N40"
+          ],
+          [
+            2.94,
+            "LYS104.NZ",
+            "LIG.O25"
+          ],
+          [
+            2.94,
+            "MET98.N",
+            "LIG.N24"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -7.616,
+        "vina_2s_best": -7.621,
+        "cnn_score_2s": 0.9483,
+        "cnn_aff_2s": 7.444
+      },
+      "chem": {
+        "qed": 0.7613,
+        "ertl_sa": 2.388,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.3481,
+        "atoms": 25,
+        "rings": 3,
+        "arom_rings": 2,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.0766,
+        "pxbase_pocket_loss": 2.7335,
+        "sec": 5.7
+      }
+    },
+    {
+      "id": "crystal_5l2m",
+      "source": "crystal",
+      "target": "5l2m",
+      "start_id": "crystal",
+      "smiles": "Cc1oc2cc3oc(=O)c(CCC(=O)N4CCCCC4)c(C)c3cc2c1C",
+      "opt_outer": null,
+      "boltz_s42": {
+        "status": "ok",
+        "sec": 64.2,
+        "ipsae_s42": 0.0109,
+        "iptm_s42": 0.4654,
+        "conf_s42": 0.4019,
+        "aff_prob_s42": 0.6041,
+        "aff_val_s42": -0.242,
+        "contacts": [
+          "ASN163",
+          "CYS295",
+          "CYS362",
+          "CYS456",
+          "GLN292",
+          "GLU361",
+          "GLY217",
+          "GLY239",
+          "GLY293",
+          "GLY363",
+          "ILE296",
+          "LEU420",
+          "LYS370",
+          "PHE164",
+          "PRO161",
+          "PRO216",
+          "SER240",
+          "SER453",
+          "TRP171",
+          "TRP367",
+          "VAL215",
+          "VAL243"
+        ],
+        "hbonds": [
+          [
+            3.07,
+            "SER240.OG",
+            "LIG.O28"
+          ],
+          [
+            3.17,
+            "SER453.OG",
+            "LIG.N42"
+          ],
+          [
+            3.24,
+            "GLU361.OE1",
+            "LIG.O28"
+          ],
+          [
+            3.39,
+            "SER240.N",
+            "LIG.O29"
+          ],
+          [
+            3.5,
+            "PRO216.O",
+            "LIG.O26"
+          ]
+        ]
+      },
+      "gnina_2s": {
+        "status": "ok",
+        "vina_2s_mean": -10.197,
+        "vina_2s_best": -10.221,
+        "cnn_score_2s": 0.6586,
+        "cnn_aff_2s": 6.182
+      },
+      "chem": {
+        "qed": 0.6434,
+        "ertl_sa": 2.464,
+        "morgan_ref": 1.0,
+        "usrcat_ref": 0.7015,
+        "atoms": 27,
+        "rings": 4,
+        "arom_rings": 3,
+        "net_charge": 0
+      },
+      "pocket_jaccard_vs_crystal": 1.0,
+      "pxbase_unseen": {
+        "status": "ok",
+        "pxbase_contact": 0.1064,
+        "pxbase_pocket_loss": 2.3368,
+        "sec": 14.82
+      }
+    }
+  ],
+  "convergence_summary": {
+    "2iok": {
+      "n_runs": 4,
+      "pairwise_2d_morgan_mean": 0.086,
+      "pairwise_3d_contact_jaccard_mean": 0.5075,
+      "vs_crystal_jaccard_mean": 0.5866,
+      "vina_2s_mean": -10.154,
+      "cnn_2s_mean": 0.5267,
+      "ipsae_s42_mean": 0.2455,
+      "pxbase_contact_mean": 0.0822,
+      "ertl_sa_mean": 3.651,
+      "qed_mean": 0.571
+    },
+    "2p15": {
+      "n_runs": 5,
+      "pairwise_2d_morgan_mean": 0.0967,
+      "pairwise_3d_contact_jaccard_mean": 0.7731,
+      "vs_crystal_jaccard_mean": 0.7382,
+      "vina_2s_mean": -10.695,
+      "cnn_2s_mean": 0.8119,
+      "ipsae_s42_mean": 0.3392,
+      "pxbase_contact_mean": 0.0973,
+      "ertl_sa_mean": 3.691,
+      "qed_mean": 0.681
+    },
+    "2v3d": {
+      "n_runs": 3,
+      "pairwise_2d_morgan_mean": 0.1161,
+      "pairwise_3d_contact_jaccard_mean": 0.6383,
+      "vs_crystal_jaccard_mean": 0.7294,
+      "vina_2s_mean": -8.897,
+      "cnn_2s_mean": 0.8386,
+      "ipsae_s42_mean": 0.156,
+      "pxbase_contact_mean": 0.0934,
+      "ertl_sa_mean": 3.621,
+      "qed_mean": 0.64
+    },
+    "3a2i": {
+      "n_runs": 2,
+      "pairwise_2d_morgan_mean": 0.0723,
+      "pairwise_3d_contact_jaccard_mean": 0.6111,
+      "vs_crystal_jaccard_mean": 0.5857,
+      "vina_2s_mean": -10.155,
+      "cnn_2s_mean": 0.5834,
+      "ipsae_s42_mean": 0.4883,
+      "pxbase_contact_mean": 0.249,
+      "ertl_sa_mean": 3.413,
+      "qed_mean": 0.716
+    },
+    "3zme": {
+      "n_runs": 4,
+      "pairwise_2d_morgan_mean": 0.105,
+      "pairwise_3d_contact_jaccard_mean": 0.3904,
+      "vs_crystal_jaccard_mean": 0.5926,
+      "vina_2s_mean": -7.965,
+      "cnn_2s_mean": 0.6981,
+      "ipsae_s42_mean": 0.1621,
+      "pxbase_contact_mean": 0.1347,
+      "ertl_sa_mean": 3.55,
+      "qed_mean": 0.718
+    },
+    "4zzn": {
+      "n_runs": 3,
+      "pairwise_2d_morgan_mean": 0.0982,
+      "pairwise_3d_contact_jaccard_mean": 0.1304,
+      "vs_crystal_jaccard_mean": 0.4109,
+      "vina_2s_mean": -8.721,
+      "cnn_2s_mean": 0.7502,
+      "ipsae_s42_mean": 0.3764,
+      "pxbase_contact_mean": 0.1084,
+      "ertl_sa_mean": 3.532,
+      "qed_mean": 0.594
+    },
+    "5l2m": {
+      "n_runs": 3,
+      "pairwise_2d_morgan_mean": 0.1,
+      "pairwise_3d_contact_jaccard_mean": 0.142,
+      "vs_crystal_jaccard_mean": 0.1616,
+      "vina_2s_mean": -10.408,
+      "cnn_2s_mean": 0.9146,
+      "ipsae_s42_mean": 0.0043,
+      "pxbase_contact_mean": 0.1221,
+      "ertl_sa_mean": 3.227,
+      "qed_mean": 0.53
+    },
+    "brd4": {
+      "n_runs": 5,
+      "pairwise_2d_morgan_mean": 0.0895,
+      "pairwise_3d_contact_jaccard_mean": 0.5862,
+      "vs_crystal_jaccard_mean": 0.6618,
+      "vina_2s_mean": -7.89,
+      "cnn_2s_mean": 0.7754,
+      "ipsae_s42_mean": 0.5775,
+      "pxbase_contact_mean": 0.1431,
+      "ertl_sa_mean": 3.556,
+      "qed_mean": 0.619
+    }
+  }
+}
