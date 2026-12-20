@@ -50,7 +50,7 @@ ROOT = Path("/work3/s224177/stitching_mol_20261219")
 def _dock_worker(args_tuple):
     target, smi = args_tuple
     try:
-        res = dock_one(target, smi)
+        res = dock_one((0, smi, target))
         return smi, res.get("vina")
     except Exception:
         return smi, None
