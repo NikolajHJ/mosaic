@@ -117,7 +117,7 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 
 ---
 
-## 4. Independent Held-Out Boltz-2 Verification Across 5 Targets (`avg (best)`, Zero Boltz-2 Supervision)
+## 4. Independent Held-Out Boltz-2 Verification Across 7 Targets (`avg (best)`, Zero Boltz-2 Supervision)
 
 ### BRD4 (67 candidates across Wave 1 + LE-Compact Wave 2)
 | Method (Zero Boltz-2 Supervision) | n | Boltz-2 ipSAE | Boltz-2 ipTM | Boltz-2 AffP | Boltz-2 AffV (lower = tighter) | Vina (kcal/mol) |
@@ -156,6 +156,19 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 - `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.340 (+0.180)`** (`0.63` log-IC50 tighter than crystal), `ipSAE = 0.542 (0.701)`, **`Vina = -12.253 (-12.338)`**.
 - `le_LE_local_wip_w00`: `ipSAE = 0.666 (0.726)`, `ipTM = 0.931 (0.945)`, `Vina = -11.184 (-12.544)`.
 - Controls note (transparent): `v2_ctrl_vae_prior` had two sulfur-containing hits with strong Boltz-2 `AffV = -0.072 / -0.052` (though weak Vina `-8.44 / -8.48` vs `-12.34` for stitched hits, and lower `AffP` than zero-Vina `B1`).
+
+### 5L2M (26 candidates, 24 ok)
+- Crystal reference `ref_crystal_5l2m` (493 residues, single-sequence `msa: empty`): `ipSAE = 0.022`, `ipTM = 0.362`, `AffP = 0.546`, `AffV = +0.643`.
+- **Zero-gallery `v3_B3_gp_ucb_nogal_lc16` (`VAE-v3-Broad`):** **`AffV = -0.725 (-0.880)`** (`1.52` log-IC50 tighter than crystal!), **`AffP = 0.676 (0.702)`**, `ipSAE = 0.025 (0.026)`, `ipTM = 0.397 (0.399)`, **`Vina = -13.666 (-13.816)`**.
+- `le_LE_local_wip_w00`: **`AffV = +0.175 (-0.802)`**, **`AffP = 0.697 (0.738)`**, `ipSAE = 0.024 (0.034)`, `Vina = -10.749 (-10.895)`.
+- `v2_B3_pareto_gal_w50_k4`: **`AffV = -0.170 (-0.282)`**, **`ipSAE = 0.030 (0.045)`** (2× crystal), **`ipTM = 0.415 (0.517)`**, `Vina = -11.508 (-11.784)`, `QED = 0.634–0.767`.
+- Zero-Vina `v2_B1_px_only_direct` / `gal_w45`: **`AffV = +0.211 (-0.304)`**, **`ipSAE = 0.031 (0.044)`** (beats both crystal and controls `+0.673 / +0.522` with zero Vina and zero Boltz-2).
+
+### 2V3D (20 candidates, 20 ok)
+- Crystal reference `ref_crystal_2v3d`: `ipSAE = 0.110`, `ipTM = 0.830`, `AffP = 0.485`, `AffV = +1.106`, `QED = 0.465`.
+- **Zero-gallery `v3_B3_gp_ucb_nogal_lc16` (`VAE-v3-Broad`):** **`ipSAE = 0.159`**, **`ipTM = 0.859`** (beats crystal on both interface metrics!), **`AffV = +1.018`** (beats crystal!), `Vina = -9.498`, **`QED = 0.778`**.
+- `le_LE_global_gal_w50_k4`: **`AffV = -0.085 (-0.695)`** (`1.80` log-IC50 tighter than crystal, beating both controls `+0.791 / +0.325`), **`AffP = 0.412 (0.535)`**, `Vina = -8.821 (-9.509)`, **`QED = 0.881`**.
+- `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.114 (-0.114)`**, `AffP = 0.370 (0.518)`, `Vina = -9.365 (-9.996)`, `QED = 0.775–0.806`. Zero-Vina `v2_B1_px_only_gal_w45`: **`AffV = +0.301 (+0.106)`**.
 
 ---
 
