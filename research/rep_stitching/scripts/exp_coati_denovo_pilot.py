@@ -61,9 +61,9 @@ def optimize_gp_points(U_tr: torch.Tensor, gp: DifferentiableRBFGP, init_pts: to
                        trust_cos: float = 0.30, unit_norm_target: float = 1.0,
                        split_d: int | None = None) -> torch.Tensor:
     """Differentiable Adam ascent on GP-UCB inside a cosine trust region around anchor manifold."""
-    X = init_pts.clone().detach().double().requires_grad_(True)
+    X = init_pts.clone().detach().float().requires_grad_(True)
     opt = torch.optim.Adam([X], lr=lr)
-    U_ref = U_tr.double()
+    U_ref = U_tr.float()
     U_ref_n = F.normalize(U_ref, dim=1)
     for _ in range(n_steps):
         opt.zero_grad()
@@ -77,7 +77,7 @@ def optimize_gp_points(U_tr: torch.Tensor, gp: DifferentiableRBFGP, init_pts: to
         cos_tr = (F.normalize(xn, dim=1) @ U_ref_n.T).max(dim=1).values
         tr_pen = F.relu(trust_cos - cos_tr).pow(2).sum() * 10.0
         sim_self = F.normalize(xn, dim=1) @ F.normalize(xn, dim=1).T
-        repel = F.relu(sim_self - torch.eye(len(X), dtype=torch.double) - 0.85).pow(2).sum() * 2.0
+        repel = F.relu(sim_self - torch.eye(len(X), dtype=torch.float32) - 0.85).pow(2).sum() * 2.0
         loss = -ucb.sum() + tr_pen + repel
         loss.backward()
         opt.step()
@@ -174,8 +174,8 @@ def run_target(target: str, enc, tok, mols, Y_coati: torch.Tensor, valid_coati: 
         return yh * (target_norm / (yh.norm(dim=1, keepdim=True) + 1e-8))
 
     # Build Zero-Boltz-2 composite score on all training anchors (trunk contact + Vina + QED - SA)
-    px_c = np.asarray(px_main["contact_mean"][:n_mols], dtype=np.float64)[tr_idx]
-    bz_c = np.asarray(bz_main["contact_mean"][:n_mols], dtype=np.float64)[tr_idx]
+    px_c = np.asarray(px_main["contact_prob"][:n_mols], dtype=np.float64)[tr_idx]
+    bz_c = np.asarray(bz_main["pocket_contact_mean"][:n_mols], dtype=np.float64)[tr_idx]
     v_tr = np.array([float(vina_by_idx[int(i)]["vina"]) if int(i) in vina_by_idx and vina_by_idx[int(i)].get("vina") is not None else -6.0 for i in tr_idx])
     q_tr, sa_tr = [], []
     for i in tr_idx:
@@ -223,17 +223,18 @@ def run_target(target: str, enc, tok, mols, Y_coati: torch.Tensor, valid_coati: 
     # Arm 3: COATI_BoltzGuided_Zpullback (optimize directly in COATI z-space via combined Z-GP + pulled-back U-GP!)
     # Inverse stitcher: COATI z -> Protenix+Boltz2 u
     M_inv = maps.fit_ridge(Y_tr, U_tr)
-    Z_init_3 = Y_tr[s_pos[top_bz]].clone().detach().double()
+    Z_init_3 = Y_tr[s_pos[top_bz]].clone().detach().float()
     Z_init_3 = (Z_init_3 + 0.15 * torch.randn_like(Z_init_3)).requires_grad_(True)
     opt3 = torch.optim.Adam([Z_init_3], lr=0.06)
-    Y_ref_n = F.normalize(Y_tr.double(), dim=1)
-    W_inv_A = M_inv.A.double()
-    b_inv = M_inv.b.double()
+    Y_ref_n = F.normalize(Y_tr.float(), dim=1)
+    mu_s_inv = M_inv.mu_s.float()
+    L_inv = M_inv.L.float()
+    mu_t_inv = M_inv.mu_t.float()
     for _ in range(80):
         opt3.zero_grad()
         zn = F.normalize(Z_init_3, dim=1) * target_norm
         mu_z, sd_z = gp_bz_z.predict(zn)
-        u_hat = zn @ W_inv_A + b_inv
+        u_hat = (zn - mu_s_inv) @ L_inv + mu_t_inv
         u_hat_n = torch.cat([F.normalize(u_hat[:, :d_px], dim=1), F.normalize(u_hat[:, d_px:], dim=1)], dim=1)
         mu_u, sd_u = gp_bz_u.predict(u_hat_n)
         mu_zbz, _ = gp_zbz.predict(u_hat_n)
@@ -241,7 +242,7 @@ def run_target(target: str, enc, tok, mols, Y_coati: torch.Tensor, valid_coati: 
         cos_tr = (F.normalize(zn, dim=1) @ Y_ref_n.T).max(dim=1).values
         tr_pen = F.relu(0.45 - cos_tr).pow(2).sum() * 10.0
         sim_s = F.normalize(zn, dim=1) @ F.normalize(zn, dim=1).T
-        repel = F.relu(sim_s - torch.eye(len(zn), dtype=torch.double) - 0.85).pow(2).sum() * 2.0
+        repel = F.relu(sim_s - torch.eye(len(zn), dtype=torch.float32) - 0.85).pow(2).sum() * 2.0
         loss = -obj.sum() + tr_pen + repel
         loss.backward()
         opt3.step()
