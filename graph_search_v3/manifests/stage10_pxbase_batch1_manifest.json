@@ -1,0 +1,79 @@
+[
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "C=C1CCC=CC=C1C(=O)CC1(F)CC=NN2C(C)c3cc(C(N)=O)ccc3CC21"
+  },
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_2v3d_c25",
+    "target": "2v3d",
+    "start_id": "blank_c25",
+    "smi": "C=C(Cc1cc(N)cc2c1CCCCC2)Nc1c(O)ncc2c1CC=CO2"
+  },
+  {
+    "method": "v32_clean_pains_gate",
+    "label": "v32clean_brd4_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)Nc1ccc2c(n1)CC2c1c(C)c(Cl)cc2c1CCCC(=O)C2"
+  },
+  {
+    "method": "v33_deep30_clean",
+    "label": "v33_deep30_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "CC1CC=C2C(=O)OCC2C(=Cc2cc(O)cc(O)c2)C1"
+  },
+  {
+    "method": "v32_deep30",
+    "label": "deep30_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "O=C1C=CCC1=C1OCC(=C(C(=O)CC(=O)C2Cc3ccccc3C2)C(F)F)C1=O"
+  },
+  {
+    "method": "v32_deep30",
+    "label": "deep30_4zzn_benz",
+    "target": "4zzn",
+    "start_id": "benzene",
+    "smi": "NC1=CC=C(O)NC1=C(C1=C2C=Cc3ccccc3C=C2NC(=O)C1)c1ccncc1"
+  },
+  {
+    "method": "v32_deep30",
+    "label": "deep30_brd4_benz",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "COc1nc2[nH]nc(C)c2cc1C=C1CNC2=C1C(=O)CC2=CN"
+  },
+  {
+    "method": "v32_deep30",
+    "label": "deep30_brd4_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "Nc1cncc(C(=CCCc2cccc3c4c(ccc23)C(N2CCOC(=O)C2)=NC4)C(F)F)c1"
+  },
+  {
+    "method": "v32_deep30",
+    "label": "deep30_brd4_rand1",
+    "target": "brd4",
+    "start_id": "rand_viable_01",
+    "smi": "COCC(=O)NC1COC(=O)N(C)N1c1cc2sc(C(C)=O)cc2c2occc12"
+  },
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_brd4_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "O=C1C=COC1=C1CC=CC1=C1C=CC(c2ccccc2Br)C1"
+  },
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_brd4_benz",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "C=C1N=CN=C1C(=CO)c1cc2c(O)c(-c3c(NC(C)=O)coc3Br)cc-2cn(C)c1=O"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "C=C1CCC=CC=C1C(=O)CC1(F)CC=NN2C(C)c3cc(C(N)=O)ccc3CC21"
+  },
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_2v3d_c25",
+    "target": "2v3d",
+    "start_id": "blank_c25",
+    "smi": "C=C(Cc1cc(N)cc2c1CCCCC2)Nc1c(O)ncc2c1CC=CO2"
+  },
+  {
+    "method": "v32_clean_pains_gate",
+    "label": "v32clean_brd4_c25",
+    "target": "brd4",
+    "start_id": "blank_c25",
+    "smi": "CC(=O)Nc1ccc2c(n1)CC2c1c(C)c(Cl)cc2c1CCCC(=O)C2"
+  },
+  {
+    "method": "v33_deep30_clean",
+    "label": "v33_deep30_2p15_c25",
+    "target": "2p15",
+    "start_id": "blank_c25",
+    "smi": "CC1CC=C2C(=O)OCC2C(=Cc2cc(O)cc(O)c2)C1"
+  }
+]
