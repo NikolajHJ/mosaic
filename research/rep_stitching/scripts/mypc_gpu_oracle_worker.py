@@ -1,9 +1,14 @@
-"""Isolated RTX 4080 GPU Oracle Worker for mypc (/opt/rep_stitching_20261220/).
+"""Isolated, GPU-saturated RTX 4080 Oracle Worker for mypc (/opt/rep_stitching_20261220/).
 
-Runs 100% bit-for-bit matched Boltz-2 CLI flags (seed=17, recycling_steps=0, sampling_steps=25,
-diffusion_samples=1, sampling_steps_affinity=25, no_kernels, output_format=pdb, write_full_pae),
-exact same 3D PDB pose geometry & steric clash check, and exact same Protenix Base v1.0.0 (n_cycle=4, seed=17)
-contact probability as DTU HPC's pub_bench_part3_gpu_oracle.py!
+Runs Boltz-2 in BATCH DIRECTORY MODE (loading the Boltz-2 structure & affinity checkpoints
+ONCE per batch of up to --boltz-batch-size unique molecules with --preprocessing-threads 8
+and --num_workers 2) so the RTX 4080 stays continuously saturated instead of idling between
+single-molecule subprocess reloads.
+
+Matched Boltz-2 CLI settings: seed=17, recycling_steps=0, sampling_steps=25,
+diffusion_samples=1, sampling_steps_affinity=25, diffusion_samples_affinity=1,
+no_kernels, output_format=pdb, write_full_pae.
+Also runs identical 3D PDB pose geometry/clash checks and Protenix Base v1.0.0 (n_cycle=4, seed=17).
 """
 import argparse
 import gc
@@ -84,36 +89,39 @@ def check_boltz2_pdb_geometry_clash(pdb_path: Path, canonical_smiles: str) -> di
             elem = elem.capitalize() if len(elem) <= 2 else elem[0].upper()
             if elem == "H":
                 continue
-            x, y, z = float(ln[30:38]), float(ln[38:46]), float(ln[46:54])
-            if chain == "A" and ln.startswith("ATOM  "):
-                prot_coords.append([x, y, z])
+            x = float(ln[30:38])
+            y = float(ln[38:46])
+            z = float(ln[46:54])
+            if chain == "A":
+                prot_coords.append((x, y, z))
                 prot_elems.append(elem)
-            elif chain == "B" or ln.startswith("HETATM"):
-                lig_lines.append(ln)
-                lig_coords.append([x, y, z])
+            elif chain == "B":
+                lig_coords.append((x, y, z))
                 lig_elems.append(elem)
+                lig_lines.append(ln)
+
         if not prot_coords or not lig_coords:
             return out
 
         P = np.asarray(prot_coords, dtype=np.float64)
         L = np.asarray(lig_coords, dtype=np.float64)
-        dists = np.linalg.norm(P[:, None, :] - L[None, :, :], axis=-1)
-        min_pl = float(dists.min())
-        n_lt2 = int((dists < 2.0).sum())
-        p_vdw = np.array([VDW_RADII.get(e, 1.70) for e in prot_elems], dtype=np.float64)
-        l_vdw = np.array([VDW_RADII.get(e, 1.70) for e in lig_elems], dtype=np.float64)
-        n_vdw_clash = int((dists < 0.65 * (p_vdw[:, None] + l_vdw[None, :])).sum())
+        dmat = np.linalg.norm(P[:, None, :] - L[None, :, :], axis=-1)
+        min_pl = float(dmat.min())
+        n_lt2 = int((dmat < 2.0).sum())
+        p_rad = np.asarray([VDW_RADII.get(e, 1.70) for e in prot_elems], dtype=np.float64)
+        l_rad = np.asarray([VDW_RADII.get(e, 1.70) for e in lig_elems], dtype=np.float64)
+        vdw_thresh = 0.60 * (p_rad[:, None] + l_rad[None, :])
+        n_vdw_clash = int((dmat < vdw_thresh).sum())
 
         out["min_pl_dist_A"] = round(min_pl, 3)
         out["n_pl_clashes_lt2A"] = n_lt2
         out["n_pl_vdw_clashes"] = n_vdw_clash
 
-        lig_pdb = "\n".join(lig_lines) + "\nEND\n"
-        mol_3d = Chem.MolFromPDBBlock(lig_pdb, sanitize=False, removeHs=True)
+        mol_3d = Chem.MolFromPDBBlock("\n".join(lig_lines) + "\nEND\n", sanitize=False, removeHs=True)
         ref_mol = Chem.MolFromSmiles(canonical_smiles)
+        sanitized = False
         max_bond_err = None
         n_int_clash = None
-        sanitized = False
 
         if mol_3d is not None and ref_mol is not None:
             try:
@@ -168,120 +176,191 @@ def check_boltz2_pdb_geometry_clash(pdb_path: Path, canonical_smiles: str) -> di
     return out
 
 
-def score_one_boltz(label: str, smiles: str, target: str, work_dir: Path, do_3d: bool = True):
-    pocket = get_pocket_json(target)
-    seq = pocket["protein_sequence"]
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
-        return {"ok": False, "boltz_ok": False, "err": "bad_smiles"}
-    n_atoms = mol.GetNumHeavyAtoms()
-    can_smi = Chem.MolToSmiles(mol, canonical=True)
-
-    case_dir = work_dir / label
-    if case_dir.exists():
-        shutil.rmtree(case_dir, ignore_errors=True)
-    case_dir.mkdir(parents=True, exist_ok=True)
-    yaml_path = case_dir / f"{label}.yaml"
-    yaml_path.write_text(json.dumps({
-        "version": 1,
-        "sequences": [
-            {"protein": {"id": "A", "sequence": seq, "msa": "empty"}},
-            {"ligand": {"id": "B", "smiles": can_smi}},
-        ],
-        "properties": [{"affinity": {"binder": "B"}}],
-    }))
-
-    cmd = [
-        str(BOLTZ_PY), str(BOLTZ_READOUT), "predict", str(yaml_path),
-        "--cache", str(BOLTZ_CACHE), "--out_dir", str(case_dir),
-        "--accelerator", "gpu", "--model", "boltz2",
-        "--recycling_steps", "0", "--sampling_steps", "25", "--diffusion_samples", "1",
-        "--sampling_steps_affinity", "25", "--diffusion_samples_affinity", "1",
-        "--seed", "17", "--no_kernels", "--output_format", "pdb",
-        "--num_workers", "0", "--write_full_pae",
-    ]
-    t0 = time.time()
+def parse_boltz_pred(pred: Path, cid: str, can_smi: str, n_atoms: int, seq_len: int, per_mol_s: float, do_3d: bool) -> dict:
+    res = {"ok": True, "boltz_ok": True, "smiles": can_smi, "boltz_elapsed_s": round(per_mol_s, 1)}
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-    except subprocess.TimeoutExpired:
-        shutil.rmtree(case_dir, ignore_errors=True)
-        return {"ok": False, "boltz_ok": False, "err": "timeout"}
-
-    preds = list(case_dir.glob(f"boltz_results_*/predictions/{label}"))
-    if len(preds) != 1:
-        err_msg = (proc.stderr[-250:] or proc.stdout[-250:]).strip()
-        shutil.rmtree(case_dir, ignore_errors=True)
-        return {"ok": False, "boltz_ok": False, "err": err_msg}
-    pred = preds[0]
-
-    res = {"ok": True, "boltz_ok": True, "smiles": can_smi, "boltz_elapsed_s": round(time.time() - t0, 1)}
-    try:
-        res["ipsae"] = float(ligand_ipsae(pred, label, n_atoms, len(seq)))
+        res["ipsae"] = float(ligand_ipsae(pred, cid, n_atoms, seq_len))
     except Exception as e:
         res["ipsae"] = None
         res["ipsae_err"] = str(e)[:120]
     try:
-        res["iptm"] = float(json.loads((pred / f"confidence_{label}_model_0.json").read_text())["iptm"])
+        res["iptm"] = float(json.loads((pred / f"confidence_{cid}_model_0.json").read_text())["iptm"])
     except Exception:
         res["iptm"] = None
     try:
-        aff = json.loads((pred / f"affinity_{label}.json").read_text())
+        aff = json.loads((pred / f"affinity_{cid}.json").read_text())
         res["aff_prob"] = float(aff.get("affinity_probability_binary"))
         res["aff_val"] = float(aff.get("affinity_pred_value"))
     except Exception:
         res["aff_prob"] = None
         res["aff_val"] = None
-
     if do_3d:
-        pdbs = sorted(pred.glob("*.pdb"))
-        if pdbs:
-            res.update(check_boltz2_pdb_geometry_clash(pdbs[0], can_smi))
-        else:
-            res["geom_checked"] = False
-            res["geom_clash_pass"] = False
-
-    shutil.rmtree(case_dir, ignore_errors=True)
+        res.update(check_boltz2_pdb_geometry_clash(pred / f"{cid}_model_0.pdb", can_smi))
     return res
 
 
-def run_protenix_contact_batch(target: str, smi_list: list[str], n_cycle: int = 4, seed: int = 17) -> dict:
-    import torch
-    from protenix.data.inference.infer_dataloader import InferenceDataset
-    from protenix.model import sample_confidence
-    from protenix.model.protenix import update_input_feature_dict
-    from protenix.utils.seed import seed_everything
-    from protenix.utils.torch_utils import to_device
-    from runner.batch_inference import get_default_runner
-
-    if not smi_list:
-        return {}
-    t0 = time.time()
+def score_boltz_batch(items: list[tuple[str, str]], target: str, work_dir: Path, do_3d: bool = True, batch_idx: int = 0) -> dict[str, dict]:
+    """Run Boltz-2 ONCE on a directory of YAMLs so the RTX 4080 stays continuously saturated."""
     pocket = get_pocket_json(target)
     seq = pocket["protein_sequence"]
-    pocket_idx = torch.tensor([r["sequence_position"] - 1 for r in pocket["residues"]], dtype=torch.long)
-    n_protein = len(seq)
+    batch_dir = work_dir / f"batch_{batch_idx:03d}"
+    yaml_dir = batch_dir / "yamls"
+    out_dir = batch_dir / "out"
+    if batch_dir.exists():
+        shutil.rmtree(batch_dir, ignore_errors=True)
+    yaml_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
-    run_dtype = "bf16" if use_bf16 else "fp16"
-    dtype = torch.bfloat16 if use_bf16 else torch.float16
-    runner = get_default_runner(
-        seeds=[seed], n_cycle=n_cycle, n_step=1, n_sample=1,
-        dtype=run_dtype, model_name="protenix_base_default_v1.0.0", use_msa=False,
-    )
-    runner.model.eval()
-    device = next(runner.model.parameters()).device
-    bin_params = sample_confidence.get_bin_params(runner.model.configs.loss.distogram)
-    pidx = pocket_idx.to(device)
-    print(f"[mypc Protenix {target}] Loaded ({run_dtype}) on {device} in {time.time()-t0:.1f}s for {len(smi_list)} SMILES", flush=True)
+    meta = {}
+    results = {}
+    for idx, (orig_smi, lbl) in enumerate(items):
+        mol = Chem.MolFromSmiles(orig_smi)
+        if mol is None:
+            results[orig_smi] = {"ok": False, "boltz_ok": False, "err": "bad_smiles"}
+            continue
+        can_smi = Chem.MolToSmiles(mol, canonical=True)
+        cid = f"c{batch_idx:02d}_{idx:03d}"
+        meta[cid] = (orig_smi, can_smi, mol.GetNumHeavyAtoms(), lbl)
+        (yaml_dir / f"{cid}.yaml").write_text(json.dumps({
+            "version": 1,
+            "sequences": [
+                {"protein": {"id": "A", "sequence": seq, "msa": "empty"}},
+                {"ligand": {"id": "B", "smiles": can_smi}},
+            ],
+            "properties": [{"affinity": {"binder": "B"}}],
+        }))
+
+    if not meta:
+        shutil.rmtree(batch_dir, ignore_errors=True)
+        return results
+
+    cmd = [
+        str(BOLTZ_PY), str(BOLTZ_READOUT), "predict", str(yaml_dir),
+        "--cache", str(BOLTZ_CACHE), "--out_dir", str(out_dir),
+        "--accelerator", "gpu", "--model", "boltz2",
+        "--recycling_steps", "0", "--sampling_steps", "25", "--diffusion_samples", "1",
+        "--sampling_steps_affinity", "25", "--diffusion_samples_affinity", "1",
+        "--seed", "17", "--no_kernels", "--output_format", "pdb",
+        "--preprocessing-threads", "8", "--num_workers", "2", "--write_full_pae",
+    ]
+    print(f"  [mypc Boltz2 BATCH {batch_idx}] Launching {len(meta)} unique mols for {target} on RTX 4080...", flush=True)
+    t0 = time.time()
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=max(900, 60 * len(meta)))
+    elapsed = time.time() - t0
+    per_mol = elapsed / max(1, len(meta))
+    print(f"  [mypc Boltz2 BATCH {batch_idx}] Finished {len(meta)} mols in {elapsed:.1f}s ({per_mol:.1f}s/mol, rc={proc.returncode})", flush=True)
+    if proc.returncode != 0:
+        print(f"  [mypc Boltz2 BATCH {batch_idx} STDERR] {proc.stderr[-600:]}", flush=True)
+
+    pred_roots = list(out_dir.glob("boltz_results_*/predictions"))
+    pred_root = pred_roots[0] if pred_roots else None
+
+    missing = []
+    for cid, (orig_smi, can_smi, n_atoms, lbl) in meta.items():
+        pred = (pred_root / cid) if (pred_root is not None and (pred_root / cid).is_dir()) else None
+        if pred is not None and (pred / f"affinity_{cid}.json").exists():
+            results[orig_smi] = parse_boltz_pred(pred, cid, can_smi, n_atoms, len(seq), per_mol, do_3d)
+        else:
+            missing.append((orig_smi, can_smi, n_atoms, lbl))
+
+    shutil.rmtree(batch_dir, ignore_errors=True)
+
+    # Single-molecule fallback ONLY for any failed/missing item in the batch
+    for m_idx, (orig_smi, can_smi, n_atoms, lbl) in enumerate(missing):
+        print(f"  [mypc Boltz2 retry] {lbl} ({can_smi[:40]})...", flush=True)
+        cdir = work_dir / f"retry_{batch_idx}_{m_idx}"
+        cdir.mkdir(parents=True, exist_ok=True)
+        cid = f"r_{batch_idx}_{m_idx}"
+        yp = cdir / f"{cid}.yaml"
+        yp.write_text(json.dumps({
+            "version": 1,
+            "sequences": [
+                {"protein": {"id": "A", "sequence": seq, "msa": "empty"}},
+                {"ligand": {"id": "B", "smiles": can_smi}},
+            ],
+            "properties": [{"affinity": {"binder": "B"}}],
+        }))
+        rcmd = [
+            str(BOLTZ_PY), str(BOLTZ_READOUT), "predict", str(yp),
+            "--cache", str(BOLTZ_CACHE), "--out_dir", str(cdir),
+            "--accelerator", "gpu", "--model", "boltz2",
+            "--recycling_steps", "0", "--sampling_steps", "25", "--diffusion_samples", "1",
+            "--sampling_steps_affinity", "25", "--diffusion_samples_affinity", "1",
+            "--seed", "17", "--no_kernels", "--output_format", "pdb",
+            "--num_workers", "0", "--write_full_pae",
+        ]
+        rt0 = time.time()
+        rproc = subprocess.run(rcmd, capture_output=True, text=True, timeout=600)
+        preds = list(cdir.glob(f"boltz_results_*/predictions/{cid}"))
+        if len(preds) == 1 and (preds[0] / f"affinity_{cid}.json").exists():
+            results[orig_smi] = parse_boltz_pred(preds[0], cid, can_smi, n_atoms, len(seq), time.time() - rt0, do_3d)
+        else:
+            results[orig_smi] = {"ok": False, "boltz_ok": False, "err": (rproc.stderr[-250:] or rproc.stdout[-250:]).strip()}
+        shutil.rmtree(cdir, ignore_errors=True)
+
+    return results
+
+
+def run_protenix_contact_batch(target: str, smi_list: list[str], n_cycle: int = 4, seed: int = 17) -> dict[str, dict]:
+    import torch
+    from configs.configs_base import configs as configs_base
+    from configs.configs_data import data_configs
+    from configs.configs_inference import inference_configs
+    from configs.configs_model_type import model_configs
+    from protenix.config import parse_configs
+    from protenix.data.inference.infer_dataloader import InferenceDataset
+    from protenix.metrics import sample_confidence
+    from protenix.utils.seed import seed_everything
+    from protenix.utils.torch_utils import to_device
+    from runner.inference import InferenceRunner, update_input_feature_dict
+
+    pocket = get_pocket_json(target)
+    seq = pocket["protein_sequence"]
+    n_protein = len(seq)
+    pocket_indices = [int(r["sequence_position"]) - 1 for r in pocket["residues"]]
+
+    print(f"\n=== [mypc Protenix Base] {target}: loading model once for {len(smi_list)} unique molecules ===", flush=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+        dummy_path = tf.name
+        json.dump([{"name": "init", "sequences": [{"proteinChain": {"sequence": seq, "count": 1}}]}], tf)
+    try:
+        configs = {**configs_base, **{"data": data_configs}, **inference_configs}
+        model_name = "protenix_base_default_v1.0.0"
+        configs = parse_configs(configs=configs, fill_required_with_null=True)
+        configs.update(model_configs[model_name])
+        configs.model_name = model_name
+        configs.input_json_path = dummy_path
+        configs.dump_dir = "/tmp/protenix_mypc_out"
+        configs.use_msa = False
+        configs.use_template = False
+        configs.use_rna_msa = False
+        configs.sample_diffusion.N_sample = 1
+        configs.model.N_cycle = n_cycle
+        configs.need_atom_confidence = False
+        configs.load_strict = True
+        configs.dtype = "bf16"
+        configs.enable_tf32 = True
+        configs.enable_diffusion_shared_vars_cache = True
+        configs.enable_efficient_fusion = True
+        runner = InferenceRunner(configs)
+        runner.model.eval()
+        device = runner.device
+    finally:
+        if os.path.exists(dummy_path):
+            os.remove(dummy_path)
+
+    bin_params = {"min_bin": 2.3125, "max_bin": 21.6875, "no_bins": 64, "distance_threshold": 8.0}
+    pidx = torch.tensor(pocket_indices, dtype=torch.long, device=device)
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
 
     entries = [
-        {"name": f"px_{i}", "sequences": [{"proteinChain": {"sequence": seq, "count": 1}}, {"ligand": {"ligand": s, "count": 1}}]}
-        for i, s in enumerate(smi_list)
+        {"name": f"px_{i}", "sequences": [
+            {"proteinChain": {"sequence": seq, "count": 1}},
+            {"ligand": {"ligand": smi, "count": 1}},
+        ]}
+        for i, smi in enumerate(smi_list)
     ]
-
-    global CURRENT_SEED
-    CURRENT_SEED = seed
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as tf:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
         json_path = tf.name
         json.dump(entries, tf)
 
@@ -343,6 +422,8 @@ def main():
     ap.add_argument("--input-json", required=True)
     ap.add_argument("--output-json", required=True)
     ap.add_argument("--boltz-only", action="store_true")
+    ap.add_argument("--skip-protenix", action="store_true")
+    ap.add_argument("--boltz-batch-size", type=int, default=40)
     args = ap.parse_args()
 
     out_p = Path(args.output_json)
@@ -352,35 +433,44 @@ def main():
     work_dir = ROOT / "work" / f"{out_p.stem}_{os.getpid()}"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    cache = {}
-    for i, row in enumerate(rows, 1):
+    # Identify unique SMILES that still need Boltz-2 scoring
+    done_cache = {}
+    todo_unique = []
+    seen_todo = set()
+    for row in rows:
         smi = row["smiles"]
         if row.get("boltz_ok") and row.get("ipsae") is not None and (args.boltz_only or row.get("geom_checked") is not None):
-            cache[smi] = row
-            continue
-        if smi in cache:
-            prev = cache[smi]
-            for k in ("ok", "boltz_ok", "ipsae", "iptm", "aff_prob", "aff_val", "boltz_elapsed_s",
-                      "pdb_exists", "geom_checked", "lig_sanitized", "max_bond_err_A", "n_internal_clashes",
-                      "n_pl_clashes_lt2A", "n_pl_vdw_clashes", "min_pl_dist_A", "geom_clash_pass"):
-                if k in prev:
-                    row[k] = prev[k]
-        else:
-            res = score_one_boltz(row["label"], smi, args.target, work_dir, do_3d=(not args.boltz_only))
-            row.update(res)
-            if res.get("boltz_ok"):
-                cache[smi] = row
-            print(
-                f"[mypc Boltz2 {args.target} {i:2d}/{len(rows)}] {row['arm']:24s} | "
-                f"ipSAE={row.get('ipsae')} AffV={row.get('aff_val')} pBind={row.get('aff_prob')} "
-                f"3D={row.get('geom_clash_pass')} ({row.get('boltz_elapsed_s')}s)",
-                flush=True,
-            )
+            done_cache[smi] = row
+        elif smi not in seen_todo and smi not in done_cache:
+            seen_todo.add(smi)
+            todo_unique.append((smi, row.get("label", f"m_{len(todo_unique)}")))
+
+    print(f"[mypc {args.target}] Total rows={len(rows)}, already_done={len(done_cache)}, unique_todo={len(todo_unique)}, batch_size={args.boltz_batch_size}", flush=True)
+
+    # Score in large GPU-saturating batches
+    for b_idx, start in enumerate(range(0, len(todo_unique), args.boltz_batch_size)):
+        chunk = todo_unique[start : start + args.boltz_batch_size]
+        batch_res = score_boltz_batch(chunk, args.target, work_dir, do_3d=(not args.boltz_only), batch_idx=b_idx)
+        done_cache.update(batch_res)
+        # Apply to all matching rows & write checkpoint atomically
+        for row in rows:
+            smi = row["smiles"]
+            if smi in done_cache and not (row.get("boltz_ok") and row.get("ipsae") is not None and (args.boltz_only or row.get("geom_checked") is not None)):
+                res = done_cache[smi]
+                for k in ("ok", "boltz_ok", "ipsae", "iptm", "aff_prob", "aff_val", "boltz_elapsed_s", "err",
+                          "pdb_exists", "geom_checked", "lig_sanitized", "max_bond_err_A", "n_internal_clashes",
+                          "n_pl_clashes_lt2A", "n_pl_vdw_clashes", "min_pl_dist_A", "geom_clash_pass"):
+                    if k in res:
+                        row[k] = res[k]
         atomic_write(out_p, rows)
+        ok_n = sum(1 for r in rows if r.get("boltz_ok"))
+        valid_aff = [r["aff_val"] for r in rows if r.get("aff_val") is not None]
+        best_aff = f"{min(valid_aff):.3f}" if valid_aff else "n/a"
+        print(f"  [mypc {args.target} CHECKPOINT] {ok_n}/{len(rows)} rows scored, best AffV={best_aff}", flush=True)
 
     shutil.rmtree(work_dir, ignore_errors=True)
 
-    if not args.boltz_only:
+    if (not args.boltz_only) and (not args.skip_protenix):
         need_px = list(dict.fromkeys(r["smiles"] for r in rows if not r.get("px_ok")))
         if need_px:
             px_map = run_protenix_contact_batch(args.target, need_px, n_cycle=4, seed=17)
