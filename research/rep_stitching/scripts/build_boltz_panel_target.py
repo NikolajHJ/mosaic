@@ -58,6 +58,14 @@ def main():
                 for j, r in enumerate(le["summary"][arm]["top5"][:3]):
                     add(f"le_{t}_{arm}_{j}", f"le_{arm}", r)
 
+    v3_p = ROOT / f"results/pilot2_v3_unified_{t}.json"
+    if v3_p.exists():
+        v3 = json.loads(v3_p.read_text())
+        for arm in ["B2_linear_pareto_nogal_lc16", "B3_gp_ucb_nogal_lc16"]:
+            if arm in v3["summary"]:
+                for j, r in enumerate(v3["summary"][arm]["top5"][:3]):
+                    add(f"v3_{t}_{arm}_{j}", f"v3_{arm}", r)
+
     out = ROOT / f"data/boltz_panel_{t}_wave1.json"
     out.write_text(json.dumps(panel, indent=2) + "\n")
     print(f"Wrote {len(panel)} {t.upper()} candidates to {out}")
