@@ -120,6 +120,7 @@ def main():
     ap.add_argument("--target", default="brd4")
     ap.add_argument("--extra-tags", nargs="+", default=["p4r1", "p4r2only", "p4r3only"])
     ap.add_argument("--out-tag", default="p5_v3")
+    ap.add_argument("--vae-ckpt", default="selfies_vae_chem_v3_broad_z192.pt")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
 
@@ -151,7 +152,7 @@ def main():
     tr_idx = np.array([i for i in range(1536) if ok_both[i]])
     tr_pos_by_idx = {int(ai): p for p, ai in enumerate(tr_idx)}
 
-    ckpt = torch.load(ROOT / "models/selfies_vae_chem_v3_broad_z192.pt", map_location="cpu", weights_only=True)
+    ckpt = torch.load(ROOT / "models" / args.vae_ckpt, map_location="cpu", weights_only=True)
     vocab, max_len = ckpt["vocab"], ckpt["max_len"]
     tok2id = {t: i for i, t in enumerate(vocab)}
     vae = SelfiesVAE(len(vocab), ckpt["emb_dim"], ckpt["hid_dim"], ckpt["z_dim"], max_len).eval()
