@@ -64,7 +64,7 @@ def zscore_fit_apply(X_tr, X_all):
 
 
 def fit_relative_reps(X_tr, Y_tr):
-    """Moschella et al. (ICLR 2023) Cosine Relative Representations + exact-LOO Ridge."""
+    """RelRep + Ridge hybrid (ours; cosine relative features + exact-LOO Ridge, NOT published Moschella 2023 / Maiorca 2024)."""
     mu = X_tr.double().mean(0, keepdim=True)
     An = F.normalize(X_tr.double() - mu, dim=1)
     R_tr = An @ An.T
@@ -656,3 +656,59 @@ def check_boltz2_pdb_geometry_clash(pdb_path: Path, canonical_smiles: str) -> di
     except Exception as e:
         out["geom_err"] = str(e)[:150]
     return out
+
+
+def fit_maiorca2024_irp_pinv(X_tr, Y_tr, restore_norm: bool = True):
+    """True published Maiorca et al. (ICLR 2024) IRP: cosine relative coordinates + target-anchor pseudo-inverse (NO Ridge)."""
+    X = X_tr.double()
+    Y = Y_tr.double()
+    mu_x = X.mean(0, keepdim=True)
+    mu_y = Y.mean(0, keepdim=True)
+    Ax = F.normalize(X - mu_x, dim=1)       # [N, Dx]
+    Yc = Y - mu_y
+    Ay = F.normalize(Yc, dim=1)             # [N, Dy]
+    target_rad = Yc.norm(dim=1).mean()
+    # Solve Ay @ y_dir^T = r_x^T via exact Moore-Penrose pseudo-inverse of Ay^T (ZERO Ridge!)
+    # y_dir = r_x @ pinv(Ay^T)  where pinv(Ay^T) has shape [N, Dy]
+    P = torch.linalg.pinv(Ay.T)             # [N, Dy]
+
+    def fn(Xq):
+        Rq = F.normalize(Xq.double() - mu_x, dim=1) @ Ax.T   # [B, N]
+        yd = Rq @ P                                          # [B, Dy]
+        if restore_norm:
+            yd = F.normalize(yd, dim=1) * target_rad
+        return (yd + mu_y).float()
+
+    return fn
+
+
+def fit_maiorca2024_irp_cosmatch(X_tr, Y_tr, steps: int = 120, lr: float = 0.08):
+    """True published Maiorca et al. (ICLR 2024) IRP: direct cosine-matching optimization min_y ||cos(y, Ay) - cos(x, Ax)||^2 (NO Ridge)."""
+    X = X_tr.double()
+    Y = Y_tr.double()
+    mu_x = X.mean(0, keepdim=True)
+    mu_y = Y.mean(0, keepdim=True)
+    Ax = F.normalize(X - mu_x, dim=1)
+    Yc = Y - mu_y
+    Ay = F.normalize(Yc, dim=1)
+    target_rad = Yc.norm(dim=1).mean()
+    P = torch.linalg.pinv(Ay.T)
+
+    def fn(Xq):
+        Rq = F.normalize(Xq.double() - mu_x, dim=1) @ Ax.T   # [B, N]
+        # Initialize at pseudo-inverse direction (zero Ridge) then refine exact cosine matching
+        y = (Rq @ P).clone().detach()
+        y = F.normalize(y, dim=1).requires_grad_(True)
+        opt = torch.optim.Adam([y], lr=lr)
+        for _ in range(steps):
+            opt.zero_grad()
+            yn = F.normalize(y, dim=1)
+            r_hat = yn @ Ay.T
+            loss = F.mse_loss(r_hat, Rq)
+            loss.backward()
+            opt.step()
+        with torch.no_grad():
+            yd = F.normalize(y.detach(), dim=1) * target_rad
+        return (yd + mu_y).float()
+
+    return fn

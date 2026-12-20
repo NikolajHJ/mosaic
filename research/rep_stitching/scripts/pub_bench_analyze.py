@@ -26,6 +26,12 @@ WELL_FOLDED_6 = ["brd4", "2p15", "3zme", "2iok", "3a2i", "4zzn"]
 MSA_EMPTY_SENSITIVE_2 = ["2v3d", "5l2m"]
 MULTI_4 = ["brd4", "2p15", "3zme", "4zzn"]
 
+METHOD_DISPLAY_LABELS = {
+    "relrep_ridge": "RelRep + Ridge hybrid (ours; not Moschella 2023)",
+    "maiorca2024_irp_pinv": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+    "maiorca2024_irp_cosmatch": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+}
+
 ALL_ARMS = [
     "crystal_ref",
     "irp_nw_blockridge", "irp_nw_br_rbf", "raw_space_nw_br", "zca_blockridge",
