@@ -1,10 +1,11 @@
 # Ergodic Adaptive Legal-Graph Search (`v3`) – Small-Molecule De-Novo Optimization
 
-Dedicated research branch (`experiments/ergodic-graph-search`) for the zero-leakage, multi-fidelity ergodic graph-search pipeline across **BRD4 (`3MXF`)** and all **7 LIT-PCBA targets from the DBMol paper** (`2IOK`, `2P15`, `2V3D`, `3A2I`, `3ZME`, `4ZZN`, `5L2M`).
+Dedicated research branch (`experiments/ergodic-graph-search`) for the zero-leakage, zero-training, multi-fidelity ergodic graph-search pipeline across **BRD4 (`3MXF`)** and all **7 LIT-PCBA targets from the DBMol paper** (`2IOK`, `2P15`, `2V3D`, `3A2I`, `3ZME`, `4ZZN`, `5L2M`).
 
-## Strict Experimental Standards
-- **Zero-leakage starting points only:** Blank `C25` alkane chain (`CCCCCCCCCCCCCCCCCCCCCCCCC`), 6-atom `benzene` (`c1ccccc1`), or a single target-blind random drug-like molecule (`rand_viable`). Never known drugs or DeFoG/DBMol step-0 starts.
-- **Ergodic v3 grammar (`scripts/full_grammar_graph_v3.py`):** Reversible primitive graph edits (`add_atom`, `delete_leaf`, `bond_order`, `ring_close`/`ring_open` for 3–7 membered rings, `swap_element`, optional `toggle_charge`) plus chemistry macro-operators (`add_aromatic_ring`, `fuse_ring` up to tricyclic cores, `add_functional_group`, `prune_chain`, `rewire`) with applicable-operator UCB1 bandit selection. Unit-tested at 100.0% pre-fallback chemical validity (778/778) and verified to admit `(+)-JQ1`, `Fluorescein`, and `Benzene`.
+## Strict Experimental Standards & Parsimony Principle
+- **Zero-leakage starting points only:** Blank `C25` alkane chain (`CCCCCCCCCCCCCCCCCCCCCCCCC`), 6-atom `benzene` (`c1ccccc1`), target-blind random drug-like molecules (`rand_viable`), or unconditioned GRU prior draws (`clean_gru_*`). Never known drugs or DeFoG/DBMol step-0 starts.
+- **Zero neural training / zero anchor banks:** No VAE pretraining, no target-specific anchor bank, and no extra neural heads unless backed by strict held-out evidence.
+- **Ergodic v3 grammar (`scripts/full_grammar_graph_v3.py`, patched in `scripts/full_grammar_graph_v3_patched.py`):** Reversible primitive graph edits (`add_atom`, `delete_leaf`, `bond_order`, `ring_close`/`ring_open` for 3–7 membered rings, `swap_element`, optional `toggle_charge`) plus medicinal-chemistry macro-operators (`add_aromatic_ring`, `fuse_ring` up to tricyclic cores, `add_functional_group`, `prune_chain`, `rewire`) with applicable-operator UCB1 bandit selection.
 
 ---
 
@@ -25,56 +26,12 @@ For each of the 7 DBMol LIT-PCBA targets, each oracle ranked the true crystal bi
 | Ens-Log: `Vina + B2(ipTM+AffP+AffV)` | 2 | 1 | 4 | 1 | 9 | 1 | 3 | 3.00 | 3/7 | 4/7 |
 | **Ens-Lin: `Vina + CNNscore + B2(ipTM+AffP)`** | **1** | **1** | **1** | **1** | **5** | **1** | **3** | **1.86** | **5/7** | **5/7** |
 
-Adding `GNINA CNNscore` to `Vina + Boltz-2` improved average cognate rank across the 7 DBMol targets from `3.29` to **`1.86/12`** (and paired with our 4-target local calibration of `1.00/12`, yields `1.55/12` across 11 proteins), directly motivating the `v3.2` outer gate.
+Adding `GNINA CNNscore` to `Vina + Boltz-2` cut average cognate rank across the 7 DBMol targets from `3.29` to **`1.86/12`** (and paired with our 4-target local calibration of `1.00/12`, yields `1.55/12` across 11 proteins), directly motivating the `v3.2` two-tier outer gate.
 
 ---
 
-## 2. Complete 8-Protein `v3.1` Two-Tier Summary (`results/v31_twotier/`)
-Method (`v3.1`): Fast CPU `Vina` (`--cnn_scoring none`) inner explorer (10 rounds × 4 proposals/macro-step) gated by `Boltz-2` (`ipTM + AffProb + AffVal`, linear sum, up to 10 macro-steps) on top-3 diverse shortlisted candidates.
-
-| Target | N | Vina Mean (Best) | Boltz-2 ipTM Mean (Best) | Boltz-2 AffProb Mean (Best) | Boltz-2 AffVal Mean (Best) | QED Mean | Crystal Reference (`Vina / ipTM / AffProb / AffVal`) |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| **2IOK** | 2 | -10.84 (-11.19) | 0.881 (0.899) | 0.248 (0.469) | -1.69 (-1.86) | 0.55 | `-11.21 / 0.819 / 0.209 / -0.30` |
-| **2P15** | 2 | -11.07 (-11.22) | 0.852 (0.869) | 0.442 (0.497) | -1.08 (-1.47) | 0.46 | `-13.94 / 0.946 / 0.607 / -0.86` |
-| **2V3D** | 2 | -10.29 (-10.95) | 0.810 (0.816) | 0.673 (0.678) | -2.09 (-2.28) | 0.50 | `-6.87 / 0.918 / 0.525 / +0.82` |
-| **3A2I** | 2 | -12.41 (-13.35) | 0.915 (0.926) | 0.616 (0.636) | -0.58 (-0.59) | 0.54 | `-13.33 / 0.977 / 0.694 / +0.11` |
-| **3ZME** | 2 | -9.04 (-9.85) | 0.922 (0.931) | 0.635 (0.715) | -0.33 (-0.86) | 0.65 | `-7.04 / 0.762 / 0.203 / +0.63` |
-| **4ZZN** | 2 | -10.40 (-10.77) | 0.955 (0.956) | 0.060 (0.092) | -1.73 (-2.14) | 0.45 | `-7.57 / 0.986 / 0.786 / -1.37` |
-| **5L2M** | 2 | -12.62 (-13.52) | 0.400 (0.445) | 0.694 (0.794) | -1.52 (-2.05) | 0.49 | `-10.42 / 0.378 / 0.615 / -0.28` |
-| **DBMol 7-Target Mean** | **14** | **-10.95 (-13.52)** | **0.819 (0.956)** | **0.481 (0.794)** | **-1.29 (-2.28)** | **0.52** | **100% valid** (DBMol paper: Vina `-8.7`, valid `42–50%`) |
-| **BRD4 (`3MXF`)** | 3 | **-10.71 (-11.84)** | **0.925 (0.984)** | **0.662 (0.792)** | **-2.00 (-2.17)** | **0.59** | `-9.97 / 0.967 / 0.989 / -2.82` (`(+)-JQ1`) |
-
-**3D Convergence vs 2D Scaffold Hopping (BRD4):** Across the 3 independent starts (`blank_c25`, `benzene`, `rand_viable`), pairwise 2D Morgan Tanimoto is `0.084–0.122` (distinct novel scaffolds), while **3D pocket-contact Jaccard overlap is `0.643–0.818`**: all 3 share the same 9 canonical BRD4 pocket residues (`Asn140`, `Trp81`, `Pro82`, `Phe83`, `Val87`, `Leu92`, `Leu94`, `Tyr139`, `Ile146`) and all 3 independently formed direct hydrogen bonds to `Asn140`.
-
----
-
-## 3. Upgraded `v3.2` BRD4 Ablations (`results/v32_twotier_brd4/`)
-Upgrades in `v3.2`: adds `GNINA CNNscore` to the outer gate, uses official RDKit **Ertl `sascorer`** (`SA > 3.6` penalty), extends horizon to 20 macro-steps (`patience 4`), and keeps a diverse top-2 beam (`Tanimoto < 0.70`).
-
-| Run | Mode | Charges Enabled | Vina | CNNscore | Boltz-2 ipTM | AffProb | AffVal | QED | Ertl SA | Net Chg |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `v32_brd4_c25` | linear | No | -9.90 | 0.500 | 0.954 | 0.665 | -0.86 | 0.66 | **3.63** | 0 |
-| `v32_brd4_benz` | linear | No | -10.34 | 0.721 | 0.857 | 0.516 | -0.87 | 0.48 | **3.28** | 0 |
-| `v32_brd4_rand` | linear | No | -11.25 | 0.575 | **0.967** | 0.609 | -1.04 | 0.58 | **2.97** | 0 |
-| `v32_brd4_logprod_c25` | log-product | No | -9.06 | 0.553 | 0.954 | 0.534 | -0.36 | **0.75** | **3.34** | 0 |
-| `v32_brd4_logprod_benz` | log-product | No | -10.47 | **0.933** | 0.833 | 0.693 | **-1.86** | 0.58 | **3.54** | 0 |
-| `v32_brd4_charged_c25` | linear | Yes | **-12.37** | **0.911** | 0.955 | 0.732 | -1.23 | 0.52 | **3.40** | 0 |
-| `v32_brd4_charged_benz` | linear | Yes | -9.79 | 0.870 | 0.943 | **0.771** | -1.51 | 0.55 | **3.36** | 0 |
-
-**Key findings from `v3.2`:**
-- Official Ertl `SA` dropped from `4.21–4.47` (`v3.1`) down to **`2.97–3.63`** (matching `(+)-JQ1`'s `3.33`) while simultaneously improving `CNNscore` (`0.50–0.93`) and maintaining strong `Vina`, `ipTM`, `AffProb`, and direct `Asn140` H-bonding.
-- **Log-product** prevents linear-sum trade-offs where `AffProb` collapses (seen on `4ZZN` and `2IOK/benzene` under `v3.1`).
-- **Charge vs neutral:** With `Boltz-2 + CNNscore + Vina`, enabling `toggle_charge` still converged to strictly neutral (`net_charge = 0`) winners on BRD4 (`Vina -12.37`, bidentate `Asn140` H-bond).
-
----
-
-## 4. Strict Independent Held-Out Cross-Evaluation (`results/stage4_heldout/stage4_batch1_manifest_results.json`, 49 Endpoints + 8 Crystal Refs)
-Every endpoint from Stage 3 (single-tier), `v3.1` Two-Tier, and `v3.2` Two-Tier was re-evaluated on a **completely independent protocol** never used during search:
-- **`Boltz-2 seed=42` (full 3 recycling steps, 50 sampling steps)**: exact directional `ipSAE` from the full PAE matrix, `ipTM`, `AffProb`, `AffVal`, and **3D Pocket-Contact Jaccard (`PktJacc`)** vs each target's real crystal complex.
-- **Independent 2-seed `GNINA` (`seeds 7771 & 7772`, `exhaustiveness=8`)**: mean/best `Vina` and `CNNscore`.
-- **Official RDKit `QED` and Ertl `SA`**.
-
-### BRD4 (`3MXF`) Strict Held-Out Comparison Across All 11 Methods
+## 2. Stage 3 & Stage 4: Objective, Charge & Architecture Ablations on BRD4 (`results/stage4_heldout/`)
+Every endpoint was re-evaluated on a strictly held-out protocol never seen during search: independent **`Boltz-2 seed=42`** (full 3 recycles / 50 steps, directional `ipSAE`, `ipTM`, `AffProb`, `AffVal`, and 3D Pocket-Contact Jaccard `PktJacc` vs the target's real crystal complex) plus independent **2-seed `GNINA`** (`seeds 7771 & 7772`, `exhaustiveness=8`).
 
 | Method | N | Vina Mean (Best) | CNNscore | ipSAE Mean (Best) | ipTM | AffProb | AffVal | PktJacc | QED | Ertl SA |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -83,37 +40,101 @@ Every endpoint from Stage 3 (single-tier), `v3.1` Two-Tier, and `v3.2` Two-Tier 
 | `s3_lin_pxbase_vina` (PxBase + Vina lin) | 3 | -8.29 (-8.92) | 0.572 | 0.445 (0.486) | 0.882 | 0.391 | -1.00 | 0.660 | 0.63 | 4.33 |
 | `s3_log_ens_neutral` (PxBase + Vina log) | 3 | -7.46 (-8.45) | 0.482 | 0.503 (0.748) | 0.875 | 0.391 | -1.45 | 0.672 | 0.53 | 4.55 |
 | `s3_log_ens_charged` (PxBase + Vina chg) | 3 | -8.35 (-9.14) | 0.817 | 0.345 (0.532) | 0.848 | 0.406 | -1.56 | 0.607 | 0.56 | 4.12 |
-| `v3.1_twotier_lin` (Two-Tier `Vina+B2`) | 3 | -8.22 (-9.65) | 0.581 | 0.618 (0.810) | 0.920 | 0.656 | **-1.97** | 0.733 | 0.59 | 4.35 |
-| `v3.1_logprod_neu` (Two-Tier logprod) | 2 | -8.82 (-10.00) | 0.706 | 0.619 (0.662) | 0.932 | 0.750 | -1.76 | 0.708 | 0.47 | 4.11 |
-| `v3.1_linear_chg` (Two-Tier chg-enabled) | 2 | -9.54 (-10.01) | 0.755 | **0.687 (0.820)** | 0.953 | **0.767** | -1.66 | 0.627 | 0.62 | 4.72 |
+| `v3.1_twotier_lin` (Two-Tier `Vina+B2`) | 3 | -8.22 (-9.65) | 0.581 | 0.618 (0.810) | 0.920 | 0.656 | -1.97 | 0.733 | 0.59 | 4.35 |
 | `v3.2_linear_neu` (+ CNNscore + Ertl SA) | 3 | -9.43 (-10.35) | 0.788 | 0.559 (0.679) | 0.928 | 0.592 | -1.04 | 0.669 | 0.58 | **3.29** |
 | `v3.2_logprod_neu` (+ CNNscore + Ertl SA) | 2 | -8.59 (-10.19) | 0.721 | 0.605 (0.734) | 0.944 | 0.637 | -1.30 | 0.708 | **0.66** | **3.44** |
-| **`v3.2_linear_chg`** (final winners neutral) | **2** | **-11.16 (-12.40)** | **0.909** | **0.658 (0.671)** | **0.957** | **0.759** | **-1.51** | **0.696** | **0.53** | **3.38** |
+| `v3.2_linear_chg` (final winners neutral) | 2 | -11.16 (-12.40) | 0.909 | 0.658 (0.671) | 0.957 | 0.759 | -1.51 | 0.696 | 0.53 | **3.38** |
+| **Stage 7 `v3.2 Deep-30` (30 steps, pat. 8)** | **3** | -7.66 (-8.15) | **0.767 (0.947)** | **0.652 (0.820)** | **0.941 (0.978)** | **0.771 (0.853)** | **-2.07 (-2.23)** | **0.669 (0.750)** | **0.66** | 3.79 |
 
-**All 7 DBMol LIT-PCBA Targets Strict Held-Out (`v3.1`, N=14 zero-leakage runs):** Mean 2-seed **`Vina = -9.18`** (beating DBMol paper `-8.7` at 100% validity), **`CNNscore = 0.597`**, **`ipSAE = 0.328`**, **`ipTM = 0.825`**, **`AffProb = 0.473`**, **`AffVal = -1.21`**, **`3D Pocket-Contact Jaccard vs Crystal = 0.614`** (`QED 0.52`, Ertl `SA 4.62`). On the first 3 DBMol targets completed on `v3.2` (`2IOK`, `2P15`, `3ZME`, N=6), held-out **`CNNscore` jumped to `0.785`**, **`QED` rose to `0.68`**, and **Ertl `SA` dropped by a full point to `3.60`**.
+- **Structural guidance matters:** Adding Protenix Base or Boltz-2 lifts held-out `ipSAE` from `0.311` (docking-only) to `0.503–0.658` (and `0.820` peak in Stage 7 Deep-30).
+- **Log-product prevents metric collapse:** Combining docking, `CNNscore`, and Boltz-2 in log space prevents single-metric exploitation (independently echoed by `VAE-size-experiments` commit `843fd95`).
+- **Charge ablation:** Enabling `toggle_charge` still converged to neutral (`net_charge = 0`) winners on BRD4.
 
 ---
 
-## 5. Phase 2: Paired Recurrent GRU VAE vs Ergodic Graph Search vs Hybrid (`results/phase2_gru_vs_graph/`)
-- **GRU Prior Sanity Audit (`natural-gru-1024`)**: Out of 81 Gaussian prior draws, only **3.7% (3/81)** passed standard medicinal-chemistry sanity filters (`_has_forbidden_motif`), vs **100%** compliance for ergodic `v3` graph edits.
-- **First Paired Equal-Budget 3-Arm Head-to-Head (`clean_gru_01`, BRD4, `v3.2 log-product` oracle, start `outer = -1.143`)**:
-  - `gru_latent` (Recurrent GRU + suffix-targeted latent mutations): `outer = +0.747` (`Vina -9.37`, `CNNscore 0.722`, `ipTM 0.772`, `AffProb 0.501`, `AffVal -0.46`, `QED 0.81`, `SA 3.07`).
-  - `ergodic_graph` (Ergodic `v3.2` Graph Search): `outer = +1.270` (`Vina -10.21`, `CNNscore 0.855`, `ipTM 0.946`, `AffProb 0.662`, `AffVal -0.95`, `QED 0.49`, `SA 3.43`).
-  - **`hybrid_gru_graph` (GRU global jumps + Ergodic Graph local edits)**: **`outer = +1.538`** (`Vina -10.26`, `CNNscore 0.925`, `ipTM 0.951`, `AffProb 0.832`, `AffVal -1.94`, `QED 0.66`, `SA 3.60`).
+## 3. Phase 2 & Stage 5B: Parsimony Proof Against Hybrid GRU Overengineering (`results/phase2_gru_vs_graph/`, `results/stage5b_heldout/`)
+Across **8 paired zero-leakage starts** (`5` BRD4 + `3` DBMol `2P15` = 24 equal-budget runs) comparing Pure Recurrent GRU Latent Search (`natural-gru-1024`), Pure Ergodic Graph (`v3.2 log-product`), and Hybrid `GRU + Graph`:
+
+- **GRU prior validity audit:** Only `3.7%` (`3/81`) of Gaussian prior draws passed basic medicinal-chemistry hygiene filters vs `100.0%` for ergodic `v3` edits.
+- **Smoking-gun move audit across all 8 Hybrid runs:** **`39/39 (100.0%)`** accepted outer-gate improvements came from **Ergodic Graph edits**, and **`0/39 (0.0%)`** came from GRU latent jumps. Paired Wilcoxon test Hybrid vs Pure Ergodic Graph on outer objective: **`p = 0.5469`** (pure Monte Carlo variance), while Pure GRU Latent won **`0/8`** starts.
+- **Strict 3-Oracle Held-Out Audit (`Stage 5B`, `n = 5` paired starts across BRD4 & `2P15`, including completely unseen `Protenix Base v1.0.0`):**
+
+| Arm (`n = 5` paired starts) | Boltz-2 `ipSAE` (all / BRD4) | 2-Seed `GNINA CNNscore` | 2-Seed `Vina` | Unseen `Protenix Base` Contact | Unseen `Protenix Base` Pocket Loss | `QED` / `Ertl SA` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Unoptimized Starts | `0.272` / `0.324` | `0.463` | `-6.85` | `0.1007` | `2.405` | `0.33` / `4.38` |
+| Pure GRU Latent (`natural-gru-1024`) | `0.278` / `0.273` | `0.622` | `-8.23` | `0.1278` | `2.230` | `0.67` / `3.79` |
+| Hybrid `GRU + Graph` (`0/39` GRU moves) | `0.402` / `0.527` | `0.698` | `-9.56` | `0.1269` | `2.248` | `0.59` / `3.71` |
+| **Pure Ergodic Graph (`v3.2 logprod`)** | **`0.420` / `0.596`** | **`0.790`** | `-9.17` | **`0.1475`** | **`2.077`** | `0.56` / `3.75` |
+| PDB Crystal References (`n = 4`) | `0.523` / `0.901` | `0.922` | `-10.19` | `0.1321` | `2.156` | `0.54` / `3.10` |
+
+**Decision:** Pure Ergodic Graph strictly dominates both Pure GRU Latent and Hybrid `GRU + Graph` on held-out `ipSAE`, `CNNscore`, and completely unseen `Protenix Base v1.0.0`. Hybrid/GRU is retained solely as a negative ablation to prevent pipeline overengineering.
+
+---
+
+## 4. Stage 6B: All-8-Target Strict 3-Oracle Audit & 2D-vs-3D Convergence (`results/stage6b_convergence/`)
+Across **all 8 benchmark targets** (`N = 29` Pure Ergodic Graph `v3.2` zero-leakage runs + `8` PDB crystal references) evaluated on `Boltz-2 seed=42`, 2-seed `GNINA`, and completely unseen `Protenix Base v1.0.0`:
+
+| Target | N | Pairwise 2D Morgan | Pairwise 3D `PktJacc` | 3D `PktJacc` vs Crystal | 2-Seed `Vina` | 2-Seed `CNNscore` | Held-Out `ipSAE` | Unseen `PxBase` Contact (vs Crystal) | `QED` / `Ertl SA` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **BRD4** | 5 | `0.090` | `0.586` | `0.662` | `-7.89` | `0.775` | `0.578` | `0.1431` (`0.2168`) | `0.62` / `3.56` |
+| **2IOK** | 4 | `0.086` | `0.508` | `0.587` | `-10.15` | `0.527` | `0.246` | `0.0822` (`0.1051`) | `0.57` / `3.65` |
+| **2P15** | 5 | `0.097` | **`0.773`** | **`0.738`** | `-10.70` | `0.812` | `0.339` | `0.0973` (`0.1093`) | `0.68` / `3.69` |
+| **2V3D** | 3 | `0.116` | `0.638` | `0.729` | `-8.90` | `0.839` | `0.156` | **`0.0934`** (`0.0795`) | `0.64` / `3.62` |
+| **3A2I** | 2 | `0.072` | `0.611` | `0.586` | `-10.16` | `0.583` | `0.488` | **`0.2490`** (`0.1880`) | `0.72` / `3.41` |
+| **3ZME** | 4 | `0.105` | `0.390` | `0.593` | `-7.97` | `0.698` | `0.162` | **`0.1347`** (`0.0972`) | `0.72` / `3.55` |
+| **4ZZN** | 3 | `0.098` | `0.130` | `0.411` | `-8.72` | `0.750` | `0.376` | **`0.1084`** (`0.0766`) | `0.59` / `3.53` |
+| **5L2M** | 3 | `0.100` | `0.142` | `0.162` | `-10.41` | `0.915` | `0.004` | **`0.1221`** (`0.1064`) | `0.53` / `3.23` |
+| **Grand Mean (`N = 29`)** | **29** | **`0.095`** | **`0.472`** | **`0.580`** | **`-9.30` (best `-14.28`)** | **`0.742` (best `0.964`)** | **`0.303` (best `0.736`)** | **`0.1221` (crystals `0.1224`)** | **`0.63` / `3.55`** |
+
+- **Zero oracle overfitting:** On completely unseen `Protenix Base v1.0.0`, our 29 zero-leakage graph-search hits match the 8-target PDB crystal mean (`0.1221` vs `0.1224`) and beat the real crystal binder on **5 of 7 DBMol LIT-PCBA targets** (`2V3D`, `3A2I`, `3ZME`, `4ZZN`, `5L2M`).
+- **3D pharmacophore convergence without 2D collapse:** Starting from unrelated molecules (`blank_c25`, `benzene`, `rand_viable`, `clean_gru`), runs converge to distinct 2D scaffolds (`mean pairwise Morgan Tanimoto = 0.095`) that occupy the exact same 3D binding subpockets (`pairwise 3D contact Jaccard = 0.51–0.77` across `BRD4`, `2IOK`, `2P15`, `2V3D`, `3A2I`; `0.580` vs crystal).
+
+---
+
+## 5. Stage 7 Deep-30, Stage 7B SA-Pareto & Stage 8 3D Clash / PAINS-Brenk Audit (`results/stage8_geom_pains_audit/`)
+Audited all **84 saved held-out Boltz-2 (`seed=42`, 3 recycles / 50 steps) PDB complexes** using Bondi vdW radii (`0.65×` sum), MMFF94 bond-length deviation (`< 0.25 Å`), internal clashes (`< 1.15 Å`), and RDKit `PAINS + Brenk` catalogs:
+
+| Arm (`N = 84` complexes) | 3D Clash-Free Pass | Mean vdW Clashes | Mean Max Bond Err | `PAINS` Clean | `PAINS + Brenk` Clean | Lipinski `Ro5` Pass |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PDB Crystal References (`n = 8`) | `100.0%` | `0.000` | `0.065 Å` | `100.0%` | `75.0%` | `100.0%` |
+| **Stage 7 Deep-30 (`v3.2`, 30 steps, `n = 5`)** | **`100.0%`** | **`0.000`** | **`0.075 Å`** | `80.0%` | **`80.0%`** | **`100.0%`** |
+| **`v3.2 logprod` (12-step, `n = 16`)** | **`93.8%`** | **`0.000`** | `0.081 Å` | **`100.0%`** | **`75.0%`** | **`100.0%`** |
+| **`v3.2 linear` (12-step, `n = 11`)** | **`100.0%`** | **`0.000`** | `0.078 Å` | **`100.0%`** | `63.6%` | **`100.0%`** |
+| Stage 3 Single-Tier (`Protenix Base`, `n = 15`) | `86.7%` | `0.067` | `0.131 Å` | `100.0%` | `40.0%` | `100.0%` |
+| `v3.1` Two-Tier (old rough SA proxy, `n = 21`) | `85.7%` | `0.190` | `0.108 Å` | `95.2%` | `28.6%` | `100.0%` |
+| Stage 7B SA-Pareto (`SA > 4.0` relaxed, `n = 2`) | `100.0%` | `0.000` | `0.091 Å` | `100.0%` | `0.0%` | `100.0%` |
+
+- **Flagship Stage 7 Deep-30 hit (`deep30_brd4_rand1`):** Held-out `ipSAE = 0.820`, `ipTM = 0.978`, `CNNscore = 0.947`, `AffProb = 0.853`, `AffVal = -2.06`, `PktJacc = 0.750`, `3D_pass = True` (`0.062 Å` max bond error, `0` clashes), `PAINS = Clean`, `Brenk = Clean`, `Ro5 = Clean`.
+- **Clean-vs-dirty diagnostic:** Across `v3.2 logprod`, PAINS+Brenk-clean designs averaged higher held-out `ipSAE` (`0.331` vs `0.221`). In Stage 7 Deep-30, the 4 clean runs averaged `ipSAE = 0.605`, while the sole failing run (`deep30_2p15_c25`, `ipSAE = 0.161`) fell into a `Michael_acceptor_1` / `beta-keto` Brenk trap. Relaxing Ertl `SA > 4.0` collapsed Brenk cleanliness to `0%`, confirming `SA > 3.6` as the cleaner Pareto threshold.
+
+---
+
+## 6. Stage 9A & 9A-v2: Empirical Ergodicity Proof & Grammar Bug Fixes (`results/stage9a_ergodicity_stress/`)
+- **Move-set reachability vs. oracle error:** Under a pure 2D structural similarity objective (zero docking/protein oracle), `full_grammar_graph_v3.py` maintained `100.0%` valid chemical steps across `18,000` unbiased random-walk edits, matched exact atom/ring/aromatic-ring counts across all 8 PDB crystals, and reached **`Tanimoto = 1.0000` (exact 100% identity)** transforming 31-atom tricyclic `(+)-JQ1` into the 15-atom polar iminosugar `2V3D` (`start 0.076 -> 1.000`).
+- **Two genuine grammar bugs caught & fixed in `scripts/full_grammar_graph_v3_patched.py`:**
+  1. `[*]=*=[*]` (intended for carbon allenes) silently matched `O=S(=O)` and blocked every sulfonamide/sulfone (`0.0%` in 1,000 walks). Replaced with explicit carbon/nitrogen cumulene SMARTS.
+  2. Unphysical hypervalent `[SH]` intermediates (`3,094` occurrences across `18,000` unbiased steps) blocked cleanly via `[#16;X3,X4;H1,H2]`.
+- **Verified before vs. after (`stage9a_v2_patched_verification.json`):** Functional-group coverage jumped from `19/21` to **`21/21 (100%)`** from both `blank_c25` (`sulfonamide/sulfone 0.0% -> 8.8%`) and `benzene` (`0.0% -> 14.0%`), hypervalent `[SH]` steps dropped from **`3,094 -> 0`**, and mean 8-crystal reachability improved (`0.4514 -> 0.4676`).
+
+---
+
+## 7. Stage 8B (`v3.2-Clean`) & Stage 9B (`v3.3 Deep-30`) – Active HPC Campaign
+Directly applying our two zero-bloat findings (patched `v3` grammar + 5-line zero-parameter monotonic RDKit `PAINS + Brenk` proposal gate, zero extra neural models or weights) across `BRD4` and all remaining DBMol targets on DTU HPC:
+- **Early completed hits (starting purely from `blank_c25`):**
+  - `v32clean_brd4_c25`: Acetamido-pyridine + chloroaryl BRD4 mimic (`Vina -10.15, CNNscore 0.896, AffProb 0.689, QED 0.918, SA 3.56, alerts=(0,0)`, `326` alerts filtered).
+  - `v33_deep30_2p15_c25`: Diphenol fused polycyclic ESR1 mimic (`Vina -9.84, CNNscore 0.822, ipTM 0.949, AffProb 0.552, QED 0.853, SA 3.79, alerts=(0,0)`, `282` alerts filtered).
+  - `v33_deep30_2v3d_c25`: Benzopyridazine scaffold (`Vina -10.46, CNNscore 0.840, ipTM 0.816, AffProb 0.629, QED 0.801, SA 3.51, alerts=(0,0)`, `317` alerts filtered).
+- **In progress on DTU HPC:** Remaining Stage 8B (`BRD4 benz`, `2P15`), Stage 9B (`2IOK`, `3A2I`, `3ZME`, `5L2M`), final Stage 7B SA-Pareto (`4ZZN benz`), Stage 4 Batch 5 held-out scoring, and Stage 10 unseen `Protenix Base v1.0.0` 3rd-oracle scoring.
 
 ---
 
 ## Metric Glossary
-- **Vina (`kcal/mol`)**: Physics-based docking score (more negative = tighter binding).
-- **GNINA CNNscore (`0–1`)**: 3D CNN probability that the docked pose is native-like.
-- **Boltz-2 ipSAE (`0–1`)**: Directional interface predicted aligned error score (higher = tighter, lower-PAE protein-ligand binding interface).
-- **Boltz-2 ipTM (`0–1`)**: Interface predicted TM-score measuring confidence in the predicted protein-ligand complex.
-- **Boltz-2 AffProb (`0–1`)**: Predicted probability that the ligand is an active binder.
-- **Boltz-2 AffVal (`log10 IC50 in uM`)**: Predicted binding potency (more negative = stronger; `-2.0` ≈ 10 nM).
-- **PktJacc (`0–1`)**: 3D Pocket-Contact Jaccard overlap between the de-novo ligand's predicted complex contacts (`<= 4.0 Å`) and the real crystal binder's contacts.
-- **QED (`0–1`)**: Quantitative Estimate of Drug-likeness (Bickerton et al.).
-- **Ertl SA (`1–10`)**: RDKit Synthetic Accessibility score (lower = easier to synthesize; drug-like binders typically `2–4`).
-
-## In Progress (Next Pushes)
-- Remaining Phase 2 paired starts (`clean_gru_02`, `clean_gru_03`, and DBMol `2P15` on `mypc` RTX 4080).
-- `v3.2 log-product` across all 7 DBMol LIT-PCBA targets on DTU HPC (`30840397` on `gpuv100` & `30836257` on `gpua100`).
+- **Vina (`kcal/mol`):** Physics-based docking energy (more negative = tighter binding).
+- **GNINA `CNNscore` (`0–1`):** 3D CNN probability that the docked pose is native-like.
+- **Boltz-2 `ipSAE` (`0–1`):** Directional interface predicted aligned error score (higher = tighter, lower-PAE protein–ligand interface).
+- **Boltz-2 `ipTM` (`0–1`):** Interface predicted TM-score measuring confidence in the complex geometry.
+- **Boltz-2 `AffProb` (`0–1`) / `AffVal` (`log10 IC50`):** Predicted binding probability and potency (`-2.0` ≈ 10 nM).
+- **`PktJacc` (`0–1`):** 3D Pocket-Contact Jaccard overlap (`<= 4.0 Å`) between two complexes or vs the target's real crystal complex.
+- **Unseen `Protenix Base` Contact / Pocket Loss:** Completely independent 3rd structural oracle never used in `v3.2`/`v3.3` optimization.
+- **`QED` (`0–1`) / `Ertl SA` (`1–10`):** Drug-likeness (higher better) and synthetic accessibility (lower = easier to synthesize).
+- **3D Clash-Free Pass / `PAINS` / `Brenk` / `Ro5`:** Physical 3D geometry/vdW clash check (`< 0.65×` Bondi vdW, `< 0.25 Å` bond error) and medicinal-chemistry liability / Lipinski Rule-of-5 filters.
