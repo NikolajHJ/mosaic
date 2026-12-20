@@ -118,7 +118,7 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 
 ---
 
-## 4. Independent Held-Out Boltz-2 Verification Across 7 Targets (`avg (best)`, Zero Boltz-2 Supervision)
+## 4. Independent Held-Out Boltz-2 Verification Across ALL 8/8 DBMol Targets (`avg (best)`, Zero Boltz-2 Supervision)
 
 ### BRD4 (67 candidates across Wave 1 + LE-Compact Wave 2)
 | Method (Zero Boltz-2 Supervision) | n | Boltz-2 ipSAE | Boltz-2 ipTM | Boltz-2 AffP | Boltz-2 AffV (lower = tighter) | Vina (kcal/mol) |
@@ -170,6 +170,12 @@ Dedicated research branch (`experiments/rep-stitching`) investigating closed-for
 - **Zero-gallery `v3_B3_gp_ucb_nogal_lc16` (`VAE-v3-Broad`):** **`ipSAE = 0.159`**, **`ipTM = 0.859`** (beats crystal on both interface metrics!), **`AffV = +1.018`** (beats crystal!), `Vina = -9.498`, **`QED = 0.778`**.
 - `le_LE_global_gal_w50_k4`: **`AffV = -0.085 (-0.695)`** (`1.80` log-IC50 tighter than crystal, beating both controls `+0.791 / +0.325`), **`AffP = 0.412 (0.535)`**, `Vina = -8.821 (-9.509)`, **`QED = 0.881`**.
 - `v2_B3_pareto_gal_w50_k4`: **`AffV = +0.114 (-0.114)`**, `AffP = 0.370 (0.518)`, `Vina = -9.365 (-9.996)`, `QED = 0.775–0.806`. Zero-Vina `v2_B1_px_only_gal_w45`: **`AffV = +0.301 (+0.106)`**.
+
+### 4ZZN (23 candidates, 23 ok)
+- Crystal reference `ref_crystal_4zzn`: `ipSAE = 0.861`, `ipTM = 0.980`, `AffP = 0.792`, `AffV = -0.719`, `QED = 0.761`. Controls: `ctrl_prior` `AffP = 0.091, AffV = +0.894 (+0.616)`, `ctrl_shuffled` `AffP = 0.180, AffV = +0.396`.
+- **Zero-gallery `v3_B2_linear_pareto_nogal_lc16` (`VAE-v3-Broad`):** **`AffP = 0.317 (0.514)`** (`3.5×` prior), **`AffV = +0.639 (-0.557)`** (peak within `0.16` log units of crystal `-0.719` at `QED = 0.790`), `Vina = -9.950 (-10.075)`.
+- **Zero-gallery `v3_B3_gp_ucb_nogal_lc16` (`VAE-v3-Broad`):** **`ipSAE = 0.395 (0.600)`, `ipTM = 0.867 (0.930)`** (best de novo interface), `AffP = 0.212 (0.290)`, `Vina = -8.910 (-9.183)`.
+- Zero-Vina `v2_B1_px_only_direct_w00`: **`AffV = +0.164 (-0.322)`** (`-0.73` avg / `-0.94` peak tighter than prior with zero Vina and zero Boltz-2), `Vina = -9.383 (-9.579)`.
 
 ---
 
