@@ -1,0 +1,158 @@
+{
+  "mode": "multi",
+  "target": "brd4",
+  "part1": {
+    "scaling": {
+      "128": {
+        "maiorca2024_irp_pinv_raw": {
+          "r1": 19.8567,
+          "fve": 0.0388,
+          "cos": 0.2208
+        },
+        "maiorca2024_irp_pinv": {
+          "r1": 19.8567,
+          "fve": -0.5417,
+          "cos": 0.2208
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1": 21.16,
+          "fve": -0.4049,
+          "cos": 0.2897
+        },
+        "relrep_ridge_hybrid": {
+          "r1": 50.26,
+          "fve": 0.1606,
+          "cos": 0.3996
+        }
+      },
+      "256": {
+        "maiorca2024_irp_pinv_raw": {
+          "r1": 25.1267,
+          "fve": -0.0087,
+          "cos": 0.1288
+        },
+        "maiorca2024_irp_pinv": {
+          "r1": 25.1267,
+          "fve": -0.7312,
+          "cos": 0.1288
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1": 28.84,
+          "fve": -0.3442,
+          "cos": 0.3232
+        },
+        "relrep_ridge_hybrid": {
+          "r1": 76.3033,
+          "fve": 0.2244,
+          "cos": 0.4703
+        }
+      },
+      "512": {
+        "maiorca2024_irp_pinv_raw": {
+          "r1": 39.7133,
+          "fve": 0.0164,
+          "cos": 0.1658
+        },
+        "maiorca2024_irp_pinv": {
+          "r1": 39.7133,
+          "fve": -0.6579,
+          "cos": 0.1658
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1": 33.2033,
+          "fve": -0.3187,
+          "cos": 0.3362
+        },
+        "relrep_ridge_hybrid": {
+          "r1": 97.2033,
+          "fve": 0.3098,
+          "cos": 0.5551
+        }
+      }
+    },
+    "full_1536": {
+      "maiorca2024_irp_pinv_raw": {
+        "r1": 44.14,
+        "r10": 95.9,
+        "cos": 0.1903,
+        "fve": 0.0279,
+        "valid_pct": 100.0,
+        "dec_tan_mean": 0.1259,
+        "dec_tan_p90": 0.1818,
+        "exact_pct": 0.0,
+        "exact_n": 0,
+        "qed_mean": 0.793,
+        "sa_mean": 4.29,
+        "norm_ratio": 0.354,
+        "fit_s": 0.04
+      },
+      "maiorca2024_irp_pinv": {
+        "r1": 44.14,
+        "r10": 95.9,
+        "cos": 0.1903,
+        "fve": -0.6107,
+        "valid_pct": 91.2,
+        "dec_tan_mean": 0.112,
+        "dec_tan_p90": 0.1954,
+        "exact_pct": 0.0,
+        "exact_n": 0,
+        "qed_mean": 0.561,
+        "sa_mean": 4.68,
+        "norm_ratio": 1.006,
+        "fit_s": 0.04
+      },
+      "maiorca2024_irp_cosmatch": {
+        "r1": 37.5,
+        "r10": 91.6,
+        "cos": 0.3462,
+        "fve": -0.3002,
+        "valid_pct": 100.0,
+        "dec_tan_mean": 0.1511,
+        "dec_tan_p90": 0.2068,
+        "exact_pct": 0.0,
+        "exact_n": 0,
+        "qed_mean": 0.485,
+        "sa_mean": 4.13,
+        "norm_ratio": 0.998,
+        "fit_s": 0.04
+      },
+      "relrep_ridge_hybrid": {
+        "r1": 99.8,
+        "r10": 100.0,
+        "cos": 0.6345,
+        "fve": 0.4009,
+        "valid_pct": 100.0,
+        "dec_tan_mean": 0.2585,
+        "dec_tan_p90": 0.4411,
+        "exact_pct": 0.39,
+        "exact_n": 2,
+        "qed_mean": 0.688,
+        "sa_mean": 3.57,
+        "norm_ratio": 0.703,
+        "fit_s": 0.66
+      }
+    }
+  },
+  "part2_gen": {
+    "maiorca2024_irp_pinv": {
+      "n_uniq": 24,
+      "pains_free_pct": 83.3,
+      "brenk_free_pct": 50.0,
+      "pains_brenk_free_pct": 45.8,
+      "unfilt_vina_mean": -7.02,
+      "unfilt_cnn_mean": 0.515,
+      "top5_vina_mean": -8.38,
+      "top5_cnn_mean": 0.638
+    },
+    "maiorca2024_irp_cosmatch": {
+      "n_uniq": 26,
+      "pains_free_pct": 96.2,
+      "brenk_free_pct": 57.7,
+      "pains_brenk_free_pct": 57.7,
+      "unfilt_vina_mean": -7.11,
+      "unfilt_cnn_mean": 0.464,
+      "top5_vina_mean": -8.54,
+      "top5_cnn_mean": 0.369
+    }
+  }
+}

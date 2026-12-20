@@ -27,15 +27,18 @@ MSA_EMPTY_SENSITIVE_2 = ["2v3d", "5l2m"]
 MULTI_4 = ["brd4", "2p15", "3zme", "4zzn"]
 
 METHOD_DISPLAY_LABELS = {
-    "relrep_ridge": "RelRep + Ridge hybrid (ours; not Moschella 2023)",
+    "relrep_ridge": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
     "maiorca2024_irp_pinv": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+    "maiorca2024_irp_pinv_raw": "Maiorca 2024 IRP (target-anchor pinv, raw unscaled, no Ridge)",
     "maiorca2024_irp_cosmatch": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
 }
 
 ALL_ARMS = [
     "crystal_ref",
     "irp_nw_blockridge", "irp_nw_br_rbf", "raw_space_nw_br", "zca_blockridge",
-    "plain_ridge", "pls_regression", "relrep_ridge", "platos_key_procrustes",
+    "plain_ridge", "pls_regression", "relrep_ridge",
+    "maiorca2024_irp_pinv", "maiorca2024_irp_cosmatch",
+    "platos_key_procrustes",
     "uab_bus", "clip_adapter", "flow_matching", "residual_mlp",
     "top5_best_anchors", "random_vae_prior", "shuffled_anchor_stitcher",
 ]
@@ -83,8 +86,9 @@ def paired_tests(a, b, higher_is_better=True, n_boot=5000, seed=42):
 def agg_mode(mode: str, targets: list[str]):
     res = {"mode": mode, "targets_requested": targets}
 
-    # --- Part 1: Alignment ---
+    # --- Part 1: Alignment (including true published Maiorca-2024 IRP without Ridge) ---
     p1 = {t: json.loads((ROOT / f"pub_part1_align_{mode}_{t}.json").read_text()) for t in targets if (ROOT / f"pub_part1_align_{mode}_{t}.json").exists()}
+    m24_p1 = {t: json.loads((ROOT / f"exp_maiorca2024_{mode}_{t}.json").read_text()) for t in targets if (ROOT / f"exp_maiorca2024_{mode}_{t}.json").exists()}
     res["part1_targets_done"] = list(p1.keys())
     if p1:
         methods = list(p1[next(iter(p1))]["full_1536"].keys())
@@ -99,9 +103,18 @@ def agg_mode(mode: str, targets: list[str]):
                     "exact_avg": round(float(np.mean([p1[t]["scaling_3draws"][nk]["agg"][m]["exact_mean"] for t in p1])), 2),
                     "fit_s_mean": round(float(np.mean([p1[t]["scaling_3draws"][nk]["agg"][m]["fit_s_mean"] for t in p1])), 3),
                 }
+            if len(m24_p1) == len(p1):
+                n_str = nk[1:]
+                for m in ("maiorca2024_irp_pinv_raw", "maiorca2024_irp_pinv", "maiorca2024_irp_cosmatch"):
+                    res["part1_scaling_avg"][nk][m] = {
+                        "r1_mean": round(float(np.mean([m24_p1[t]["part1"]["scaling"][n_str][m]["r1"] for t in p1])), 2),
+                        "fve_mean": round(float(np.mean([m24_p1[t]["part1"]["scaling"][n_str][m]["fve"] for t in p1])), 4),
+                        "cos_mean": round(float(np.mean([m24_p1[t]["part1"]["scaling"][n_str][m]["cos"] for t in p1])), 4),
+                    }
         res["part1_full1536_avg"] = {}
         for m in methods:
             res["part1_full1536_avg"][m] = {
+                "display_label": METHOD_DISPLAY_LABELS.get(m, m),
                 "r1_mean": round(float(np.mean([p1[t]["full_1536"][m]["r1"] for t in p1])), 2),
                 "fve_mean": round(float(np.mean([p1[t]["full_1536"][m]["fve"] for t in p1])), 4),
                 "cos_mean": round(float(np.mean([p1[t]["full_1536"][m]["cos"] for t in p1])), 4),
@@ -110,6 +123,18 @@ def agg_mode(mode: str, targets: list[str]):
                 "fit_s_mean": round(float(np.mean([p1[t]["full_1536"][m]["fit_s"] for t in p1])), 3),
                 "e2e_s_mean": round(float(np.mean([p1[t]["full_1536"][m]["e2e_s"] for t in p1])), 3),
             }
+        if len(m24_p1) == len(p1):
+            for m in ("maiorca2024_irp_pinv_raw", "maiorca2024_irp_pinv", "maiorca2024_irp_cosmatch"):
+                res["part1_full1536_avg"][m] = {
+                    "display_label": METHOD_DISPLAY_LABELS[m],
+                    "r1_mean": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["r1"] for t in p1])), 2),
+                    "fve_mean": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["fve"] for t in p1])), 4),
+                    "cos_mean": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["cos"] for t in p1])), 4),
+                    "dectan_mean": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["dec_tan_mean"] for t in p1])), 4),
+                    "valid_pct": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["valid_pct"] for t in p1])), 2),
+                    "exact_total": int(sum(m24_p1[t]["part1"]["full_1536"][m]["exact_n"] for t in p1)),
+                    "fit_s_mean": round(float(np.mean([m24_p1[t]["part1"]["full_1536"][m]["fit_s"] for t in p1])), 3),
+                }
         # Equal-compute 512-pass summary
         eq_keys = list(p1[next(iter(p1))]["equal_compute_512_passes"].keys())
         res["part1_equal_compute_512_passes"] = {
@@ -132,6 +157,15 @@ def agg_mode(mode: str, targets: list[str]):
                         [p1[t]["full_1536"][b][met] for t in ts],
                         higher_is_better=True,
                     )
+            if len(m24_p1) == len(p1):
+                for a in ("irp_nw_br_rbf", "irp_nw_blockridge", "relrep_ridge"):
+                    for b in ("maiorca2024_irp_pinv", "maiorca2024_irp_cosmatch"):
+                        for met in ("r1", "fve", "dec_tan_mean"):
+                            res["part1_paired_tests"][f"N1536_{met}__{a}_vs_{b}"] = paired_tests(
+                                [p1[t]["full_1536"][a][met] for t in ts],
+                                [m24_p1[t]["part1"]["full_1536"][b][met] for t in ts],
+                                higher_is_better=True,
+                            )
 
     # --- Part 2: Unfiltered 32-mol Generation ---
     p2 = {t: json.loads((ROOT / f"pub_part2_gen_{mode}_{t}.json").read_text()) for t in targets if (ROOT / f"pub_part2_gen_{mode}_{t}.json").exists()}
@@ -153,7 +187,17 @@ def agg_mode(mode: str, targets: list[str]):
             res["part2_unfiltered32_avg"][arm] = row
 
     # --- Part 3: Real GPU Oracles (Boltz-2 + Protenix Base + 3D Geometry/Clash) ---
-    p3 = {t: json.loads((ROOT / f"pub_part3_oracle_{mode}_{t}.json").read_text()) for t in targets if (ROOT / f"pub_part3_oracle_{mode}_{t}.json").exists()}
+    p3 = {}
+    for t in targets:
+        f_main = ROOT / f"pub_part3_oracle_{mode}_{t}.json"
+        if not f_main.exists():
+            continue
+        rows = json.loads(f_main.read_text())
+        f_m24 = ROOT / f"boltz2_maiorca2024_{mode}_{t}.json"
+        if f_m24.exists():
+            rows = [r for r in rows if r.get("arm") not in ("maiorca2024_irp_pinv", "maiorca2024_irp_cosmatch")]
+            rows.extend(json.loads(f_m24.read_text()))
+        p3[t] = rows
     res["part3_targets_done"] = list(p3.keys())
     if p3:
         per_tgt = {}
@@ -196,6 +240,7 @@ def agg_mode(mode: str, targets: list[str]):
                 if not tp:
                     continue
                 out_s["arms"][arm] = {
+                    "display_label": METHOD_DISPLAY_LABELS.get(arm, arm),
                     "n_targets": len(tp),
                     "n_mols": int(sum(per_tgt[t][arm]["n"] for t in tp)),
                     "ipsae_avg": round(float(np.mean([per_tgt[t][arm]["ipsae_avg"] for t in tp])), 4),
@@ -214,9 +259,15 @@ def agg_mode(mode: str, targets: list[str]):
             key_pairs = [
                 ("irp_nw_blockridge", "plain_ridge"),
                 ("irp_nw_blockridge", "relrep_ridge"),
+                ("irp_nw_blockridge", "maiorca2024_irp_pinv"),
+                ("irp_nw_blockridge", "maiorca2024_irp_cosmatch"),
                 ("irp_nw_blockridge", "zca_blockridge"),
                 ("irp_nw_br_rbf", "plain_ridge"),
                 ("irp_nw_br_rbf", "relrep_ridge"),
+                ("irp_nw_br_rbf", "maiorca2024_irp_pinv"),
+                ("irp_nw_br_rbf", "maiorca2024_irp_cosmatch"),
+                ("relrep_ridge", "maiorca2024_irp_pinv"),
+                ("relrep_ridge", "maiorca2024_irp_cosmatch"),
                 ("raw_space_nw_br", "plain_ridge"),
                 ("raw_space_nw_br", "irp_nw_blockridge"),
                 ("irp_nw_blockridge", "top5_best_anchors"),
@@ -250,6 +301,7 @@ def agg_mode(mode: str, targets: list[str]):
 
 def main():
     summary = {
+        "method_display_labels": METHOD_DISPLAY_LABELS,
         "single_model_8p": agg_mode("single", ALL_8),
         "multi_model_4p": agg_mode("multi", MULTI_4),
     }

@@ -1,4 +1,10 @@
 {
+  "method_display_labels": {
+    "relrep_ridge": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
+    "maiorca2024_irp_pinv": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+    "maiorca2024_irp_pinv_raw": "Maiorca 2024 IRP (target-anchor pinv, raw unscaled, no Ridge)",
+    "maiorca2024_irp_cosmatch": "Maiorca 2024 IRP (cosine-matching, no Ridge)"
+  },
   "single_model_8p": {
     "mode": "single",
     "targets_requested": [
@@ -106,6 +112,21 @@
           "dectan_mean": 0.1301,
           "exact_avg": 0.0,
           "fit_s_mean": 0.627
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 7.21,
+          "fve_mean": 0.024,
+          "cos_mean": 0.1662
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 7.21,
+          "fve_mean": -0.6499,
+          "cos_mean": 0.1662
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 7.36,
+          "fve_mean": -0.5036,
+          "cos_mean": 0.2397
         }
       },
       "N256": {
@@ -192,6 +213,21 @@
           "dectan_mean": 0.1177,
           "exact_avg": 0.0,
           "fit_s_mean": 0.666
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 9.11,
+          "fve_mean": -0.1001,
+          "cos_mean": 0.0995
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 9.11,
+          "fve_mean": -0.7896,
+          "cos_mean": 0.0995
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 10.09,
+          "fve_mean": -0.4556,
+          "cos_mean": 0.267
         }
       },
       "N512": {
@@ -278,11 +314,27 @@
           "dectan_mean": 0.1038,
           "exact_avg": 0.0,
           "fit_s_mean": 0.783
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 16.16,
+          "fve_mean": -0.0454,
+          "cos_mean": 0.1276
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 16.16,
+          "fve_mean": -0.734,
+          "cos_mean": 0.1276
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 11.59,
+          "fve_mean": -0.4402,
+          "cos_mean": 0.2749
         }
       }
     },
     "part1_full1536_avg": {
       "irp_nw_blockridge": {
+        "display_label": "irp_nw_blockridge",
         "r1_mean": 99.03,
         "fve_mean": 0.319,
         "cos_mean": 0.5666,
@@ -292,6 +344,7 @@
         "e2e_s_mean": 3.703
       },
       "irp_nw_br_rbf": {
+        "display_label": "irp_nw_br_rbf",
         "r1_mean": 99.07,
         "fve_mean": 0.3756,
         "cos_mean": 0.6122,
@@ -301,6 +354,7 @@
         "e2e_s_mean": 3.0
       },
       "zca_blockridge": {
+        "display_label": "zca_blockridge",
         "r1_mean": 97.97,
         "fve_mean": 0.2657,
         "cos_mean": 0.519,
@@ -310,6 +364,7 @@
         "e2e_s_mean": 3.71
       },
       "plain_ridge": {
+        "display_label": "plain_ridge",
         "r1_mean": 98.75,
         "fve_mean": 0.3524,
         "cos_mean": 0.5939,
@@ -319,6 +374,7 @@
         "e2e_s_mean": 3.05
       },
       "pls_regression": {
+        "display_label": "pls_regression",
         "r1_mean": 98.24,
         "fve_mean": 0.3271,
         "cos_mean": 0.5778,
@@ -328,6 +384,7 @@
         "e2e_s_mean": 6.898
       },
       "relrep_ridge": {
+        "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
         "r1_mean": 98.0,
         "fve_mean": 0.3388,
         "cos_mean": 0.5868,
@@ -337,6 +394,7 @@
         "e2e_s_mean": 2.729
       },
       "platos_key_procrustes": {
+        "display_label": "platos_key_procrustes",
         "r1_mean": 78.64,
         "fve_mean": -0.0319,
         "cos_mean": 0.4487,
@@ -346,6 +404,7 @@
         "e2e_s_mean": 2.378
       },
       "uab_bus": {
+        "display_label": "uab_bus",
         "r1_mean": 89.7,
         "fve_mean": 0.1708,
         "cos_mean": 0.4647,
@@ -355,6 +414,7 @@
         "e2e_s_mean": 25.457
       },
       "clip_adapter": {
+        "display_label": "clip_adapter",
         "r1_mean": 88.5,
         "fve_mean": 0.2417,
         "cos_mean": 0.5176,
@@ -364,6 +424,7 @@
         "e2e_s_mean": 7.857
       },
       "flow_matching": {
+        "display_label": "flow_matching",
         "r1_mean": 95.26,
         "fve_mean": 0.2263,
         "cos_mean": 0.5545,
@@ -373,6 +434,7 @@
         "e2e_s_mean": 17.145
       },
       "residual_mlp": {
+        "display_label": "residual_mlp",
         "r1_mean": 96.48,
         "fve_mean": 0.2548,
         "cos_mean": 0.5323,
@@ -382,6 +444,7 @@
         "e2e_s_mean": 6.149
       },
       "shuffled_anchor_stitcher": {
+        "display_label": "shuffled_anchor_stitcher",
         "r1_mean": 0.2,
         "fve_mean": -0.0002,
         "cos_mean": 0.0038,
@@ -389,6 +452,36 @@
         "exact_total": 0,
         "fit_s_mean": 1.677,
         "e2e_s_mean": 3.612
+      },
+      "maiorca2024_irp_pinv_raw": {
+        "display_label": "Maiorca 2024 IRP (target-anchor pinv, raw unscaled, no Ridge)",
+        "r1_mean": 18.8,
+        "fve_mean": -0.0202,
+        "cos_mean": 0.1469,
+        "dectan_mean": 0.1346,
+        "valid_pct": 100.0,
+        "exact_total": 0,
+        "fit_s_mean": 0.034
+      },
+      "maiorca2024_irp_pinv": {
+        "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+        "r1_mean": 18.8,
+        "fve_mean": -0.6973,
+        "cos_mean": 0.1469,
+        "dectan_mean": 0.0962,
+        "valid_pct": 78.53,
+        "exact_total": 0,
+        "fit_s_mean": 0.034
+      },
+      "maiorca2024_irp_cosmatch": {
+        "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+        "r1_mean": 12.82,
+        "fve_mean": -0.4211,
+        "cos_mean": 0.2853,
+        "dectan_mean": 0.1375,
+        "valid_pct": 99.97,
+        "exact_total": 0,
+        "fit_s_mean": 0.034
       }
     },
     "part1_equal_compute_512_passes": {
@@ -554,6 +647,222 @@
         "ci95": [
           0.0145,
           0.0221
+        ]
+      },
+      "N1536_r1__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 80.2725,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          79.295,
+          81.3462
+        ]
+      },
+      "N1536_fve__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 1.0729,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          1.069,
+          1.0764
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.1545,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.1511,
+          0.1577
+        ]
+      },
+      "N1536_r1__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 86.2537,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          85.4712,
+          87.0837
+        ]
+      },
+      "N1536_fve__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.7966,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.7905,
+          0.8023
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.1132,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.1104,
+          0.1159
+        ]
+      },
+      "N1536_r1__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 80.2262,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          79.1763,
+          81.3237
+        ]
+      },
+      "N1536_fve__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 1.0163,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          1.0102,
+          1.0212
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.1351,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.1318,
+          0.1389
+        ]
+      },
+      "N1536_r1__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 86.2075,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          85.4487,
+          87.0637
+        ]
+      },
+      "N1536_fve__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.7401,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.7315,
+          0.7474
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.0938,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.0897,
+          0.0987
+        ]
+      },
+      "N1536_r1__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 79.2,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          78.2738,
+          80.1275
+        ]
+      },
+      "N1536_fve__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 1.0361,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          1.0319,
+          1.0393
+        ]
+      },
+      "N1536_dec_tan_mean__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.1319,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.1281,
+          0.1365
+        ]
+      },
+      "N1536_r1__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 85.1813,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          84.425,
+          85.9387
+        ]
+      },
+      "N1536_fve__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.7599,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.7533,
+          0.7653
+        ]
+      },
+      "N1536_dec_tan_mean__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 8,
+        "mean_adv_a_over_b": 0.0906,
+        "wins_a_over_b": "8/8",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.0078,
+        "p_exact_perm_2sided": 0.0078,
+        "ci95": [
+          0.0869,
+          0.0947
         ]
       }
     },
@@ -1009,6 +1318,38 @@
           "sa_avg": 2.43,
           "geom_3d_pass_rate": 1.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.5516,
+          "ipsae_best": 0.7028,
+          "iptm_avg": 0.85,
+          "affv_avg": 0.2812,
+          "affv_best": -0.4672,
+          "pbind_avg": 0.3714,
+          "vina_avg": -8.733,
+          "cnn_score_avg": 0.296,
+          "cnn_aff_avg": 5.713,
+          "px_contact_avg": null,
+          "qed_avg": 0.758,
+          "sa_avg": 3.4,
+          "geom_3d_pass_rate": 0.6
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.626,
+          "ipsae_best": 0.768,
+          "iptm_avg": 0.8849,
+          "affv_avg": -0.0317,
+          "affv_best": -0.4949,
+          "pbind_avg": 0.4132,
+          "vina_avg": -8.434,
+          "cnn_score_avg": 0.419,
+          "cnn_aff_avg": 5.935,
+          "px_contact_avg": null,
+          "qed_avg": 0.748,
+          "sa_avg": 3.36,
+          "geom_3d_pass_rate": 0.6
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.6721,
@@ -1265,6 +1606,38 @@
           "px_contact_avg": 0.0429,
           "qed_avg": 0.886,
           "sa_avg": 2.82,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.3103,
+          "ipsae_best": 0.4418,
+          "iptm_avg": 0.8111,
+          "affv_avg": -0.0221,
+          "affv_best": -0.9722,
+          "pbind_avg": 0.3522,
+          "vina_avg": -9.657,
+          "cnn_score_avg": 0.572,
+          "cnn_aff_avg": 7.631,
+          "px_contact_avg": null,
+          "qed_avg": 0.67,
+          "sa_avg": 4.13,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.5187,
+          "ipsae_best": 0.652,
+          "iptm_avg": 0.8866,
+          "affv_avg": 0.4637,
+          "affv_best": 0.016,
+          "pbind_avg": 0.3535,
+          "vina_avg": -10.496,
+          "cnn_score_avg": 0.726,
+          "cnn_aff_avg": 7.752,
+          "px_contact_avg": null,
+          "qed_avg": 0.604,
+          "sa_avg": 3.45,
           "geom_3d_pass_rate": 0.8
         },
         "platos_key_procrustes": {
@@ -1525,6 +1898,38 @@
           "sa_avg": 2.12,
           "geom_3d_pass_rate": 1.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.4652,
+          "ipsae_best": 0.6259,
+          "iptm_avg": 0.8636,
+          "affv_avg": 0.2856,
+          "affv_best": -0.1169,
+          "pbind_avg": 0.3714,
+          "vina_avg": -7.568,
+          "cnn_score_avg": 0.688,
+          "cnn_aff_avg": 5.842,
+          "px_contact_avg": null,
+          "qed_avg": 0.742,
+          "sa_avg": 3.0,
+          "geom_3d_pass_rate": 1.0
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.3114,
+          "ipsae_best": 0.7182,
+          "iptm_avg": 0.7663,
+          "affv_avg": 0.9032,
+          "affv_best": 0.6146,
+          "pbind_avg": 0.4064,
+          "vina_avg": -7.13,
+          "cnn_score_avg": 0.604,
+          "cnn_aff_avg": 5.592,
+          "px_contact_avg": null,
+          "qed_avg": 0.656,
+          "sa_avg": 2.87,
+          "geom_3d_pass_rate": 0.8
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.2434,
@@ -1782,6 +2187,38 @@
           "qed_avg": 0.762,
           "sa_avg": 2.71,
           "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_pinv": {
+          "n": 4,
+          "ipsae_avg": 0.2853,
+          "ipsae_best": 0.4301,
+          "iptm_avg": 0.7993,
+          "affv_avg": 0.5576,
+          "affv_best": -0.0572,
+          "pbind_avg": 0.3815,
+          "vina_avg": -8.689,
+          "cnn_score_avg": 0.518,
+          "cnn_aff_avg": 6.635,
+          "px_contact_avg": null,
+          "qed_avg": 0.799,
+          "sa_avg": 3.85,
+          "geom_3d_pass_rate": 0.5
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.3015,
+          "ipsae_best": 0.6321,
+          "iptm_avg": 0.7803,
+          "affv_avg": 1.2028,
+          "affv_best": 0.6277,
+          "pbind_avg": 0.1908,
+          "vina_avg": -9.315,
+          "cnn_score_avg": 0.555,
+          "cnn_aff_avg": 6.829,
+          "px_contact_avg": null,
+          "qed_avg": 0.785,
+          "sa_avg": 3.49,
+          "geom_3d_pass_rate": 0.6
         },
         "platos_key_procrustes": {
           "n": 5,
@@ -2041,6 +2478,38 @@
           "sa_avg": 3.22,
           "geom_3d_pass_rate": 1.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.6061,
+          "ipsae_best": 0.796,
+          "iptm_avg": 0.9129,
+          "affv_avg": 0.7397,
+          "affv_best": 0.2124,
+          "pbind_avg": 0.4308,
+          "vina_avg": -11.118,
+          "cnn_score_avg": 0.417,
+          "cnn_aff_avg": 6.8,
+          "px_contact_avg": null,
+          "qed_avg": 0.723,
+          "sa_avg": 3.7,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.5962,
+          "ipsae_best": 0.7864,
+          "iptm_avg": 0.9057,
+          "affv_avg": 0.7883,
+          "affv_best": 0.019,
+          "pbind_avg": 0.3595,
+          "vina_avg": -11.216,
+          "cnn_score_avg": 0.588,
+          "cnn_aff_avg": 6.917,
+          "px_contact_avg": null,
+          "qed_avg": 0.771,
+          "sa_avg": 3.13,
+          "geom_3d_pass_rate": 0.8
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.6324,
@@ -2299,6 +2768,38 @@
           "sa_avg": 2.35,
           "geom_3d_pass_rate": 0.8
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.4527,
+          "ipsae_best": 0.5068,
+          "iptm_avg": 0.8984,
+          "affv_avg": 0.737,
+          "affv_best": -0.6343,
+          "pbind_avg": 0.1316,
+          "vina_avg": -8.347,
+          "cnn_score_avg": 0.525,
+          "cnn_aff_avg": 6.318,
+          "px_contact_avg": null,
+          "qed_avg": 0.74,
+          "sa_avg": 3.15,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.5495,
+          "ipsae_best": 0.7703,
+          "iptm_avg": 0.912,
+          "affv_avg": 0.9509,
+          "affv_best": -0.0555,
+          "pbind_avg": 0.1539,
+          "vina_avg": -8.875,
+          "cnn_score_avg": 0.572,
+          "cnn_aff_avg": 6.523,
+          "px_contact_avg": null,
+          "qed_avg": 0.829,
+          "sa_avg": 3.09,
+          "geom_3d_pass_rate": 1.0
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.436,
@@ -2555,6 +3056,38 @@
           "px_contact_avg": 0.0216,
           "qed_avg": 0.891,
           "sa_avg": 3.34,
+          "geom_3d_pass_rate": 0.6
+        },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.0383,
+          "ipsae_best": 0.0622,
+          "iptm_avg": 0.6596,
+          "affv_avg": -0.1191,
+          "affv_best": -0.3388,
+          "pbind_avg": 0.4997,
+          "vina_avg": -7.847,
+          "cnn_score_avg": 0.6,
+          "cnn_aff_avg": 6.059,
+          "px_contact_avg": null,
+          "qed_avg": 0.744,
+          "sa_avg": 4.31,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.0418,
+          "ipsae_best": 0.0752,
+          "iptm_avg": 0.6441,
+          "affv_avg": 0.549,
+          "affv_best": -0.098,
+          "pbind_avg": 0.3697,
+          "vina_avg": -7.617,
+          "cnn_score_avg": 0.494,
+          "cnn_aff_avg": 5.731,
+          "px_contact_avg": null,
+          "qed_avg": 0.823,
+          "sa_avg": 3.98,
           "geom_3d_pass_rate": 0.6
         },
         "platos_key_procrustes": {
@@ -2815,6 +3348,38 @@
           "sa_avg": 2.46,
           "geom_3d_pass_rate": 0.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.037,
+          "ipsae_best": 0.0619,
+          "iptm_avg": 0.4602,
+          "affv_avg": 0.2439,
+          "affv_best": -0.6824,
+          "pbind_avg": 0.5748,
+          "vina_avg": -8.796,
+          "cnn_score_avg": 0.74,
+          "cnn_aff_avg": 5.604,
+          "px_contact_avg": null,
+          "qed_avg": 0.659,
+          "sa_avg": 3.44,
+          "geom_3d_pass_rate": 0.2
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.0374,
+          "ipsae_best": 0.0426,
+          "iptm_avg": 0.4701,
+          "affv_avg": 0.1537,
+          "affv_best": -0.8211,
+          "pbind_avg": 0.6156,
+          "vina_avg": -8.94,
+          "cnn_score_avg": 0.708,
+          "cnn_aff_avg": 6.156,
+          "px_contact_avg": null,
+          "qed_avg": 0.674,
+          "sa_avg": 3.21,
+          "geom_3d_pass_rate": 0.2
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.0352,
@@ -2959,6 +3524,7 @@
       ],
       "arms": {
         "crystal_ref": {
+          "display_label": "crystal_ref",
           "n_targets": 8,
           "n_mols": 8,
           "ipsae_avg": 0.549,
@@ -2974,6 +3540,7 @@
           "geom_3d_pass_rate": 0.75
         },
         "irp_nw_blockridge": {
+          "display_label": "irp_nw_blockridge",
           "n_targets": 8,
           "n_mols": 36,
           "ipsae_avg": 0.427,
@@ -2989,6 +3556,7 @@
           "geom_3d_pass_rate": 0.85
         },
         "irp_nw_br_rbf": {
+          "display_label": "irp_nw_br_rbf",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.4183,
@@ -3004,6 +3572,7 @@
           "geom_3d_pass_rate": 0.85
         },
         "raw_space_nw_br": {
+          "display_label": "raw_space_nw_br",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3534,
@@ -3019,6 +3588,7 @@
           "geom_3d_pass_rate": 0.775
         },
         "zca_blockridge": {
+          "display_label": "zca_blockridge",
           "n_targets": 8,
           "n_mols": 36,
           "ipsae_avg": 0.4274,
@@ -3034,6 +3604,7 @@
           "geom_3d_pass_rate": 0.675
         },
         "plain_ridge": {
+          "display_label": "plain_ridge",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3806,
@@ -3049,6 +3620,7 @@
           "geom_3d_pass_rate": 0.8
         },
         "pls_regression": {
+          "display_label": "pls_regression",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3932,
@@ -3064,6 +3636,7 @@
           "geom_3d_pass_rate": 0.775
         },
         "relrep_ridge": {
+          "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3927,
@@ -3078,7 +3651,40 @@
           "sa_avg": 2.68,
           "geom_3d_pass_rate": 0.75
         },
+        "maiorca2024_irp_pinv": {
+          "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+          "n_targets": 8,
+          "n_mols": 39,
+          "ipsae_avg": 0.3433,
+          "ipsae_best_avg": 0.4534,
+          "affv_avg": 0.338,
+          "affv_best_avg": -0.3821,
+          "pbind_avg": 0.3892,
+          "vina_avg": -8.844,
+          "cnn_score_avg": 0.544,
+          "px_contact_avg": null,
+          "qed_avg": 0.729,
+          "sa_avg": 3.62,
+          "geom_3d_pass_rate": 0.6875
+        },
+        "maiorca2024_irp_cosmatch": {
+          "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+          "n_targets": 8,
+          "n_mols": 40,
+          "ipsae_avg": 0.3728,
+          "ipsae_best_avg": 0.5556,
+          "affv_avg": 0.6225,
+          "affv_best_avg": -0.024,
+          "pbind_avg": 0.3578,
+          "vina_avg": -9.003,
+          "cnn_score_avg": 0.583,
+          "px_contact_avg": null,
+          "qed_avg": 0.736,
+          "sa_avg": 3.32,
+          "geom_3d_pass_rate": 0.675
+        },
         "platos_key_procrustes": {
+          "display_label": "platos_key_procrustes",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3587,
@@ -3094,6 +3700,7 @@
           "geom_3d_pass_rate": 0.625
         },
         "uab_bus": {
+          "display_label": "uab_bus",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3861,
@@ -3109,6 +3716,7 @@
           "geom_3d_pass_rate": 0.8
         },
         "clip_adapter": {
+          "display_label": "clip_adapter",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.4354,
@@ -3124,6 +3732,7 @@
           "geom_3d_pass_rate": 0.85
         },
         "flow_matching": {
+          "display_label": "flow_matching",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.4305,
@@ -3139,6 +3748,7 @@
           "geom_3d_pass_rate": 0.8
         },
         "residual_mlp": {
+          "display_label": "residual_mlp",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3764,
@@ -3154,6 +3764,7 @@
           "geom_3d_pass_rate": 0.825
         },
         "top5_best_anchors": {
+          "display_label": "top5_best_anchors",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3793,
@@ -3169,6 +3780,7 @@
           "geom_3d_pass_rate": 0.775
         },
         "random_vae_prior": {
+          "display_label": "random_vae_prior",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3659,
@@ -3184,6 +3796,7 @@
           "geom_3d_pass_rate": 0.625
         },
         "shuffled_anchor_stitcher": {
+          "display_label": "shuffled_anchor_stitcher",
           "n_targets": 8,
           "n_mols": 40,
           "ipsae_avg": 0.3698,
@@ -3224,6 +3837,30 @@
             0.0799
           ]
         },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0837,
+          "wins_a_over_b": "7/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0156,
+          "p_exact_perm_2sided": 0.0156,
+          "ci95": [
+            0.0429,
+            0.1324
+          ]
+        },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0542,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0547,
+          "p_exact_perm_2sided": 0.0469,
+          "ci95": [
+            0.0127,
+            0.1143
+          ]
+        },
         "ipsae_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": -0.0004,
@@ -3258,6 +3895,54 @@
           "ci95": [
             -0.0287,
             0.0849
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.075,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0781,
+          "p_exact_perm_2sided": 0.0625,
+          "ci95": [
+            0.0181,
+            0.1361
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0455,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1094,
+          "p_exact_perm_2sided": 0.1094,
+          "ci95": [
+            0.0034,
+            0.0865
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0494,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1484,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -0.0014,
+            0.0982
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0199,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5469,
+          "p_exact_perm_2sided": 0.5156,
+          "ci95": [
+            -0.0337,
+            0.0734
           ]
         },
         "ipsae_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -3416,6 +4101,30 @@
             0.1118
           ]
         },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.4289,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1094,
+          "p_exact_perm_2sided": 0.1406,
+          "ci95": [
+            -0.8528,
+            0.0579
+          ]
+        },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.1444,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.3828,
+          "ci95": [
+            -0.4153,
+            0.1754
+          ]
+        },
         "affv_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": 0.1212,
@@ -3450,6 +4159,54 @@
           "ci95": [
             -0.435,
             0.0985
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.3591,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1953,
+          "p_exact_perm_2sided": 0.1641,
+          "ci95": [
+            -0.7509,
+            0.0614
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.0745,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.7422,
+          "p_exact_perm_2sided": 0.6172,
+          "ci95": [
+            -0.3348,
+            0.2115
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.1808,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3125,
+          "p_exact_perm_2sided": 0.2344,
+          "ci95": [
+            -0.4456,
+            0.0553
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.1037,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.3984,
+          "ci95": [
+            -0.065,
+            0.3048
           ]
         },
         "affv_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -3608,6 +4365,30 @@
             0.2103
           ]
         },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.6585,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0781,
+          "p_exact_perm_2sided": 0.0547,
+          "ci95": [
+            -1.1688,
+            -0.1333
+          ]
+        },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.3005,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1953,
+          "p_exact_perm_2sided": 0.1328,
+          "ci95": [
+            -0.6642,
+            0.0066
+          ]
+        },
         "affv_best__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": 0.2718,
@@ -3642,6 +4423,54 @@
           "ci95": [
             -0.4255,
             0.4491
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.4522,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.2266,
+          "ci95": [
+            -1.0366,
+            0.1572
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.0941,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.6016,
+          "ci95": [
+            -0.4216,
+            0.2388
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.4405,
+          "wins_a_over_b": "2/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1094,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -0.8447,
+            -0.0724
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.0824,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.7422,
+          "p_exact_perm_2sided": 0.5703,
+          "ci95": [
+            -0.3396,
+            0.185
           ]
         },
         "affv_best__raw_space_nw_br_vs_plain_ridge": {
@@ -3800,6 +4629,30 @@
             0.0998
           ]
         },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0187,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.7422,
+          "p_exact_perm_2sided": 0.6719,
+          "ci95": [
+            -0.0617,
+            0.0951
+          ]
+        },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.05,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3828,
+          "p_exact_perm_2sided": 0.3672,
+          "ci95": [
+            -0.0471,
+            0.1373
+          ]
+        },
         "pbind_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": -0.0682,
@@ -3834,6 +4687,54 @@
           "ci95": [
             -0.02,
             0.0886
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0316,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.5156,
+          "ci95": [
+            -0.0521,
+            0.1115
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.063,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1953,
+          "p_exact_perm_2sided": 0.1797,
+          "ci95": [
+            -0.0198,
+            0.1305
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.0049,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.7422,
+          "p_exact_perm_2sided": 0.875,
+          "ci95": [
+            -0.0728,
+            0.054
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0265,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3125,
+          "p_exact_perm_2sided": 0.4453,
+          "ci95": [
+            -0.0378,
+            0.0802
           ]
         },
         "pbind_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -3992,6 +4893,30 @@
             -0.1476
           ]
         },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.1612,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5469,
+          "p_exact_perm_2sided": 0.5391,
+          "ci95": [
+            -0.6285,
+            0.344
+          ]
+        },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.3197,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5469,
+          "p_exact_perm_2sided": 0.4219,
+          "ci95": [
+            -1.0018,
+            0.3223
+          ]
+        },
         "vina_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": 0.6422,
@@ -4026,6 +4951,54 @@
           "ci95": [
             -0.8579,
             0.2907
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.3539,
+          "wins_a_over_b": "3/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.7422,
+          "p_exact_perm_2sided": 0.4297,
+          "ci95": [
+            -0.3983,
+            1.151
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.1954,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.625,
+          "ci95": [
+            -0.5593,
+            0.9381
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.607,
+          "wins_a_over_b": "7/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0781,
+          "p_exact_perm_2sided": 0.0703,
+          "ci95": [
+            0.0754,
+            1.1541
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.4485,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1953,
+          "p_exact_perm_2sided": 0.1562,
+          "ci95": [
+            0.0052,
+            0.9349
           ]
         },
         "vina_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -4184,6 +5157,30 @@
             0.1565
           ]
         },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0698,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3125,
+          "p_exact_perm_2sided": 0.2734,
+          "ci95": [
+            -0.0425,
+            0.176
+          ]
+        },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.031,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.6719,
+          "ci95": [
+            -0.1029,
+            0.1511
+          ]
+        },
         "cnn_score_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 8,
           "mean_adv_a_over_b": 0.0203,
@@ -4218,6 +5215,54 @@
           "ci95": [
             -0.137,
             0.108
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0319,
+          "wins_a_over_b": "5/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5469,
+          "p_exact_perm_2sided": 0.5625,
+          "ci95": [
+            -0.0714,
+            0.1348
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": -0.0069,
+          "wins_a_over_b": "6/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6719,
+          "p_exact_perm_2sided": 0.9531,
+          "ci95": [
+            -0.1216,
+            0.08
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.0488,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6406,
+          "p_exact_perm_2sided": 0.5625,
+          "ci95": [
+            -0.0298,
+            0.1633
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 8,
+          "mean_adv_a_over_b": 0.01,
+          "wins_a_over_b": "4/8",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.8438,
+          "p_exact_perm_2sided": 0.8516,
+          "ci95": [
+            -0.0932,
+            0.1221
           ]
         },
         "cnn_score_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -4558,6 +5603,7 @@
       ],
       "arms": {
         "crystal_ref": {
+          "display_label": "crystal_ref",
           "n_targets": 6,
           "n_mols": 6,
           "ipsae_avg": 0.7082,
@@ -4573,6 +5619,7 @@
           "geom_3d_pass_rate": 0.8333
         },
         "irp_nw_blockridge": {
+          "display_label": "irp_nw_blockridge",
           "n_targets": 6,
           "n_mols": 26,
           "ipsae_avg": 0.5537,
@@ -4588,6 +5635,7 @@
           "geom_3d_pass_rate": 0.9333
         },
         "irp_nw_br_rbf": {
+          "display_label": "irp_nw_br_rbf",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5414,
@@ -4603,6 +5651,7 @@
           "geom_3d_pass_rate": 0.9667
         },
         "raw_space_nw_br": {
+          "display_label": "raw_space_nw_br",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4587,
@@ -4618,6 +5667,7 @@
           "geom_3d_pass_rate": 0.8333
         },
         "zca_blockridge": {
+          "display_label": "zca_blockridge",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.558,
@@ -4633,6 +5683,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "plain_ridge": {
+          "display_label": "plain_ridge",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.493,
@@ -4648,6 +5699,7 @@
           "geom_3d_pass_rate": 0.8667
         },
         "pls_regression": {
+          "display_label": "pls_regression",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5097,
@@ -4663,6 +5715,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "relrep_ridge": {
+          "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5099,
@@ -4677,7 +5730,40 @@
           "sa_avg": 2.61,
           "geom_3d_pass_rate": 0.9
         },
+        "maiorca2024_irp_pinv": {
+          "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+          "n_targets": 6,
+          "n_mols": 29,
+          "ipsae_avg": 0.4452,
+          "ipsae_best_avg": 0.5839,
+          "affv_avg": 0.4298,
+          "affv_best_avg": -0.3392,
+          "pbind_avg": 0.3398,
+          "vina_avg": -9.019,
+          "cnn_score_avg": 0.503,
+          "px_contact_avg": null,
+          "qed_avg": 0.739,
+          "sa_avg": 3.54,
+          "geom_3d_pass_rate": 0.75
+        },
+        "maiorca2024_irp_cosmatch": {
+          "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+          "n_targets": 6,
+          "n_mols": 30,
+          "ipsae_avg": 0.4839,
+          "ipsae_best_avg": 0.7212,
+          "affv_avg": 0.7129,
+          "affv_best_avg": 0.1212,
+          "pbind_avg": 0.3129,
+          "vina_avg": -9.244,
+          "cnn_score_avg": 0.577,
+          "px_contact_avg": null,
+          "qed_avg": 0.732,
+          "sa_avg": 3.23,
+          "geom_3d_pass_rate": 0.7667
+        },
         "platos_key_procrustes": {
+          "display_label": "platos_key_procrustes",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4637,
@@ -4693,6 +5779,7 @@
           "geom_3d_pass_rate": 0.7
         },
         "uab_bus": {
+          "display_label": "uab_bus",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5039,
@@ -4708,6 +5795,7 @@
           "geom_3d_pass_rate": 0.9333
         },
         "clip_adapter": {
+          "display_label": "clip_adapter",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5672,
@@ -4723,6 +5811,7 @@
           "geom_3d_pass_rate": 0.8333
         },
         "flow_matching": {
+          "display_label": "flow_matching",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.5612,
@@ -4738,6 +5827,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "residual_mlp": {
+          "display_label": "residual_mlp",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4853,
@@ -4753,6 +5843,7 @@
           "geom_3d_pass_rate": 0.9333
         },
         "top5_best_anchors": {
+          "display_label": "top5_best_anchors",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4905,
@@ -4768,6 +5859,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "random_vae_prior": {
+          "display_label": "random_vae_prior",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4741,
@@ -4783,6 +5875,7 @@
           "geom_3d_pass_rate": 0.7333
         },
         "shuffled_anchor_stitcher": {
+          "display_label": "shuffled_anchor_stitcher",
           "n_targets": 6,
           "n_mols": 30,
           "ipsae_avg": 0.4777,
@@ -4823,6 +5916,30 @@
             0.0993
           ]
         },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.1085,
+          "wins_a_over_b": "6/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0312,
+          "p_exact_perm_2sided": 0.0312,
+          "ci95": [
+            0.0672,
+            0.1604
+          ]
+        },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0698,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            0.0171,
+            0.1432
+          ]
+        },
         "ipsae_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": -0.0043,
@@ -4857,6 +5974,54 @@
           "ci95": [
             -0.0421,
             0.1106
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0962,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            0.0239,
+            0.1687
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0575,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.1562,
+          "ci95": [
+            0.0059,
+            0.1089
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0647,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.003,
+            0.1208
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.026,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.6875,
+          "p_exact_perm_2sided": 0.5312,
+          "ci95": [
+            -0.0478,
+            0.0968
           ]
         },
         "ipsae_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -5015,6 +6180,30 @@
             0.0837
           ]
         },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.5368,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -0.9292,
+            -0.1094
+          ]
+        },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.2538,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3125,
+          "p_exact_perm_2sided": 0.1875,
+          "ci95": [
+            -0.4888,
+            0.0511
+          ]
+        },
         "affv_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": 0.0795,
@@ -5049,6 +6238,54 @@
           "ci95": [
             -0.5333,
             0.0884
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.5386,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -0.9305,
+            -0.1252
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.2555,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.4361,
+            0.0144
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.29,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.5715,
+            -0.0198
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.007,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5625,
+          "p_exact_perm_2sided": 0.9062,
+          "ci95": [
+            -0.1197,
+            0.1449
           ]
         },
         "affv_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -5207,6 +6444,30 @@
             0.2387
           ]
         },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.8127,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -1.3781,
+            -0.2144
+          ]
+        },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.3523,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0938,
+          "p_exact_perm_2sided": 0.0938,
+          "ci95": [
+            -0.7865,
+            -0.0329
+          ]
+        },
         "affv_best__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": 0.1778,
@@ -5241,6 +6502,54 @@
           "ci95": [
             -0.488,
             0.4978
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.6703,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.1562,
+          "ci95": [
+            -1.3244,
+            0.063
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.2099,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.4375,
+          "p_exact_perm_2sided": 0.375,
+          "ci95": [
+            -0.5918,
+            0.1895
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.6421,
+          "wins_a_over_b": "1/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0625,
+          "p_exact_perm_2sided": 0.0625,
+          "ci95": [
+            -1.0575,
+            -0.2606
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.1817,
+          "wins_a_over_b": "3/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.4375,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.4274,
+            0.0768
           ]
         },
         "affv_best__raw_space_nw_br_vs_plain_ridge": {
@@ -5399,6 +6708,30 @@
             0.1062
           ]
         },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0039,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 0.9375,
+          "ci95": [
+            -0.0904,
+            0.0922
+          ]
+        },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0308,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5625,
+          "p_exact_perm_2sided": 0.6562,
+          "ci95": [
+            -0.0927,
+            0.153
+          ]
+        },
         "pbind_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": -0.0863,
@@ -5433,6 +6766,54 @@
           "ci95": [
             -0.0333,
             0.0825
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0194,
+          "wins_a_over_b": "3/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.8438,
+          "p_exact_perm_2sided": 0.75,
+          "ci95": [
+            -0.0837,
+            0.1124
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0463,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.4375,
+          "p_exact_perm_2sided": 0.4375,
+          "ci95": [
+            -0.0605,
+            0.14
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.0126,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 0.75,
+          "ci95": [
+            -0.0979,
+            0.0713
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0143,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.4375,
+          "p_exact_perm_2sided": 0.75,
+          "ci95": [
+            -0.0614,
+            0.0666
           ]
         },
         "pbind_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -5591,6 +6972,30 @@
             -0.2911
           ]
         },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.3883,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.1875,
+          "ci95": [
+            -0.8242,
+            0.0813
+          ]
+        },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.614,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.2188,
+          "p_exact_perm_2sided": 0.2188,
+          "ci95": [
+            -1.3925,
+            0.1517
+          ]
+        },
         "vina_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": -0.4567,
@@ -5625,6 +7030,54 @@
           "ci95": [
             -1.1313,
             0.2128
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.1565,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 0.7812,
+          "ci95": [
+            -0.6383,
+            1.0815
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.0692,
+          "wins_a_over_b": "3/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 0.9375,
+          "ci95": [
+            -0.8625,
+            0.7678
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.6088,
+          "wins_a_over_b": "6/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.0312,
+          "p_exact_perm_2sided": 0.0312,
+          "ci95": [
+            0.2412,
+            1.1457
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.3832,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.1562,
+          "ci95": [
+            0.0027,
+            0.7775
           ]
         },
         "vina_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -5747,6 +7200,30 @@
             0.2265
           ]
         },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.1228,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.1562,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.0048,
+            0.2232
+          ]
+        },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0482,
+          "wins_a_over_b": "4/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.5625,
+          "p_exact_perm_2sided": 0.625,
+          "ci95": [
+            -0.1253,
+            0.1887
+          ]
+        },
         "cnn_score_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 6,
           "mean_adv_a_over_b": 0.029,
@@ -5781,6 +7258,54 @@
           "ci95": [
             -0.1305,
             0.1708
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0853,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.3125,
+          "p_exact_perm_2sided": 0.2812,
+          "ci95": [
+            -0.0332,
+            0.1807
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0107,
+          "wins_a_over_b": "5/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.4375,
+          "p_exact_perm_2sided": 0.9688,
+          "ci95": [
+            -0.1382,
+            0.1005
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": 0.0608,
+          "wins_a_over_b": "3/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.8438,
+          "p_exact_perm_2sided": 0.6562,
+          "ci95": [
+            -0.043,
+            0.2085
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 6,
+          "mean_adv_a_over_b": -0.0138,
+          "wins_a_over_b": "2/6",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 0.9062,
+          "ci95": [
+            -0.1395,
+            0.1337
           ]
         },
         "cnn_score_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -6081,6 +7606,7 @@
       ],
       "arms": {
         "crystal_ref": {
+          "display_label": "crystal_ref",
           "n_targets": 2,
           "n_mols": 2,
           "ipsae_avg": 0.0717,
@@ -6096,6 +7622,7 @@
           "geom_3d_pass_rate": 0.5
         },
         "irp_nw_blockridge": {
+          "display_label": "irp_nw_blockridge",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0469,
@@ -6111,6 +7638,7 @@
           "geom_3d_pass_rate": 0.6
         },
         "irp_nw_br_rbf": {
+          "display_label": "irp_nw_br_rbf",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0492,
@@ -6126,6 +7654,7 @@
           "geom_3d_pass_rate": 0.5
         },
         "raw_space_nw_br": {
+          "display_label": "raw_space_nw_br",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0372,
@@ -6141,6 +7670,7 @@
           "geom_3d_pass_rate": 0.6
         },
         "zca_blockridge": {
+          "display_label": "zca_blockridge",
           "n_targets": 2,
           "n_mols": 6,
           "ipsae_avg": 0.0354,
@@ -6156,6 +7686,7 @@
           "geom_3d_pass_rate": 0.0
         },
         "plain_ridge": {
+          "display_label": "plain_ridge",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0436,
@@ -6171,6 +7702,7 @@
           "geom_3d_pass_rate": 0.6
         },
         "pls_regression": {
+          "display_label": "pls_regression",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0439,
@@ -6186,6 +7718,7 @@
           "geom_3d_pass_rate": 0.4
         },
         "relrep_ridge": {
+          "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0411,
@@ -6200,7 +7733,40 @@
           "sa_avg": 2.9,
           "geom_3d_pass_rate": 0.3
         },
+        "maiorca2024_irp_pinv": {
+          "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+          "n_targets": 2,
+          "n_mols": 10,
+          "ipsae_avg": 0.0377,
+          "ipsae_best_avg": 0.062,
+          "affv_avg": 0.0624,
+          "affv_best_avg": -0.5106,
+          "pbind_avg": 0.5373,
+          "vina_avg": -8.322,
+          "cnn_score_avg": 0.67,
+          "px_contact_avg": null,
+          "qed_avg": 0.702,
+          "sa_avg": 3.88,
+          "geom_3d_pass_rate": 0.5
+        },
+        "maiorca2024_irp_cosmatch": {
+          "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+          "n_targets": 2,
+          "n_mols": 10,
+          "ipsae_avg": 0.0396,
+          "ipsae_best_avg": 0.0589,
+          "affv_avg": 0.3514,
+          "affv_best_avg": -0.4596,
+          "pbind_avg": 0.4927,
+          "vina_avg": -8.278,
+          "cnn_score_avg": 0.601,
+          "px_contact_avg": null,
+          "qed_avg": 0.748,
+          "sa_avg": 3.59,
+          "geom_3d_pass_rate": 0.4
+        },
         "platos_key_procrustes": {
+          "display_label": "platos_key_procrustes",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0437,
@@ -6216,6 +7782,7 @@
           "geom_3d_pass_rate": 0.4
         },
         "uab_bus": {
+          "display_label": "uab_bus",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.033,
@@ -6231,6 +7798,7 @@
           "geom_3d_pass_rate": 0.4
         },
         "clip_adapter": {
+          "display_label": "clip_adapter",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0399,
@@ -6246,6 +7814,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "flow_matching": {
+          "display_label": "flow_matching",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0384,
@@ -6261,6 +7830,7 @@
           "geom_3d_pass_rate": 0.5
         },
         "residual_mlp": {
+          "display_label": "residual_mlp",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0498,
@@ -6276,6 +7846,7 @@
           "geom_3d_pass_rate": 0.5
         },
         "top5_best_anchors": {
+          "display_label": "top5_best_anchors",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0457,
@@ -6291,6 +7862,7 @@
           "geom_3d_pass_rate": 0.4
         },
         "random_vae_prior": {
+          "display_label": "random_vae_prior",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0412,
@@ -6306,6 +7878,7 @@
           "geom_3d_pass_rate": 0.3
         },
         "shuffled_anchor_stitcher": {
+          "display_label": "shuffled_anchor_stitcher",
           "n_targets": 2,
           "n_mols": 10,
           "ipsae_avg": 0.0461,
@@ -6423,6 +7996,21 @@
           "dectan_mean": 0.1303,
           "exact_avg": 0.0,
           "fit_s_mean": 1.914
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 20.96,
+          "fve_mean": 0.0391,
+          "cos_mean": 0.2222
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 20.96,
+          "fve_mean": -0.539,
+          "cos_mean": 0.2222
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 22.69,
+          "fve_mean": -0.4042,
+          "cos_mean": 0.2901
         }
       },
       "N256": {
@@ -6509,6 +8097,21 @@
           "dectan_mean": 0.1245,
           "exact_avg": 0.0,
           "fit_s_mean": 1.956
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 27.36,
+          "fve_mean": -0.0095,
+          "cos_mean": 0.1304
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 27.36,
+          "fve_mean": -0.7279,
+          "cos_mean": 0.1304
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 31.49,
+          "fve_mean": -0.3422,
+          "cos_mean": 0.3242
         }
       },
       "N512": {
@@ -6595,11 +8198,27 @@
           "dectan_mean": 0.1242,
           "exact_avg": 0.0,
           "fit_s_mean": 2.004
+        },
+        "maiorca2024_irp_pinv_raw": {
+          "r1_mean": 42.81,
+          "fve_mean": 0.0155,
+          "cos_mean": 0.1663
+        },
+        "maiorca2024_irp_pinv": {
+          "r1_mean": 42.81,
+          "fve_mean": -0.6569,
+          "cos_mean": 0.1663
+        },
+        "maiorca2024_irp_cosmatch": {
+          "r1_mean": 36.3,
+          "fve_mean": -0.3179,
+          "cos_mean": 0.3366
         }
       }
     },
     "part1_full1536_avg": {
       "irp_nw_blockridge": {
+        "display_label": "irp_nw_blockridge",
         "r1_mean": 99.9,
         "fve_mean": 0.401,
         "cos_mean": 0.6397,
@@ -6609,6 +8228,7 @@
         "e2e_s_mean": 4.356
       },
       "irp_nw_br_rbf": {
+        "display_label": "irp_nw_br_rbf",
         "r1_mean": 99.95,
         "fve_mean": 0.4292,
         "cos_mean": 0.655,
@@ -6618,6 +8238,7 @@
         "e2e_s_mean": 3.189
       },
       "zca_blockridge": {
+        "display_label": "zca_blockridge",
         "r1_mean": 99.81,
         "fve_mean": 0.3393,
         "cos_mean": 0.5861,
@@ -6627,6 +8248,7 @@
         "e2e_s_mean": 4.303
       },
       "plain_ridge": {
+        "display_label": "plain_ridge",
         "r1_mean": 99.95,
         "fve_mean": 0.3987,
         "cos_mean": 0.6344,
@@ -6636,6 +8258,7 @@
         "e2e_s_mean": 4.33
       },
       "pls_regression": {
+        "display_label": "pls_regression",
         "r1_mean": 99.95,
         "fve_mean": 0.3815,
         "cos_mean": 0.62,
@@ -6645,6 +8268,7 @@
         "e2e_s_mean": 9.946
       },
       "relrep_ridge": {
+        "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
         "r1_mean": 99.95,
         "fve_mean": 0.4137,
         "cos_mean": 0.6445,
@@ -6654,6 +8278,7 @@
         "e2e_s_mean": 2.869
       },
       "platos_key_procrustes": {
+        "display_label": "platos_key_procrustes",
         "r1_mean": 95.07,
         "fve_mean": 0.176,
         "cos_mean": 0.5198,
@@ -6663,6 +8288,7 @@
         "e2e_s_mean": 2.287
       },
       "uab_bus": {
+        "display_label": "uab_bus",
         "r1_mean": 96.93,
         "fve_mean": 0.2254,
         "cos_mean": 0.5078,
@@ -6672,6 +8298,7 @@
         "e2e_s_mean": 55.207
       },
       "clip_adapter": {
+        "display_label": "clip_adapter",
         "r1_mean": 95.7,
         "fve_mean": 0.2883,
         "cos_mean": 0.5592,
@@ -6681,6 +8308,7 @@
         "e2e_s_mean": 8.953
       },
       "flow_matching": {
+        "display_label": "flow_matching",
         "r1_mean": 99.12,
         "fve_mean": 0.2742,
         "cos_mean": 0.6026,
@@ -6690,6 +8318,7 @@
         "e2e_s_mean": 15.578
       },
       "residual_mlp": {
+        "display_label": "residual_mlp",
         "r1_mean": 99.56,
         "fve_mean": 0.3177,
         "cos_mean": 0.5942,
@@ -6699,6 +8328,7 @@
         "e2e_s_mean": 7.874
       },
       "shuffled_anchor_stitcher": {
+        "display_label": "shuffled_anchor_stitcher",
         "r1_mean": 0.2,
         "fve_mean": -0.2587,
         "cos_mean": 0.0021,
@@ -6706,6 +8336,36 @@
         "exact_total": 0,
         "fit_s_mean": 2.211,
         "e2e_s_mean": 4.299
+      },
+      "maiorca2024_irp_pinv_raw": {
+        "display_label": "Maiorca 2024 IRP (target-anchor pinv, raw unscaled, no Ridge)",
+        "r1_mean": 47.41,
+        "fve_mean": 0.0277,
+        "cos_mean": 0.1923,
+        "dectan_mean": 0.1239,
+        "valid_pct": 100.0,
+        "exact_total": 0,
+        "fit_s_mean": 0.04
+      },
+      "maiorca2024_irp_pinv": {
+        "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+        "r1_mean": 47.41,
+        "fve_mean": -0.6069,
+        "cos_mean": 0.1923,
+        "dectan_mean": 0.1124,
+        "valid_pct": 89.25,
+        "exact_total": 0,
+        "fit_s_mean": 0.045
+      },
+      "maiorca2024_irp_cosmatch": {
+        "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+        "r1_mean": 40.28,
+        "fve_mean": -0.2987,
+        "cos_mean": 0.347,
+        "dectan_mean": 0.1515,
+        "valid_pct": 100.0,
+        "exact_total": 0,
+        "fit_s_mean": 0.042
       }
     },
     "part1_equal_compute_512_passes": {
@@ -6871,6 +8531,222 @@
         "ci95": [
           0.024,
           0.037
+        ]
+      },
+      "N1536_r1__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 52.5375,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          49.8025,
+          54.98
+        ]
+      },
+      "N1536_fve__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 1.0361,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          1.0326,
+          1.0387
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1689,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1626,
+          0.1734
+        ]
+      },
+      "N1536_r1__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 59.6675,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          57.08,
+          62.205
+        ]
+      },
+      "N1536_fve__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.7279,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.7228,
+          0.732
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1299,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1261,
+          0.1325
+        ]
+      },
+      "N1536_r1__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 52.4875,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          49.8025,
+          54.83
+        ]
+      },
+      "N1536_fve__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 1.0079,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          1.004,
+          1.0118
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1618,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1544,
+          0.1681
+        ]
+      },
+      "N1536_r1__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 59.6175,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          57.08,
+          62.105
+        ]
+      },
+      "N1536_fve__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.6997,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.6947,
+          0.7038
+        ]
+      },
+      "N1536_dec_tan_mean__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1227,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1177,
+          0.1287
+        ]
+      },
+      "N1536_r1__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 52.5375,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          49.8525,
+          54.83
+        ]
+      },
+      "N1536_fve__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 1.0206,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          1.0147,
+          1.0266
+        ]
+      },
+      "N1536_dec_tan_mean__relrep_ridge_vs_maiorca2024_irp_pinv": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1564,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1466,
+          0.1662
+        ]
+      },
+      "N1536_r1__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 59.6675,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          57.13,
+          62.205
+        ]
+      },
+      "N1536_fve__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.7124,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.705,
+          0.7167
+        ]
+      },
+      "N1536_dec_tan_mean__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+        "n_proteins": 4,
+        "mean_adv_a_over_b": 0.1173,
+        "wins_a_over_b": "4/4",
+        "ties": 0,
+        "p_wilcoxon_2sided": 0.125,
+        "p_exact_perm_2sided": 0.125,
+        "ci95": [
+          0.1094,
+          0.1253
         ]
       }
     },
@@ -7318,6 +9194,38 @@
           "sa_avg": 1.99,
           "geom_3d_pass_rate": 0.8
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.6076,
+          "ipsae_best": 0.9294,
+          "iptm_avg": 0.862,
+          "affv_avg": 0.2599,
+          "affv_best": -0.4046,
+          "pbind_avg": 0.4267,
+          "vina_avg": -8.38,
+          "cnn_score_avg": 0.638,
+          "cnn_aff_avg": 5.779,
+          "px_contact_avg": null,
+          "qed_avg": 0.719,
+          "sa_avg": 2.91,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.6563,
+          "ipsae_best": 0.7955,
+          "iptm_avg": 0.8932,
+          "affv_avg": 0.0708,
+          "affv_best": -0.2735,
+          "pbind_avg": 0.4685,
+          "vina_avg": -8.535,
+          "cnn_score_avg": 0.369,
+          "cnn_aff_avg": 5.881,
+          "px_contact_avg": null,
+          "qed_avg": 0.746,
+          "sa_avg": 3.31,
+          "geom_3d_pass_rate": 0.2
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.5716,
@@ -7574,6 +9482,38 @@
           "px_contact_avg": 0.044,
           "qed_avg": 0.894,
           "sa_avg": 2.31,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.4295,
+          "ipsae_best": 0.6758,
+          "iptm_avg": 0.8424,
+          "affv_avg": 0.5366,
+          "affv_best": 0.2197,
+          "pbind_avg": 0.2685,
+          "vina_avg": -10.106,
+          "cnn_score_avg": 0.64,
+          "cnn_aff_avg": 7.355,
+          "px_contact_avg": null,
+          "qed_avg": 0.705,
+          "sa_avg": 3.34,
+          "geom_3d_pass_rate": 0.8
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.4897,
+          "ipsae_best": 0.6931,
+          "iptm_avg": 0.8808,
+          "affv_avg": 0.5001,
+          "affv_best": -0.0114,
+          "pbind_avg": 0.2151,
+          "vina_avg": -9.787,
+          "cnn_score_avg": 0.56,
+          "cnn_aff_avg": 6.892,
+          "px_contact_avg": null,
+          "qed_avg": 0.853,
+          "sa_avg": 3.49,
           "geom_3d_pass_rate": 0.8
         },
         "platos_key_procrustes": {
@@ -7834,6 +9774,38 @@
           "sa_avg": 2.21,
           "geom_3d_pass_rate": 1.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.4016,
+          "ipsae_best": 0.7649,
+          "iptm_avg": 0.8303,
+          "affv_avg": 0.532,
+          "affv_best": 0.0059,
+          "pbind_avg": 0.2674,
+          "vina_avg": -7.917,
+          "cnn_score_avg": 0.516,
+          "cnn_aff_avg": 5.5,
+          "px_contact_avg": null,
+          "qed_avg": 0.775,
+          "sa_avg": 3.17,
+          "geom_3d_pass_rate": 0.6
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.4375,
+          "ipsae_best": 0.739,
+          "iptm_avg": 0.8563,
+          "affv_avg": 0.861,
+          "affv_best": 0.1544,
+          "pbind_avg": 0.349,
+          "vina_avg": -7.841,
+          "cnn_score_avg": 0.591,
+          "cnn_aff_avg": 5.372,
+          "px_contact_avg": null,
+          "qed_avg": 0.713,
+          "sa_avg": 2.74,
+          "geom_3d_pass_rate": 1.0
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.5582,
@@ -8092,6 +10064,38 @@
           "sa_avg": 2.47,
           "geom_3d_pass_rate": 1.0
         },
+        "maiorca2024_irp_pinv": {
+          "n": 5,
+          "ipsae_avg": 0.3954,
+          "ipsae_best": 0.5883,
+          "iptm_avg": 0.8443,
+          "affv_avg": 0.857,
+          "affv_best": 0.1624,
+          "pbind_avg": 0.1666,
+          "vina_avg": -8.271,
+          "cnn_score_avg": 0.436,
+          "cnn_aff_avg": 6.44,
+          "px_contact_avg": null,
+          "qed_avg": 0.727,
+          "sa_avg": 3.45,
+          "geom_3d_pass_rate": 0.6
+        },
+        "maiorca2024_irp_cosmatch": {
+          "n": 5,
+          "ipsae_avg": 0.594,
+          "ipsae_best": 0.7937,
+          "iptm_avg": 0.9199,
+          "affv_avg": 1.2456,
+          "affv_best": 0.9827,
+          "pbind_avg": 0.1408,
+          "vina_avg": -8.352,
+          "cnn_score_avg": 0.67,
+          "cnn_aff_avg": 6.376,
+          "px_contact_avg": null,
+          "qed_avg": 0.799,
+          "sa_avg": 3.1,
+          "geom_3d_pass_rate": 1.0
+        },
         "platos_key_procrustes": {
           "n": 5,
           "ipsae_avg": 0.5467,
@@ -8232,6 +10236,7 @@
       ],
       "arms": {
         "crystal_ref": {
+          "display_label": "crystal_ref",
           "n_targets": 4,
           "n_mols": 4,
           "ipsae_avg": 0.6683,
@@ -8247,6 +10252,7 @@
           "geom_3d_pass_rate": 1.0
         },
         "irp_nw_blockridge": {
+          "display_label": "irp_nw_blockridge",
           "n_targets": 4,
           "n_mols": 14,
           "ipsae_avg": 0.4181,
@@ -8262,6 +10268,7 @@
           "geom_3d_pass_rate": 0.95
         },
         "irp_nw_br_rbf": {
+          "display_label": "irp_nw_br_rbf",
           "n_targets": 4,
           "n_mols": 14,
           "ipsae_avg": 0.5258,
@@ -8277,6 +10284,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "raw_space_nw_br": {
+          "display_label": "raw_space_nw_br",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.5108,
@@ -8292,6 +10300,7 @@
           "geom_3d_pass_rate": 0.95
         },
         "zca_blockridge": {
+          "display_label": "zca_blockridge",
           "n_targets": 4,
           "n_mols": 18,
           "ipsae_avg": 0.5308,
@@ -8307,6 +10316,7 @@
           "geom_3d_pass_rate": 0.85
         },
         "plain_ridge": {
+          "display_label": "plain_ridge",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.518,
@@ -8322,6 +10332,7 @@
           "geom_3d_pass_rate": 0.95
         },
         "pls_regression": {
+          "display_label": "pls_regression",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.5504,
@@ -8337,6 +10348,7 @@
           "geom_3d_pass_rate": 1.0
         },
         "relrep_ridge": {
+          "display_label": "RelRep + Ridge hybrid (ours; not published Moschella 2023)",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.4648,
@@ -8351,7 +10363,40 @@
           "sa_avg": 2.25,
           "geom_3d_pass_rate": 0.9
         },
+        "maiorca2024_irp_pinv": {
+          "display_label": "Maiorca 2024 IRP (target-anchor pinv, no Ridge)",
+          "n_targets": 4,
+          "n_mols": 20,
+          "ipsae_avg": 0.4585,
+          "ipsae_best_avg": 0.7396,
+          "affv_avg": 0.5464,
+          "affv_best_avg": -0.0042,
+          "pbind_avg": 0.2823,
+          "vina_avg": -8.668,
+          "cnn_score_avg": 0.557,
+          "px_contact_avg": null,
+          "qed_avg": 0.731,
+          "sa_avg": 3.22,
+          "geom_3d_pass_rate": 0.7
+        },
+        "maiorca2024_irp_cosmatch": {
+          "display_label": "Maiorca 2024 IRP (cosine-matching, no Ridge)",
+          "n_targets": 4,
+          "n_mols": 20,
+          "ipsae_avg": 0.5444,
+          "ipsae_best_avg": 0.7553,
+          "affv_avg": 0.6694,
+          "affv_best_avg": 0.213,
+          "pbind_avg": 0.2933,
+          "vina_avg": -8.629,
+          "cnn_score_avg": 0.547,
+          "px_contact_avg": null,
+          "qed_avg": 0.778,
+          "sa_avg": 3.16,
+          "geom_3d_pass_rate": 0.75
+        },
         "platos_key_procrustes": {
+          "display_label": "platos_key_procrustes",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.5534,
@@ -8367,6 +10412,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "uab_bus": {
+          "display_label": "uab_bus",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.5328,
@@ -8382,6 +10428,7 @@
           "geom_3d_pass_rate": 0.8
         },
         "clip_adapter": {
+          "display_label": "clip_adapter",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.4555,
@@ -8397,6 +10444,7 @@
           "geom_3d_pass_rate": 1.0
         },
         "flow_matching": {
+          "display_label": "flow_matching",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.481,
@@ -8412,6 +10460,7 @@
           "geom_3d_pass_rate": 0.95
         },
         "residual_mlp": {
+          "display_label": "residual_mlp",
           "n_targets": 4,
           "n_mols": 19,
           "ipsae_avg": 0.5623,
@@ -8427,6 +10476,7 @@
           "geom_3d_pass_rate": 0.8375
         },
         "top5_best_anchors": {
+          "display_label": "top5_best_anchors",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.4873,
@@ -8442,6 +10492,7 @@
           "geom_3d_pass_rate": 0.95
         },
         "random_vae_prior": {
+          "display_label": "random_vae_prior",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.5089,
@@ -8457,6 +10508,7 @@
           "geom_3d_pass_rate": 0.9
         },
         "shuffled_anchor_stitcher": {
+          "display_label": "shuffled_anchor_stitcher",
           "n_targets": 4,
           "n_mols": 20,
           "ipsae_avg": 0.4586,
@@ -8497,6 +10549,30 @@
             0.1827
           ]
         },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0404,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.625,
+          "ci95": [
+            -0.1384,
+            0.0688
+          ]
+        },
+        "ipsae_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1262,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.2218,
+            -0.0091
+          ]
+        },
         "ipsae_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": -0.1127,
@@ -8531,6 +10607,54 @@
           "ci95": [
             -0.105,
             0.2272
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.0673,
+          "wins_a_over_b": "3/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.0038,
+            0.1724
+          ]
+        },
+        "ipsae_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0185,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.625,
+          "ci95": [
+            -0.1618,
+            0.1208
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.0062,
+          "wins_a_over_b": "2/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 1.0,
+          "p_exact_perm_2sided": 1.0,
+          "ci95": [
+            -0.1071,
+            0.114
+          ]
+        },
+        "ipsae_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0796,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.375,
+          "p_exact_perm_2sided": 0.375,
+          "ci95": [
+            -0.1946,
+            0.0492
           ]
         },
         "ipsae_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -8689,6 +10813,30 @@
             0.6455
           ]
         },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1789,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.5,
+          "ci95": [
+            -0.5367,
+            0.0711
+          ]
+        },
+        "affv_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0559,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.875,
+          "p_exact_perm_2sided": 0.75,
+          "ci95": [
+            -0.3197,
+            0.3359
+          ]
+        },
         "affv_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": 0.5294,
@@ -8723,6 +10871,54 @@
           "ci95": [
             -0.5522,
             0.4904
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.3243,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.6676,
+            -0.1037
+          ]
+        },
+        "affv_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.2013,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.375,
+          "p_exact_perm_2sided": 0.375,
+          "ci95": [
+            -0.4335,
+            0.0309
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.2934,
+          "wins_a_over_b": "2/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.5,
+          "ci95": [
+            -0.6356,
+            0.0488
+          ]
+        },
+        "affv_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1704,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.5,
+          "ci95": [
+            -0.4764,
+            0.1688
           ]
         },
         "affv_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -8881,6 +11077,30 @@
             0.8845
           ]
         },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.3369,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.375,
+          "p_exact_perm_2sided": 0.375,
+          "ci95": [
+            -0.8552,
+            0.1112
+          ]
+        },
+        "affv_best__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1197,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.875,
+          "p_exact_perm_2sided": 0.75,
+          "ci95": [
+            -0.7944,
+            0.752
+          ]
+        },
         "affv_best__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": 0.5812,
@@ -8915,6 +11135,54 @@
           "ci95": [
             -0.8184,
             0.2706
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.6476,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -1.0237,
+            -0.112
+          ]
+        },
+        "affv_best__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.4304,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.8336,
+            -0.0272
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.3737,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.7733,
+            -0.1298
+          ]
+        },
+        "affv_best__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1565,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.3616,
+            0.0026
           ]
         },
         "affv_best__raw_space_nw_br_vs_plain_ridge": {
@@ -9073,6 +11341,30 @@
             -0.0176
           ]
         },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0979,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.1545,
+            -0.0313
+          ]
+        },
+        "pbind_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1089,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.2051,
+            -0.0129
+          ]
+        },
         "pbind_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": -0.1164,
@@ -9107,6 +11399,54 @@
           "ci95": [
             -0.1198,
             -0.0351
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.092,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.1275,
+            -0.0458
+          ]
+        },
+        "pbind_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.1031,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -0.1746,
+            -0.0315
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0135,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.0221,
+            -0.0046
+          ]
+        },
+        "pbind_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0245,
+          "wins_a_over_b": "2/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.625,
+          "p_exact_perm_2sided": 0.625,
+          "ci95": [
+            -0.0812,
+            0.0321
           ]
         },
         "pbind_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -9265,6 +11605,30 @@
             -0.2348
           ]
         },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.8978,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -2.1808,
+            -0.071
+          ]
+        },
+        "vina_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.858,
+          "wins_a_over_b": "1/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            -2.278,
+            -0.052
+          ]
+        },
         "vina_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": 0.242,
@@ -9299,6 +11663,54 @@
           "ci95": [
             -0.748,
             -0.3282
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.386,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.5828,
+            -0.1493
+          ]
+        },
+        "vina_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.3463,
+          "wins_a_over_b": "0/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            -0.6285,
+            -0.1165
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.202,
+          "wins_a_over_b": "4/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            0.1215,
+            0.2825
+          ]
+        },
+        "vina_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.2417,
+          "wins_a_over_b": "3/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            0.0035,
+            0.48
           ]
         },
         "vina_avg__raw_space_nw_br_vs_plain_ridge": {
@@ -9421,6 +11833,30 @@
             -0.002
           ]
         },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0282,
+          "wins_a_over_b": "3/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.875,
+          "p_exact_perm_2sided": 1.0,
+          "ci95": [
+            -0.271,
+            0.1662
+          ]
+        },
+        "cnn_score_avg__irp_nw_blockridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": -0.0183,
+          "wins_a_over_b": "2/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.875,
+          "p_exact_perm_2sided": 0.875,
+          "ci95": [
+            -0.1525,
+            0.116
+          ]
+        },
         "cnn_score_avg__irp_nw_blockridge_vs_zca_blockridge": {
           "n_proteins": 4,
           "mean_adv_a_over_b": -0.1828,
@@ -9455,6 +11891,54 @@
           "ci95": [
             -0.0232,
             0.0265
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.132,
+          "wins_a_over_b": "4/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            0.019,
+            0.245
+          ]
+        },
+        "cnn_score_avg__irp_nw_br_rbf_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.142,
+          "wins_a_over_b": "3/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            0.0378,
+            0.245
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_pinv": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.1285,
+          "wins_a_over_b": "3/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.25,
+          "p_exact_perm_2sided": 0.25,
+          "ci95": [
+            0.0025,
+            0.2545
+          ]
+        },
+        "cnn_score_avg__relrep_ridge_vs_maiorca2024_irp_cosmatch": {
+          "n_proteins": 4,
+          "mean_adv_a_over_b": 0.1385,
+          "wins_a_over_b": "4/4",
+          "ties": 0,
+          "p_wilcoxon_2sided": 0.125,
+          "p_exact_perm_2sided": 0.125,
+          "ci95": [
+            0.04,
+            0.237
           ]
         },
         "cnn_score_avg__raw_space_nw_br_vs_plain_ridge": {
