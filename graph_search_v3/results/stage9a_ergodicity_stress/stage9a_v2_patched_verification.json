@@ -1,0 +1,271 @@
+{
+  "fg_orig": {
+    "blank_c25": {
+      "grammar": "v3_orig",
+      "n_walks": 500,
+      "walk_len": 18,
+      "valid_step_pct": 100.0,
+      "unique_mols": 8615,
+      "hypervalent_sh_steps": 665,
+      "fg_reached_count": 19,
+      "fg_total": 21,
+      "fg_hit_pct": {
+        "aromatic_6ring": 47.2,
+        "aromatic_5heterocycle": 70.0,
+        "fused_bicyclic": 66.0,
+        "aliphatic_ring_5_6": 54.2,
+        "ring_7_membered": 50.6,
+        "amide": 35.0,
+        "ester": 13.0,
+        "carboxylic_acid": 13.6,
+        "ketone": 41.4,
+        "alcohol_phenol": 59.0,
+        "ether": 62.4,
+        "amine_aliphatic": 80.6,
+        "aniline_aryl_nh": 35.2,
+        "sulfonamide": 0.0,
+        "sulfone": 0.0,
+        "urea": 0.4,
+        "nitrile": 15.2,
+        "trifluoromethyl": 10.6,
+        "aryl_halogen": 3.0,
+        "pyridine_pyrimidine": 27.4,
+        "thiophene_thiazole_pyrrole": 33.8
+      }
+    },
+    "benzene": {
+      "grammar": "v3_orig",
+      "n_walks": 500,
+      "walk_len": 18,
+      "valid_step_pct": 100.0,
+      "unique_mols": 8075,
+      "hypervalent_sh_steps": 2429,
+      "fg_reached_count": 19,
+      "fg_total": 21,
+      "fg_hit_pct": {
+        "aromatic_6ring": 87.4,
+        "aromatic_5heterocycle": 83.6,
+        "fused_bicyclic": 91.0,
+        "aliphatic_ring_5_6": 21.0,
+        "ring_7_membered": 37.6,
+        "amide": 44.2,
+        "ester": 21.6,
+        "carboxylic_acid": 19.2,
+        "ketone": 24.4,
+        "alcohol_phenol": 66.2,
+        "ether": 63.8,
+        "amine_aliphatic": 87.8,
+        "aniline_aryl_nh": 62.8,
+        "sulfonamide": 0.0,
+        "sulfone": 0.0,
+        "urea": 1.2,
+        "nitrile": 17.4,
+        "trifluoromethyl": 17.6,
+        "aryl_halogen": 22.8,
+        "pyridine_pyrimidine": 57.4,
+        "thiophene_thiazole_pyrrole": 52.6
+      }
+    }
+  },
+  "fg_patched": {
+    "blank_c25": {
+      "grammar": "v3_patched",
+      "n_walks": 500,
+      "walk_len": 18,
+      "valid_step_pct": 100.0,
+      "unique_mols": 8631,
+      "hypervalent_sh_steps": 0,
+      "fg_reached_count": 21,
+      "fg_total": 21,
+      "fg_hit_pct": {
+        "aromatic_6ring": 49.4,
+        "aromatic_5heterocycle": 68.6,
+        "fused_bicyclic": 60.2,
+        "aliphatic_ring_5_6": 52.6,
+        "ring_7_membered": 46.4,
+        "amide": 29.4,
+        "ester": 13.4,
+        "carboxylic_acid": 13.4,
+        "ketone": 41.4,
+        "alcohol_phenol": 59.2,
+        "ether": 64.6,
+        "amine_aliphatic": 81.2,
+        "aniline_aryl_nh": 37.4,
+        "sulfonamide": 8.8,
+        "sulfone": 8.8,
+        "urea": 0.2,
+        "nitrile": 16.2,
+        "trifluoromethyl": 11.8,
+        "aryl_halogen": 4.2,
+        "pyridine_pyrimidine": 24.4,
+        "thiophene_thiazole_pyrrole": 34.2
+      }
+    },
+    "benzene": {
+      "grammar": "v3_patched",
+      "n_walks": 500,
+      "walk_len": 18,
+      "valid_step_pct": 100.0,
+      "unique_mols": 8141,
+      "hypervalent_sh_steps": 0,
+      "fg_reached_count": 21,
+      "fg_total": 21,
+      "fg_hit_pct": {
+        "aromatic_6ring": 91.2,
+        "aromatic_5heterocycle": 87.0,
+        "fused_bicyclic": 91.8,
+        "aliphatic_ring_5_6": 19.2,
+        "ring_7_membered": 44.4,
+        "amide": 41.0,
+        "ester": 19.8,
+        "carboxylic_acid": 17.0,
+        "ketone": 25.8,
+        "alcohol_phenol": 64.6,
+        "ether": 61.2,
+        "amine_aliphatic": 86.8,
+        "aniline_aryl_nh": 68.0,
+        "sulfonamide": 14.0,
+        "sulfone": 14.0,
+        "urea": 0.8,
+        "nitrile": 13.4,
+        "trifluoromethyl": 14.2,
+        "aryl_halogen": 24.0,
+        "pyridine_pyrimidine": 60.8,
+        "thiophene_thiazole_pyrrole": 51.4
+      }
+    }
+  },
+  "crystals_patched": [
+    {
+      "label": "c25_to_brd4",
+      "best_tan": 0.3478,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "COC(=O)CC1N=C(N)c2c(C)c(SCc3ccc(Cl)cc3)c(C(C)(C)C3=NSOC3)n2C1=O",
+      "elapsed_s": 56.2
+    },
+    {
+      "label": "benz_to_brd4",
+      "best_tan": 0.28,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CCC(=O)Oc1cnc2c(C)c(Cc3ncco3)nnc2c1-c1ccc(C2N=C(Cl)SNN2C)cc1",
+      "elapsed_s": 52.6
+    },
+    {
+      "label": "c25_to_2iok",
+      "best_tan": 0.5147,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CC(CCc1cc[nH]c1-c1ccccc1)NC(=O)Cc1c(C(O)=S)c2ccccc2c2cc(O)[nH]c12",
+      "elapsed_s": 55.4
+    },
+    {
+      "label": "benz_to_2iok",
+      "best_tan": 0.4754,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CC(Cc1ccc(-c2ccccc2)cc1)NC(=O)Cc1c(O)[nH]c(O)c1-c1ccccc1",
+      "elapsed_s": 50.4
+    },
+    {
+      "label": "c25_to_2p15",
+      "best_tan": 0.4675,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CC12c3c(C=CO)cccc3C1(SC(F)(F)Cl)CCC2C1CCc2cc(O)ccc21",
+      "elapsed_s": 87.7
+    },
+    {
+      "label": "benz_to_2p15",
+      "best_tan": 0.5405,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "Cn1cc(C=CC23CCCC(C4CCc5cc(O)ccc54)C2CC3)c(C(F)(F)F)c1",
+      "elapsed_s": 72.2
+    },
+    {
+      "label": "c25_to_2v3d",
+      "best_tan": 0.7667,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CCCCN1CC(O)C1CO",
+      "elapsed_s": 16.1
+    },
+    {
+      "label": "benz_to_2v3d",
+      "best_tan": 0.4324,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CCCCC=CCCCN1CC1O",
+      "elapsed_s": 18.3
+    },
+    {
+      "label": "c25_to_3a2i",
+      "best_tan": 0.3953,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "C=C1CC2(C)C(CC(=CC=C3CCCC3O)OC3C(=O)CC(CC(C)C)C32)C1=C",
+      "elapsed_s": 52.0
+    },
+    {
+      "label": "benz_to_3a2i",
+      "best_tan": 0.5185,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "C=C1CC(CC=C2C(=C)C3CCC(C(C)CO)C4(C)CCCC(=CF)C4C23O)OC1=O",
+      "elapsed_s": 78.0
+    },
+    {
+      "label": "c25_to_3zme",
+      "best_tan": 0.5957,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CN(C)Cn1cc(-c2ccc(CO)cc2)c(-n2cccc2)n1",
+      "elapsed_s": 41.4
+    },
+    {
+      "label": "benz_to_3zme",
+      "best_tan": 0.45,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "Cc1cn(CCCO)nc1-c1c2ccc(F)ccc-2cc1-n1cccc1",
+      "elapsed_s": 51.9
+    },
+    {
+      "label": "c25_to_4zzn",
+      "best_tan": 0.4384,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CNC(=O)c1cc(Cl)c2c3cnc-3c2c1SC(Cl)NC1CCOC1",
+      "elapsed_s": 42.4
+    },
+    {
+      "label": "benz_to_4zzn",
+      "best_tan": 0.5075,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "CNC(=O)c1cccc2c(NNC3CCOC3)ncc(Cl)c12",
+      "elapsed_s": 53.6
+    },
+    {
+      "label": "c25_to_5l2m",
+      "best_tan": 0.3594,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "Cc1cc2c(ccc3c(N4CCCCC4)c(CO)c(C)cc32)c(C)c1CCC(N)=O",
+      "elapsed_s": 68.1
+    },
+    {
+      "label": "benz_to_5l2m",
+      "best_tan": 0.3913,
+      "exact_match": false,
+      "has_sh_artifact": false,
+      "best_smi": "Cc1oc2oc3ccc(=O)c(CC(=O)N4CCCCC4)cc3c(=NO)c2c1C",
+      "elapsed_s": 69.1
+    }
+  ],
+  "mean_best_tan_patched": 0.4676,
+  "any_sh_artifact_patched": false,
+  "elapsed_s": 248.3
+}
