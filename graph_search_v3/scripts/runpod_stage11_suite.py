@@ -931,18 +931,16 @@ def main():
                     for (ridx, cand, uop, pb), (smi_j, gnc, pdb_s, sdf_s) in zip(flat_meta, flat_jobs):
                         t_j = vina_runners[ridx]["tr"]["target"]
                         by_prot.setdefault(t_j, []).append(smi_j)
-                    # Split large protein batches (e.g. brd4 with 32 ligands) into 2 chunks across 4 workers
+                    # Split protein batches across available workers & CPU cores per worker
+                    gn_cpus = int(os.environ.get("STAGE11_GNINA_CPU", "2"))
+                    chunk_sz = int(os.environ.get("STAGE11_DOCK_CHUNK", "16"))
                     batch_tasks = []
                     for t_j, smi_list in by_prot.items():
                         uniq_smis = list(dict.fromkeys(smi_list))
                         pdb_s, sdf_s, _, _ = assets[t_j]
                         gnc = str(WORK / "gnina_cache" / t_j)
-                        if len(uniq_smis) > 16:
-                            mid = len(uniq_smis) // 2
-                            batch_tasks.append((t_j, uniq_smis[:mid], gnc, pdb_s, sdf_s, 2))
-                            batch_tasks.append((t_j, uniq_smis[mid:], gnc, pdb_s, sdf_s, 2))
-                        else:
-                            batch_tasks.append((t_j, uniq_smis, gnc, pdb_s, sdf_s, 2))
+                        for ci in range(0, len(uniq_smis), chunk_sz):
+                            batch_tasks.append((t_j, uniq_smis[ci:ci + chunk_sz], gnc, pdb_s, sdf_s, gn_cpus))
                     dock_lookup: dict[tuple[str, str], dict] = {}
                     for task_arg, bmap in zip(batch_tasks, pool.map(_dock_batch_protein, batch_tasks)):
                         t_j = task_arg[0]
