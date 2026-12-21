@@ -372,9 +372,13 @@ def main():
             }
         syn["pillar12b_high_fidelity_multi_model_pub_4p"] = m_sum
 
-    # 13. 5-Seed High-Fidelity (rec=3, steps=50, mw_corr, seeds 42..46) Verified Flagships (Phase 11F + Phase 12F)
+    # 13. 5-Seed High-Fidelity (rec=3, steps=50, mw_corr, seeds 42..46) Verified Flagships (Phase 11F + 12F + 14D = 42 Leads / 210 Runs!)
     hf5_all = []
-    for fn in ["boltz2_phase11f_hf5seed_flagships_6p.json", "boltz2_phase12f_hf5seed_r6v2_caliblp_6p.json"]:
+    for fn in [
+        "boltz2_phase11f_hf5seed_flagships_6p.json",
+        "boltz2_phase12f_hf5seed_r6v2_caliblp_6p.json",
+        "boltz2_phase14d_hf5seed_zbz_champions_6p.json",
+    ]:
         for r in load_rows(fn):
             sdv = [v for v in (r.get("seeds") or {}).values() if v.get("ok")]
             if not sdv:
