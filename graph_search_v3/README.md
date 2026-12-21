@@ -118,13 +118,25 @@ Audited all **84 saved held-out Boltz-2 (`seed=42`, 3 recycles / 50 steps) PDB c
 
 ---
 
-## 7. Stage 8B (`v3.2-Clean`) & Stage 9B (`v3.3 Deep-30`) – Active HPC Campaign
-Directly applying our two zero-bloat findings (patched `v3` grammar + 5-line zero-parameter monotonic RDKit `PAINS + Brenk` proposal gate, zero extra neural models or weights) across `BRD4` and all remaining DBMol targets on DTU HPC:
-- **Early completed hits (starting purely from `blank_c25`):**
-  - `v32clean_brd4_c25`: Acetamido-pyridine + chloroaryl BRD4 mimic (`Vina -10.15, CNNscore 0.896, AffProb 0.689, QED 0.918, SA 3.56, alerts=(0,0)`, `326` alerts filtered).
-  - `v33_deep30_2p15_c25`: Diphenol fused polycyclic ESR1 mimic (`Vina -9.84, CNNscore 0.822, ipTM 0.949, AffProb 0.552, QED 0.853, SA 3.79, alerts=(0,0)`, `282` alerts filtered).
-  - `v33_deep30_2v3d_c25`: Benzopyridazine scaffold (`Vina -10.46, CNNscore 0.840, ipTM 0.816, AffProb 0.629, QED 0.801, SA 3.51, alerts=(0,0)`, `317` alerts filtered).
-- **In progress on DTU HPC:** Remaining Stage 8B (`BRD4 benz`, `2P15`), Stage 9B (`2IOK`, `3A2I`, `3ZME`, `5L2M`), final Stage 7B SA-Pareto (`4ZZN benz`), Stage 4 Batch 5 held-out scoring, and Stage 10 unseen `Protenix Base v1.0.0` 3rd-oracle scoring.
+## 7. Stage 8B (`v3.2-Clean`) & Stage 9B/9C/9D (`v3.3 Deep-30`) – Verified Held-Out Gains & Live HPC Campaign
+Directly applying our two zero-bloat findings (patched `21/21` FG grammar + 5-line zero-parameter monotonic RDKit `PAINS + Brenk` proposal gate, zero extra neural models or weights) across `BRD4` and all 7 DBMol targets on DTU HPC:
+
+### Paired Strict Held-Out Gains (`Boltz-2 seed=42` 3 rec / 50 steps + 2-seed `GNINA` + 3D Clash Audit)
+
+| Run | Target / Start | Held-Out `ipSAE` | `ipTM` | `AffProb` / `AffVal` | 2-Seed `Vina` / `CNNscore` | `PktJacc` | `QED` / `Ertl SA` | `3D Pass` / `P+B` |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Ungated Stage 7 `deep30_2p15_c25` | `2P15` / `C25` | `0.161` | `0.829` | `0.694` / `-1.86` | `-10.38` / `0.700` | `0.76` | `0.55` / `3.69` | `True` / `False` |
+| **Clean `v33_deep30_2p15_c25`** | `2P15` / `C25` | **`0.555`** (`+0.395`) | **`0.966`** | `0.594` / `-0.37` | **`-10.85`** / **`0.926`** | `0.55` | **`0.78`** / `3.98` | **`True` (`0.039 Å`) / `True`** |
+| Ungated Stage 7 `deep30_4zzn_benz` | `4ZZN` / `benz` | `0.466` | `0.939` | `0.435` / `-0.40` | `-8.51` / `0.637` | `0.55` | `0.61` / `3.74` | `True` / `True` |
+| **Clean `v33_deep30_4zzn_benz`** | `4ZZN` / `benz` | **`0.742` (> crystal `0.729`!)** | **`0.987`** | **`0.614`** / **`-1.45`** | **`-9.14`** / `0.606` | `0.56` | `0.55` / **`3.60`** | **`True` (`0.064 Å`) / `True`** |
+| Relaxed `sa40_4zzn_c25` (`SA > 4.0`) | `4ZZN` / `C25` | `0.018` | `0.721` | `0.215` / `+0.61` | `-8.76` / `0.355` | `0.00` | `0.67` / `3.78` | `True` / `True` |
+| **Clean `v33_deep30_4zzn_c25`** | `4ZZN` / `C25` | **`0.420`** | **`0.953`** | **`0.506`** / **`-1.79`** | `-8.03` / **`0.742`** | **`0.61`** | **`0.89`** / **`3.61`** | **`True` (`0.070 Å`) / `True`** |
+| **Clean `v32clean_brd4_c25`** | `BRD4` / `C25` | `0.474` | `0.921` | **`0.722`** / **`-1.99`** | `-6.96` / `0.602` | **`0.82`** | **`0.81`** / **`3.48`** | **`True` / `True`** |
+
+- **New outer-score records awaiting Stage 4 Batch 7 held-out scoring (`30852835`):**
+  - `v32clean_brd4_benz`: Methyl-isoxazole + pyrazole + hydroxypyridine BRD4 warhead from 6-atom `benzene` (**`outer +1.760, Vina -12.03, CNNscore 0.961, ipTM 0.952, AffProb 0.753, AffVal -2.37, SA 3.45, alerts=(0,0)`**, `834` alerts filtered).
+  - `v33_deep30_2iok_benz`: **`outer +1.075, Vina -11.19, CNNscore 0.936, ipTM 0.897, AffProb 0.573, SA 3.42, alerts=(0,0)`**.
+- **In progress on DTU HPC (`gpuv100 -n 4`):** `v33_deep30_brd4_c25` (`+1.735`), `v33_deep30_3a2i_benz` (`+1.518, SA 3.39`), `v33_deep30_3zme_benz` (`+1.193, SA 3.33`), `5L2M`, `2P15 benz`, `2V3D benz`, Stage 4 Batch 7, and Stage 10 unseen `Protenix Base v1.0.0`.
 
 ---
 
