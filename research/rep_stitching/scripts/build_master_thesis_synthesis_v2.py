@@ -265,7 +265,7 @@ def main():
     if ca:
         syn["pillar11_master_5seed_chem_audit"] = ca["summary"]
 
-    # 12. Unified High-Fidelity (rec=3, steps=50, --affinity_mw_correction + 3D PktJacc) Zero-Boltz-2 6-Target Benchmark (13 Arms!)
+    # 12. Unified High-Fidelity (rec=3, steps=50, --affinity_mw_correction + 3D PktJacc) Zero-Boltz-2 6-Target Benchmark (26 Arms / 772 Complexes!)
     hf_zbz_files = [
         "boltz2_phase11g_hf_zbz_6arms_6p.json",
         "boltz2_phase11h_hf_zbz_4arms_ranks3to5_6p.json",
@@ -274,6 +274,7 @@ def main():
         "boltz2_phase11k_hf_zbz_invpbjoint_nf4_6p.json",
         "boltz2_phase12c_hf_zbz_lopo64_lpcnn_6p.json",
         "boltz2_phase12d_hf_zbz_direct_coati_n64_lpcnn_6p.json",
+        "boltz2_phase13b_hf_pub13arms_6p.json",
     ]
     by_arm_t, seen_hf = {}, set()
     for fn in hf_zbz_files:
