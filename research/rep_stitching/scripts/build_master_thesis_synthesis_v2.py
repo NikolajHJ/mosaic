@@ -389,6 +389,14 @@ def main():
             for st, rs in sorted(by_st.items())
         }
 
+    # 15. Phase 13C Independent 3rd-Oracle Structural Cross-Validation (Protenix Base v1.0.0, 126 complexes, 6 targets)
+    px3 = load_json("exp_protenix_3rd_oracle_126mols_6p.json")
+    if px3:
+        syn["pillar15_independent_3rd_oracle_protenix_base_6p"] = {
+            "summary": px3["summary"],
+            "per_target_summary": {t: px3["per_target"][t]["summary"] for t in STD6 if t in px3.get("per_target", {})},
+        }
+
     out_p = RES / "master_thesis_synthesis_v2.json"
     out_p.write_text(json.dumps(syn, indent=2) + "\n")
     print(f"SAVED {out_p} ({out_p.stat().st_size // 1024} KB)")
