@@ -27,7 +27,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.82,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.055,
+    "px_contact_max": 0.3736
   },
   {
     "arm": "maiorca2024_irp_pinv",
@@ -57,7 +60,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.6,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0381,
+    "px_contact_max": 0.1489
   },
   {
     "arm": "maiorca2024_irp_pinv",
@@ -87,7 +93,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.924,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0372,
+    "px_contact_max": 0.1324
   },
   {
     "arm": "maiorca2024_irp_pinv",
@@ -117,7 +126,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.808,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0511,
+    "px_contact_max": 0.1975
   },
   {
     "arm": "maiorca2024_irp_pinv",
@@ -147,7 +159,10 @@
     "n_pl_clashes_lt2A": 5,
     "n_pl_vdw_clashes": 6,
     "min_pl_dist_A": 0.677,
-    "geom_clash_pass": false
+    "geom_clash_pass": false,
+    "px_ok": true,
+    "px_contact": 0.0635,
+    "px_contact_max": 0.372
   },
   {
     "arm": "maiorca2024_irp_cosmatch",
@@ -177,7 +192,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.449,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0428,
+    "px_contact_max": 0.2517
   },
   {
     "arm": "maiorca2024_irp_cosmatch",
@@ -207,7 +225,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.555,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0407,
+    "px_contact_max": 0.1195
   },
   {
     "arm": "maiorca2024_irp_cosmatch",
@@ -237,7 +258,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.548,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.045,
+    "px_contact_max": 0.2121
   },
   {
     "arm": "maiorca2024_irp_cosmatch",
@@ -267,7 +291,10 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.45,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0573,
+    "px_contact_max": 0.272
   },
   {
     "arm": "maiorca2024_irp_cosmatch",
@@ -297,6 +324,9 @@
     "n_pl_clashes_lt2A": 0,
     "n_pl_vdw_clashes": 0,
     "min_pl_dist_A": 2.318,
-    "geom_clash_pass": true
+    "geom_clash_pass": true,
+    "px_ok": true,
+    "px_contact": 0.0405,
+    "px_contact_max": 0.1536
   }
 ]

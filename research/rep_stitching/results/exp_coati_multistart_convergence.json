@@ -1,0 +1,1933 @@
+{
+  "start_molecules": [
+    {
+      "name": "c25_alkane",
+      "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC"
+    },
+    {
+      "name": "benzene",
+      "smiles": "c1ccccc1"
+    },
+    {
+      "name": "cyclohexane",
+      "smiles": "C1CCCCC1"
+    },
+    {
+      "name": "aspirin",
+      "smiles": "CC(=O)Oc1ccccc1C(=O)O"
+    },
+    {
+      "name": "pyridine_amide",
+      "smiles": "O=C(Nc1ccncc1)C1CC1"
+    },
+    {
+      "name": "piperazine_sulfon",
+      "smiles": "CN1CCN(S(C)(=O)=O)CC1"
+    },
+    {
+      "name": "indole_methanol",
+      "smiles": "OCc1c[nH]c2ccccc12"
+    },
+    {
+      "name": "random_zinc_te",
+      "smiles": "COC(=O)c1cnn2c1ncc1c(=O)n(-c3cccc(C)c3)ccc12"
+    }
+  ],
+  "initial_start_latent_cos": {
+    "mean_cos": 0.3554,
+    "min_cos": -0.1409,
+    "max_cos": 0.816,
+    "std_cos": 0.2326
+  },
+  "targets": {
+    "brd4": {
+      "crystal_smiles": "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2",
+      "partA_disjoint_3x512_basin_cos": {
+        "mean_cos": 0.8867,
+        "min_cos": 0.8697,
+        "max_cos": 0.8964,
+        "std_cos": 0.0121
+      },
+      "partB1_zero_boltz2_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.0544,
+            "crys_tan_max": 0.1233,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.9053,
+            "min_cos": 0.8316,
+            "max_cos": 0.9609,
+            "std_cos": 0.0328
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9538,
+            "min_cos": 0.916,
+            "max_cos": 0.9866,
+            "std_cos": 0.0147
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9811,
+            "min_cos": 0.9593,
+            "max_cos": 0.9918,
+            "std_cos": 0.0076
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1nn(-c2ccccc2)c(C(=O)Nc2ccc3c(c2)OCCO3)c1-c1ccc(F)cc1",
+              "Cc1nn(-c2ccccc2)c(C(=O)Nc2ccc(F)c3ccccc23)c1-c1ccc2c(c1)CCO2",
+              "Cc1ccc(C(=O)Nc2cc(-c3ccccc3)n(C)n2)cc1N1CCc2c(cccc2NC(=O)c2ccc(F)cc2)C1",
+              "Cc1cccn2nc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)cc12",
+              "Cc1nn(-c2ccccc2)c2ccc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)cc12",
+              "Cc1cccn2c(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)c(-c3ccccc3)nc12",
+              "Cc1nn(-c2ccccc2)c(C(=O)Nc2ccc(F)c3ccccc23)c1-c1ccc2c(c1)CCO2",
+              "Cc1cccn2cc(C(=O)Nc3ccc(-c4ccccc4)c(F)c3)nc12"
+            ],
+            "valid_n": 8,
+            "clean_n": 8,
+            "unique_n": 7,
+            "unique_scaffolds_n": 7,
+            "pw_tan_mean": 0.3778,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1347,
+            "crys_tan_max": 0.1562,
+            "qed_mean": 0.369,
+            "sa_mean": 2.42,
+            "mw_mean": 456.7
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9948,
+            "min_cos": 0.9852,
+            "max_cos": 0.9981,
+            "std_cos": 0.0032
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9998,
+            "min_cos": 0.9996,
+            "max_cos": 1.0,
+            "std_cos": 0.0001
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1ccc(C(=O)Nc2ccc(F)c(-c3ccccc3)c2)cc1N1CCc2nonc2C1c1ccccc1",
+              "Cc1cccn2nc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)cc12",
+              "Cc1cccn2cc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)nc12",
+              "Cc1cccn2cc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)nc12",
+              "Cc1ccccc1-n1cc(F)c(C(=O)Nc2ccc3c(c2)CCC3)c1",
+              "Cc1cccn2cc(C(=O)Nc3ccc(-c4ccccc4)c(F)c3)nc12",
+              "Cc1ccc(C(=O)Nc2cc(-c3ccccc3)nc3ccc(F)cc23)c(C)c1",
+              "Cc1nn(-c2ccccc2)c2ccc(C(=O)Nc3ccc(F)c(F)c3)cc12"
+            ],
+            "valid_n": 8,
+            "clean_n": 8,
+            "unique_n": 7,
+            "unique_scaffolds_n": 7,
+            "pw_tan_mean": 0.3634,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1294,
+            "crys_tan_max": 0.1562,
+            "qed_mean": 0.482,
+            "sa_mean": 2.35,
+            "mw_mean": 394.8
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -4.858,
+          "vina_best": -5.86,
+          "cnn_mean": 0.711,
+          "cnn_best": 0.872,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.13391,
+              "cnn_score": 0.5880872011
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -4.40094,
+              "cnn_score": 0.5590880513
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.86019,
+              "cnn_score": 0.7219424844
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -5.63616,
+              "cnn_score": 0.8721812963
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.43948,
+              "cnn_score": 0.7440716028
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.67855,
+              "cnn_score": 0.781719923
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": -9.054,
+          "vina_best": -10.669,
+          "cnn_mean": 0.574,
+          "cnn_best": 0.81,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "Cc1ccc(C(=O)Nc2ccc(F)c(-c3ccccc3)c2)cc1N1CCc2nonc2C1c1ccccc1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Cc1cccn2nc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)cc12",
+              "vina": -10.66864,
+              "cnn_score": 0.7680208087
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "Cc1cccn2cc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)nc12",
+              "vina": -10.05583,
+              "cnn_score": 0.8097219467
+            },
+            {
+              "start": "aspirin",
+              "smiles": "Cc1cccn2cc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)nc12",
+              "vina": -10.05583,
+              "cnn_score": 0.8097219467
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "Cc1ccccc1-n1cc(F)c(C(=O)Nc2ccc3c(c2)CCC3)c1",
+              "vina": -8.24322,
+              "cnn_score": 0.3194351494
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "Cc1cccn2cc(C(=O)Nc3ccc(-c4ccccc4)c(F)c3)nc12",
+              "vina": -7.06325,
+              "cnn_score": 0.5500452518
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "Cc1ccc(C(=O)Nc2cc(-c3ccccc3)nc3ccc(F)cc23)c(C)c1",
+              "vina": -9.87769,
+              "cnn_score": 0.4095278382
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "Cc1nn(-c2ccccc2)c2ccc(C(=O)Nc3ccc(F)c(F)c3)cc12",
+              "vina": -7.41369,
+              "cnn_score": 0.3487802744
+            }
+          ]
+        }
+      },
+      "partB2_r3_dual_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              "COC(=O)c1cnn2c1-c1ncn(-c3cccc(C)c3)c(=O)c1-2"
+            ],
+            "valid_n": 8,
+            "clean_n": 5,
+            "unique_n": 8,
+            "unique_scaffolds_n": 6,
+            "pw_tan_mean": 0.059,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.0704,
+            "crys_tan_max": 0.1277,
+            "qed_mean": 0.501,
+            "sa_mean": 1.63,
+            "mw_mean": 190.0
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.9345,
+            "min_cos": 0.8693,
+            "max_cos": 0.9749,
+            "std_cos": 0.0285
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.977,
+            "min_cos": 0.9531,
+            "max_cos": 0.9902,
+            "std_cos": 0.0081
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9937,
+            "min_cos": 0.9896,
+            "max_cos": 0.9964,
+            "std_cos": 0.0015
+          },
+          "decoded": {
+            "smiles": [
+              "CC(=O)n1cc(C2CC(=O)Nc3c2[nH]c2cccnc32)ccc1=O",
+              "CC(=O)n1ccc2c(-c3cnc4c(n3)CCC4)c(C)[nH]c2c1=O",
+              "CC(=O)Cc1nc2c(cc(-n3ccc4nccc-4c3)c(=O)n2C)[nH]1",
+              "CC(=O)n1ccc2c(-c3cc4c(cn3)N(C)C(=O)CC4)c[nH]c21",
+              "CC(=O)n1ncc2cc(-c3nc4c([nH]3)CN(C)C(=O)CC4)ccc21",
+              "CC(=O)c1nc2cc3c(cc2c(=O)[nH]1)CN(c1ccnn1C)CC3",
+              "CC(=O)c1nc2cc3c(cc2c(=O)[nH]1)CN(c1ccn(C)n1)CC3",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 7,
+            "unique_n": 7,
+            "unique_scaffolds_n": 7,
+            "pw_tan_mean": 0.2457,
+            "pw_tan_max": 0.6833,
+            "crys_tan_mean": 0.1089,
+            "crys_tan_max": 0.1413,
+            "qed_mean": 0.717,
+            "sa_mean": 3.13,
+            "mw_mean": 318.6
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9991,
+            "min_cos": 0.9986,
+            "max_cos": 0.9994,
+            "std_cos": 0.0002
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 1.0,
+            "min_cos": 1.0,
+            "max_cos": 1.0,
+            "std_cos": 0.0
+          },
+          "decoded": {
+            "smiles": [
+              "",
+              "CC(=O)c1nc2cc3c(cc2[nH]1)N(c1ccn(C)c(=O)n1)CCC3",
+              "CC(=O)n1ccc2c(-c3cc4c([nH]3)N(C(C)C)C(=O)CC4)ncnc21",
+              "CC(=O)c1nc2cc(N3CCCC3C)ccc2[nH]c1=O",
+              "",
+              "CC(=O)c1nc2cc(N3CCCC3C)ccc2c(=O)[nH]1",
+              "",
+              "CC(=O)n1cc(-c2cc3c(cn2)N(C)C(=O)CC3)c2cccnc21"
+            ],
+            "valid_n": 5,
+            "clean_n": 5,
+            "unique_n": 5,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.2779,
+            "pw_tan_max": 0.6364,
+            "crys_tan_mean": 0.0727,
+            "crys_tan_max": 0.1237,
+            "qed_mean": 0.78,
+            "sa_mean": 3.0,
+            "mw_mean": 304.7
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -5.043,
+          "vina_best": -6.152,
+          "cnn_mean": 0.741,
+          "cnn_best": 0.918,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.13391,
+              "cnn_score": 0.5880872011
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -4.40094,
+              "cnn_score": 0.5590880513
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.86019,
+              "cnn_score": 0.7219424844
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -5.63616,
+              "cnn_score": 0.8721812963
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.43948,
+              "cnn_score": 0.7440716028
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.67855,
+              "cnn_score": 0.781719923
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "COC(=O)c1cnn2c1-c1ncn(-c3cccc(C)c3)c(=O)c1-2",
+              "vina": -6.15248,
+              "cnn_score": 0.9175508618
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": -7.904,
+          "vina_best": -8.66,
+          "cnn_mean": 0.92,
+          "cnn_best": 0.935,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "CC(=O)c1nc2cc3c(cc2[nH]1)N(c1ccn(C)c(=O)n1)CCC3",
+              "vina": -7.94844,
+              "cnn_score": 0.9136454463
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "CC(=O)n1ccc2c(-c3cc4c([nH]3)N(C(C)C)C(=O)CC4)ncnc21",
+              "vina": -8.66006,
+              "cnn_score": 0.9287031889
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)c1nc2cc(N3CCCC3C)ccc2[nH]c1=O",
+              "vina": -5.83251,
+              "cnn_score": 0.8998791575
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CC(=O)c1nc2cc(N3CCCC3C)ccc2c(=O)[nH]1",
+              "vina": -8.55969,
+              "cnn_score": 0.9208983779
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "CC(=O)n1cc(-c2cc3c(cn2)N(C)C(=O)CC3)c2cccnc21",
+              "vina": -8.52116,
+              "cnn_score": 0.9346939921
+            }
+          ]
+        }
+      },
+      "elapsed_s": 268.4
+    },
+    "2p15": {
+      "crystal_smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F",
+      "partA_disjoint_3x512_basin_cos": {
+        "mean_cos": 0.8707,
+        "min_cos": 0.8565,
+        "max_cos": 0.8856,
+        "std_cos": 0.0119
+      },
+      "partB1_zero_boltz2_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.053,
+            "crys_tan_max": 0.0946,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.8956,
+            "min_cos": 0.8388,
+            "max_cos": 0.9606,
+            "std_cos": 0.0287
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9579,
+            "min_cos": 0.9324,
+            "max_cos": 0.9864,
+            "std_cos": 0.0117
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9821,
+            "min_cos": 0.9709,
+            "max_cos": 0.9939,
+            "std_cos": 0.0046
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2ccc3ccccc3c2)cc1C(F)(F)F",
+              "Cc1ccccc1C(Nc1ccc(F)cc1CC(=O)N1CCC(C(C)C)c2ccccc21)N(C)C",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cc(C(F)(F)F)cc3ccccc23)cc1F",
+              "Cc1cccc(N2CC(O)CC2C(=O)NCCc2ccc(F)c3ccccc23)c1C",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cc(C(F)(F)F)cc3ccccc23)cc1F",
+              "Cc1cccc(N(CC(=O)NC2CCOc3ccccc32)Cc2ccc(F)cc2)c1C",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cc(C(F)(F)F)cc3ccccc23)cc1F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2ccc3ccccc3c2)cc1C(F)(F)F"
+            ],
+            "valid_n": 8,
+            "clean_n": 7,
+            "unique_n": 5,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.4084,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.139,
+            "crys_tan_max": 0.16,
+            "qed_mean": 0.559,
+            "sa_mean": 3.19,
+            "mw_mean": 445.6
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9964,
+            "min_cos": 0.9934,
+            "max_cos": 0.9988,
+            "std_cos": 0.0012
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9999,
+            "min_cos": 0.9999,
+            "max_cos": 1.0,
+            "std_cos": 0.0
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F"
+            ],
+            "valid_n": 8,
+            "clean_n": 8,
+            "unique_n": 1,
+            "unique_scaffolds_n": 1,
+            "pw_tan_mean": 1.0,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.17,
+            "crys_tan_max": 0.17,
+            "qed_mean": 0.6,
+            "sa_mean": 3.14,
+            "mw_mean": 442.5
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -5.141,
+          "vina_best": -6.202,
+          "cnn_mean": 0.667,
+          "cnn_best": 0.827,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.70866,
+              "cnn_score": 0.8265665174
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -4.52951,
+              "cnn_score": 0.6883272529
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -6.20212,
+              "cnn_score": 0.6667521
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -5.34637,
+              "cnn_score": 0.6747150421
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -4.19543,
+              "cnn_score": 0.4169569016
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.86274,
+              "cnn_score": 0.7274999619
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": null,
+          "vina_best": null,
+          "cnn_mean": null,
+          "cnn_best": null,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "aspirin",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "Cc1ccc(N2CCOCC2C(=O)NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        }
+      },
+      "partB2_r3_dual_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              "COC(=O)c1cnn2c1ncc1c(=O)n(-c3cccc(C)c3)ncc12"
+            ],
+            "valid_n": 8,
+            "clean_n": 5,
+            "unique_n": 8,
+            "unique_scaffolds_n": 6,
+            "pw_tan_mean": 0.0593,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.0631,
+            "crys_tan_max": 0.0946,
+            "qed_mean": 0.5,
+            "sa_mean": 1.6,
+            "mw_mean": 193.4
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.7317,
+            "min_cos": 0.4821,
+            "max_cos": 0.9532,
+            "std_cos": 0.1154
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.8293,
+            "min_cos": 0.5419,
+            "max_cos": 0.9813,
+            "std_cos": 0.1075
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.8877,
+            "min_cos": 0.5616,
+            "max_cos": 0.9933,
+            "std_cos": 0.1155
+          },
+          "decoded": {
+            "smiles": [
+              "O=C(c1ccc(O)c(Cl)c1)C1CC(O)CC1c1cccc(OC(F)F)n1",
+              "O=C(NC1CC(O)CCC1c1cccc(O)c1)c1ccc(F)c(-c2ccc(Cl)cc2)n1",
+              "O=C(NC1CC(O)CC(c2cccc(O)c2)C1)c1ccc(Cl)nc1O",
+              "O=C(NC1CC(O)CC(c2cccc(F)c2)C1)c1ccc(C2CCC2)nc1O",
+              "CC(C)c1cc(C(=O)NC2CC(O)CC(c3ccco3)C2)ccc1F",
+              "Cc1ccccc1NC(=O)c1ccc(OC2CC(C)CO2)nc1",
+              "O=C(NC1Cc2ccc(OC(F)F)cc2C1c1cccc(Br)c1)c1ccc(F)cn1",
+              "O=C(NC1C=CC(c2ccc(F)cc2)C1c1ccc(O)c(O)c1Cl)c1ccnc(O)c1"
+            ],
+            "valid_n": 8,
+            "clean_n": 6,
+            "unique_n": 8,
+            "unique_scaffolds_n": 8,
+            "pw_tan_mean": 0.2373,
+            "pw_tan_max": 0.5968,
+            "crys_tan_mean": 0.1279,
+            "crys_tan_max": 0.1649,
+            "qed_mean": 0.68,
+            "sa_mean": 3.5,
+            "mw_mean": 393.5
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9304,
+            "min_cos": 0.6861,
+            "max_cos": 0.9984,
+            "std_cos": 0.1032
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9958,
+            "min_cos": 0.9823,
+            "max_cos": 1.0,
+            "std_cos": 0.0071
+          },
+          "decoded": {
+            "smiles": [
+              "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "O=C1NC(Cc2ccccc2F)C(c2ccc(O)c(O)c2)C(C(=O)c2ccc(Cl)c(O)c2)=C1O",
+              "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "CC1(C)CC(O)CC1NC(=O)C1CC(c2ccc(F)cc2)C1c1ccc(O)c(Cl)c1O",
+              "O=C1CC(c2ccc(F)cc2)C(O)=C(c2cccc(O)c2Br)C1C1CC(O)C1",
+              "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O"
+            ],
+            "valid_n": 8,
+            "clean_n": 7,
+            "unique_n": 4,
+            "unique_scaffolds_n": 4,
+            "pw_tan_mean": 0.4986,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.145,
+            "crys_tan_max": 0.1667,
+            "qed_mean": 0.631,
+            "sa_mean": 3.44,
+            "mw_mean": 407.3
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -2.413,
+          "vina_best": -6.202,
+          "cnn_mean": 0.616,
+          "cnn_best": 0.827,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.70866,
+              "cnn_score": 0.8265665174
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -4.52951,
+              "cnn_score": 0.6883272529
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -6.20212,
+              "cnn_score": 0.6667521
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -5.34637,
+              "cnn_score": 0.6747150421
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -4.19543,
+              "cnn_score": 0.4169569016
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.86274,
+              "cnn_score": 0.7274999619
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "COC(=O)c1cnn2c1ncc1c(=O)n(-c3cccc(C)c3)ncc12",
+              "vina": 13.95459,
+              "cnn_score": 0.3128751814
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": -10.397,
+          "vina_best": -10.443,
+          "cnn_mean": 0.642,
+          "cnn_best": 0.686,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "vina": -10.44315,
+              "cnn_score": 0.6862592697
+            },
+            {
+              "start": "benzene",
+              "smiles": "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "vina": -10.44315,
+              "cnn_score": 0.6862592697
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "vina": -10.44315,
+              "cnn_score": 0.6862592697
+            },
+            {
+              "start": "aspirin",
+              "smiles": "O=C1NC(Cc2ccccc2F)C(c2ccc(O)c(O)c2)C(C(=O)c2ccc(Cl)c(O)c2)=C1O",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "vina": -10.44315,
+              "cnn_score": 0.6862592697
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CC1(C)CC(O)CC1NC(=O)C1CC(c2ccc(F)cc2)C1c1ccc(O)c(Cl)c1O",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "O=C1CC(c2ccc(F)cc2)C(O)=C(c2cccc(O)c2Br)C1C1CC(O)C1",
+              "vina": -10.16446,
+              "cnn_score": 0.4180440903
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "O=C1NC(Cc2cccc(O)c2)CC(C(=O)c2ccc(F)c(Cl)c2)=C1O",
+              "vina": -10.44315,
+              "cnn_score": 0.6862592697
+            }
+          ]
+        }
+      },
+      "elapsed_s": 354.8
+    },
+    "3zme": {
+      "crystal_smiles": "CN(C)CCn1cc(-c2ccc(F)cc2)c(-n2cccc2)n1",
+      "partA_disjoint_3x512_basin_cos": {
+        "mean_cos": 0.8766,
+        "min_cos": 0.8642,
+        "max_cos": 0.8883,
+        "std_cos": 0.0099
+      },
+      "partB1_zero_boltz2_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.068,
+            "crys_tan_max": 0.1321,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.9034,
+            "min_cos": 0.8431,
+            "max_cos": 0.9623,
+            "std_cos": 0.0296
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9506,
+            "min_cos": 0.9104,
+            "max_cos": 0.9827,
+            "std_cos": 0.0158
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.98,
+            "min_cos": 0.9572,
+            "max_cos": 0.993,
+            "std_cos": 0.0077
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1cc(C(=O)N2CCC(c3cccc(F)c3)CC2)n2nc(-c3ccccc3)cc2n1",
+              "CC(C)c1cc(C(=O)NC2CCN(c3cccc(C(F)(F)F)c3)C2)n2nccc2c1F",
+              "Cc1cc(-c2ccccc2)n(C(=O)NC2CCc3cc(-c4ccccc4F)ccc32)c1Cl",
+              "",
+              "Cc1cc(C(F)(F)F)n2nc(C(=O)NC3CC=C(c4ccc(F)cc4)c4ccccc43)cc2n1",
+              "Cc1cc(C(=O)NC2Cc3ccc(-c4ccccc4)c(F)c32)n2c(C(F)(F)F)cc(C)c2n1",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)c4ccccc34)C2)nn1-c1ccccc1",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)c4ccccc34)C2)nc(-c2ccccc2)n1"
+            ],
+            "valid_n": 7,
+            "clean_n": 7,
+            "unique_n": 7,
+            "unique_scaffolds_n": 7,
+            "pw_tan_mean": 0.2916,
+            "pw_tan_max": 0.6667,
+            "crys_tan_mean": 0.1292,
+            "crys_tan_max": 0.1905,
+            "qed_mean": 0.455,
+            "sa_mean": 2.96,
+            "mw_mean": 432.1
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.995,
+            "min_cos": 0.9873,
+            "max_cos": 0.9983,
+            "std_cos": 0.0024
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9999,
+            "min_cos": 0.9998,
+            "max_cos": 0.9999,
+            "std_cos": 0.0
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12"
+            ],
+            "valid_n": 8,
+            "clean_n": 8,
+            "unique_n": 1,
+            "unique_scaffolds_n": 1,
+            "pw_tan_mean": 1.0,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1412,
+            "crys_tan_max": 0.1412,
+            "qed_mean": 0.328,
+            "sa_mean": 3.14,
+            "mw_mean": 465.5
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -4.458,
+          "vina_best": -5.962,
+          "cnn_mean": 0.73,
+          "cnn_best": 0.823,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.29109,
+              "cnn_score": 0.7950361967
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -3.43575,
+              "cnn_score": 0.4817853868
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.27872,
+              "cnn_score": 0.8230540752
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -4.64849,
+              "cnn_score": 0.7703002691
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.13399,
+              "cnn_score": 0.7152478099
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.96233,
+              "cnn_score": 0.7920383215
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": null,
+          "vina_best": null,
+          "cnn_mean": null,
+          "cnn_best": null,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "aspirin",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "Cc1cc(C(=O)N2CCC(c3ccc(F)cc3)c3ccccc32)nc2nc(C(F)(F)F)ccc12",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        }
+      },
+      "partB2_r3_dual_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.068,
+            "crys_tan_max": 0.1321,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.7605,
+            "min_cos": 0.582,
+            "max_cos": 0.9321,
+            "std_cos": 0.1022
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9023,
+            "min_cos": 0.7924,
+            "max_cos": 0.9756,
+            "std_cos": 0.0481
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9748,
+            "min_cos": 0.9201,
+            "max_cos": 0.994,
+            "std_cos": 0.019
+          },
+          "decoded": {
+            "smiles": [
+              "COc1ccc(NC(=O)c2cccc(O)c2)c2cc(F)ccc12",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4ccc(Cl)cc4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              ""
+            ],
+            "valid_n": 6,
+            "clean_n": 1,
+            "unique_n": 3,
+            "unique_scaffolds_n": 2,
+            "pw_tan_mean": 0.7182,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.0579,
+            "crys_tan_max": 0.125,
+            "qed_mean": 0.437,
+            "sa_mean": 1.98,
+            "mw_mean": 412.6
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9942,
+            "min_cos": 0.9769,
+            "max_cos": 0.9991,
+            "std_cos": 0.0056
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9998,
+            "min_cos": 0.999,
+            "max_cos": 1.0,
+            "std_cos": 0.0002
+          },
+          "decoded": {
+            "smiles": [
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N"
+            ],
+            "valid_n": 8,
+            "clean_n": 0,
+            "unique_n": 1,
+            "unique_scaffolds_n": 1,
+            "pw_tan_mean": 1.0,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.0698,
+            "crys_tan_max": 0.0698,
+            "qed_mean": 0.371,
+            "sa_mean": 2.01,
+            "mw_mean": 432.9
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -4.458,
+          "vina_best": -5.962,
+          "cnn_mean": 0.73,
+          "cnn_best": 0.823,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.29109,
+              "cnn_score": 0.7950361967
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -3.43575,
+              "cnn_score": 0.4817853868
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.27872,
+              "cnn_score": 0.8230540752
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -4.64849,
+              "cnn_score": 0.7703002691
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.13399,
+              "cnn_score": 0.7152478099
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -5.96233,
+              "cnn_score": 0.7920383215
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": null,
+          "vina_best": null,
+          "cnn_mean": null,
+          "cnn_best": null,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "aspirin",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "COc1ccc(NC(=O)c2ccc3cc(OCc4cccc(Cl)c4)ccc3c2)cc1N",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        }
+      },
+      "elapsed_s": 239.0
+    },
+    "4zzn": {
+      "crystal_smiles": "CNC(=O)c1ccccc1Nc1cc(NC2CCOCC2)ncc1Cl",
+      "partA_disjoint_3x512_basin_cos": {
+        "mean_cos": 0.9023,
+        "min_cos": 0.8942,
+        "max_cos": 0.9102,
+        "std_cos": 0.0066
+      },
+      "partB1_zero_boltz2_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.0807,
+            "crys_tan_max": 0.1746,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.8861,
+            "min_cos": 0.8143,
+            "max_cos": 0.9543,
+            "std_cos": 0.0369
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9469,
+            "min_cos": 0.9076,
+            "max_cos": 0.9794,
+            "std_cos": 0.0159
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9758,
+            "min_cos": 0.9483,
+            "max_cos": 0.9895,
+            "std_cos": 0.009
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1ccccc1C(NC1CCOc2ccccc21)n1ccc(=O)c2cc(-c3ccccc3)n(C)c21",
+              "Cc1ccc2c(c1)-c1onc(C(=O)NC3COC(c4ccccc4)CN3C(=O)c3ccc(C)c(Cl)c3)c1-2",
+              "Cc1ccc2c(c1)-c1onc(C(=O)NC3CCC(c4ccccc4)CN3c3cccc(C)c3Cl)c1-2",
+              "Cc1cccc(N2CC(c3ccccc3)OC2=O)c1NC(=O)c1noc2ccc(Cl)cc12",
+              "Cc1cc(C(F)(F)F)cc(C(C(=O)N2CCOc3c2ccc2ccccc32)c2ccccc2C)n1",
+              "Cc1cccc(N2CC(c3ccccc3)OC2=O)c1NC(=O)c1noc2ccc(Cl)cc12",
+              "Cc1ccc2c(c1)-c1onc(C(=O)NC3COC(c4ccccc4)CN3C(=O)c3ccc(C)c(Cl)c3)c1-2",
+              "Cc1ccc(C(=O)N2CC(c3ccccc3)OCC2=Nc2ccc(F)c3ccccc23)c2c1CCC2"
+            ],
+            "valid_n": 8,
+            "clean_n": 7,
+            "unique_n": 6,
+            "unique_scaffolds_n": 6,
+            "pw_tan_mean": 0.3053,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1775,
+            "crys_tan_max": 0.1979,
+            "qed_mean": 0.357,
+            "sa_mean": 3.43,
+            "mw_mean": 479.8
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.994,
+            "min_cos": 0.9843,
+            "max_cos": 0.9976,
+            "std_cos": 0.0031
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 0.9998,
+            "min_cos": 0.9997,
+            "max_cos": 0.9999,
+            "std_cos": 0.0001
+          },
+          "decoded": {
+            "smiles": [
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C"
+            ],
+            "valid_n": 8,
+            "clean_n": 0,
+            "unique_n": 1,
+            "unique_scaffolds_n": 1,
+            "pw_tan_mean": 1.0,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1868,
+            "crys_tan_max": 0.1868,
+            "qed_mean": 0.308,
+            "sa_mean": 3.27,
+            "mw_mean": 471.9
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -4.265,
+          "vina_best": -5.286,
+          "cnn_mean": 0.741,
+          "cnn_best": 0.854,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.01508,
+              "cnn_score": 0.8466663361
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -3.3872,
+              "cnn_score": 0.6894032359
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.28568,
+              "cnn_score": 0.8087828159
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -4.6439,
+              "cnn_score": 0.8537269831
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.28523,
+              "cnn_score": 0.5479711294
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -4.9724,
+              "cnn_score": 0.7020156384
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": null,
+          "vina_best": null,
+          "cnn_mean": null,
+          "cnn_best": null,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "aspirin",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "Cc1c(-c2ccccc2)nn(NC(=O)C2CC(=O)Oc3ccc(-c4cccc(Cl)c4)cc32)c1C",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        }
+      },
+      "partB2_r3_dual_multistart": {
+        "0": {
+          "latent_cos": {
+            "mean_cos": 0.3554,
+            "min_cos": -0.1409,
+            "max_cos": 0.816,
+            "std_cos": 0.2326
+          },
+          "decoded": {
+            "smiles": [
+              "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "Nc1ccccc1",
+              "C1CCCCCC1",
+              "CC(=O)Oc1ccccc1C(=O)O",
+              "O=C(Nc1ccncc1)C1CC1",
+              "CN1CCN(S(C)(=O)=O)CC1",
+              "OCc1c[nH]c2ccccc12",
+              ""
+            ],
+            "valid_n": 7,
+            "clean_n": 4,
+            "unique_n": 7,
+            "unique_scaffolds_n": 5,
+            "pw_tan_mean": 0.0552,
+            "pw_tan_max": 0.2069,
+            "crys_tan_mean": 0.0807,
+            "crys_tan_max": 0.1746,
+            "qed_mean": 0.497,
+            "sa_mean": 1.47,
+            "mw_mean": 173.1
+          }
+        },
+        "5": {
+          "latent_cos": {
+            "mean_cos": 0.9052,
+            "min_cos": 0.7969,
+            "max_cos": 0.9642,
+            "std_cos": 0.0393
+          }
+        },
+        "10": {
+          "latent_cos": {
+            "mean_cos": 0.9749,
+            "min_cos": 0.9568,
+            "max_cos": 0.987,
+            "std_cos": 0.0071
+          }
+        },
+        "20": {
+          "latent_cos": {
+            "mean_cos": 0.9909,
+            "min_cos": 0.9843,
+            "max_cos": 0.9948,
+            "std_cos": 0.0024
+          },
+          "decoded": {
+            "smiles": [
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c2c1)C1=C(Cl)C(=O)c2ccccc21",
+              "Cc1nnc2n(c1=O)CC(C(=O)Nc1ccc3nc(-c4ccco4)[nH]c3c1)=C2O",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c2c1)C1=C(Cl)C(=O)c2ccccc2C1=O",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c2c1)C1=C(Cl)C(=O)c2ccccc2C1=O",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c2c1)c1nnc(C2CCCCC2)c(=O)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1onc(-c2ccccc2)c1Cl",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c2c1)C1=C(Cl)C(=O)c2ccccc2C1=O",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)C1=C(C2CCCCC2)C1"
+            ],
+            "valid_n": 8,
+            "clean_n": 4,
+            "unique_n": 6,
+            "unique_scaffolds_n": 6,
+            "pw_tan_mean": 0.6018,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1774,
+            "crys_tan_max": 0.1839,
+            "qed_mean": 0.509,
+            "sa_mean": 2.68,
+            "mw_mean": 405.8
+          }
+        },
+        "40": {
+          "latent_cos": {
+            "mean_cos": 0.9988,
+            "min_cos": 0.9982,
+            "max_cos": 0.9993,
+            "std_cos": 0.0002
+          }
+        },
+        "80": {
+          "latent_cos": {
+            "mean_cos": 1.0,
+            "min_cos": 1.0,
+            "max_cos": 1.0,
+            "std_cos": 0.0
+          },
+          "decoded": {
+            "smiles": [
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1"
+            ],
+            "valid_n": 8,
+            "clean_n": 8,
+            "unique_n": 1,
+            "unique_scaffolds_n": 1,
+            "pw_tan_mean": 1.0,
+            "pw_tan_max": 1.0,
+            "crys_tan_mean": 0.1573,
+            "crys_tan_max": 0.1573,
+            "qed_mean": 0.426,
+            "sa_mean": 2.72,
+            "mw_mean": 398.4
+          }
+        },
+        "dock_t0": {
+          "vina_mean": -4.265,
+          "vina_best": -5.286,
+          "cnn_mean": 0.741,
+          "cnn_best": 0.854,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "CCCCCCCCCCCCCCCCCCCCCCCCC",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "Nc1ccccc1",
+              "vina": -4.01508,
+              "cnn_score": 0.8466663361
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "C1CCCCCC1",
+              "vina": -3.3872,
+              "cnn_score": 0.6894032359
+            },
+            {
+              "start": "aspirin",
+              "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+              "vina": -5.28568,
+              "cnn_score": 0.8087828159
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccncc1)C1CC1",
+              "vina": -4.6439,
+              "cnn_score": 0.8537269831
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "CN1CCN(S(C)(=O)=O)CC1",
+              "vina": -3.28523,
+              "cnn_score": 0.5479711294
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "OCc1c[nH]c2ccccc12",
+              "vina": -4.9724,
+              "cnn_score": 0.7020156384
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        },
+        "dock_t80": {
+          "vina_mean": null,
+          "vina_best": null,
+          "cnn_mean": null,
+          "cnn_best": null,
+          "per_start": [
+            {
+              "start": "c25_alkane",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "benzene",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "cyclohexane",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "aspirin",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "pyridine_amide",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "piperazine_sulfon",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "indole_methanol",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            },
+            {
+              "start": "random_zinc_te",
+              "smiles": "O=C(Nc1ccc2nc(-c3ccco3)[nH]c(=O)c2c1)c1nnc(-c2ccccc2)[nH]1",
+              "vina": null,
+              "cnn_score": null
+            }
+          ]
+        }
+      },
+      "elapsed_s": 334.4
+    }
+  },
+  "total_elapsed_s": 1292.9
+}

@@ -135,7 +135,8 @@ def collect_r3_bank(target: str):
 def _dock_rescore(t_s):
     target, smi = t_s
     try:
-        res = dock_one((0, smi, target, "rescore"))
+        # 2iok large binding box is slow with GNINA CNN rescore (~80s/mol); use fast Vina mode there
+        res = dock_one((0, smi, target)) if target == "2iok" else dock_one((0, smi, target, "rescore"))
         return smi, res
     except Exception:
         return smi, {}
@@ -169,23 +170,31 @@ def run_r3(target, enc, tok, mols, Y_anc_all, valid_anc, all_anc_smis, clean_anc
     Z_anc_n = F.normalize(Y_anc_all[anc_tr], dim=1)
     gp_mc = DifferentiableRBFGP(Z_anc_n, torch.tensor(clean_anc_y[anc_tr], dtype=torch.float32))
 
-    # Multi-model U-space Vina GP pulled back via inverse stitcher
+    # Multi-model (or single-model Protenix Base fallback for 2iok/3a2i) U-space Vina GP pulled back via inverse stitcher
     px_main = np.load(ROOT / f"data/protenix_base_{target}_main.npz")
     px_n2 = np.load(ROOT / f"data/protenix_base_{target}_noise2.npz")
-    bz_main = np.load(ROOT / f"data/boltz2_{target}_main.npz")
-    bz_n2 = np.load(ROOT / f"data/boltz2_{target}_noise2.npz")
+    bz_path = ROOT / f"data/boltz2_{target}_main.npz"
+    has_bz = bz_path.exists()
     vina_rows = {r["idx"]: r for r in json.loads((ROOT / f"data/pilot1_vina_{target}.json").read_text())}
-    ok = px_main["ok"][:n_mols].copy() & bz_main["ok"][:n_mols] & valid_anc
+    ok = px_main["ok"][:n_mols].copy() & valid_anc
+    if has_bz:
+        bz_main = np.load(bz_path)
+        bz_n2 = np.load(ROOT / f"data/boltz2_{target}_noise2.npz")
+        ok = ok & bz_main["ok"][:n_mols]
     tr_idx = np.array([i for i in range(1536) if ok[i]])
     X_px, X_px1, X_px2, _ = build_views(px_main, px_n2, n_mols, tr_idx, ok)
-    X_bz, X_bz1, X_bz2, _ = build_views(bz_main, bz_n2, n_mols, tr_idx, ok)
     st_px = stats_from_noise_cov(X_px[tr_idx], X_px1, X_px2, eta=0.85)
-    st_bz = stats_from_noise_cov(X_bz[tr_idx], X_bz1, X_bz2, eta=1.00)
-    W_px, _ = st_px.whitener(0.10); W_bz, _ = st_bz.whitener(0.10)
+    W_px, _ = st_px.whitener(0.10)
     Z_px = F.normalize(((X_px.to(maps.DT) - st_px.mu) @ W_px).float(), dim=1)
-    Z_bz = F.normalize(((X_bz.to(maps.DT) - st_bz.mu) @ W_bz).float(), dim=1)
     d_px = Z_px.shape[1]
-    U_tr = torch.cat([Z_px[tr_idx], Z_bz[tr_idx]], dim=1)
+    if has_bz:
+        X_bz, X_bz1, X_bz2, _ = build_views(bz_main, bz_n2, n_mols, tr_idx, ok)
+        st_bz = stats_from_noise_cov(X_bz[tr_idx], X_bz1, X_bz2, eta=1.00)
+        W_bz, _ = st_bz.whitener(0.10)
+        Z_bz = F.normalize(((X_bz.to(maps.DT) - st_bz.mu) @ W_bz).float(), dim=1)
+        U_tr = torch.cat([Z_px[tr_idx], Z_bz[tr_idx]], dim=1)
+    else:
+        U_tr = Z_px[tr_idx]
     v_tr = np.array([float(vina_rows[int(i)]["vina"]) if int(i) in vina_rows and vina_rows[int(i)].get("ok") else -6.0 for i in tr_idx])
     gp_v = DifferentiableRBFGP(U_tr, torch.tensor(-v_tr, dtype=torch.float32))
     M_inv = maps.fit_ridge(Y_anc_all[tr_idx], U_tr)
@@ -223,7 +232,7 @@ def run_r3(target, enc, tok, mols, Y_anc_all, valid_anc, all_anc_smis, clean_anc
         mu_mc, _ = gp_mc.predict(zn)
         z_raw = zn * target_norm
         u_h = (z_raw - mu_s_inv) @ L_inv + mu_t_inv
-        u_hn = torch.cat([F.normalize(u_h[:, :d_px], dim=1), F.normalize(u_h[:, d_px:], dim=1)], dim=1)
+        u_hn = torch.cat([F.normalize(u_h[:, :d_px], dim=1), F.normalize(u_h[:, d_px:], dim=1)], dim=1) if has_bz else F.normalize(u_h, dim=1)
         mu_v, _ = gp_v.predict(u_hn)
         # Dual-kernel ensemble objective (higher exploitation around verified R2 champions + slight UCB)
         obj = (
