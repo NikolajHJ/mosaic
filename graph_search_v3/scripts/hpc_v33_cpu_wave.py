@@ -57,19 +57,29 @@ _BRENK_P = FilterCatalog.FilterCatalogParams()
 _BRENK_P.AddCatalog(FilterCatalog.FilterCatalogParams.FilterCatalogs.BRENK)
 BRENK_CAT = FilterCatalog.FilterCatalog(_BRENK_P)
 
-# Complete remaining 10/16 zero-leakage v3.3 Deep-30 trajectories across all 8 benchmark targets
-# (6/16 already finished: brd4_c25, 2p15_c25, 2v3d_c25, 4zzn_c25, 4zzn_benz, 2iok_benz).
+# Complete remaining 10/16 zero-leakage c25/benzene v3.3 Deep-30 trajectories across all 8 targets
+# PLUS 8 target-blind zero-leakage rand_viable_04 starts across all 8 targets (3 independent starts
+# per protein, AND keeps GPU waves heavily batched at 30-54 YAMLs per single `boltz predict` call!).
+RAND_V04 = "Oc1nc2ccccc2cc1N1CCOCC1"
 ROSTER = [
-    ("v33_deep30_2p15_benz", "2p15", "benzene",   "c1ccccc1"),
-    ("v33_deep30_3a2i_benz", "3a2i", "benzene",   "c1ccccc1"),
-    ("v33_deep30_brd4_benz", "brd4", "benzene",   "c1ccccc1"),
-    ("v33_deep30_2v3d_benz", "2v3d", "benzene",   "c1ccccc1"),
-    ("v33_deep30_3zme_benz", "3zme", "benzene",   "c1ccccc1"),
-    ("v33_deep30_5l2m_benz", "5l2m", "benzene",   "c1ccccc1"),
-    ("v33_deep30_2iok_c25",  "2iok", "blank_c25", "C" * 25),
-    ("v33_deep30_3a2i_c25",  "3a2i", "blank_c25", "C" * 25),
-    ("v33_deep30_3zme_c25",  "3zme", "blank_c25", "C" * 25),
-    ("v33_deep30_5l2m_c25",  "5l2m", "blank_c25", "C" * 25),
+    ("v33_deep30_2p15_benz", "2p15", "benzene",       "c1ccccc1"),
+    ("v33_deep30_3a2i_benz", "3a2i", "benzene",       "c1ccccc1"),
+    ("v33_deep30_brd4_benz", "brd4", "benzene",       "c1ccccc1"),
+    ("v33_deep30_2v3d_benz", "2v3d", "benzene",       "c1ccccc1"),
+    ("v33_deep30_3zme_benz", "3zme", "benzene",       "c1ccccc1"),
+    ("v33_deep30_5l2m_benz", "5l2m", "benzene",       "c1ccccc1"),
+    ("v33_deep30_2iok_c25",  "2iok", "blank_c25",     "C" * 25),
+    ("v33_deep30_3a2i_c25",  "3a2i", "blank_c25",     "C" * 25),
+    ("v33_deep30_3zme_c25",  "3zme", "blank_c25",     "C" * 25),
+    ("v33_deep30_5l2m_c25",  "5l2m", "blank_c25",     "C" * 25),
+    ("v33_deep30_brd4_rv4",  "brd4", "rand_viable_04", RAND_V04),
+    ("v33_deep30_2iok_rv4",  "2iok", "rand_viable_04", RAND_V04),
+    ("v33_deep30_2p15_rv4",  "2p15", "rand_viable_04", RAND_V04),
+    ("v33_deep30_2v3d_rv4",  "2v3d", "rand_viable_04", RAND_V04),
+    ("v33_deep30_3a2i_rv4",  "3a2i", "rand_viable_04", RAND_V04),
+    ("v33_deep30_3zme_rv4",  "3zme", "rand_viable_04", RAND_V04),
+    ("v33_deep30_4zzn_rv4",  "4zzn", "rand_viable_04", RAND_V04),
+    ("v33_deep30_5l2m_rv4",  "5l2m", "rand_viable_04", RAND_V04),
 ]
 
 MACRO_STEPS = 30
