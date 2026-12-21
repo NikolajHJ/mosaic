@@ -57,8 +57,34 @@ def is_leadlike_v2(mol, pcat, bcat):
 
 
 def collect_expanded_bank(target: str):
-    """Collect ALL real Boltz-2 evaluations for `target` across every completed result file (excluding crystal_ref)."""
+    """Collect ALL real Boltz-2 evaluations for `target` across every completed result file,
+    STRICTLY excluding every co-crystallized reference / cognate ligand by arm, label, AND canonical SMILES.
+    """
     RES = ROOT / "results"
+    # First pass: collect canonical SMILES of EVERY crystal/ref/cognate row across all files so it can NEVER enter!
+    crystal_smis = set()
+    for p in sorted(RES.glob("*.json")):
+        if "multiseed" in p.name or "summary" in p.name or "ablation" in p.name or "scaling" in p.name:
+            continue
+        try:
+            data = json.loads(p.read_text())
+        except Exception:
+            continue
+        if isinstance(data, dict):
+            data = data.get("rows", data.get("results", []))
+        if not isinstance(data, list):
+            continue
+        for r in data:
+            if not isinstance(r, dict): continue
+            arm_l = str(r.get("arm", "")).lower()
+            lbl_l = str(r.get("label", "")).lower()
+            if any(k in arm_l or k in lbl_l for k in ["cryst", "cognate", "ref_", "_ref", "jq1"]):
+                s = r.get("smiles")
+                if s:
+                    m = Chem.MolFromSmiles(s)
+                    if m is not None:
+                        crystal_smis.add(Chem.MolToSmiles(m, canonical=True, isomericSmiles=False))
+
     bank = {}
     for p in sorted(RES.glob(f"*{target}*.json")):
         if "multiseed" in p.name or "summary" in p.name or "ablation" in p.name or "scaling" in p.name:
@@ -73,7 +99,10 @@ def collect_expanded_bank(target: str):
             continue
         for r in data:
             if not isinstance(r, dict): continue
-            if r.get("arm") == "crystal_ref": continue
+            arm_l = str(r.get("arm", "")).lower()
+            lbl_l = str(r.get("label", "")).lower()
+            if any(k in arm_l or k in lbl_l for k in ["cryst", "cognate", "ref_", "_ref", "jq1"]):
+                continue
             if not (r.get("boltz_ok") or r.get("ok")): continue
             if r.get("aff_val") is None or r.get("ipsae") is None: continue
             s = r.get("smiles")
@@ -81,6 +110,8 @@ def collect_expanded_bank(target: str):
             m = Chem.MolFromSmiles(s)
             if m is None: continue
             can = Chem.MolToSmiles(m, canonical=True, isomericSmiles=False)
+            if can in crystal_smis:
+                continue
             if can not in bank:
                 bank[can] = {
                     "smiles": can,

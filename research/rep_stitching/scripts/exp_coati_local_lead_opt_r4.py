@@ -140,20 +140,20 @@ def run_r4(target, enc, tok, pcat, bcat):
         if mol is not None:
             exclude.add(Chem.MolToSmiles(mol, canonical=True, isomericSmiles=False))
 
-    # Sample across multiple local perturbation scales for rich analog diversity!
+    # Sample across multiple local perturbation scales & temperatures for rich analog diversity!
     z_std = float(Z_bank.std().item())
     seen = set()
     clean_smis = []
-    # Deterministic + multi-sigma stochastic local analog sampling
     batches = [Z_query]
     torch.manual_seed(42)
-    for sig, reps in [(0.06, 4), (0.12, 6), (0.20, 6), (0.30, 4)]:
+    for sig, reps in [(0.10, 4), (0.20, 6), (0.35, 8), (0.50, 8)]:
         for _ in range(reps):
             Zp = Z_query + sig * z_std * torch.randn_like(Z_query)
             Zp = Zp * (target_norm / (Zp.norm(dim=1, keepdim=True) + 1e-8))
             batches.append(Zp)
     Z_all_dec = torch.cat(batches, dim=0)
-    raw_dec = decode_coati_batch(enc, tok, Z_all_dec, device="cpu", batch_size=64, inv_temp=6.0, k=1, noise_scale=0.0)
+    raw_dec = decode_coati_batch(enc, tok, Z_all_dec, device="cpu", batch_size=64, inv_temp=2.2, k=1, noise_scale=0.0)
+    raw_dec += decode_coati_batch(enc, tok, Z_query.repeat(4, 1) + 0.25 * z_std * torch.randn_like(Z_query.repeat(4, 1)), device="cpu", batch_size=64, inv_temp=1.4, k=1, noise_scale=0.0)
     for s in raw_dec:
         if not s: continue
         m = Chem.MolFromSmiles(s)
