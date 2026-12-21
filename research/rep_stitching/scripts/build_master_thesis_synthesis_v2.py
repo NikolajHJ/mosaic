@@ -228,6 +228,10 @@ def main():
                 }
         syn["pillar8b_selectivity_6x6_high_fidelity_rec3_s50"] = s_hf
 
+    sel6_px = load_json("exp_protenix_sel6x6_3rd_oracle.json")
+    if sel6_px:
+        syn["pillar8c_selectivity_6x6_protenix_3rd_oracle"] = sel6_px["summary"]
+
     # 9. Closed-Loop COATI Progression (R2, R3, R5v2 StrainFree, R6 LogProd, R6v2 CalibLP)
     syn["pillar9_closed_loop_coati_6p"] = {
         "COATI_R2_MedChemClean": summarize_6p("boltz2_coati_r2_medchem_{t}.json"),

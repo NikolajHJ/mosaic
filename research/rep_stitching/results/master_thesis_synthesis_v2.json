@@ -3168,6 +3168,26 @@
       "exact_720_perm_p": 0.2694
     }
   },
+  "pillar8c_selectivity_6x6_protenix_3rd_oracle": {
+    "px_contact": {
+      "on_mean": 0.0593,
+      "off_mean": 0.0553,
+      "delta": 0.004,
+      "exact_720_perm_p": 0.1458,
+      "col_z_on_mean": 0.439,
+      "col_z_off_mean": -0.088,
+      "col_z_exact_720_perm_p": 0.0167
+    },
+    "px_contact_max": {
+      "on_mean": 0.226,
+      "off_mean": 0.2096,
+      "delta": 0.0164,
+      "exact_720_perm_p": 0.275,
+      "col_z_on_mean": 0.464,
+      "col_z_off_mean": -0.093,
+      "col_z_exact_720_perm_p": 0.0528
+    }
+  },
   "pillar9_closed_loop_coati_6p": {
     "COATI_R2_MedChemClean": {
       "n_targets": 6,
