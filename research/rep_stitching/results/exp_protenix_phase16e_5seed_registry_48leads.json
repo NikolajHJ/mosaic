@@ -1,0 +1,320 @@
+{
+  "summary": {
+    "P14D_ZeroBZ_Stitched_zbz_best_affv": {
+      "n_total": 6,
+      "px_mean_6p": 0.0577,
+      "px_best_6p": 0.0577,
+      "px_max_mean_6p": 0.2248,
+      "per_target": {
+        "brd4": {
+          "n": 1,
+          "px_mean": 0.0824,
+          "px_best": 0.0824,
+          "px_max_mean": 0.2662
+        },
+        "2p15": {
+          "n": 1,
+          "px_mean": 0.0475,
+          "px_best": 0.0475,
+          "px_max_mean": 0.1476
+        },
+        "3zme": {
+          "n": 1,
+          "px_mean": 0.0411,
+          "px_best": 0.0411,
+          "px_max_mean": 0.1534
+        },
+        "4zzn": {
+          "n": 1,
+          "px_mean": 0.0538,
+          "px_best": 0.0538,
+          "px_max_mean": 0.3623
+        },
+        "2iok": {
+          "n": 1,
+          "px_mean": 0.0429,
+          "px_best": 0.0429,
+          "px_max_mean": 0.1473
+        },
+        "3a2i": {
+          "n": 1,
+          "px_mean": 0.0783,
+          "px_best": 0.0783,
+          "px_max_mean": 0.2722
+        }
+      }
+    },
+    "P14D_ZeroBZ_Stitched_zbz_best_ipsae": {
+      "n_total": 6,
+      "px_mean_6p": 0.0569,
+      "px_best_6p": 0.0569,
+      "px_max_mean_6p": 0.2238,
+      "per_target": {
+        "brd4": {
+          "n": 1,
+          "px_mean": 0.0793,
+          "px_best": 0.0793,
+          "px_max_mean": 0.2019
+        },
+        "2p15": {
+          "n": 1,
+          "px_mean": 0.0497,
+          "px_best": 0.0497,
+          "px_max_mean": 0.1574
+        },
+        "3zme": {
+          "n": 1,
+          "px_mean": 0.0382,
+          "px_best": 0.0382,
+          "px_max_mean": 0.2038
+        },
+        "4zzn": {
+          "n": 1,
+          "px_mean": 0.0406,
+          "px_best": 0.0406,
+          "px_max_mean": 0.1343
+        },
+        "2iok": {
+          "n": 1,
+          "px_mean": 0.0476,
+          "px_best": 0.0476,
+          "px_max_mean": 0.1185
+        },
+        "3a2i": {
+          "n": 1,
+          "px_mean": 0.086,
+          "px_best": 0.086,
+          "px_max_mean": 0.5267
+        }
+      }
+    },
+    "P15D_Direct_VinaOnly_direct_vinaonly_best_affv": {
+      "n_total": 6,
+      "px_mean_6p": 0.0617,
+      "px_best_6p": 0.0617,
+      "px_max_mean_6p": 0.2182,
+      "per_target": {
+        "brd4": {
+          "n": 1,
+          "px_mean": 0.0952,
+          "px_best": 0.0952,
+          "px_max_mean": 0.2737
+        },
+        "2p15": {
+          "n": 1,
+          "px_mean": 0.0455,
+          "px_best": 0.0455,
+          "px_max_mean": 0.1036
+        },
+        "3zme": {
+          "n": 1,
+          "px_mean": 0.0478,
+          "px_best": 0.0478,
+          "px_max_mean": 0.2152
+        },
+        "4zzn": {
+          "n": 1,
+          "px_mean": 0.0509,
+          "px_best": 0.0509,
+          "px_max_mean": 0.1922
+        },
+        "2iok": {
+          "n": 1,
+          "px_mean": 0.0499,
+          "px_best": 0.0499,
+          "px_max_mean": 0.187
+        },
+        "3a2i": {
+          "n": 1,
+          "px_mean": 0.0809,
+          "px_best": 0.0809,
+          "px_max_mean": 0.3378
+        }
+      }
+    }
+  },
+  "paired_wilcoxon_6p": {},
+  "rows": [
+    {
+      "target": "brd4",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_brd4_InvPullback_PX_Joint_0",
+      "smiles": "Cn1ccc2cc(C(=O)Nc3ccc(F)c(F)c3-c3ccc4ccccc4c3)ccc2c1=O",
+      "px_ok": true,
+      "px_contact": 0.0824,
+      "px_contact_max": 0.2662
+    },
+    {
+      "target": "brd4",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_brd4_LOPO64_LogProdCNN_1",
+      "smiles": "Cc1ccccc1COCn1nnc2ccccc21",
+      "px_ok": true,
+      "px_contact": 0.0793,
+      "px_contact_max": 0.2019
+    },
+    {
+      "target": "2p15",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_2p15_COATI_Single_FlowMatching_2",
+      "smiles": "CC1(C(=O)N2CCc3ccccc3C2)CN(Cc2ccc3c(c2F)-c2ccccc2C3)C(=O)N1",
+      "px_ok": true,
+      "px_contact": 0.0475,
+      "px_contact_max": 0.1476
+    },
+    {
+      "target": "2p15",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_2p15_InvPullback_PX_Joint_0",
+      "smiles": "Cc1ccc(N2C(=O)COCC2NC(C)c2cccc3ccccc23)cc1C(F)(F)F",
+      "px_ok": true,
+      "px_contact": 0.0497,
+      "px_contact_max": 0.1574
+    },
+    {
+      "target": "3zme",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_3zme_LOPO_UltraLow_N16_96x_1",
+      "smiles": "O=C(Cc1cn(Cc2ccccc2)c2ccccc12)NC(=O)c1cc2c(F)cccc2[nH]1",
+      "px_ok": true,
+      "px_contact": 0.0411,
+      "px_contact_max": 0.1534
+    },
+    {
+      "target": "3zme",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_3zme_Maiorca2024_IRP_Pinv_4",
+      "smiles": "CCOc1ccc(C(=O)NC2CCS(=O)(=O)C2)nc1-c1ccc(Cl)s1",
+      "px_ok": true,
+      "px_contact": 0.0382,
+      "px_contact_max": 0.2038
+    },
+    {
+      "target": "4zzn",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_4zzn_Maiorca2024_IRP_Pinv_0",
+      "smiles": "Cc1ccc(Cl)cc1S(=O)(=O)NC(=O)c1cccc2c1OCCC(C)C2=O",
+      "px_ok": true,
+      "px_contact": 0.0538,
+      "px_contact_max": 0.3623
+    },
+    {
+      "target": "4zzn",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_4zzn_LOPO_UltraLow_N16_96x_1",
+      "smiles": "Cc1nn(CC(=O)NCc2ccc(-c3cccc(Cl)c3)cc2)cc1-n1cnc2cc(F)ccc21",
+      "px_ok": true,
+      "px_contact": 0.0406,
+      "px_contact_max": 0.1343
+    },
+    {
+      "target": "2iok",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_2iok_LOPO_UnivPlusRes64_N64_2",
+      "smiles": "Cc1ccccc1C1(C(=O)Nc2ccc3c(c2)-c2nc(-c4ccccc4)cn2CCNC3=O)CC1",
+      "px_ok": true,
+      "px_contact": 0.0429,
+      "px_contact_max": 0.1473
+    },
+    {
+      "target": "2iok",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_2iok_COATI_Single_FlowMatching_2",
+      "smiles": "Cc1cc2c(cc1NC(=O)C1CC(=O)N(Cc3ccc4c(F)cccc4n3)C1)-c1ccccc1C2",
+      "px_ok": true,
+      "px_contact": 0.0476,
+      "px_contact_max": 0.1185
+    },
+    {
+      "target": "3a2i",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_affv",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf_3a2i_pub_single_3a2i_irp_nw_br_rbf_3",
+      "smiles": "O=C(NCCC1C=Cc2cc(F)ccc21)C1=CC2=CCCC2=CC=C1",
+      "px_ok": true,
+      "px_contact": 0.0783,
+      "px_contact_max": 0.2722
+    },
+    {
+      "target": "3a2i",
+      "arm": "P14D_ZeroBZ_Stitched_zbz_best_ipsae",
+      "group": "P14D_ZeroBZ_Stitched",
+      "name": "hf6p_3a2i_InvPullback_ZeroVina_4",
+      "smiles": "CCc1cc2c(n1C)N(C(=O)NC(CC(C)C)c1cccc(F)c1-c1ccccc1)CCO2",
+      "px_ok": true,
+      "px_contact": 0.086,
+      "px_contact_max": 0.5267
+    },
+    {
+      "target": "brd4",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_brd4_COATI_Direct_VinaOnly_NoFold_2",
+      "smiles": "CC1CC(c2ccc(F)cc2Nc2cc(O)c3ccccc3n2)=NN1C(=O)c1cccc(Cl)c1",
+      "px_ok": true,
+      "px_contact": 0.0952,
+      "px_contact_max": 0.2737
+    },
+    {
+      "target": "2p15",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_2p15_COATI_Direct_VinaOnly_NoFold_4",
+      "smiles": "O=C1CC(c2ccccc2F)CN(C2=NCCc3cn(-c4ccccc4)cc32)N1",
+      "px_ok": true,
+      "px_contact": 0.0455,
+      "px_contact_max": 0.1036
+    },
+    {
+      "target": "3zme",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_3zme_COATI_Direct_VinaOnly_NoFold_1",
+      "smiles": "Nc1cc(-c2nc3ccccc3[nH]2)nn1CC(=O)Nc1cc(-c2cccc(F)c2)ccc1F",
+      "px_ok": true,
+      "px_contact": 0.0478,
+      "px_contact_max": 0.2152
+    },
+    {
+      "target": "4zzn",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_4zzn_COATI_Direct_VinaOnly_NoFold_0",
+      "smiles": "CC1(C)C(C2CN(S(=O)(=O)c3ccc4ccccc4c3)CCO2)=Nc2c(F)cccc21",
+      "px_ok": true,
+      "px_contact": 0.0509,
+      "px_contact_max": 0.1922
+    },
+    {
+      "target": "2iok",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_2iok_COATI_Direct_VinaOnly_NoFold_2",
+      "smiles": "Cc1ccc(Cl)cc1-c1c(NC2CCC(=O)c3ccccc32)nn(Cc2ccccc2)c1F",
+      "px_ok": true,
+      "px_contact": 0.0499,
+      "px_contact_max": 0.187
+    },
+    {
+      "target": "3a2i",
+      "arm": "P15D_Direct_VinaOnly_direct_vinaonly_best_affv",
+      "group": "P15D_Direct_VinaOnly",
+      "name": "hf6p_3a2i_COATI_Direct_VinaOnly_NoFold_2",
+      "smiles": "O=C(Cc1cccc2ccccc12)N1CCC(c2n[nH]c(Nc3cc4c(cc3F)CCC4)n2)CC1",
+      "px_ok": true,
+      "px_contact": 0.0809,
+      "px_contact_max": 0.3378
+    }
+  ],
+  "elapsed_s": 98.2
+}

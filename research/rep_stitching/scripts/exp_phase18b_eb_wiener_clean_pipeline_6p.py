@@ -16,6 +16,7 @@ All arms share identical COATI 142M decoder, identical strain/PAINS/Brenk/0%-anc
 and strictly ZERO Boltz-2 access.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 import math
 import sys
@@ -40,8 +41,9 @@ from rdkit.Chem import Descriptors, QED, rdFingerprintGenerator
 from rdkit.Contrib.SA_Score import sascorer
 
 from coati.models.io.coati import load_e3gnn_smiles_clip_e2e
-from exp_coati_denovo_pilot import decode_coati_batch
-from exp_coati_r2_medchem_clean import build_cats, dock_batch_gnina, encode_coati_safe
+from dock_pilot1_vina import dock_one
+from exp_coati_denovo_pilot import decode_coati_batch, optimize_gp_points
+from exp_coati_r2_medchem_clean import build_cats, encode_coati_safe
 from exp_coati_r5v2_strainfree_4zzn import STRAINED_SMARTS
 from exp_phase18a_eb_wiener_and_nmridge_6p import (
     compute_noise_and_tot_covs,
@@ -51,7 +53,7 @@ from exp_phase18a_eb_wiener_and_nmridge_6p import (
     ridge_loo_predict,
 )
 from pilot12_boltz2_multimodel_cpu import build_views
-from pilot3_gp_ucb_latent import DifferentiableRBFGP, optimize_gp_points
+from pilot4_boltz2_guided_embed_opt import DifferentiableRBFGP
 
 RDLogger.DisableLog("rdApp.*")
 ROOT = Path("/work3/s224177/stitching_mol_20261219")
@@ -168,7 +170,7 @@ def decode_filter_select(
         if info is not None and info["smiles"] not in seen:
             seen.add(info["smiles"])
             clean.append(info)
-            if len(clean) >= 48:
+            if len(clean) >= 28:
                 break
 
     if not clean:
@@ -177,9 +179,12 @@ def decode_filter_select(
     # Dock clean candidates via GNINA (cached by canonical SMILES across arms!)
     to_dock = [c["smiles"] for c in clean if c["smiles"] not in dk_cache]
     if to_dock:
-        dk_res = dock_batch_gnina(tgt, to_dock, n_workers=4)
+        def _dock_arg(s):
+            return (0, s, tgt, "rescore")
+        with ProcessPoolExecutor(max_workers=4) as ex:
+            dk_res = list(ex.map(dock_one, [_dock_arg(s) for s in to_dock]))
         for s, r in zip(to_dock, dk_res):
-            dk_cache[s] = r
+            dk_cache[s] = r if isinstance(r, dict) else {"ok": False}
 
     # Optional forward Protenix contact prediction in full COATI space!
     pred_px_map = {}
