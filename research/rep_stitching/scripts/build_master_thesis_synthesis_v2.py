@@ -174,13 +174,17 @@ def main():
     zbz_tbl = {k: summarize_6p(pat, arm) for k, (pat, arm) in zbz_arms.items()}
     syn["pillar6_zero_boltz2_6p_real_boltz2"] = zbz_tbl
 
-    # 7. Fragment-to-Lead OOD Real-Boltz-2
-    syn["pillar7_f2l_ood_6p_real_boltz2"] = {
+    # 7. Fragment-to-Lead OOD Real-Boltz-2 (5-Arm Causal Ablation: Phase 10V + Phase 12B)
+    f2l_tbl = {
         a: summarize_6p("boltz2_f2l_ood_{t}.json", a)
         for a in ["F2L_PlainRidge_Raw", "F2L_StandardZCA_eta000", "F2L_PureNoiseNW_eta100_RBF"]
     }
+    for a in ["F2L_PureNoiseNW_eta100_L2_LinearOnly", "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly"]:
+        f2l_tbl[a] = summarize_6p("boltz2_f2l_nwabl_{t}.json", a)
+    syn["pillar7_f2l_ood_6p_real_boltz2"] = f2l_tbl
+    syn["pillar7b_f2l_nw_extrap_ablation_cpu"] = load_json("exp_f2l_nw_extrap_ablation_cpu.json")
 
-    # 8. Full 6x6 Champion Cross-Target Selectivity Matrix
+    # 8. Full 6x6 Champion Cross-Target Selectivity Matrix (Fast rec=0 s=25 AND High-Fidelity rec=3 s=50 mw_corr)
     sel6_rows = []
     for t in STD6:
         sel6_rows.extend(load_rows(f"boltz2_selectivity6x6_champions_{t}.json"))
@@ -203,12 +207,34 @@ def main():
             }
         syn["pillar8_selectivity_6x6_champions"] = sel6
 
-    # 9. Closed-Loop COATI Progression (R2, R3, R5v2 StrainFree, R6 LogProd)
+    sel6_hf = load_rows("boltz2_phase11e_sel6x6_boltz42.json")
+    if len(sel6_hf) == 36:
+        s_hf = {}
+        for metric, hb in [("b42_aff_val", False), ("b42_ipsae", True), ("b42_aff_prob", True), ("b42_pkt_jacc_exp_cryst", True)]:
+            on_v = [r[metric] for r in sel6_hf if r.get("is_on_target") and r.get(metric) is not None]
+            off_v = [r[metric] for r in sel6_hf if (not r.get("is_on_target")) and r.get(metric) is not None]
+            if len(on_v) == 6 and len(off_v) == 30:
+                mat = [[ [r for r in sel6_hf if r["designed_for"] == dt and r["target"] == et][0][metric] for et in STD6] for dt in STD6]
+                obs = sum(on_v)
+                p720 = sum(
+                    1 for perm in itertools.permutations(range(6))
+                    if (sum(mat[i][perm[i]] for i in range(6)) >= obs - 1e-12 if hb else sum(mat[i][perm[i]] for i in range(6)) <= obs + 1e-12)
+                ) / 720.0
+                s_hf[metric] = {
+                    "on_mean": round(statistics.mean(on_v), 3),
+                    "off_mean": round(statistics.mean(off_v), 3),
+                    "delta": round(statistics.mean(on_v) - statistics.mean(off_v), 3),
+                    "exact_720_perm_p": round(p720, 4),
+                }
+        syn["pillar8b_selectivity_6x6_high_fidelity_rec3_s50"] = s_hf
+
+    # 9. Closed-Loop COATI Progression (R2, R3, R5v2 StrainFree, R6 LogProd, R6v2 CalibLP)
     syn["pillar9_closed_loop_coati_6p"] = {
         "COATI_R2_MedChemClean": summarize_6p("boltz2_coati_r2_medchem_{t}.json"),
         "COATI_R3_MedChemClean": summarize_6p("boltz2_coati_r3_medchem_{t}.json"),
         "COATI_R5v2_StrainFree": summarize_6p("boltz2_coati_r5v2_strainfree_{t}.json"),
         "COATI_R6_LogProd": summarize_6p("boltz2_coati_r6_logprod_{t}.json"),
+        "COATI_R6v2_CalibLP": summarize_6p("boltz2_coati_r6v2_caliblp_{t}.json"),
     }
 
     # 10. Phase 11A Apples-to-Apples High-Fidelity Held-Out Audit (Boltz-2 seed=42, rec=3, steps=50, mw_corr + 3D PktJacc)
@@ -238,6 +264,130 @@ def main():
     ca = load_json("exp_master_champions_full_chem_audit.json")
     if ca:
         syn["pillar11_master_5seed_chem_audit"] = ca["summary"]
+
+    # 12. Unified High-Fidelity (rec=3, steps=50, --affinity_mw_correction + 3D PktJacc) Zero-Boltz-2 6-Target Benchmark (13 Arms!)
+    hf_zbz_files = [
+        "boltz2_phase11g_hf_zbz_6arms_6p.json",
+        "boltz2_phase11h_hf_zbz_4arms_ranks3to5_6p.json",
+        "boltz2_phase11i_hf_zbz_lopo64_invpb_m24_6p.json",
+        "boltz2_phase11j_hf_zbz_direct_and_randprior_6p.json",
+        "boltz2_phase11k_hf_zbz_invpbjoint_nf4_6p.json",
+        "boltz2_phase12c_hf_zbz_lopo64_lpcnn_6p.json",
+        "boltz2_phase12d_hf_zbz_direct_coati_n64_lpcnn_6p.json",
+    ]
+    by_arm_t, seen_hf = {}, set()
+    for fn in hf_zbz_files:
+        for r in load_rows(fn):
+            if not r.get("b42_ok"):
+                continue
+            arm = r.get("arm", "?")
+            t = str(r.get("target", "")).lower()
+            key = (arm, t, r.get("smiles", ""))
+            if key in seen_hf:
+                continue
+            seen_hf.add(key)
+            by_arm_t.setdefault(arm, {}).setdefault(t, []).append(r)
+
+    hf_zbz_summary = {}
+    for arm, tmap in sorted(by_arm_t.items()):
+        per_t = {}
+        all_3d = []
+        for t in STD6:
+            rs = tmap.get(t, [])
+            if not rs:
+                continue
+            avs = [float(r["b42_aff_val"]) for r in rs if r.get("b42_aff_val") is not None]
+            ips = [float(r["b42_ipsae"]) for r in rs if r.get("b42_ipsae") is not None]
+            pbs = [float(r["b42_aff_prob"]) for r in rs if r.get("b42_aff_prob") is not None]
+            pjs = [float(r["b42_pkt_jacc_exp_cryst"]) for r in rs if r.get("b42_pkt_jacc_exp_cryst") is not None]
+            g3s = [1.0 if r.get("b42_geom_pass") else 0.0 for r in rs if r.get("b42_geom_pass") is not None]
+            mws = [float(r["mw"]) for r in rs if r.get("mw") is not None]
+            qds = [float(r["qed"]) for r in rs if r.get("qed") is not None]
+            sas = [float(r["sa"]) for r in rs if r.get("sa") is not None]
+            all_3d.extend(g3s)
+            per_t[t] = {
+                "n": len(rs),
+                "affv_mean": round(statistics.mean(avs), 3),
+                "affv_best": round(min(avs), 3),
+                "ipsae_mean": round(statistics.mean(ips), 3),
+                "ipsae_best": round(max(ips), 3),
+                "pbind_mean": round(statistics.mean(pbs), 3),
+                "pkt_jacc_mean": round(statistics.mean(pjs), 3) if pjs else None,
+                "geom3d_pct": round(100.0 * statistics.mean(g3s), 1),
+                "mw_mean": round(statistics.mean(mws), 1) if mws else None,
+                "qed_mean": round(statistics.mean(qds), 3) if qds else None,
+                "sa_mean": round(statistics.mean(sas), 2) if sas else None,
+            }
+        avail = list(per_t.keys())
+        if avail:
+            hf_zbz_summary[arm] = {
+                "n_total": sum(per_t[t]["n"] for t in avail),
+                "n_targets": len(avail),
+                "mean_6p": {
+                    "affv_mean": round(statistics.mean(per_t[t]["affv_mean"] for t in avail), 3),
+                    "affv_best": round(statistics.mean(per_t[t]["affv_best"] for t in avail), 3),
+                    "ipsae_mean": round(statistics.mean(per_t[t]["ipsae_mean"] for t in avail), 3),
+                    "ipsae_best": round(statistics.mean(per_t[t]["ipsae_best"] for t in avail), 3),
+                    "pbind_mean": round(statistics.mean(per_t[t]["pbind_mean"] for t in avail), 3),
+                    "pkt_jacc_mean": round(statistics.mean(per_t[t]["pkt_jacc_mean"] for t in avail if per_t[t]["pkt_jacc_mean"] is not None), 3),
+                    "geom3d_pct": round(100.0 * statistics.mean(all_3d), 1) if all_3d else None,
+                    "mw_mean": round(statistics.mean(per_t[t]["mw_mean"] for t in avail if per_t[t]["mw_mean"] is not None), 1),
+                    "qed_mean": round(statistics.mean(per_t[t]["qed_mean"] for t in avail if per_t[t]["qed_mean"] is not None), 3),
+                    "sa_mean": round(statistics.mean(per_t[t]["sa_mean"] for t in avail if per_t[t]["sa_mean"] is not None), 2),
+                },
+                "per_target": per_t,
+            }
+    syn["pillar12_high_fidelity_rec3_s50_zbz_6p_leaderboard"] = hf_zbz_summary
+
+    # 13. 5-Seed High-Fidelity (rec=3, steps=50, mw_corr, seeds 42..46) Verified Flagships (Phase 11F + Phase 12F)
+    hf5_all = []
+    for fn in ["boltz2_phase11f_hf5seed_flagships_6p.json", "boltz2_phase12f_hf5seed_r6v2_caliblp_6p.json"]:
+        for r in load_rows(fn):
+            sdv = [v for v in (r.get("seeds") or {}).values() if v.get("ok")]
+            if not sdv:
+                continue
+            avs = [v["aff_val"] for v in sdv if v.get("aff_val") is not None]
+            ips = [v["ipsae"] for v in sdv if v.get("ipsae") is not None]
+            pbs = [v["aff_prob"] for v in sdv if v.get("aff_prob") is not None]
+            pjs = [v["pkt_jacc_exp"] for v in sdv if v.get("pkt_jacc_exp") is not None]
+            g3 = sum(1 for v in sdv if v.get("geom_pass"))
+            hf5_all.append({
+                "source": fn,
+                "target": r.get("target"),
+                "role": r.get("role"),
+                "name": r.get("name"),
+                "arm": r.get("arm"),
+                "n_seeds": len(sdv),
+                "affv_mean": round(statistics.mean(avs), 3),
+                "affv_sd": round(statistics.stdev(avs), 3) if len(avs) > 1 else 0.0,
+                "ipsae_mean": round(statistics.mean(ips), 3) if ips else None,
+                "ipsae_sd": round(statistics.stdev(ips), 3) if len(ips) > 1 else 0.0,
+                "pbind_mean": round(statistics.mean(pbs), 3) if pbs else None,
+                "pkt_jacc_exp_mean": round(statistics.mean(pjs), 3) if pjs else None,
+                "geom3d_pass": f"{g3}/{len(sdv)}",
+                "qed": r.get("qed"),
+                "sa": r.get("sa"),
+                "smiles": r.get("smiles"),
+            })
+    syn["pillar13_hf5seed_rec3_s50_flagships"] = hf5_all
+
+    # 14. Phase 11D 4-Target Multi-Start 3D Pocket Convergence (High-Fidelity rec=3, s=50)
+    ms11d = load_rows("boltz2_phase11d_msconv_3d_pktjacc_boltz42.json")
+    if ms11d:
+        by_st = {}
+        for r in ms11d:
+            if r.get("b42_ok"):
+                by_st.setdefault(r.get("role", r.get("stage", "?")), []).append(r)
+        syn["pillar14_msconv_3d_pocket_convergence_hf"] = {
+            st: {
+                "n": len(rs),
+                "affv_mean": round(statistics.mean(r["b42_aff_val"] for r in rs if r.get("b42_aff_val") is not None), 3),
+                "ipsae_mean": round(statistics.mean(r["b42_ipsae"] for r in rs if r.get("b42_ipsae") is not None), 3),
+                "pkt_jacc_mean": round(statistics.mean(r["b42_pkt_jacc_exp_cryst"] for r in rs if r.get("b42_pkt_jacc_exp_cryst") is not None), 3),
+                "geom3d_pct": round(100.0 * statistics.mean(1.0 if r.get("b42_geom_pass") else 0.0 for r in rs), 1),
+            }
+            for st, rs in sorted(by_st.items())
+        }
 
     out_p = RES / "master_thesis_synthesis_v2.json"
     out_p.write_text(json.dumps(syn, indent=2) + "\n")
