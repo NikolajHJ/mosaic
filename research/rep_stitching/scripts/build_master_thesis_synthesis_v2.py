@@ -397,6 +397,42 @@ def main():
             "per_target_summary": {t: px3["per_target"][t]["summary"] for t in STD6 if t in px3.get("per_target", {})},
         }
 
+    # 16. Phase 13A High-Fidelity MW-Corrected Fragment-to-Lead 5-Arm Causal Ablation (149 complexes, rec=3 s=50)
+    f2l_hf = load_rows("boltz2_phase13a_hf_f2l_5arms_6p.json")
+    if f2l_hf:
+        f2l_by = {}
+        for r in f2l_hf:
+            if r.get("b42_ok"):
+                f2l_by.setdefault(r["arm"], {}).setdefault(str(r["target"]).lower(), []).append(r)
+        f2l_hf_sum = {}
+        for arm, tmap in sorted(f2l_by.items()):
+            am, ab, im, ib, pb, pj, g3, mw, qd = [], [], [], [], [], [], [], [], []
+            for t in STD6:
+                rs = tmap.get(t, [])
+                if not rs: continue
+                am.append(statistics.mean(r["b42_aff_val"] for r in rs))
+                ab.append(min(r["b42_aff_val"] for r in rs))
+                im.append(statistics.mean(r["b42_ipsae"] for r in rs))
+                ib.append(max(r["b42_ipsae"] for r in rs))
+                pb.append(statistics.mean(r["b42_aff_prob"] for r in rs))
+                pj.append(statistics.mean(r["b42_pkt_jacc_exp_cryst"] for r in rs if r.get("b42_pkt_jacc_exp_cryst") is not None))
+                g3.extend(1.0 if r.get("b42_geom_pass") else 0.0 for r in rs)
+                mw.append(statistics.mean(r["mw"] for r in rs))
+                qd.append(statistics.mean(r["qed"] for r in rs))
+            f2l_hf_sum[arm] = {
+                "n": sum(len(tmap.get(t, [])) for t in STD6),
+                "affv_mean": round(statistics.mean(am), 3),
+                "affv_best": round(statistics.mean(ab), 3),
+                "ipsae_mean": round(statistics.mean(im), 3),
+                "ipsae_best": round(statistics.mean(ib), 3),
+                "pbind_mean": round(statistics.mean(pb), 3),
+                "pkt_jacc_mean": round(statistics.mean(pj), 3),
+                "geom3d_pct": round(100.0 * statistics.mean(g3), 1),
+                "mw_mean": round(statistics.mean(mw), 1),
+                "qed_mean": round(statistics.mean(qd), 3),
+            }
+        syn["pillar16_f2l_5arms_high_fidelity_mwcorr_6p"] = f2l_hf_sum
+
     out_p = RES / "master_thesis_synthesis_v2.json"
     out_p.write_text(json.dumps(syn, indent=2) + "\n")
     print(f"SAVED {out_p} ({out_p.stat().st_size // 1024} KB)")
