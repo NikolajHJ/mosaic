@@ -1,0 +1,289 @@
+{
+  "targets": {
+    "3zme": {
+      "n_tr_id": 1536,
+      "n_te_id": 512,
+      "n_tr_f2l": 723,
+      "n_te_f2l": 505,
+      "id": {
+        "protenix_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 92.77,
+            "r10": 100.0,
+            "cos": 0.6799,
+            "fve": 0.4622,
+            "norm_ratio": 0.7608,
+            "mw_r": 0.9754,
+            "mw_bias": -0.39,
+            "conf_cos_stab": 0.969,
+            "conf_rel_drift": 0.2477
+          },
+          "StandardZCA_Ridge": {
+            "r1": 91.41,
+            "r10": 99.41,
+            "cos": 0.6595,
+            "fve": 0.435,
+            "norm_ratio": 0.7263,
+            "mw_r": 0.9607,
+            "mw_bias": -1.23,
+            "conf_cos_stab": 0.9704,
+            "conf_rel_drift": 0.2395
+          },
+          "Old_NW_eta85_L2_RBF": {
+            "r1": 93.36,
+            "r10": 99.41,
+            "cos": 0.6742,
+            "fve": 0.4565,
+            "norm_ratio": 0.7482,
+            "mw_r": 0.9622,
+            "mw_bias": -1.03,
+            "conf_cos_stab": 0.9778,
+            "conf_rel_drift": 0.2088
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 93.55,
+            "r10": 99.61,
+            "cos": 0.6852,
+            "fve": 0.468,
+            "norm_ratio": 0.8228,
+            "mw_r": 0.9721,
+            "mw_bias": -0.24,
+            "conf_cos_stab": 0.9877,
+            "conf_rel_drift": 0.1554,
+            "tau": 4.0
+          }
+        },
+        "boltz2_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 47.85,
+            "r10": 83.4,
+            "cos": 0.4139,
+            "fve": -1.0869,
+            "norm_ratio": 1.3943,
+            "mw_r": 0.8536,
+            "mw_bias": 1.72,
+            "conf_cos_stab": 0.9861,
+            "conf_rel_drift": 0.1555
+          },
+          "StandardZCA_Ridge": {
+            "r1": 85.55,
+            "r10": 98.24,
+            "cos": 0.5886,
+            "fve": 0.3471,
+            "norm_ratio": 0.748,
+            "mw_r": 0.93,
+            "mw_bias": -1.16,
+            "conf_cos_stab": 0.9962,
+            "conf_rel_drift": 0.0794
+          },
+          "Old_NW_eta85_L2_RBF": {
+            "r1": 87.11,
+            "r10": 98.44,
+            "cos": 0.6019,
+            "fve": 0.3654,
+            "norm_ratio": 0.7326,
+            "mw_r": 0.9348,
+            "mw_bias": -1.22,
+            "conf_cos_stab": 0.9974,
+            "conf_rel_drift": 0.066
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 73.83,
+            "r10": 94.92,
+            "cos": 0.5298,
+            "fve": 0.0317,
+            "norm_ratio": 1.0127,
+            "mw_r": 0.9284,
+            "mw_bias": 0.98,
+            "conf_cos_stab": 0.9956,
+            "conf_rel_drift": 0.0875,
+            "tau": 0.25
+          }
+        },
+        "multimodel_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 89.84,
+            "r10": 99.22,
+            "cos": 0.5817,
+            "fve": 0.0753,
+            "norm_ratio": 1.0637
+          },
+          "Old_NW_L2_RBF": {
+            "r1": 92.38,
+            "r10": 99.41,
+            "cos": 0.6407,
+            "fve": 0.3944,
+            "norm_ratio": 0.8404
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 97.66,
+            "r10": 99.8,
+            "cos": 0.7249,
+            "fve": 0.5286,
+            "norm_ratio": 0.8057
+          }
+        },
+        "crossmodel_px_to_bz": {
+          "Raw_to_RawPCA128": {
+            "r1": 91.99,
+            "r10": 99.41,
+            "cos": 0.7816,
+            "fve": 0.6206
+          },
+          "OldNW_to_WienerBZ128": {
+            "r1": 93.55,
+            "r10": 99.41,
+            "cos": 0.7835,
+            "fve": 0.6261
+          },
+          "EBWiener_to_WienerBZ128": {
+            "r1": 92.58,
+            "r10": 99.41,
+            "cos": 0.8007,
+            "fve": 0.6589
+          }
+        }
+      },
+      "f2l_ood": {
+        "protenix_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 25.54,
+            "r10": 61.78,
+            "cos": 0.334,
+            "fve": -0.935,
+            "norm_ratio": 1.27,
+            "mw_r": 0.433,
+            "mw_bias": -48.58,
+            "conf_cos_stab": 0.7661,
+            "conf_rel_drift": 0.688
+          },
+          "StandardZCA_Ridge": {
+            "r1": 54.46,
+            "r10": 85.35,
+            "cos": 0.4529,
+            "fve": 0.2099,
+            "norm_ratio": 0.6213,
+            "mw_r": 0.5224,
+            "mw_bias": -89.77,
+            "conf_cos_stab": 0.9769,
+            "conf_rel_drift": 0.2118
+          },
+          "Old_NW_eta85_L2_RBF": {
+            "r1": 60.4,
+            "r10": 88.91,
+            "cos": 0.4811,
+            "fve": 0.2362,
+            "norm_ratio": 0.6431,
+            "mw_r": 0.5377,
+            "mw_bias": -84.74,
+            "conf_cos_stab": 0.9807,
+            "conf_rel_drift": 0.194
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 71.29,
+            "r10": 95.64,
+            "cos": 0.5489,
+            "fve": 0.2777,
+            "norm_ratio": 0.79,
+            "mw_r": 0.7276,
+            "mw_bias": -55.5,
+            "conf_cos_stab": 0.9794,
+            "conf_rel_drift": 0.2004,
+            "tau": 4.0
+          }
+        },
+        "boltz2_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 55.05,
+            "r10": 86.14,
+            "cos": 0.459,
+            "fve": 0.0044,
+            "norm_ratio": 0.9171,
+            "mw_r": 0.5962,
+            "mw_bias": -53.95,
+            "conf_cos_stab": 0.9962,
+            "conf_rel_drift": 0.0801
+          },
+          "StandardZCA_Ridge": {
+            "r1": 36.04,
+            "r10": 74.26,
+            "cos": 0.3814,
+            "fve": 0.1303,
+            "norm_ratio": 0.6444,
+            "mw_r": 0.3996,
+            "mw_bias": -90.74,
+            "conf_cos_stab": 0.998,
+            "conf_rel_drift": 0.0593
+          },
+          "Old_NW_eta85_L2_RBF": {
+            "r1": 36.63,
+            "r10": 75.45,
+            "cos": 0.3848,
+            "fve": 0.1392,
+            "norm_ratio": 0.6312,
+            "mw_r": 0.4073,
+            "mw_bias": -92.24,
+            "conf_cos_stab": 0.9985,
+            "conf_rel_drift": 0.0522
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 63.37,
+            "r10": 91.09,
+            "cos": 0.4985,
+            "fve": 0.1588,
+            "norm_ratio": 0.8419,
+            "mw_r": 0.6423,
+            "mw_bias": -55.25,
+            "conf_cos_stab": 0.9981,
+            "conf_rel_drift": 0.0578,
+            "tau": 0.25
+          }
+        },
+        "multimodel_to_coati": {
+          "PlainRidge_Raw": {
+            "r1": 75.05,
+            "r10": 96.63,
+            "cos": 0.5439,
+            "fve": 0.2358,
+            "norm_ratio": 0.8296
+          },
+          "Old_NW_L2_RBF": {
+            "r1": 70.89,
+            "r10": 93.86,
+            "cos": 0.5185,
+            "fve": 0.2727,
+            "norm_ratio": 0.6709
+          },
+          "EB_Wiener_HybridRBF": {
+            "r1": 87.13,
+            "r10": 99.01,
+            "cos": 0.6152,
+            "fve": 0.3831,
+            "norm_ratio": 0.7193
+          }
+        },
+        "crossmodel_px_to_bz": {
+          "Raw_to_RawPCA128": {
+            "r1": 38.81,
+            "r10": 74.46,
+            "cos": 0.3953,
+            "fve": -1.6549
+          },
+          "OldNW_to_WienerBZ128": {
+            "r1": 65.35,
+            "r10": 91.29,
+            "cos": 0.586,
+            "fve": 0.3428
+          },
+          "EBWiener_to_WienerBZ128": {
+            "r1": 79.01,
+            "r10": 96.44,
+            "cos": 0.6727,
+            "fve": 0.4079
+          }
+        }
+      },
+      "elapsed_s": 168.1
+    }
+  }
+}

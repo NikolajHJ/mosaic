@@ -1,0 +1,33 @@
+{
+  "target": "brd4",
+  "arms": {
+    "Old_NW_Backward_DS": {
+      "n_clean": 0,
+      "n_picked": 0,
+      "mean_vina": null,
+      "mean_mw": null
+    },
+    "EB_Wiener_Backward_DS": {
+      "tau": 4.0,
+      "n_clean": 13,
+      "n_picked": 5,
+      "mean_vina": -7.779,
+      "mean_mw": 374.7
+    },
+    "EB_Wiener_F2L_OOD": {
+      "tau": 4.0,
+      "n_frag_tr": 723,
+      "n_clean": 11,
+      "n_picked": 5,
+      "mean_vina": -8.598,
+      "mean_mw": 384.0
+    },
+    "Clean_EB_Wiener_Pullback": {
+      "n_clean": 5,
+      "n_picked": 2,
+      "mean_vina": -8.163,
+      "mean_mw": 419.5
+    }
+  },
+  "elapsed_s": 832.0
+}
