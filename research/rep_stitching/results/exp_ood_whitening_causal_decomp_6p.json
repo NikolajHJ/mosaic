@@ -1,0 +1,135 @@
+{
+  "summary_6p": {
+    "mw_small_to_large": {
+      "plain_raw": {
+        "r1": 9.18,
+        "fve": -3.676
+      },
+      "raw_l2norm": {
+        "r1": 34.67,
+        "fve": 0.1925
+      },
+      "centered_raw_l2norm": {
+        "r1": 72.2,
+        "fve": 0.3151
+      },
+      "zca_l2norm": {
+        "r1": 46.0,
+        "fve": 0.1712
+      },
+      "nw_l2norm": {
+        "r1": 70.6,
+        "fve": 0.29
+      },
+      "nw_rbf_l2norm": {
+        "r1": 71.19,
+        "fve": 0.2941
+      }
+    },
+    "mw_large_to_small": {
+      "plain_raw": {
+        "r1": 11.04,
+        "fve": -11.3188
+      },
+      "raw_l2norm": {
+        "r1": 49.92,
+        "fve": 0.2195
+      },
+      "centered_raw_l2norm": {
+        "r1": 73.79,
+        "fve": 0.3448
+      },
+      "zca_l2norm": {
+        "r1": 62.36,
+        "fve": 0.2355
+      },
+      "nw_l2norm": {
+        "r1": 78.95,
+        "fve": 0.3452
+      },
+      "nw_rbf_l2norm": {
+        "r1": 79.54,
+        "fve": 0.3495
+      }
+    },
+    "fg_fluorine": {
+      "plain_raw": {
+        "r1": 82.13,
+        "fve": 0.309
+      },
+      "raw_l2norm": {
+        "r1": 57.15,
+        "fve": 0.2452
+      },
+      "centered_raw_l2norm": {
+        "r1": 79.8,
+        "fve": 0.3043
+      },
+      "zca_l2norm": {
+        "r1": 74.89,
+        "fve": 0.2795
+      },
+      "nw_l2norm": {
+        "r1": 81.51,
+        "fve": 0.3275
+      },
+      "nw_rbf_l2norm": {
+        "r1": 82.25,
+        "fve": 0.3373
+      }
+    },
+    "fg_sulfone": {
+      "plain_raw": {
+        "r1": 81.04,
+        "fve": 0.2511
+      },
+      "raw_l2norm": {
+        "r1": 57.74,
+        "fve": 0.2232
+      },
+      "centered_raw_l2norm": {
+        "r1": 77.3,
+        "fve": 0.2556
+      },
+      "zca_l2norm": {
+        "r1": 71.0,
+        "fve": 0.2489
+      },
+      "nw_l2norm": {
+        "r1": 77.69,
+        "fve": 0.2916
+      },
+      "nw_rbf_l2norm": {
+        "r1": 78.81,
+        "fve": 0.2969
+      }
+    },
+    "murcko_disjoint": {
+      "plain_raw": {
+        "r1": 95.54,
+        "fve": 0.4731
+      },
+      "raw_l2norm": {
+        "r1": 81.77,
+        "fve": 0.3545
+      },
+      "centered_raw_l2norm": {
+        "r1": 95.02,
+        "fve": 0.4657
+      },
+      "zca_l2norm": {
+        "r1": 93.94,
+        "fve": 0.4344
+      },
+      "nw_l2norm": {
+        "r1": 96.25,
+        "fve": 0.4808
+      },
+      "nw_rbf_l2norm": {
+        "r1": 96.52,
+        "fve": 0.4929
+      }
+    }
+  },
+  "elapsed_s": 255.9
+}
