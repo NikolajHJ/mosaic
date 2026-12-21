@@ -125,18 +125,23 @@ Directly applying our two zero-bloat findings (patched `21/21` FG grammar + 5-li
 
 | Run | Target / Start | Held-Out `ipSAE` | `ipTM` | `AffProb` / `AffVal` | 2-Seed `Vina` / `CNNscore` | `PktJacc` | `QED` / `Ertl SA` | `3D Pass` / `P+B` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| **Clean `v33_deep30_brd4_c25`** | `BRD4` / `C25` | **`0.715`** (98.2% JQ1!) | **`0.954`** | **`0.880`** / **`-2.56`** | **`-10.41`** / **`0.911`** | `0.58` | `0.65` / `3.67` | **`True` (`0.061 Å`) / `True`** |
+| **Clean `v32clean_brd4_benz`** | `BRD4` / `benz` | **`0.708`** (97.2% JQ1!) | **`0.967`** | **`0.753`** / **`-2.35`** | **`-11.49`** / **`0.963`** | **`0.92`** | `0.56` / **`3.45`** | **`True` (`0.056 Å`) / `True`** |
 | Ungated Stage 7 `deep30_2p15_c25` | `2P15` / `C25` | `0.161` | `0.829` | `0.694` / `-1.86` | `-10.38` / `0.700` | `0.76` | `0.55` / `3.69` | `True` / `False` |
-| **Clean `v33_deep30_2p15_c25`** | `2P15` / `C25` | **`0.555`** (`+0.395`) | **`0.966`** | `0.594` / `-0.37` | **`-10.85`** / **`0.926`** | `0.55` | **`0.78`** / `3.98` | **`True` (`0.039 Å`) / `True`** |
+| **Clean `v33_deep30_2p15_c25` (mid / final)** | `2P15` / `C25` | **`0.555` / `0.487`** | **`0.966` / `0.956`** | `0.594` / `-0.37` | **`-10.85`** / **`0.926`** | `0.65` | **`0.85`** / `3.79` | **`True` / `True`** |
+| **Clean `v33_deep30_2iok_benz`** | `2IOK` / `benz` | **`0.500`** | **`0.948`** | `0.578` / `-0.05` | **`-11.15`** / **`0.923`** | **`0.67`** | `0.53` / **`3.42`** | **`True` (`0.067 Å`) / `True`** |
 | Ungated Stage 7 `deep30_4zzn_benz` | `4ZZN` / `benz` | `0.466` | `0.939` | `0.435` / `-0.40` | `-8.51` / `0.637` | `0.55` | `0.61` / `3.74` | `True` / `True` |
 | **Clean `v33_deep30_4zzn_benz`** | `4ZZN` / `benz` | **`0.742` (> crystal `0.729`!)** | **`0.987`** | **`0.614`** / **`-1.45`** | **`-9.14`** / `0.606` | `0.56` | `0.55` / **`3.60`** | **`True` (`0.064 Å`) / `True`** |
 | Relaxed `sa40_4zzn_c25` (`SA > 4.0`) | `4ZZN` / `C25` | `0.018` | `0.721` | `0.215` / `+0.61` | `-8.76` / `0.355` | `0.00` | `0.67` / `3.78` | `True` / `True` |
 | **Clean `v33_deep30_4zzn_c25`** | `4ZZN` / `C25` | **`0.420`** | **`0.953`** | **`0.506`** / **`-1.79`** | `-8.03` / **`0.742`** | **`0.61`** | **`0.89`** / **`3.61`** | **`True` (`0.070 Å`) / `True`** |
-| **Clean `v32clean_brd4_c25`** | `BRD4` / `C25` | `0.474` | `0.921` | **`0.722`** / **`-1.99`** | `-6.96` / `0.602` | **`0.82`** | **`0.81`** / **`3.48`** | **`True` / `True`** |
+| Relaxed `sa40_4zzn_benz` (`SA > 4.0`) | `4ZZN` / `benz` | `0.641` | `0.979` | `0.562` / `-0.30` | `-7.60` / `0.818` | `0.71` | `0.71` / `3.62` | `True` (`0.080 Å`) / `True` |
+| **Clean `v32clean_brd4_c25` (mid / final)** | `BRD4` / `C25` | `0.474` / `0.158` | `0.921` / `0.794` | `0.722` / `-1.99` | `-7.88` / `0.718` | `0.77` | `0.92` / `3.56` | **`True` / `True`** |
 
-- **New outer-score records awaiting Stage 4 Batch 7 held-out scoring (`30852835`):**
-  - `v32clean_brd4_benz`: Methyl-isoxazole + pyrazole + hydroxypyridine BRD4 warhead from 6-atom `benzene` (**`outer +1.760, Vina -12.03, CNNscore 0.961, ipTM 0.952, AffProb 0.753, AffVal -2.37, SA 3.45, alerts=(0,0)`**, `834` alerts filtered).
-  - `v33_deep30_2iok_benz`: **`outer +1.075, Vina -11.19, CNNscore 0.936, ipTM 0.897, AffProb 0.573, SA 3.42, alerts=(0,0)`**.
-- **In progress on DTU HPC (`gpuv100 -n 4`):** `v33_deep30_brd4_c25` (`+1.735`), `v33_deep30_3a2i_benz` (`+1.518, SA 3.39`), `v33_deep30_3zme_benz` (`+1.193, SA 3.33`), `5L2M`, `2P15 benz`, `2V3D benz`, Stage 4 Batch 7, and Stage 10 unseen `Protenix Base v1.0.0`.
+- **Start-point convergence on BRD4 (zero leakage):** Starting from completely unrelated zero-leakage seeds (`blank_c25` 25-carbon alkane vs 6-atom `benzene`), both `v33_deep30_brd4_c25` (`ipSAE = 0.715, AffProb = 0.880, AffVal = -2.56`) and `v32clean_brd4_benz` (`ipSAE = 0.708, Vina = -11.49, CNN = 0.963, PktJacc = 0.917`) independently discovered the same pyrazole motif (`-c3cc[nH]n3`) and formed the canonical **`Asn140` (`ASN99.ND2`) hydrogen bond** (`3.06 Å` / `3.26 Å`) with **`0` clashes, `0` PAINS/Brenk alerts, and Lipinski Ro5 pass**.
+- **Strict CPU/GPU Decoupled HPC Architecture (`scripts/hpc_stage4_{cpu_prep,gpu_boltz,cpu_finalize}.*`, `scripts/hpc_v33_{cpu_wave,gpu_wave}.*`, `scripts/hpc_stage10_protenix_*`):**
+  - All `--no_gpu` GNINA docking, RDKit/USRCAT/PAINS/Brenk chemistry, and post-hoc parsing run strictly on `-q hpc` CPU nodes (`0` GPU time).
+  - All Boltz-2 and Protenix Base GPU passes execute as a single batched `boltz predict <yaml_dir>/` or `protenix_readout.py pred -i protenix_inputs.json` invocation so checkpoints load once per batch (verified live on `gpuv100`: `bgstat = 82%`, active GPU `mean = 86.8%`, `median = 100.0%`, `250–293 W`).
+  - **Active on DTU HPC (strictly 1 GPU at a time):** Stage 10 unseen 3rd-oracle `Protenix Base v1.0.0` (`37` complexes across all 8 targets + 8 crystals) running now, followed by wave-batched `v3.3 Deep-30` across the remaining DBMol targets.
 
 ---
 
