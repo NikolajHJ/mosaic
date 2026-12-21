@@ -1,0 +1,1056 @@
+{
+  "summary": {
+    "COATI_R6_LogProd": {
+      "n_total": 48,
+      "px_mean_6p": 0.0557,
+      "px_best_6p": 0.064,
+      "px_max_mean_6p": 0.1848,
+      "per_target": {
+        "brd4": {
+          "n": 8,
+          "px_mean": 0.073,
+          "px_best": 0.0944,
+          "px_max_mean": 0.2101
+        },
+        "2p15": {
+          "n": 8,
+          "px_mean": 0.0477,
+          "px_best": 0.0506,
+          "px_max_mean": 0.1252
+        },
+        "3zme": {
+          "n": 8,
+          "px_mean": 0.0422,
+          "px_best": 0.05,
+          "px_max_mean": 0.1571
+        },
+        "4zzn": {
+          "n": 8,
+          "px_mean": 0.0419,
+          "px_best": 0.0491,
+          "px_max_mean": 0.1556
+        },
+        "2iok": {
+          "n": 8,
+          "px_mean": 0.0496,
+          "px_best": 0.0528,
+          "px_max_mean": 0.1284
+        },
+        "3a2i": {
+          "n": 8,
+          "px_mean": 0.0796,
+          "px_best": 0.0873,
+          "px_max_mean": 0.3325
+        }
+      }
+    },
+    "COATI_R6v2_CalibLP": {
+      "n_total": 48,
+      "px_mean_6p": 0.054,
+      "px_best_6p": 0.0629,
+      "px_max_mean_6p": 0.1893,
+      "per_target": {
+        "brd4": {
+          "n": 8,
+          "px_mean": 0.0779,
+          "px_best": 0.0909,
+          "px_max_mean": 0.2073
+        },
+        "2p15": {
+          "n": 8,
+          "px_mean": 0.0472,
+          "px_best": 0.0513,
+          "px_max_mean": 0.1259
+        },
+        "3zme": {
+          "n": 8,
+          "px_mean": 0.0441,
+          "px_best": 0.0513,
+          "px_max_mean": 0.177
+        },
+        "4zzn": {
+          "n": 8,
+          "px_mean": 0.0389,
+          "px_best": 0.049,
+          "px_max_mean": 0.1606
+        },
+        "2iok": {
+          "n": 8,
+          "px_mean": 0.0468,
+          "px_best": 0.0531,
+          "px_max_mean": 0.1355
+        },
+        "3a2i": {
+          "n": 8,
+          "px_mean": 0.0689,
+          "px_best": 0.0819,
+          "px_max_mean": 0.3292
+        }
+      }
+    }
+  },
+  "paired_wilcoxon_6p": {},
+  "rows": [
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_0",
+      "smiles": "CN1C(=O)Cc2cc3nc(NC4CCC4)cc(-c4ccc(=O)n(C)c4)c(=O)c3cc21",
+      "px_ok": true,
+      "px_contact": 0.0692,
+      "px_contact_max": 0.2006
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_1",
+      "smiles": "Cn1c(=O)[nH]c2cc(-c3ccc(Cl)cc3)c(CC(=O)O)cc21",
+      "px_ok": true,
+      "px_contact": 0.0522,
+      "px_contact_max": 0.1481
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_2",
+      "smiles": "Cn1cc(-c2cc3c(s2)CCC(n2cccc2)CC3)c(=O)n(C)c1=O",
+      "px_ok": true,
+      "px_contact": 0.0619,
+      "px_contact_max": 0.2387
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_3",
+      "smiles": "Cn1c(=O)ccc2cc(-c3cn4c(n3)CCC4)cc(Cl)c2c1=O",
+      "px_ok": true,
+      "px_contact": 0.0739,
+      "px_contact_max": 0.2129
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_4",
+      "smiles": "CN(C)C(=O)Cn1c(=O)n(C)c(=O)c2cc(-c3ccc(Cl)cc3)cnc21",
+      "px_ok": true,
+      "px_contact": 0.0752,
+      "px_contact_max": 0.2544
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_5",
+      "smiles": "CC(=O)n1cc(-c2cc3c(cn2)NC(=O)CC3)c(=O)c2ccsc21",
+      "px_ok": true,
+      "px_contact": 0.0668,
+      "px_contact_max": 0.1499
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_6",
+      "smiles": "CC(=O)n1c(=O)[nH]c2cc(-c3cc(Cl)n(C(C)C)c3)ncc21",
+      "px_ok": true,
+      "px_contact": 0.0944,
+      "px_contact_max": 0.2478
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_brd4_7",
+      "smiles": "Cn1c(=O)c2cc(-c3cnc4c(c3)CCC(=O)N4)ccc2n(C)c1=O",
+      "px_ok": true,
+      "px_contact": 0.0903,
+      "px_contact_max": 0.2283
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_0",
+      "smiles": "O=C1CC(c2ccccc2Br)C(c2ccc(O)cc2)N1C1CCCCO1",
+      "px_ok": true,
+      "px_contact": 0.0481,
+      "px_contact_max": 0.1256
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_1",
+      "smiles": "O=C1CC(c2cccc(Br)c2)C(c2ccc(O)cc2F)(C2CCCCC2)C1",
+      "px_ok": true,
+      "px_contact": 0.0472,
+      "px_contact_max": 0.1321
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_2",
+      "smiles": "O=C(Cc1ccc(O)c(Cl)c1C1CC1)Cc1c(O)cccc1-c1ccco1",
+      "px_ok": true,
+      "px_contact": 0.0484,
+      "px_contact_max": 0.1502
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_3",
+      "smiles": "O=C(Cc1ccc(O)c(F)c1C1CC1)N1CC(O)CCC1c1ccccc1Cl",
+      "px_ok": true,
+      "px_contact": 0.0463,
+      "px_contact_max": 0.1303
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_4",
+      "smiles": "Cc1ccc(C2C(O)C(=O)CC2c2ccccc2Br)cc1F",
+      "px_ok": true,
+      "px_contact": 0.0506,
+      "px_contact_max": 0.1276
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_5",
+      "smiles": "O=C(Cc1ccc(O)c(F)c1C1CC1)C1CC(O)Cc2ccccc21",
+      "px_ok": true,
+      "px_contact": 0.0482,
+      "px_contact_max": 0.1062
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_6",
+      "smiles": "O=C(Cc1ccc(O)cc1C(F)(F)F)c1c(O)ccnc1C=Cc1ccco1",
+      "px_ok": true,
+      "px_contact": 0.0478,
+      "px_contact_max": 0.1051
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2p15_7",
+      "smiles": "O=C(Cc1ccc(O)c(Cl)c1C1CC1)C(O)Cc1cccc2c1OCO2",
+      "px_ok": true,
+      "px_contact": 0.045,
+      "px_contact_max": 0.1246
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_0",
+      "smiles": "O=C(Cc1cc(Cl)c(O)o1)Nc1ccc2ccccc2c1",
+      "px_ok": true,
+      "px_contact": 0.035,
+      "px_contact_max": 0.0926
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_1",
+      "smiles": "O=C(Cc1cc(Cl)c(O)[nH]1)Nc1ccc2ccccc2c1",
+      "px_ok": true,
+      "px_contact": 0.0424,
+      "px_contact_max": 0.1778
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_2",
+      "smiles": "O=C(Cc1cc(Cl)c2ccccc2c1)Nc1ccc(O)s1",
+      "px_ok": true,
+      "px_contact": 0.0446,
+      "px_contact_max": 0.1706
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_3",
+      "smiles": "Cc1ccc(NC(=O)c2cc(Cl)cc(Br)c2)cc1Cc1ccco1",
+      "px_ok": true,
+      "px_contact": 0.0495,
+      "px_contact_max": 0.1687
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_4",
+      "smiles": "COc1ccc(-c2cc(O)cc(Cl)c2)cc1NC(=O)Cc1cccnc1",
+      "px_ok": true,
+      "px_contact": 0.0368,
+      "px_contact_max": 0.1139
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_5",
+      "smiles": "O=C(Cc1cc(Cl)c(O)[nH]1)Nc1ccc2c(c1)CC2",
+      "px_ok": true,
+      "px_contact": 0.0406,
+      "px_contact_max": 0.1924
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_6",
+      "smiles": "O=C(Cc1cc(Br)ccc1F)Nc1ccc2sccc2c1",
+      "px_ok": true,
+      "px_contact": 0.05,
+      "px_contact_max": 0.1851
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3zme_7",
+      "smiles": "O=C(Cc1cc2ccsc2c(Cl)c1O)Nc1ccc(F)cc1",
+      "px_ok": true,
+      "px_contact": 0.0386,
+      "px_contact_max": 0.1561
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_0",
+      "smiles": "O=C(NCc1cccc(C(=O)c2ccc3c(c2)OCO3)n1)c1ccc(Cl)c(O)c1",
+      "px_ok": true,
+      "px_contact": 0.0413,
+      "px_contact_max": 0.1496
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_1",
+      "smiles": "O=C(NCc1ccc(OC(=O)c2ccc3c(c2)OCO3)[nH]1)c1ccc(Cl)c(O)c1",
+      "px_ok": true,
+      "px_contact": 0.0414,
+      "px_contact_max": 0.1562
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_2",
+      "smiles": "O=C(NCc1cccc(-c2ccc3c(c2)C(=O)OC3)n1)c1ccc(Cl)cc1O",
+      "px_ok": true,
+      "px_contact": 0.0426,
+      "px_contact_max": 0.1829
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_3",
+      "smiles": "CN(C(=O)Nc1nc2cccc(C3(O)COC3)c2[nH]1)C(=O)c1ccc(Cl)c(Cl)c1",
+      "px_ok": true,
+      "px_contact": 0.0437,
+      "px_contact_max": 0.1482
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_4",
+      "smiles": "O=C(NCc1cccc(C(=O)c2ccc3c(c2)OCO3)n1)Oc1ccc(Cl)cc1Cl",
+      "px_ok": true,
+      "px_contact": 0.0491,
+      "px_contact_max": 0.1798
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_5",
+      "smiles": "O=C(NCc1cccc(N=c2ccc3c([nH]2)COC3)n1)c1cc(Cl)ccc1O",
+      "px_ok": true,
+      "px_contact": 0.0441,
+      "px_contact_max": 0.1392
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_6",
+      "smiles": "N#Cc1ccc(C(=O)Nc2nc3ccc(NC(=O)C4CC4)cn3n2)c(O)c1Cl",
+      "px_ok": true,
+      "px_contact": 0.0372,
+      "px_contact_max": 0.1576
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_4zzn_7",
+      "smiles": "O=C(Nc1nc2ccc(N3CC(O)=C(c4ccccc4)C3=O)cn2n1)C1=C(Cl)CCOC1",
+      "px_ok": true,
+      "px_contact": 0.0358,
+      "px_contact_max": 0.1312
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_0",
+      "smiles": "Nc1c(OC(c2ccccc2)c2ccccc2)nnc2ccsc12",
+      "px_ok": true,
+      "px_contact": 0.0476,
+      "px_contact_max": 0.1131
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_1",
+      "smiles": "Nc1c(C(c2ccccc2)N2CCCC2)oc2c(Cl)cccc12",
+      "px_ok": true,
+      "px_contact": 0.0497,
+      "px_contact_max": 0.1262
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_2",
+      "smiles": "Fc1c(Cl)cccc1NC=C1OCCc2ccc(-c3ccccc3)cc21",
+      "px_ok": true,
+      "px_contact": 0.0528,
+      "px_contact_max": 0.1397
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_3",
+      "smiles": "Oc1c(Cl)cccc1N(CCc1ccccc1)C1CCc2ccccc2O1",
+      "px_ok": true,
+      "px_contact": 0.0478,
+      "px_contact_max": 0.1103
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_4",
+      "smiles": "Oc1c(Cl)cccc1N(CCc1ccccc1)C1CCOc2ccccc21",
+      "px_ok": true,
+      "px_contact": 0.0478,
+      "px_contact_max": 0.1094
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_5",
+      "smiles": "Nc1c(NC(c2ccc(F)cc2)C2CCCC2)sc2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.0504,
+      "px_contact_max": 0.1613
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_6",
+      "smiles": "Nc1c(C2CCCO2)nnc(OCc2ccc(Cl)cc2)c1-c1ccccc1",
+      "px_ok": true,
+      "px_contact": 0.0513,
+      "px_contact_max": 0.1447
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_2iok_7",
+      "smiles": "Nc1c(N(CCc2ccccc2)C2CCOCC2)sc2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.049,
+      "px_contact_max": 0.1228
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_0",
+      "smiles": "COc1c(C(=O)c2sc3cc(N)nn3c2C2CCCC2)cccc1C(C)C",
+      "px_ok": true,
+      "px_contact": 0.0873,
+      "px_contact_max": 0.3805
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_1",
+      "smiles": "CCc1c(C(=O)c2sc3cc(N)nn3c2C2CCCC2)cccc1C(F)(F)F",
+      "px_ok": true,
+      "px_contact": 0.0866,
+      "px_contact_max": 0.3627
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_2",
+      "smiles": "COc1c(Cl)cccc1NC(=O)c1cc2c(c(=N)n1-c1ccccc1)CCC2",
+      "px_ok": true,
+      "px_contact": 0.0721,
+      "px_contact_max": 0.3394
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_3",
+      "smiles": "Cc1c(C(=O)Nc2cc3c(nc2C(N)=O)CCC3)sc2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.075,
+      "px_contact_max": 0.267
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_4",
+      "smiles": "CCC(C(=O)Nc1cc2c(nc1C(N)=O)C(C)(C)CC2)c1c(C)sc2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.0816,
+      "px_contact_max": 0.3284
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_5",
+      "smiles": "CSc1c(C(=O)Nc2nc3c(cc2N)CCC3)ccc2c1CCCC2",
+      "px_ok": true,
+      "px_contact": 0.0771,
+      "px_contact_max": 0.3483
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_6",
+      "smiles": "CCC(C(=O)Nc1cc2c(nc1C(N)=O)CCC2)c1ccc(Cl)c2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.0761,
+      "px_contact_max": 0.2969
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6_LogProd",
+      "role": "COATI_R6_LogProd",
+      "name": "COATI_R6_LogProd_3a2i_7",
+      "smiles": "CCC(C(=O)Nc1c2c(nn1-c1ccc(Cl)cc1)C=CC2)c1ccccc1O",
+      "px_ok": true,
+      "px_contact": 0.081,
+      "px_contact_max": 0.3364
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_0",
+      "smiles": "CC(=O)c1cn(-c2cc3c(cn2)NC(=O)CC3)c(=O)c2ccsc12",
+      "px_ok": true,
+      "px_contact": 0.0744,
+      "px_contact_max": 0.1877
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_1",
+      "smiles": "CC(=O)n1cc(-c2cnc3c(c2)CCC(=O)N3)c(=O)c2ccsc21",
+      "px_ok": true,
+      "px_contact": 0.0872,
+      "px_contact_max": 0.2691
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_2",
+      "smiles": "Cn1ccc2c(=O)c(-c3cc4c(cn3)NC(=O)CC4)cn(C)c21",
+      "px_ok": true,
+      "px_contact": 0.0687,
+      "px_contact_max": 0.1838
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_3",
+      "smiles": "CC(=O)n1cc(-c2cnc3c(c2)CCC(=O)N3C)cc2c(=O)[nH]nc1-2",
+      "px_ok": true,
+      "px_contact": 0.0736,
+      "px_contact_max": 0.1667
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_4",
+      "smiles": "CC(=O)c1cn(-c2cnc3c(c2)CCC(=O)N3)c(=O)c2ccsc12",
+      "px_ok": true,
+      "px_contact": 0.0909,
+      "px_contact_max": 0.2441
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_5",
+      "smiles": "CC(=O)c1cn(-c2cc3c(cc2Br)NC(=O)CC3)c2cccc(=O)n12",
+      "px_ok": true,
+      "px_contact": 0.089,
+      "px_contact_max": 0.2193
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_6",
+      "smiles": "Cn1c(=O)c2cc(-c3cnc4c(c3)NC(=O)CC4)ccc2n(C)c1=O",
+      "px_ok": true,
+      "px_contact": 0.0743,
+      "px_contact_max": 0.2012
+    },
+    {
+      "target": "brd4",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_brd4_7",
+      "smiles": "Cn1c(=O)c2cc(-c3cnc4c(c3)NC(=O)CC4)cn(C)n-2c1=O",
+      "px_ok": true,
+      "px_contact": 0.0651,
+      "px_contact_max": 0.1866
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_0",
+      "smiles": "O=C(Cc1ccc(O)c(F)c1C1CC1)C1Cc2ccccc2C1=CBr",
+      "px_ok": true,
+      "px_contact": 0.0505,
+      "px_contact_max": 0.1272
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_1",
+      "smiles": "O=C(Cc1ccc(O)c(Br)c1)C(O)c1c(C2CC2)ccc2c1OCO2",
+      "px_ok": true,
+      "px_contact": 0.0462,
+      "px_contact_max": 0.1143
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_2",
+      "smiles": "O=C(Cc1ccc(O)c(F)c1C1CC1)Cc1c(O)cccc1Sc1ccccn1",
+      "px_ok": true,
+      "px_contact": 0.0464,
+      "px_contact_max": 0.1086
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_3",
+      "smiles": "CCC(Cc1cccc(Br)c1O)C(=O)c1cc(C2CC2)c(F)cc1C",
+      "px_ok": true,
+      "px_contact": 0.0513,
+      "px_contact_max": 0.1378
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_4",
+      "smiles": "O=C(Cc1ccc(O)c(Cl)c1)C1C(O)C=Cc2ccccc2N1Cc1ccccc1",
+      "px_ok": true,
+      "px_contact": 0.045,
+      "px_contact_max": 0.1106
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_5",
+      "smiles": "O=C(Cc1cccc(F)c1C1CCC1)NC1Cc2ccccc2C1O",
+      "px_ok": true,
+      "px_contact": 0.0451,
+      "px_contact_max": 0.1266
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_6",
+      "smiles": "O=C(Cc1cccc(F)c1C1CCCC1)NC1Cc2ccc(O)cc2C1",
+      "px_ok": true,
+      "px_contact": 0.0455,
+      "px_contact_max": 0.1415
+    },
+    {
+      "target": "2p15",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2p15_7",
+      "smiles": "O=C(Cc1cccc(F)c1C1CCCC1)NC1COc2ccccc2C1",
+      "px_ok": true,
+      "px_contact": 0.0473,
+      "px_contact_max": 0.1405
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_0",
+      "smiles": "O=C(Nc1cccc(-c2ccc(Cl)cc2)c1)C1CC(O)CN1",
+      "px_ok": true,
+      "px_contact": 0.0477,
+      "px_contact_max": 0.1509
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_1",
+      "smiles": "O=C(Nc1ccc(Cl)c(-c2ccc3ccccc3c2)c1)NC1CCC(O)C1",
+      "px_ok": true,
+      "px_contact": 0.0513,
+      "px_contact_max": 0.18
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_2",
+      "smiles": "O=C(Nc1cccc(-c2ccc(O)cc2)c1)C1CCc2cc(Cl)cc(O)c2C1",
+      "px_ok": true,
+      "px_contact": 0.0388,
+      "px_contact_max": 0.2019
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_3",
+      "smiles": "O=C(Nc1ccc(Cl)c(Cc2ccco2)c1)N1CCc2cc(O)c(Cl)cc21",
+      "px_ok": true,
+      "px_contact": 0.0469,
+      "px_contact_max": 0.2173
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_4",
+      "smiles": "O=C(Nc1cccc(-c2ccc(O)cc2)c1)C1CCOc2cc(Cl)ccc21",
+      "px_ok": true,
+      "px_contact": 0.0455,
+      "px_contact_max": 0.1892
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_5",
+      "smiles": "O=C(Nc1cccc(-c2ccc(F)cc2)c1)C1CCc2cc(O)c(Cl)cc2O1",
+      "px_ok": true,
+      "px_contact": 0.0457,
+      "px_contact_max": 0.1548
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_6",
+      "smiles": "O=C(Nc1cccc(-c2ccc(Cl)cc2)c1)C1CCc2c(O)cc(O)cc2O1",
+      "px_ok": true,
+      "px_contact": 0.0402,
+      "px_contact_max": 0.1571
+    },
+    {
+      "target": "3zme",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3zme_7",
+      "smiles": "O=C(Nc1cccc(-c2ccc(Cl)cc2O)c1)C1CCc2cc(O)ccc2O1",
+      "px_ok": true,
+      "px_contact": 0.037,
+      "px_contact_max": 0.1645
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_0",
+      "smiles": "O=C(NN1Cc2ccc(C(=O)c3cccc4oc(O)cc34)nc2C1)C1=CCCC(Cl)=C1",
+      "px_ok": true,
+      "px_contact": 0.0409,
+      "px_contact_max": 0.1419
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_1",
+      "smiles": "O=C(Nc1ncc2c(n1)N(C(=O)c1ccco1)CC2)C1=C(c2ccccc2)CC=C(O)N1",
+      "px_ok": true,
+      "px_contact": 0.0213,
+      "px_contact_max": 0.105
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_2",
+      "smiles": "O=C(Nc1ncc2c(n1)N(C(=O)c1ccco1)CC2)C1=C(c2ccccc2)CC(F)(F)C1",
+      "px_ok": true,
+      "px_contact": 0.049,
+      "px_contact_max": 0.2085
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_3",
+      "smiles": "O=C(NCc1ccc2c(n1)CN(C(=O)c1cc3cccc(F)c3[nH]1)CC2)C1=CCCC(O)=C1",
+      "px_ok": true,
+      "px_contact": 0.0376,
+      "px_contact_max": 0.1465
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_4",
+      "smiles": "O=C(Nc1ccc2c(n1)CN(C(=O)c1cc3cccc(F)c3[nH]1)CC2)C1=C(O)CCC=C1",
+      "px_ok": true,
+      "px_contact": 0.041,
+      "px_contact_max": 0.1249
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_5",
+      "smiles": "O=C(NCc1ccc2c(n1)CN(C(=O)c1cc3cccc(F)c3[nH]1)CC2)C1=CCCC(O)C1",
+      "px_ok": true,
+      "px_contact": 0.0379,
+      "px_contact_max": 0.1451
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_6",
+      "smiles": "O=C(N=c1ccc2c([nH]1)CN(C(=O)c1cccc(O)c1)CO2)c1ccc(Cl)c(CO)c1",
+      "px_ok": true,
+      "px_contact": 0.0371,
+      "px_contact_max": 0.1527
+    },
+    {
+      "target": "4zzn",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_4zzn_7",
+      "smiles": "O=C(Nc1ccc2nc(N3CC(c4ccccc4)CC3=O)nnc2n1)C1=C(Cl)C(=O)OC1",
+      "px_ok": true,
+      "px_contact": 0.0464,
+      "px_contact_max": 0.2599
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_0",
+      "smiles": "O=C(Nc1ccccc1F)C(Cc1ccncc1)Oc1ccc2c(c1)CCCC2",
+      "px_ok": true,
+      "px_contact": 0.0455,
+      "px_contact_max": 0.1447
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_1",
+      "smiles": "Cc1c(NC(c2ccc(F)cc2)N2CCc3ccccc32)cccc1OC1CC1",
+      "px_ok": true,
+      "px_contact": 0.0531,
+      "px_contact_max": 0.1401
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_2",
+      "smiles": "Cc1c(C2CC2)ccc(F)c1NC(C(=O)N1CCc2ccccc2C1)c1cccnc1",
+      "px_ok": true,
+      "px_contact": 0.0493,
+      "px_contact_max": 0.1353
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_3",
+      "smiles": "Nc1c(NC(=O)COc2ccc(Cl)cc2)ncc2ccccc12",
+      "px_ok": true,
+      "px_contact": 0.044,
+      "px_contact_max": 0.1225
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_4",
+      "smiles": "CC(N)C(NC(=O)COc1ccc(Cl)cc1)c1cnc2ccccc2c1",
+      "px_ok": true,
+      "px_contact": 0.046,
+      "px_contact_max": 0.1275
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_5",
+      "smiles": "Nc1c(-c2ccccc2)c(NC(=O)COc2ccc(Cl)cc2)nn1C1CCOC1",
+      "px_ok": true,
+      "px_contact": 0.0428,
+      "px_contact_max": 0.1317
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_6",
+      "smiles": "Cc1c(Cl)cccc1NC(=O)C(c1ccc(C2CC2)cn1)N1Cc2ccccc2C1=O",
+      "px_ok": true,
+      "px_contact": 0.0465,
+      "px_contact_max": 0.1231
+    },
+    {
+      "target": "2iok",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_2iok_7",
+      "smiles": "Cc1c(-c2ccccc2)csc1NC(=O)NC1CCc2ccc(F)cc21",
+      "px_ok": true,
+      "px_contact": 0.047,
+      "px_contact_max": 0.159
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_0",
+      "smiles": "CCc1c(-c2cc(C(=O)NC3CCc4cc(C(N)=O)ccc43)ccc2Cl)n[nH]c1C",
+      "px_ok": true,
+      "px_contact": 0.0674,
+      "px_contact_max": 0.2922
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_1",
+      "smiles": "CCc1c(-c2cc(C(=O)Nc3ccc(C(F)(F)F)cc3C)n[nH]2)[nH]c2c1CCC2",
+      "px_ok": true,
+      "px_contact": 0.0819,
+      "px_contact_max": 0.534
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_2",
+      "smiles": "CCc1c(C(=O)Nc2cc(-c3ccc(Cl)cc3C(N)=O)cnc2C)ccc2c1CC=C2",
+      "px_ok": true,
+      "px_contact": 0.0692,
+      "px_contact_max": 0.2775
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_3",
+      "smiles": "CCc1c(C(=O)NC2(CCN=c3ccc(Cl)ccc3C(N)=O)CC2)ccc2c1C=CCC2",
+      "px_ok": true,
+      "px_contact": 0.0668,
+      "px_contact_max": 0.324
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_4",
+      "smiles": "Cc1c(-c2cc(C(=O)NC3CCc4ccc(C(N)=O)cc43)n[nH]2)ccc(Cl)c1Cl",
+      "px_ok": true,
+      "px_contact": 0.0644,
+      "px_contact_max": 0.3272
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_5",
+      "smiles": "CCc1c(-c2ccc(C(=O)Nc3cc(Cl)ccc3C(N)=O)cc2)[nH]c2c1CCC2",
+      "px_ok": true,
+      "px_contact": 0.0708,
+      "px_contact_max": 0.3097
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_6",
+      "smiles": "CCC1=C(C(=O)Nc2ccc(-c3c(Cl)ccc4ccc(C(N)=O)cc34)cn2)CC=C1",
+      "px_ok": true,
+      "px_contact": 0.0647,
+      "px_contact_max": 0.263
+    },
+    {
+      "target": "3a2i",
+      "arm": "COATI_R6v2_CalibLP",
+      "role": "COATI_R6v2_CalibLP",
+      "name": "COATI_R6v2_CalibLP_3a2i_7",
+      "smiles": "CCc1c(-c2cc(C(=O)NC3CCc4cc(C(N)=O)ccc43)nn2Cl)n[nH]c1C",
+      "px_ok": true,
+      "px_contact": 0.0664,
+      "px_contact_max": 0.3058
+    }
+  ],
+  "elapsed_s": 319.0
+}
