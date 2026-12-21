@@ -17,6 +17,7 @@ Usage:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import random
 import sys
@@ -109,11 +110,14 @@ def run_v33_deep30(
     out0 = v32.outer_score_v32(gn0, cnn0, bz0, pen0, "logprod")
 
     # Top-3 diverse beam (Tanimoto < 0.70) matching Stage 7 Deep-30
+    ckpt_file = DEST / f"ckpt_{label}.json"
     beam = [(out0, smi0, gn0, cnn0, bz0)]
     seen = {smi0}
     bandit = fg.AdaptiveOpBandit(allow_charges=False)
     raw_direct, raw_final, raw_total, gate_rejected = 0, 0, 0, 0
     macro_stall = 0
+    start_m_step = 1
+    prior_elapsed = 0.0
 
     def snap(macro_i, smi, gn, cnn, bz, out_v, op_lbl):
         cp = fg.chem_profile(smi)
@@ -133,14 +137,36 @@ def run_v33_deep30(
         }
 
     history = [snap(0, smi0, gn0, cnn0, bz0, out0, "Start")]
-    print(
-        f"\n=== [{label}] ({tname}, v3.3 deep-30 patched + PAINS/Brenk) START "
-        f"outer={out0:.3f} vina={gn0['vina']:.2f} SA={sa0:.2f} alerts={alert_counts(smi0)} ===",
-        flush=True,
-    )
+    if ckpt_file.exists():
+        try:
+            ck = json.loads(ckpt_file.read_text())
+            beam = [tuple(x) for x in ck["beam"]]
+            seen = set(ck["seen"])
+            history = ck["history"]
+            macro_stall = int(ck["macro_stall"])
+            start_m_step = int(ck["last_m_step"]) + 1
+            raw_direct = int(ck.get("raw_direct", 0))
+            raw_final = int(ck.get("raw_final", 0))
+            raw_total = int(ck.get("raw_total", 0))
+            gate_rejected = int(ck.get("gate_rejected", 0))
+            prior_elapsed = float(ck.get("elapsed_s", 0.0))
+            if "bandit_counts" in ck:
+                bandit.counts.update(ck["bandit_counts"])
+                bandit.rewards.update(ck["bandit_rewards"])
+                bandit.total = int(ck.get("bandit_total", bandit.total))
+            print(f"\n=== [{label}] RESUMED from ckpt at m={start_m_step} (stall={macro_stall}/{patience}, best={beam[0][0]:.3f}) ===", flush=True)
+        except Exception as e:
+            print(f"  [WARN ckpt load failed for {label}: {e}; starting fresh]", flush=True)
+    else:
+        print(
+            f"\n=== [{label}] ({tname}, v3.3 deep-30 patched + PAINS/Brenk) START "
+            f"outer={out0:.3f} vina={gn0['vina']:.2f} SA={sa0:.2f} alerts={alert_counts(smi0)} ===",
+            flush=True,
+        )
 
+    label_seed = int(hashlib.md5(label.encode()).hexdigest()[:8], 16) % 100000
     t_run = time.monotonic()
-    for m_step in range(1, macro_steps + 1):
+    for m_step in range(start_m_step, macro_steps + 1):
         if macro_stall >= patience:
             break
         parent_idx = 0 if (len(beam) == 1 or macro_stall == 0) else (macro_stall % len(beam))
@@ -151,7 +177,7 @@ def run_v33_deep30(
         in_stall = 0
 
         for ir in range(inner_rounds):
-            rng = random.Random(202612233 + abs(hash(label)) % 100000 + 1000 * m_step + 31 * ir)
+            rng = random.Random(202612233 + label_seed + 1000 * m_step + 31 * ir)
             chosen_ops = bandit.select_batch(in_cur, 4, rng, max_atoms=38)
             _, parent_brenk = alert_counts(in_cur)
             props, used_set = [], set()
@@ -257,15 +283,28 @@ def run_v33_deep30(
             macro_stall += 1
             print(f"  [{label} m{m_step:2d}] stall {macro_stall}/{patience} (best={beam[0][0]:.3f})", flush=True)
 
+        # Save atomic per-macro-step checkpoint so 4h walltime continuations resume in 0.1s
+        ck_tmp = DEST / f"ckpt_{label}.tmp.json"
+        ck_tmp.write_text(json.dumps({
+            "last_m_step": m_step, "macro_stall": macro_stall,
+            "beam": [list(x) for x in beam], "seen": sorted(seen), "history": history,
+            "raw_direct": raw_direct, "raw_final": raw_final, "raw_total": raw_total,
+            "gate_rejected": gate_rejected, "elapsed_s": round(prior_elapsed + time.monotonic() - t_run, 1),
+            "bandit_counts": bandit.counts, "bandit_rewards": bandit.rewards, "bandit_total": bandit.total,
+        }))
+        ck_tmp.replace(ckpt_file)
+
     res = {
         "label": label, "version": "v3.3-deep30", "target": tname, "start_id": start_id,
         "mode": "logprod", "allow_charges": False, "start": smi0, "end": beam[0][1],
         "raw_direct": raw_direct, "raw_final": raw_final, "raw_total": raw_total,
         "gate_rejected": gate_rejected,
-        "elapsed_s": round(time.monotonic() - t_run, 1),
+        "elapsed_s": round(prior_elapsed + time.monotonic() - t_run, 1),
         "final": history[-1], "history": history,
     }
     out_file.write_text(json.dumps(res, indent=2))
+    if ckpt_file.exists():
+        ckpt_file.unlink()
     return res
 
 

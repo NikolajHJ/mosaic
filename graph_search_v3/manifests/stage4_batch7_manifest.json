@@ -1,0 +1,23 @@
+[
+  {
+    "method": "v32_clean_pains_gate",
+    "label": "v32clean_brd4_benz",
+    "target": "brd4",
+    "start_id": "benzene",
+    "smi": "Cc1cc(-c2cc(-c3cc[nH]n3)c(O)nc2C)cc(-c2c(C)noc2F)c1"
+  },
+  {
+    "method": "v33_deep30_clean",
+    "label": "v33_deep30_4zzn_c25",
+    "target": "4zzn",
+    "start_id": "blank_c25",
+    "smi": "CCC(C)=C1NC(=O)CC1=CC1=CC(=O)c2c(F)c(CC)cc(C)c21"
+  },
+  {
+    "method": "v32_sa40_pareto",
+    "label": "sa40_4zzn_benz",
+    "target": "4zzn",
+    "start_id": "benzene",
+    "smi": "C=c1cc(-c2cnn3ccc(O)cc23)cc2c1=CC(O)=C2"
+  }
+]
