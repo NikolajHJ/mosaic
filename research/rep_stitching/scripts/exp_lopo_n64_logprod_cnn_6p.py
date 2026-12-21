@@ -15,7 +15,7 @@ Strict Zero-Boltz-2 Boundary:
 
 Emits 6 clean 5-molecule panels (`data/boltz_panel_lopo64_logprod_cnn_{t}.json`, 30 total) for mypc Boltz-2!
 """
-import json, math, sys, time, types
+import argparse, json, math, sys, time, types
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -76,6 +76,9 @@ def logprod_zbz(px_c, vina, cnn, qed, sa):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--targets", nargs="+", default=STD6)
+    args = ap.parse_args()
     t0 = time.time()
     torch.set_num_threads(8)
     pcat, bcat = build_cats()
@@ -99,7 +102,7 @@ def main():
         X, X1, X2, _ = build_views(pm, pn, n_mols, tr, ok)
         px_data[tgt] = {"ok": ok, "tr": tr, "X": X.float(), "X1": X1.float(), "X2": X2.float(), "px_c": np.asarray(pm["contact_prob"][:n_mols], dtype=np.float64)}
 
-    for tgt in STD6:
+    for tgt in args.targets:
         tt0 = time.time()
         others = [o for o in STD6 if o != tgt]
         Xp_ctr = torch.cat([px_data[o]["X"][px_data[o]["tr"]] - px_data[o]["X"][px_data[o]["tr"]].mean(0, keepdim=True) for o in others], dim=0)
