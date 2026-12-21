@@ -1,0 +1,65 @@
+{
+  "per_target": {
+    "brd4": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 1.95,
+        "fve": -0.0132
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 17.97,
+        "fve": 0.1389
+      }
+    },
+    "2p15": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 2.15,
+        "fve": -0.013
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 22.27,
+        "fve": 0.1451
+      }
+    },
+    "3zme": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 2.34,
+        "fve": -0.0137
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 19.34,
+        "fve": 0.1409
+      }
+    },
+    "4zzn": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 2.34,
+        "fve": -0.0121
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 19.92,
+        "fve": 0.1428
+      }
+    },
+    "2iok": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 2.15,
+        "fve": -0.0136
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 21.68,
+        "fve": 0.144
+      }
+    },
+    "3a2i": {
+      "FromScratch_N16_NoLOPO": {
+        "r1": 1.95,
+        "fve": -0.0092
+      },
+      "FromScratch_N64_NoLOPO": {
+        "r1": 21.88,
+        "fve": 0.1457
+      }
+    }
+  },
+  "elapsed_s": 1674.4
+}
