@@ -1,0 +1,32 @@
+{
+  "4zzn": {
+    "gp_loo_r2": {
+      "vina_in_coati_Z": 0.5747,
+      "vina_in_protenix_U": 0.6249,
+      "pxc_in_coati_Z": 0.5518,
+      "pxc_in_protenix_U": 0.9242
+    },
+    "panel_n": 15,
+    "elapsed_s": 463.3
+  },
+  "2iok": {
+    "gp_loo_r2": {
+      "vina_in_coati_Z": 0.7413,
+      "vina_in_protenix_U": 0.8058,
+      "pxc_in_coati_Z": 0.4128,
+      "pxc_in_protenix_U": 0.7948
+    },
+    "panel_n": 18,
+    "elapsed_s": 510.4
+  },
+  "3a2i": {
+    "gp_loo_r2": {
+      "vina_in_coati_Z": 0.6712,
+      "vina_in_protenix_U": 0.7003,
+      "pxc_in_coati_Z": 0.4273,
+      "pxc_in_protenix_U": 0.9113
+    },
+    "panel_n": 15,
+    "elapsed_s": 420.2
+  }
+}
