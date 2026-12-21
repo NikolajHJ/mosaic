@@ -211,6 +211,10 @@ def method_group(method: str) -> str:
     m = method.lower()
     if m == "crystal_ref":
         return "crystal_ref"
+    if "v33_deep30" in m:
+        return "v33_deep30_clean"
+    if "v32_clean" in m:
+        return "v32_clean_pains_gate"
     if "deep30" in m:
         return "stage7_deep30"
     if "sa40" in m:
@@ -252,11 +256,9 @@ def main():
             **geom,
         })
 
-    # 2. All Stage 4 batches (1..4)
-    for b in [1, 2, 3, 4]:
-        p = STAGE4 / f"stage4_batch{b}_manifest_results.json"
-        if not p.exists():
-            continue
+    # 2. All Stage 4 batches dynamically
+    for p in sorted(STAGE4.glob("stage4_batch*_manifest_results.json")):
+        b = p.name.replace("_manifest_results.json", "")
         data = json.loads(p.read_text())
         for r in data:
             t = r["target"]
