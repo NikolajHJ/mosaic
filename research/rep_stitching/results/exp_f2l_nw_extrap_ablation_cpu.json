@@ -1,0 +1,71 @@
+{
+  "per_target": {
+    "brd4": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 73.05,
+        "fve": 0.3145
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 75.39,
+        "fve": 0.3272
+      }
+    },
+    "2p15": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 76.95,
+        "fve": 0.3361
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 80.08,
+        "fve": 0.3474
+      }
+    },
+    "3zme": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 72.07,
+        "fve": 0.3179
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 75.2,
+        "fve": 0.3252
+      }
+    },
+    "4zzn": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 72.66,
+        "fve": 0.3263
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 77.93,
+        "fve": 0.3389
+      }
+    },
+    "2iok": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 79.3,
+        "fve": 0.339
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 81.05,
+        "fve": 0.3463
+      }
+    },
+    "3a2i": {
+      "n_frag_tr": 723,
+      "F2L_PureNoiseNW_eta100_L2_LinearOnly": {
+        "r1": 76.56,
+        "fve": 0.3374
+      },
+      "F2L_PureNoiseNW_eta100_Unnorm_LinearOnly": {
+        "r1": 76.37,
+        "fve": 0.3432
+      }
+    }
+  },
+  "elapsed_s": 420.3
+}

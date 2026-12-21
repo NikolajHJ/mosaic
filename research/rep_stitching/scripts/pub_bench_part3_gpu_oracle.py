@@ -1,20 +1,17 @@
-"""Publication Benchmark Part 3 (GPU): Real Boltz-2 + 3D PDB Pose Geometry/Clash Sanity Check + Real Protenix Base Contact.
+"""Publication Benchmark Part 3 (GPU): Batched Real Boltz-2 + 3D PDB Pose Geometry/Clash Check + Persistent Protenix Base Contact.
 
-Works cleanly on gpuv100 (gpu32gb), gpua100, and gpul40s!
-Features:
-  - Per-target SMILES oracle cache (data/pub_oracle_cache/{target}.json) so identical (target, smiles)
-    across arms or between single-model and multi-model (crystal_ref, top5_best_anchors, random_vae_prior)
-    never waste GPU time twice!
-  - Atomic checkpointing after every molecule; resumes seamlessly.
-  - Runs 3D geometry & steric clash check (check_boltz2_pdb_geometry_clash) directly on every Boltz-2 .pdb pose
-    before cleaning temporary files so /work3 stays tidy!
+Works cleanly on gpuv100 (gpu32gb), gpua100, and gpul40s with high GPU utilization:
+  - Prepares ALL uncached unique SMILES as .yaml files upfront on CPU and runs ONE single batched
+    `boltz predict <yaml_dir>/` invocation (eliminating per-molecule Python + 2 GB weight reloads).
+  - Supports a persistent loaded Protenix Base v1.0.0 runner (`load_protenix_runner`) so multi-target
+    jobs load Protenix ONCE onto GPU instead of reloading per target.
+  - Per-target SMILES oracle cache (`data/pub_oracle_cache/{mode}_{target}.json`) avoids duplicate GPU work.
 """
 import argparse
 import gc
 import json
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -29,19 +26,15 @@ sys.path.insert(0, "/work3/s224177/stitching_mol_20261219/scripts")
 sys.path.insert(0, "/work3/s224177/overnight_20261217/scoring")
 
 import numpy as np
-from rdkit import Chem, RDLogger, rdBase
+from rdkit import RDLogger, rdBase
 from rdkit.Chem import AllChem
-from archive_code.ip_score import ligand_ipsae
 
-from pub_bench_bridges import check_boltz2_pdb_geometry_clash
+from eval_boltz2_candidates import score_boltz_batch
 
 RDLogger.DisableLog("rdApp.*")
 ROOT = Path("/work3/s224177/stitching_mol_20261219")
 SCORING = Path("/work3/s224177/overnight_20261217/scoring")
 FIXTURES = SCORING / "fixtures"
-BOLTZ_PY = SCORING / "envs/boltz/bin/python"
-BOLTZ_READOUT = SCORING / "boltz_fixed_readout.py"
-BOLTZ_CACHE = SCORING / "cache/boltz"
 
 CURRENT_SEED = 17
 _orig_embed = AllChem.EmbedMolecule
@@ -53,113 +46,72 @@ def _seeded_embed(mol, *args, **kwargs):
 
 
 def score_one_boltz_with_3d_check(label: str, smiles: str, target: str, work_dir: Path):
-    pocket = json.loads((FIXTURES / target / "pocket.json").read_text())
-    seq = pocket["protein_sequence"]
-    mol = Chem.MolFromSmiles(smiles)
-    if mol is None:
-        return {"boltz_ok": False, "err": "bad_smiles"}
-    n_atoms = mol.GetNumHeavyAtoms()
-    can_smi = Chem.MolToSmiles(mol, canonical=True)
-
-    case_dir = work_dir / label
-    if case_dir.exists():
-        shutil.rmtree(case_dir, ignore_errors=True)
-    case_dir.mkdir(parents=True, exist_ok=True)
-    yaml_path = case_dir / f"{label}.yaml"
-    yaml_path.write_text(json.dumps({
-        "version": 1,
-        "sequences": [
-            {"protein": {"id": "A", "sequence": seq, "msa": "empty"}},
-            {"ligand": {"id": "B", "smiles": can_smi}},
-        ],
-        "properties": [{"affinity": {"binder": "B"}}],
-    }))
-
-    cmd = [
-        str(BOLTZ_PY), str(BOLTZ_READOUT), "predict", str(yaml_path),
-        "--cache", str(BOLTZ_CACHE), "--out_dir", str(case_dir),
-        "--accelerator", "gpu", "--model", "boltz2",
-        "--recycling_steps", "0", "--sampling_steps", "25", "--diffusion_samples", "1",
-        "--sampling_steps_affinity", "25", "--diffusion_samples_affinity", "1",
-        "--seed", "17", "--no_kernels", "--output_format", "pdb",
-        "--num_workers", "0", "--write_full_pae",
-    ]
-    t0 = time.time()
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-    except subprocess.TimeoutExpired:
-        shutil.rmtree(case_dir, ignore_errors=True)
-        return {"boltz_ok": False, "err": "timeout"}
-
-    preds = list(case_dir.glob(f"boltz_results_*/predictions/{label}"))
-    if len(preds) != 1:
-        err_msg = (proc.stderr[-250:] or proc.stdout[-250:]).strip()
-        shutil.rmtree(case_dir, ignore_errors=True)
-        return {"boltz_ok": False, "err": err_msg}
-    pred = preds[0]
-
-    res = {"boltz_ok": True, "boltz_elapsed_s": round(time.time() - t0, 1)}
-    try:
-        res["ipsae"] = float(ligand_ipsae(pred, label, n_atoms, len(seq)))
-    except Exception as e:
-        res["ipsae"] = None
-        res["ipsae_err"] = str(e)[:120]
-    try:
-        res["iptm"] = float(json.loads((pred / f"confidence_{label}_model_0.json").read_text())["iptm"])
-    except Exception:
-        res["iptm"] = None
-    try:
-        aff = json.loads((pred / f"affinity_{label}.json").read_text())
-        res["aff_prob"] = float(aff.get("affinity_probability_binary"))
-        res["aff_val"] = float(aff.get("affinity_pred_value"))
-    except Exception:
-        res["aff_prob"] = None
-        res["aff_val"] = None
-
-    # 3D geometry & protein-ligand clash sanity check on the generated Boltz-2 .pdb pose!
-    pdbs = sorted(pred.glob("*.pdb"))
-    if pdbs:
-        g3d = check_boltz2_pdb_geometry_clash(pdbs[0], can_smi)
-        res.update(g3d)
-    else:
-        res["geom_checked"] = False
-        res["geom_clash_pass"] = False
-
-    # Clean case_dir after extracting all metrics & 3D checks to save disk space
-    shutil.rmtree(case_dir, ignore_errors=True)
-    return res
+    """Backward-compatible wrapper; prefers batched `score_boltz_batch` for multi-molecule runs."""
+    return score_boltz_batch(
+        [{"label": label, "smiles": smiles, "target": target}],
+        work_dir,
+        do_3d=True,
+    )[0]
 
 
-def run_protenix_contact_batch(target: str, smi_list: list[str], n_cycle: int = 4, seed: int = 17) -> dict:
+def load_protenix_runner(n_cycle: int = 4, seed: int = 17):
+    """Load Protenix Base v1.0.0 ONCE onto GPU so callers can score many targets back-to-back."""
     import torch
-    from protenix.data.inference.infer_dataloader import InferenceDataset
-    from protenix.model import sample_confidence
-    from protenix.model.protenix import update_input_feature_dict
-    from protenix.utils.seed import seed_everything
-    from protenix.utils.torch_utils import to_device
     from runner.batch_inference import get_default_runner
 
-    if not smi_list:
-        return {}
-
     t0 = time.time()
-    pocket = json.loads((FIXTURES / target / "pocket.json").read_text())
-    seq = pocket["protein_sequence"]
-    pocket_idx = torch.tensor([r["sequence_position"] - 1 for r in pocket["residues"]], dtype=torch.long)
-    n_protein = len(seq)
-
     use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
     run_dtype = "bf16" if use_bf16 else "fp16"
-    dtype = torch.bfloat16 if use_bf16 else torch.float16
     runner = get_default_runner(
         seeds=[seed], n_cycle=n_cycle, n_step=1, n_sample=1,
         dtype=run_dtype, model_name="protenix_base_default_v1.0.0", use_msa=False,
     )
     runner.model.eval()
     device = next(runner.model.parameters()).device
+    print(f"[Protenix] Loaded persistent Protenix Base ({run_dtype}) on {device} in {time.time()-t0:.1f}s", flush=True)
+    return runner
+
+
+def unload_protenix_runner(runner):
+    import torch
+
+    del runner
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def run_protenix_contact_batch(
+    target: str,
+    smi_list: list[str],
+    n_cycle: int = 4,
+    seed: int = 17,
+    runner=None,
+) -> dict:
+    import torch
+    from protenix.data.inference.infer_dataloader import InferenceDataset
+    from protenix.model import sample_confidence
+    from protenix.model.protenix import update_input_feature_dict
+    from protenix.utils.seed import seed_everything
+    from protenix.utils.torch_utils import to_device
+
+    if not smi_list:
+        return {}
+
+    pocket = json.loads((FIXTURES / target / "pocket.json").read_text())
+    seq = pocket["protein_sequence"]
+    pocket_idx = torch.tensor([r["sequence_position"] - 1 for r in pocket["residues"]], dtype=torch.long)
+    n_protein = len(seq)
+
+    own_runner = runner is None
+    if own_runner:
+        runner = load_protenix_runner(n_cycle=n_cycle, seed=seed)
+
+    use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    dtype = torch.bfloat16 if use_bf16 else torch.float16
+    device = next(runner.model.parameters()).device
     bin_params = sample_confidence.get_bin_params(runner.model.configs.loss.distogram)
     pidx = pocket_idx.to(device)
-    print(f"[{target}] Loaded Protenix Base ({run_dtype}) on {device} in {time.time()-t0:.1f}s for {len(smi_list)} unique SMILES", flush=True)
 
     entries = [
         {"name": f"px_{i}", "sequences": [{"proteinChain": {"sequence": seq, "count": 1}}, {"ligand": {"ligand": s, "count": 1}}]}
@@ -211,10 +163,8 @@ def run_protenix_contact_batch(target: str, smi_list: list[str], n_cycle: int = 
     finally:
         if os.path.exists(json_path):
             os.remove(json_path)
-        del runner
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        if own_runner:
+            unload_protenix_runner(runner)
     return out_map
 
 
@@ -238,7 +188,6 @@ def main():
 
     rows = json.loads(out_p.read_text()) if out_p.exists() else json.loads(panel_p.read_text())
     cache = {}
-    # Read-only seed from opposite mode cache if already completed (zero write race!)
     other_mode = "single" if args.mode == "multi" else "multi"
     other_cache_p = cache_dir / f"{other_mode}_{args.target}.json"
     if other_cache_p.exists():
@@ -249,36 +198,55 @@ def main():
     if cache_p.exists():
         cache.update(json.loads(cache_p.read_text()))
 
-    work_dir = ROOT / "data/boltz_work" / f"pub_{args.mode}_{args.target}_{os.getpid()}"
-    work_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1) REAL Boltz-2 + 3D Geometry/Clash Check (deduplicated per unique SMILES!)
+    # 1) REAL Boltz-2 + 3D Geometry/Clash Check — SINGLE batched `boltz predict <yaml_dir>/` over ALL uncached unique SMILES!
     n_hit_cache = 0
-    for i, row in enumerate(rows, 1):
+    todo_smiles = []
+    seen_todo = set()
+    for row in rows:
         smi = row["smiles"]
         if row.get("boltz_ok") and row.get("ipsae") is not None and row.get("geom_checked") is not None:
             continue
         if smi in cache and cache[smi].get("boltz_ok") and cache[smi].get("geom_checked") is not None:
             row.update({k: v for k, v in cache[smi].items() if not k.startswith("px_")})
             n_hit_cache += 1
-        else:
-            res = score_one_boltz_with_3d_check(row["label"], smi, args.target, work_dir)
-            row.update(res)
-            if res.get("boltz_ok"):
-                cache.setdefault(smi, {}).update(res)
-                atomic_write_json(cache_p, cache)
-            print(
-                f"[Boltz2+3D {args.mode}/{args.target} {i:2d}/{len(rows)}] {row['arm']:24s} | "
-                f"ipSAE={row.get('ipsae')} AffV={row.get('aff_val')} pBind={row.get('aff_prob')} "
-                f"3Dpass={row.get('geom_clash_pass')} clashes={row.get('n_pl_vdw_clashes')}",
-                flush=True,
+        elif smi not in seen_todo:
+            seen_todo.add(smi)
+            todo_smiles.append((row["label"], smi))
+
+    if todo_smiles:
+        work_dir = ROOT / "data/boltz_work" / f"pub_{args.mode}_{args.target}_{os.getpid()}"
+        work_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            todo_items = [{"label": lbl, "smiles": smi, "target": args.target} for lbl, smi in todo_smiles]
+            batch_res = score_boltz_batch(
+                todo_items,
+                work_dir,
+                seed=17,
+                recycling_steps=0,
+                sampling_steps=25,
+                sampling_steps_affinity=25,
+                preprocessing_threads=4,
+                num_workers=2,
+                do_3d=True,
             )
-        atomic_write_json(out_p, rows)
+            res_by_smi = {}
+            for (_, orig_smi), res in zip(todo_smiles, batch_res):
+                clean_res = {k: v for k, v in res.items() if k not in ("label", "target", "smiles")}
+                res_by_smi[orig_smi] = clean_res
+                if clean_res.get("boltz_ok"):
+                    cache.setdefault(orig_smi, {}).update(clean_res)
+            atomic_write_json(cache_p, cache)
+            for row in rows:
+                smi = row["smiles"]
+                if smi in res_by_smi and not (row.get("boltz_ok") and row.get("ipsae") is not None and row.get("geom_checked") is not None):
+                    row.update(res_by_smi[smi])
+        finally:
+            shutil.rmtree(work_dir, ignore_errors=True)
 
-    shutil.rmtree(work_dir, ignore_errors=True)
-    print(f"[{args.mode}/{args.target}] Boltz-2+3D done (cache hits={n_hit_cache})", flush=True)
+    atomic_write_json(out_p, rows)
+    print(f"[{args.mode}/{args.target}] Batched Boltz-2+3D done (new={len(todo_smiles)}, cache hits={n_hit_cache})", flush=True)
 
-    # 2) REAL Protenix Base Contact (deduplicated per unique SMILES!)
+    # 2) REAL Protenix Base Contact (deduplicated per unique SMILES, single model load)
     need_px = []
     seen_px = set()
     for row in rows:
@@ -306,7 +274,6 @@ def main():
 
     atomic_write_json(out_p, rows)
 
-    # Print summary per arm
     print(f"\n=== PUB PART 3 SUMMARY [{args.mode.upper()} | {args.target.upper()}] ===", flush=True)
     for arm in list(dict.fromkeys(r["arm"] for r in rows)):
         sub = [r for r in rows if r["arm"] == arm and r.get("boltz_ok")]

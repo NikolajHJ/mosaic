@@ -1,6 +1,7 @@
-"""Full GPU Oracle Evaluator: REAL Boltz-2 (ipSAE, ipTM, AffP, AffV) + REAL Protenix Base v1.0.0 Contact Probability.
+"""Full GPU Oracle Evaluator: Batched REAL Boltz-2 (ipSAE, ipTM, AffP, AffV) + Persistent Protenix Base v1.0.0 Contact Probability.
 
-Atomic checkpointing after every molecule; resumes cleanly if restarted.
+Prepares all Boltz-2 .yaml inputs upfront and runs ONE single batched `boltz predict <yaml_dir>/`
+call for all uncached molecules, then loads Protenix Base v1.0.0 ONCE to score all molecules back-to-back.
 """
 import argparse
 import gc
@@ -23,7 +24,7 @@ import numpy as np
 from rdkit import RDLogger, rdBase
 from rdkit.Chem import AllChem
 
-from eval_boltz2_candidates import score_one_boltz
+from eval_boltz2_candidates import score_boltz_batch
 
 RDLogger.DisableLog("rdApp.*")
 ROOT = Path("/work3/s224177/stitching_mol_20261219")
@@ -47,6 +48,10 @@ def run_protenix_contact(target: str, rows: list, out_path: Path, n_cycle: int =
     from protenix.utils.torch_utils import to_device
     from runner.batch_inference import get_default_runner
 
+    todo_indices = [i for i, r in enumerate(rows) if not r.get("px_ok")]
+    if not todo_indices:
+        return
+
     t0 = time.time()
     pocket = json.loads((FIXTURES / target / "pocket.json").read_text())
     seq = pocket["protein_sequence"]
@@ -63,17 +68,17 @@ def run_protenix_contact(target: str, rows: list, out_path: Path, n_cycle: int =
     dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
     bin_params = sample_confidence.get_bin_params(runner.model.configs.loss.distogram)
     pidx = pocket_idx.to(device)
-    print(f"[{target}] Loaded Protenix Base v1.0.0 on {device} in {time.time() - t0:.1f}s", flush=True)
+    print(f"[{target}] Loaded Protenix Base v1.0.0 on {device} in {time.time() - t0:.1f}s ({len(todo_indices)} todo)", flush=True)
 
     entries = [
         {
-            "name": r["label"],
+            "name": rows[i]["label"],
             "sequences": [
                 {"proteinChain": {"sequence": seq, "count": 1}},
-                {"ligand": {"ligand": r["smiles"], "count": 1}},
+                {"ligand": {"ligand": rows[i]["smiles"], "count": 1}},
             ],
         }
-        for r in rows
+        for i in todo_indices
     ]
 
     global CURRENT_SEED
@@ -88,13 +93,12 @@ def run_protenix_contact(target: str, rows: list, out_path: Path, n_cycle: int =
         dataset = InferenceDataset(runner.configs)
 
         with patch.object(AllChem, "EmbedMolecule", _seeded_embed):
-            for i, row in enumerate(rows):
-                if row.get("px_ok"):
-                    continue
+            for k, row_i in enumerate(todo_indices):
+                row = rows[row_i]
                 seed_everything(seed, deterministic=False)
                 rdBase.SeedRandomNumberGenerator(seed)
                 try:
-                    data, _, err = dataset[i]
+                    data, _, err = dataset[k]
                     if err:
                         row["px_ok"] = False
                         continue
@@ -119,9 +123,9 @@ def run_protenix_contact(target: str, rows: list, out_path: Path, n_cycle: int =
                 except Exception as e:
                     row["px_ok"] = False
                     row["px_err"] = str(e)[:200]
-                out_path.write_text(json.dumps(rows, indent=2) + "\n")
-                if (i + 1) % 10 == 0 or i + 1 == len(rows):
-                    print(f"  [Protenix {target}] {i+1}/{len(rows)} done", flush=True)
+                if (k + 1) % 10 == 0 or k + 1 == len(todo_indices):
+                    out_path.write_text(json.dumps(rows, indent=2) + "\n")
+                    print(f"  [Protenix {target}] {k+1}/{len(todo_indices)} done", flush=True)
     finally:
         if os.path.exists(json_path):
             os.remove(json_path)
@@ -136,6 +140,10 @@ def main():
     ap.add_argument("--target", required=True)
     ap.add_argument("--input-json", required=True)
     ap.add_argument("--output-json", required=True)
+    ap.add_argument("--seed", type=int, default=17)
+    ap.add_argument("--recycling-steps", type=int, default=0)
+    ap.add_argument("--sampling-steps", type=int, default=25)
+    ap.add_argument("--affinity-mw-correction", action="store_true")
     args = ap.parse_args()
 
     out_path = Path(args.output_json)
@@ -145,29 +153,45 @@ def main():
     else:
         rows = json.loads(Path(args.input_json).read_text())
 
-    work_dir = ROOT / "data" / "boltz_work" / out_path.stem
+    work_dir = ROOT / "data" / "boltz_work" / f"{out_path.stem}_{os.getpid()}"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1) REAL Boltz-2
-    for i, row in enumerate(rows, 1):
-        if row.get("boltz_ok") and row.get("ipsae") is not None:
-            continue
-        res = score_one_boltz(row["label"], row["smiles"], args.target, work_dir)
-        row["boltz_ok"] = res.get("ok", False)
-        row["ipsae"] = res.get("ipsae")
-        row["iptm"] = res.get("iptm")
-        row["aff_prob"] = res.get("aff_prob")
-        row["aff_val"] = res.get("aff_val")
-        row["boltz_elapsed_s"] = res.get("elapsed_s")
-        out_path.write_text(json.dumps(rows, indent=2) + "\n")
-        print(
-            f"[Boltz2 {args.target} {i}/{len(rows)}] {row['arm']:26s} | ipsae={row['ipsae']} "
-            f"aff_val={row['aff_val']} aff_prob={row['aff_prob']}",
-            flush=True,
+    # 1) REAL Boltz-2 — single batched `boltz predict <yaml_dir>/` across ALL remaining molecules!
+    todo_idx = [i for i, r in enumerate(rows) if not (r.get("boltz_ok") and r.get("ipsae") is not None)]
+    if todo_idx:
+        todo_items = [
+            {"label": rows[i]["label"], "smiles": rows[i]["smiles"], "target": args.target}
+            for i in todo_idx
+        ]
+        batch_res = score_boltz_batch(
+            todo_items,
+            work_dir,
+            seed=args.seed,
+            recycling_steps=args.recycling_steps,
+            sampling_steps=args.sampling_steps,
+            sampling_steps_affinity=args.sampling_steps,
+            affinity_mw_correction=args.affinity_mw_correction,
+            preprocessing_threads=4,
+            num_workers=2,
+            do_3d=False,
         )
+        for i, res in zip(todo_idx, batch_res):
+            row = rows[i]
+            row["boltz_ok"] = res.get("ok", False)
+            row["ipsae"] = res.get("ipsae")
+            row["iptm"] = res.get("iptm")
+            row["aff_prob"] = res.get("aff_prob")
+            row["aff_val"] = res.get("aff_val")
+            row["boltz_elapsed_s"] = res.get("elapsed_s")
+            print(
+                f"[Boltz2 {args.target} {i+1}/{len(rows)}] {row.get('arm', '?'):26s} | ipsae={row['ipsae']} "
+                f"aff_val={row['aff_val']} aff_prob={row['aff_prob']}",
+                flush=True,
+            )
+        out_path.write_text(json.dumps(rows, indent=2) + "\n")
 
-    # 2) REAL Protenix Base v1.0.0 Contact Probability
-    run_protenix_contact(args.target, rows, out_path, n_cycle=4, seed=17)
+    # 2) REAL Protenix Base v1.0.0 Contact Probability (single model load)
+    run_protenix_contact(args.target, rows, out_path, n_cycle=4, seed=args.seed)
 
     # Print final summary table
     arms = list(dict.fromkeys(r["arm"] for r in rows))
