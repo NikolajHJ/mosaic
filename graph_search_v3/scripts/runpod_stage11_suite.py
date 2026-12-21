@@ -97,9 +97,9 @@ ROSTER = [
     ("s11_conv_brd4_rv7",   "v33_conv",    "brd4", "rand_viable_07", False),
 ]
 
-MACRO_STEPS = 30
-PATIENCE = 8
-INNER_ROUNDS = 10
+MACRO_STEPS = int(os.environ.get("STAGE11_MAX_MACRO", "20"))
+PATIENCE = int(os.environ.get("STAGE11_PATIENCE", "6"))
+INNER_ROUNDS = int(os.environ.get("STAGE11_INNER_ROUNDS", "10"))
 
 
 def alert_counts(smi: str) -> tuple[int, int]:
@@ -161,6 +161,185 @@ def outer_score_boltz_only(bz: dict, pen: float) -> float:
 
 def outer_score_vina_only(gn: dict, pen: float) -> float:
     return (-0.28 * gn["vina"]) - (0.85 * pen)
+
+
+def _prep_3d_mol(smi: str, name: str):
+    m = Chem.MolFromSmiles(smi)
+    if m is None:
+        return None
+    mh = Chem.AddHs(m)
+    params = AllChem.ETKDGv3()
+    params.randomSeed = 6121703
+    if AllChem.EmbedMolecule(mh, params) != 0:
+        params.useRandomCoords = True
+        if AllChem.EmbedMolecule(mh, params) != 0:
+            return None
+    if AllChem.UFFHasAllMoleculeParams(mh):
+        AllChem.UFFOptimizeMolecule(mh, maxIters=200)
+    mh.SetProp("_Name", name)
+    return mh
+
+
+def _dock_batch_protein(args: tuple[str, list[str], str, str, str, int]) -> dict[str, dict]:
+    """Dock ALL unique uncached ligands for ONE protein in a single multi-SDF GNINA call.
+
+    Bit-for-bit identical Vina scores to single-ligand calls, while computing the receptor
+    grid and loading the GNINA binary ONCE per batch instead of once per molecule.
+    """
+    tname, smis, cache_str, pdb_str, sdf_str, cpus = args
+    cache_dir = Path(cache_str)
+    out_map: dict[str, dict] = {}
+    todo: list[tuple[str, str, Path]] = []
+    seen_h = set()
+
+    for smi in smis:
+        h = hashlib.sha256(smi.encode()).hexdigest()[:20]
+        folder = cache_dir / h
+        rpath = folder / "dock.json"
+        if rpath.exists():
+            out_map[smi] = json.loads(rpath.read_text())
+        elif h not in seen_h:
+            seen_h.add(h)
+            todo.append((smi, h, folder))
+
+    if not todo:
+        return out_map
+
+    batch_tag = hashlib.sha256(f"{tname}:{time.time_ns()}:{len(todo)}".encode()).hexdigest()[:12]
+    tmp_dir = cache_dir / f"_batch_{batch_tag}"
+    tmp_dir.mkdir(exist_ok=True, parents=True)
+    in_multi = tmp_dir / "in_multi.sdf"
+    out_multi = tmp_dir / "out_multi.sdf"
+
+    h_to_smi: dict[str, tuple[str, Path]] = {}
+    n_written = 0
+    with Chem.SDWriter(str(in_multi)) as w:
+        for smi, h, folder in todo:
+            folder.mkdir(exist_ok=True, parents=True)
+            mh = _prep_3d_mol(smi, h)
+            if mh is None:
+                res = {"status": "failed", "reason": "embed_failed"}
+                (folder / "dock.json").write_text(json.dumps(res))
+                out_map[smi] = res
+                continue
+            w.write(mh)
+            h_to_smi[h] = (smi, folder)
+            n_written += 1
+
+    if n_written > 0:
+        try:
+            cmd = [
+                str(GNINA), "-r", pdb_str, "-l", str(in_multi),
+                "--autobox_ligand", sdf_str, "--autobox_add", "4",
+                "--cnn_scoring", "none", "--scoring", "vina", "--no_gpu",
+                "--seed", "6121703", "--cpu", str(cpus), "--exhaustiveness", "4", "--num_modes", "1",
+                "-o", str(out_multi),
+            ]
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=600)
+            if out_multi.exists():
+                for pose in Chem.SDMolSupplier(str(out_multi)):
+                    if pose is None:
+                        continue
+                    h = pose.GetProp("_Name").strip()
+                    if h not in h_to_smi or h_to_smi[h][0] in out_map:
+                        continue
+                    smi, folder = h_to_smi[h]
+                    with Chem.SDWriter(str(folder / "out.sdf")) as sw:
+                        sw.write(pose)
+                    res = {"status": "ok", "vina": float(pose.GetProp("minimizedAffinity"))}
+                    (folder / "dock.json").write_text(json.dumps(res))
+                    out_map[smi] = res
+        except Exception as e:
+            print(f"  [WARN batch dock {tname} failed ({e}); falling back to single]", flush=True)
+
+    # Mark/fallback any missed ligands
+    for h, (smi, folder) in h_to_smi.items():
+        if smi not in out_map:
+            _, res = _dock_fast((smi, cache_str, pdb_str, sdf_str))
+            out_map[smi] = res
+
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    return out_map
+
+
+def _cnn_batch_protein(tname: str, smis: list[str], cache_str: str, pdb_str: str, sdf_str: str) -> dict[str, dict]:
+    """Batch-rescore all shortlist poses for ONE protein in a single GPU GNINA CNN call."""
+    cache_dir = Path(cache_str)
+    out_map: dict[str, dict] = {}
+    todo: list[tuple[str, str, Path]] = []
+    seen_h = set()
+
+    for smi in smis:
+        h = hashlib.sha256(smi.encode()).hexdigest()[:20]
+        folder = cache_dir / h
+        rpath = folder / "cnn_outer.json"
+        if rpath.exists():
+            out_map[smi] = json.loads(rpath.read_text())
+        elif h not in seen_h:
+            seen_h.add(h)
+            todo.append((smi, h, folder))
+
+    if not todo:
+        return out_map
+
+    batch_tag = hashlib.sha256(f"cnn:{tname}:{time.time_ns()}".encode()).hexdigest()[:12]
+    tmp_dir = cache_dir / f"_cnn_{batch_tag}"
+    tmp_dir.mkdir(exist_ok=True, parents=True)
+    in_multi = tmp_dir / "poses_in.sdf"
+    out_multi = tmp_dir / "poses_cnn.sdf"
+
+    h_to_smi: dict[str, tuple[str, Path]] = {}
+    n_written = 0
+    with Chem.SDWriter(str(in_multi)) as w:
+        for smi, h, folder in todo:
+            pose_sdf = folder / "out.sdf"
+            if not pose_sdf.exists():
+                _, gn = _dock_fast((smi, cache_str, pdb_str, sdf_str))
+                if gn.get("status") != "ok" or not pose_sdf.exists():
+                    out_map[smi] = {"status": "failed", "cnn_score": 0.0, "cnn_affinity": 0.0}
+                    continue
+            pose = Chem.SDMolSupplier(str(pose_sdf))[0]
+            if pose is None:
+                out_map[smi] = {"status": "failed", "cnn_score": 0.0, "cnn_affinity": 0.0}
+                continue
+            pose.SetProp("_Name", h)
+            w.write(pose)
+            h_to_smi[h] = (smi, folder)
+            n_written += 1
+
+    if n_written > 0:
+        try:
+            cmd = [
+                str(GNINA), "-r", pdb_str, "-l", str(in_multi),
+                "--score_only", "--cnn_scoring", "rescore",
+                "-o", str(out_multi),
+            ]
+            subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=180)
+            if out_multi.exists():
+                for pose in Chem.SDMolSupplier(str(out_multi)):
+                    if pose is None:
+                        continue
+                    h = pose.GetProp("_Name").strip()
+                    if h not in h_to_smi:
+                        continue
+                    smi, folder = h_to_smi[h]
+                    res = {
+                        "status": "ok",
+                        "cnn_score": round(float(pose.GetProp("CNNscore")), 4),
+                        "cnn_affinity": round(float(pose.GetProp("CNNaffinity")), 4),
+                    }
+                    (folder / "cnn_outer.json").write_text(json.dumps(res))
+                    out_map[smi] = res
+        except Exception as e:
+            print(f"  [WARN GPU CNN batch {tname} failed ({e}); falling back to CPU single]", flush=True)
+
+    for h, (smi, folder) in h_to_smi.items():
+        if smi not in out_map:
+            _, res = _cnn_rescore((smi, cache_str, pdb_str, sdf_str))
+            out_map[smi] = res
+
+    shutil.rmtree(tmp_dir, ignore_errors=True)
+    return out_map
 
 
 def _dock_fast(args: tuple[str, str, str, str]) -> tuple[str, dict]:
@@ -745,9 +924,34 @@ def main():
                             flat_meta.append((ridx, cand, uop, pb))
                     if not flat_jobs:
                         continue
-                    outs = list(pool.map(_dock_fast, flat_jobs))
+                    # Group by protein target and dock in parallel multi-SDF batches (grid computed ONCE per target!)
+                    by_prot: dict[str, list[str]] = {}
+                    for smi_j, _, _, _ in flat_jobs:
+                        pass
+                    for (ridx, cand, uop, pb), (smi_j, gnc, pdb_s, sdf_s) in zip(flat_meta, flat_jobs):
+                        t_j = vina_runners[ridx]["tr"]["target"]
+                        by_prot.setdefault(t_j, []).append(smi_j)
+                    # Split large protein batches (e.g. brd4 with 32 ligands) into 2 chunks across 4 workers
+                    batch_tasks = []
+                    for t_j, smi_list in by_prot.items():
+                        uniq_smis = list(dict.fromkeys(smi_list))
+                        pdb_s, sdf_s, _, _ = assets[t_j]
+                        gnc = str(WORK / "gnina_cache" / t_j)
+                        if len(uniq_smis) > 16:
+                            mid = len(uniq_smis) // 2
+                            batch_tasks.append((t_j, uniq_smis[:mid], gnc, pdb_s, sdf_s, 2))
+                            batch_tasks.append((t_j, uniq_smis[mid:], gnc, pdb_s, sdf_s, 2))
+                        else:
+                            batch_tasks.append((t_j, uniq_smis, gnc, pdb_s, sdf_s, 2))
+                    dock_lookup: dict[tuple[str, str], dict] = {}
+                    for task_arg, bmap in zip(batch_tasks, pool.map(_dock_batch_protein, batch_tasks)):
+                        t_j = task_arg[0]
+                        for smi_k, gn_v in bmap.items():
+                            dock_lookup[(t_j, smi_k)] = gn_v
                     by_r: dict[int, list] = {}
-                    for (ridx, cand, uop, pb), (_, gn) in zip(flat_meta, outs):
+                    for ridx, cand, uop, pb in flat_meta:
+                        t_j = vina_runners[ridx]["tr"]["target"]
+                        gn = dock_lookup.get((t_j, cand), {"status": "failed"})
                         by_r.setdefault(ridx, []).append((cand, uop, pb, gn))
                     for ridx, items in by_r.items():
                         r = vina_runners[ridx]
@@ -806,10 +1010,20 @@ def main():
 
             cnn_map = {}
             if cnn_jobs:
-                for (lbl, smi_c), (_, cres) in zip(cnn_keys, pool.map(_cnn_rescore, cnn_jobs)):
-                    cnn_map[(lbl, smi_c)] = cres
+                cnn_by_prot: dict[str, list[str]] = {}
+                for (lbl, smi_c), (_, gnc, pdb_s, sdf_s) in zip(cnn_keys, cnn_jobs):
+                    t_c = trajs[lbl]["target"]
+                    cnn_by_prot.setdefault(t_c, []).append(smi_c)
+                for t_c, smi_list in cnn_by_prot.items():
+                    pdb_s, sdf_s, _, _ = assets[t_c]
+                    gnc = str(WORK / "gnina_cache" / t_c)
+                    cmap = _cnn_batch_protein(t_c, smi_list, gnc, pdb_s, sdf_s)
+                    for lbl, smi_c in cnn_keys:
+                        if trajs[lbl]["target"] == t_c and smi_c in cmap:
+                            cnn_map[(lbl, smi_c)] = cmap[smi_c]
 
-            bz_map = score_boltz_wave(list(set(bz_pairs)), f"wave_{wave:03d}") if bz_pairs else {}
+            wave_num = max(tr["m_step"] for tr in active)
+            bz_map = score_boltz_wave(list(set(bz_pairs)), f"wave_{wave_num:03d}") if bz_pairs else {}
 
             # Update beams, bandits, stalls, and atomic checkpoints
             for tr in active:
