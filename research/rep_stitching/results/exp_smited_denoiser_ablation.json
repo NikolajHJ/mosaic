@@ -1,0 +1,742 @@
+{
+  "model": "ibm-research/materials.smi-ted (smi-ted-Light_40.pt, 289M, z=768)",
+  "clean_pool_n": 1536,
+  "noise_curve_ablation_128": {
+    "0.05": {
+      "raw_noisy": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_1step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_3step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "knn3_barycenter": {
+        "valid_pct": 2.34,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 66.67,
+        "dec_tan_mean": 0.0038
+      },
+      "knn5_barycenter": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      }
+    },
+    "0.1": {
+      "raw_noisy": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_1step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_3step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "knn3_barycenter": {
+        "valid_pct": 2.34,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 33.33,
+        "dec_tan_mean": 0.0036
+      },
+      "knn5_barycenter": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      }
+    },
+    "0.2": {
+      "raw_noisy": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_1step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_3step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "knn3_barycenter": {
+        "valid_pct": 2.34,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 33.33,
+        "dec_tan_mean": 0.0027
+      },
+      "knn5_barycenter": {
+        "valid_pct": 1.56,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 50.0,
+        "dec_tan_mean": 0.0017
+      }
+    },
+    "0.3": {
+      "raw_noisy": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_1step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_3step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "knn3_barycenter": {
+        "valid_pct": 1.56,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0014
+      },
+      "knn5_barycenter": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      }
+    },
+    "0.5": {
+      "raw_noisy": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_1step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "denoiser_3step": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      },
+      "knn3_barycenter": {
+        "valid_pct": 0.78,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0007
+      },
+      "knn5_barycenter": {
+        "valid_pct": 0.0,
+        "exact_n": 0,
+        "exact_pct": 0.0,
+        "arom_pct": 0.0,
+        "dec_tan_mean": 0.0
+      }
+    }
+  },
+  "stitch_ablation": {
+    "single_4p": {
+      "brd4": {
+        "raw": {
+          "r1": 91.02,
+          "r10": 98.83,
+          "cos": 0.6925,
+          "fve": 0.4825,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "normfix": {
+          "r1": 90.82,
+          "r10": 98.83,
+          "cos": 0.6906,
+          "fve": 0.4797,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "denoiser_on_raw": {
+          "r1": 89.65,
+          "r10": 98.63,
+          "cos": 0.6968,
+          "fve": 0.4804,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0006
+        },
+        "denoiser_on_normfix": {
+          "r1": 89.65,
+          "r10": 98.44,
+          "cos": 0.6963,
+          "fve": 0.48,
+          "valid_pct": 1.17,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 16.67,
+          "dec_tan_mean": 0.0012
+        },
+        "knn3_barycenter": {
+          "r1": 36.52,
+          "r10": 73.63,
+          "cos": 0.522,
+          "fve": 0.2658,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0006
+        },
+        "knn5_barycenter": {
+          "r1": 37.7,
+          "r10": 78.32,
+          "cos": 0.5522,
+          "fve": 0.3103,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0001
+        }
+      },
+      "2p15": {
+        "raw": {
+          "r1": 93.36,
+          "r10": 99.41,
+          "cos": 0.702,
+          "fve": 0.4953,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 100.0,
+          "dec_tan_mean": 0.0002
+        },
+        "normfix": {
+          "r1": 92.77,
+          "r10": 99.41,
+          "cos": 0.7001,
+          "fve": 0.4925,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 100.0,
+          "dec_tan_mean": 0.0002
+        },
+        "denoiser_on_raw": {
+          "r1": 92.38,
+          "r10": 99.02,
+          "cos": 0.7068,
+          "fve": 0.494,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0001
+        },
+        "denoiser_on_normfix": {
+          "r1": 92.19,
+          "r10": 99.02,
+          "cos": 0.7063,
+          "fve": 0.4935,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0001
+        },
+        "knn3_barycenter": {
+          "r1": 41.21,
+          "r10": 75.78,
+          "cos": 0.5357,
+          "fve": 0.2844,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "knn5_barycenter": {
+          "r1": 41.8,
+          "r10": 78.12,
+          "cos": 0.5629,
+          "fve": 0.3231,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0006
+        }
+      },
+      "3zme": {
+        "raw": {
+          "r1": 90.23,
+          "r10": 98.63,
+          "cos": 0.6929,
+          "fve": 0.4829,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "normfix": {
+          "r1": 90.04,
+          "r10": 98.63,
+          "cos": 0.6909,
+          "fve": 0.4801,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "denoiser_on_raw": {
+          "r1": 89.26,
+          "r10": 98.24,
+          "cos": 0.698,
+          "fve": 0.482,
+          "valid_pct": 0.78,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0007
+        },
+        "denoiser_on_normfix": {
+          "r1": 89.26,
+          "r10": 98.24,
+          "cos": 0.6976,
+          "fve": 0.4816,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0001
+        },
+        "knn3_barycenter": {
+          "r1": 36.52,
+          "r10": 75.98,
+          "cos": 0.5225,
+          "fve": 0.2697,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 33.33,
+          "dec_tan_mean": 0.0006
+        },
+        "knn5_barycenter": {
+          "r1": 40.23,
+          "r10": 78.32,
+          "cos": 0.5537,
+          "fve": 0.3135,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        }
+      },
+      "4zzn": {
+        "raw": {
+          "r1": 92.19,
+          "r10": 98.83,
+          "cos": 0.6943,
+          "fve": 0.4865,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "normfix": {
+          "r1": 92.19,
+          "r10": 98.44,
+          "cos": 0.6925,
+          "fve": 0.4837,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "denoiser_on_raw": {
+          "r1": 91.21,
+          "r10": 98.24,
+          "cos": 0.699,
+          "fve": 0.4835,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0003
+        },
+        "denoiser_on_normfix": {
+          "r1": 91.02,
+          "r10": 98.24,
+          "cos": 0.6986,
+          "fve": 0.4832,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "knn3_barycenter": {
+          "r1": 38.09,
+          "r10": 74.22,
+          "cos": 0.5257,
+          "fve": 0.2752,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "knn5_barycenter": {
+          "r1": 41.02,
+          "r10": 77.34,
+          "cos": 0.555,
+          "fve": 0.3161,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        }
+      }
+    },
+    "multi_4p": {
+      "brd4": {
+        "raw": {
+          "r1": 96.09,
+          "r10": 99.61,
+          "cos": 0.735,
+          "fve": 0.5444,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0005
+        },
+        "normfix": {
+          "r1": 96.09,
+          "r10": 99.61,
+          "cos": 0.7332,
+          "fve": 0.5416,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0005
+        },
+        "denoiser_on_raw": {
+          "r1": 95.31,
+          "r10": 99.41,
+          "cos": 0.7385,
+          "fve": 0.5368,
+          "valid_pct": 1.56,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 25.0,
+          "dec_tan_mean": 0.0017
+        },
+        "denoiser_on_normfix": {
+          "r1": 95.51,
+          "r10": 99.41,
+          "cos": 0.7381,
+          "fve": 0.5363,
+          "valid_pct": 1.17,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 33.33,
+          "dec_tan_mean": 0.0016
+        },
+        "knn3_barycenter": {
+          "r1": 45.9,
+          "r10": 84.18,
+          "cos": 0.5665,
+          "fve": 0.322,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 100.0,
+          "dec_tan_mean": 0.0004
+        },
+        "knn5_barycenter": {
+          "r1": 51.37,
+          "r10": 85.94,
+          "cos": 0.5969,
+          "fve": 0.3664,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 33.33,
+          "dec_tan_mean": 0.0007
+        }
+      },
+      "2p15": {
+        "raw": {
+          "r1": 97.66,
+          "r10": 100.0,
+          "cos": 0.7492,
+          "fve": 0.5632,
+          "valid_pct": 0.78,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0009
+        },
+        "normfix": {
+          "r1": 97.66,
+          "r10": 100.0,
+          "cos": 0.7473,
+          "fve": 0.5604,
+          "valid_pct": 0.78,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0009
+        },
+        "denoiser_on_raw": {
+          "r1": 96.88,
+          "r10": 100.0,
+          "cos": 0.7519,
+          "fve": 0.5586,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0004
+        },
+        "denoiser_on_normfix": {
+          "r1": 96.68,
+          "r10": 100.0,
+          "cos": 0.7514,
+          "fve": 0.558,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0004
+        },
+        "knn3_barycenter": {
+          "r1": 47.46,
+          "r10": 84.77,
+          "cos": 0.5727,
+          "fve": 0.3291,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "knn5_barycenter": {
+          "r1": 51.17,
+          "r10": 86.91,
+          "cos": 0.6006,
+          "fve": 0.3682,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0004
+        }
+      },
+      "3zme": {
+        "raw": {
+          "r1": 96.48,
+          "r10": 100.0,
+          "cos": 0.7408,
+          "fve": 0.5518,
+          "valid_pct": 0.78,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0007
+        },
+        "normfix": {
+          "r1": 96.09,
+          "r10": 100.0,
+          "cos": 0.7389,
+          "fve": 0.549,
+          "valid_pct": 0.78,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0007
+        },
+        "denoiser_on_raw": {
+          "r1": 95.9,
+          "r10": 100.0,
+          "cos": 0.7442,
+          "fve": 0.5469,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "denoiser_on_normfix": {
+          "r1": 95.51,
+          "r10": 100.0,
+          "cos": 0.7437,
+          "fve": 0.5464,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "knn3_barycenter": {
+          "r1": 45.7,
+          "r10": 83.59,
+          "cos": 0.5651,
+          "fve": 0.3198,
+          "valid_pct": 0.0,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0
+        },
+        "knn5_barycenter": {
+          "r1": 49.41,
+          "r10": 86.13,
+          "cos": 0.5943,
+          "fve": 0.3632,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0003
+        }
+      },
+      "4zzn": {
+        "raw": {
+          "r1": 96.29,
+          "r10": 99.61,
+          "cos": 0.7325,
+          "fve": 0.5414,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0006
+        },
+        "normfix": {
+          "r1": 96.09,
+          "r10": 99.61,
+          "cos": 0.7308,
+          "fve": 0.5386,
+          "valid_pct": 0.59,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0006
+        },
+        "denoiser_on_raw": {
+          "r1": 95.51,
+          "r10": 99.61,
+          "cos": 0.7363,
+          "fve": 0.5337,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "denoiser_on_normfix": {
+          "r1": 95.9,
+          "r10": 99.61,
+          "cos": 0.7358,
+          "fve": 0.5333,
+          "valid_pct": 0.39,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        },
+        "knn3_barycenter": {
+          "r1": 45.7,
+          "r10": 82.03,
+          "cos": 0.5663,
+          "fve": 0.3204,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 100.0,
+          "dec_tan_mean": 0.0004
+        },
+        "knn5_barycenter": {
+          "r1": 50.78,
+          "r10": 87.5,
+          "cos": 0.5955,
+          "fve": 0.3638,
+          "valid_pct": 0.2,
+          "exact_n": 0,
+          "exact_pct": 0.0,
+          "arom_pct": 0.0,
+          "dec_tan_mean": 0.0002
+        }
+      }
+    }
+  },
+  "elapsed_s": 410.4
+}
