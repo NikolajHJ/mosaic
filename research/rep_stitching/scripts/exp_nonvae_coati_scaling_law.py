@@ -53,16 +53,17 @@ GEN_TARGETS = ["brd4", "2p15", "3zme", "4zzn"]
 
 
 def maiorca2024_irp_pinv_pred(X_tr, Y_tr, X_te):
-    # True published Maiorca et al. (ICLR 2024) Relative Representation pseudo-inverse (NO Ridge!)
-    Xn_tr = F.normalize(X_tr.float(), dim=1)
-    Xn_te = F.normalize(X_te.float(), dim=1)
-    Yn_tr = F.normalize(Y_tr.float(), dim=1)
-    R_te = Xn_te @ Xn_tr.T  # (n_te, N) cosine relative rep
-    # Solve R_te ~= Yh_n @ Yn_tr.T via exact Moore-Penrose pseudo-inverse (no Ridge!)
-    P = torch.linalg.pinv(Yn_tr.T)  # (N, D_y)
-    Yh_n = R_te @ P
-    tn = float(Y_tr.norm(dim=1).mean().item())
-    return F.normalize(Yh_n, dim=1) * tn
+    # True published Maiorca et al. (ICLR 2024) centered cosine Relative Representation pseudo-inverse (NO Ridge!)
+    X = X_tr.double(); Y = Y_tr.double()
+    mu_x = X.mean(0, keepdim=True); mu_y = Y.mean(0, keepdim=True)
+    Ax = F.normalize(X - mu_x, dim=1)
+    Yc = Y - mu_y
+    Ay = F.normalize(Yc, dim=1)
+    target_rad = Yc.norm(dim=1).mean()
+    P = torch.linalg.pinv(Ay.T)  # (N, D_y)
+    R_te = F.normalize(X_te.double() - mu_x, dim=1) @ Ax.T
+    yd = F.normalize(R_te @ P, dim=1) * target_rad
+    return (yd + mu_y).float()
 
 
 def relrep_ridge_hybrid_pred(X_tr, Y_tr, X_te):
