@@ -466,6 +466,14 @@ def main():
             }
         syn["pillar16_f2l_5arms_high_fidelity_mwcorr_6p"] = f2l_hf_sum
 
+    # 17. Phase 14C Protenix Base v1.0.0 Cross-Validation across ALL 11 Core Zero-Boltz-2 HF Arms (326 complexes, 6 targets)
+    px11 = load_json("exp_protenix_11arms_326mols_6p.json")
+    if px11:
+        syn["pillar17_protenix_11arms_zbz_crossval_6p"] = {
+            "summary": {k: {m: v[m] for m in ("n_total", "px_mean_6p", "px_best_6p", "px_max_mean_6p")} for k, v in px11["summary"].items()},
+            "paired_wilcoxon_6p": px11["paired_wilcoxon_6p"],
+        }
+
     out_p = RES / "master_thesis_synthesis_v2.json"
     out_p.write_text(json.dumps(syn, indent=2) + "\n")
     print(f"SAVED {out_p} ({out_p.stat().st_size // 1024} KB)")
