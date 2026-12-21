@@ -1,0 +1,1107 @@
+{
+  "summary_6p": {
+    "mw_small_to_large": {
+      "lopo_plain_raw": {
+        "r1_mean": 28.97,
+        "r1_sd": 18.02,
+        "fve_mean": -1.131
+      },
+      "lopo_centered_raw_l2_r32": {
+        "r1_mean": 54.82,
+        "r1_sd": 4.12,
+        "fve_mean": 0.1862
+      },
+      "lopo_zca_l2_r32": {
+        "r1_mean": 52.44,
+        "r1_sd": 4.38,
+        "fve_mean": 0.1135
+      },
+      "lopo_nw_l2_k0": {
+        "r1_mean": 42.84,
+        "r1_sd": 13.56,
+        "fve_mean": -0.0996
+      },
+      "lopo_nw_l2_r32": {
+        "r1_mean": 53.78,
+        "r1_sd": 4.02,
+        "fve_mean": 0.1136
+      },
+      "lopo_nw_rbf_r32": {
+        "r1_mean": 59.9,
+        "r1_sd": 4.85,
+        "fve_mean": 0.2322
+      },
+      "in_protein_nw_rbf": {
+        "r1_mean": 71.19,
+        "r1_sd": 2.23,
+        "fve_mean": 0.2941
+      },
+      "double_ood_retention_pct": 84.1
+    },
+    "mw_large_to_small": {
+      "lopo_plain_raw": {
+        "r1_mean": 42.41,
+        "r1_sd": 20.58,
+        "fve_mean": -2.6013
+      },
+      "lopo_centered_raw_l2_r32": {
+        "r1_mean": 70.5,
+        "r1_sd": 1.53,
+        "fve_mean": 0.2086
+      },
+      "lopo_zca_l2_r32": {
+        "r1_mean": 67.8,
+        "r1_sd": 2.06,
+        "fve_mean": -0.0362
+      },
+      "lopo_nw_l2_k0": {
+        "r1_mean": 59.66,
+        "r1_sd": 12.93,
+        "fve_mean": -0.211
+      },
+      "lopo_nw_l2_r32": {
+        "r1_mean": 68.86,
+        "r1_sd": 1.7,
+        "fve_mean": 0.0255
+      },
+      "lopo_nw_rbf_r32": {
+        "r1_mean": 73.63,
+        "r1_sd": 2.76,
+        "fve_mean": 0.2753
+      },
+      "in_protein_nw_rbf": {
+        "r1_mean": 79.54,
+        "r1_sd": 1.19,
+        "fve_mean": 0.3495
+      },
+      "double_ood_retention_pct": 92.6
+    },
+    "fg_fluorine": {
+      "lopo_plain_raw": {
+        "r1_mean": 20.62,
+        "r1_sd": 8.15,
+        "fve_mean": -2.0935
+      },
+      "lopo_centered_raw_l2_r32": {
+        "r1_mean": 72.86,
+        "r1_sd": 3.06,
+        "fve_mean": 0.2201
+      },
+      "lopo_zca_l2_r32": {
+        "r1_mean": 54.11,
+        "r1_sd": 3.32,
+        "fve_mean": -0.0208
+      },
+      "lopo_nw_l2_k0": {
+        "r1_mean": 48.5,
+        "r1_sd": 14.55,
+        "fve_mean": -0.2031
+      },
+      "lopo_nw_l2_r32": {
+        "r1_mean": 60.56,
+        "r1_sd": 3.54,
+        "fve_mean": 0.0483
+      },
+      "lopo_nw_rbf_r32": {
+        "r1_mean": 63.14,
+        "r1_sd": 4.64,
+        "fve_mean": 0.1858
+      },
+      "in_protein_nw_rbf": {
+        "r1_mean": 82.25,
+        "r1_sd": 1.29,
+        "fve_mean": 0.3373
+      },
+      "double_ood_retention_pct": 76.8
+    },
+    "fg_sulfone": {
+      "lopo_plain_raw": {
+        "r1_mean": 40.75,
+        "r1_sd": 22.5,
+        "fve_mean": -1.0594
+      },
+      "lopo_centered_raw_l2_r32": {
+        "r1_mean": 66.27,
+        "r1_sd": 1.9,
+        "fve_mean": 0.1762
+      },
+      "lopo_zca_l2_r32": {
+        "r1_mean": 66.73,
+        "r1_sd": 2.46,
+        "fve_mean": 0.1499
+      },
+      "lopo_nw_l2_k0": {
+        "r1_mean": 52.43,
+        "r1_sd": 16.83,
+        "fve_mean": -0.0953
+      },
+      "lopo_nw_l2_r32": {
+        "r1_mean": 67.92,
+        "r1_sd": 2.57,
+        "fve_mean": 0.1571
+      },
+      "lopo_nw_rbf_r32": {
+        "r1_mean": 64.11,
+        "r1_sd": 3.26,
+        "fve_mean": 0.198
+      },
+      "in_protein_nw_rbf": {
+        "r1_mean": 78.81,
+        "r1_sd": 3.48,
+        "fve_mean": 0.2969
+      },
+      "double_ood_retention_pct": 81.3
+    },
+    "murcko_disjoint": {
+      "lopo_plain_raw": {
+        "r1_mean": 60.22,
+        "r1_sd": 31.51,
+        "fve_mean": -0.4603
+      },
+      "lopo_centered_raw_l2_r32": {
+        "r1_mean": 91.44,
+        "r1_sd": 1.51,
+        "fve_mean": 0.4091
+      },
+      "lopo_zca_l2_r32": {
+        "r1_mean": 92.77,
+        "r1_sd": 1.27,
+        "fve_mean": 0.4051
+      },
+      "lopo_nw_l2_k0": {
+        "r1_mean": 74.22,
+        "r1_sd": 21.1,
+        "fve_mean": 0.1023
+      },
+      "lopo_nw_l2_r32": {
+        "r1_mean": 92.9,
+        "r1_sd": 1.2,
+        "fve_mean": 0.4076
+      },
+      "lopo_nw_rbf_r32": {
+        "r1_mean": 90.27,
+        "r1_sd": 1.98,
+        "fve_mean": 0.4069
+      },
+      "in_protein_nw_rbf": {
+        "r1_mean": 96.52,
+        "r1_sd": 0.47,
+        "fve_mean": 0.4929
+      },
+      "double_ood_retention_pct": 93.5
+    }
+  },
+  "per_target": {
+    "mw_small_to_large": {
+      "brd4": {
+        "lopo_plain_raw": {
+          "r1": 6.45,
+          "fve": -3.3487
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 51.95,
+          "fve": 0.1876
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 46.68,
+          "fve": 0.0971
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 22.85,
+          "fve": -0.4599
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 48.24,
+          "fve": 0.0993
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 54.88,
+          "fve": 0.2235
+        },
+        "in_protein_nw_rbf": {
+          "r1": 71.48,
+          "fve": 0.2922
+        }
+      },
+      "2p15": {
+        "lopo_plain_raw": {
+          "r1": 50.39,
+          "fve": -0.0948
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 58.4,
+          "fve": 0.2016
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 56.25,
+          "fve": 0.1383
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 57.23,
+          "fve": 0.1281
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 56.64,
+          "fve": 0.1348
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 64.06,
+          "fve": 0.2512
+        },
+        "in_protein_nw_rbf": {
+          "r1": 71.88,
+          "fve": 0.3036
+        }
+      },
+      "3zme": {
+        "lopo_plain_raw": {
+          "r1": 8.2,
+          "fve": -2.0139
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 55.66,
+          "fve": 0.1817
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 52.73,
+          "fve": 0.0741
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 27.54,
+          "fve": -0.4187
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 54.3,
+          "fve": 0.0823
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 60.94,
+          "fve": 0.231
+        },
+        "in_protein_nw_rbf": {
+          "r1": 67.38,
+          "fve": 0.2885
+        }
+      },
+      "4zzn": {
+        "lopo_plain_raw": {
+          "r1": 22.07,
+          "fve": -0.8275
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 57.23,
+          "fve": 0.1928
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 55.08,
+          "fve": 0.1165
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 44.92,
+          "fve": -0.047
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 56.64,
+          "fve": 0.1223
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 63.87,
+          "fve": 0.2353
+        },
+        "in_protein_nw_rbf": {
+          "r1": 69.34,
+          "fve": 0.2898
+        }
+      },
+      "2iok": {
+        "lopo_plain_raw": {
+          "r1": 50.0,
+          "fve": -0.1394
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 58.59,
+          "fve": 0.2044
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 57.42,
+          "fve": 0.1308
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 58.59,
+          "fve": 0.1156
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 58.4,
+          "fve": 0.1329
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 63.87,
+          "fve": 0.253
+        },
+        "in_protein_nw_rbf": {
+          "r1": 74.02,
+          "fve": 0.3029
+        }
+      },
+      "3a2i": {
+        "lopo_plain_raw": {
+          "r1": 36.72,
+          "fve": -0.3615
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 47.07,
+          "fve": 0.1489
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 46.48,
+          "fve": 0.124
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 45.9,
+          "fve": 0.0841
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 48.44,
+          "fve": 0.1098
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 51.76,
+          "fve": 0.1994
+        },
+        "in_protein_nw_rbf": {
+          "r1": 73.05,
+          "fve": 0.2875
+        }
+      }
+    },
+    "mw_large_to_small": {
+      "brd4": {
+        "lopo_plain_raw": {
+          "r1": 20.42,
+          "fve": -4.4399
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 71.13,
+          "fve": 0.1932
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 64.32,
+          "fve": -0.0717
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 43.9,
+          "fve": -0.529
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 66.9,
+          "fve": -0.0109
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 72.3,
+          "fve": 0.2633
+        },
+        "in_protein_nw_rbf": {
+          "r1": 80.05,
+          "fve": 0.3504
+        }
+      },
+      "2p15": {
+        "lopo_plain_raw": {
+          "r1": 65.26,
+          "fve": -1.21
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 69.72,
+          "fve": 0.2177
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 69.25,
+          "fve": -0.0165
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 71.83,
+          "fve": 0.031
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 69.72,
+          "fve": 0.0409
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 74.41,
+          "fve": 0.2939
+        },
+        "in_protein_nw_rbf": {
+          "r1": 80.99,
+          "fve": 0.3532
+        }
+      },
+      "3zme": {
+        "lopo_plain_raw": {
+          "r1": 15.26,
+          "fve": -4.4448
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 71.13,
+          "fve": 0.193
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 67.37,
+          "fve": -0.1124
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 40.14,
+          "fve": -0.6297
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 68.31,
+          "fve": -0.0278
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 75.82,
+          "fve": 0.2593
+        },
+        "in_protein_nw_rbf": {
+          "r1": 77.23,
+          "fve": 0.3447
+        }
+      },
+      "4zzn": {
+        "lopo_plain_raw": {
+          "r1": 33.1,
+          "fve": -2.6719
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 70.89,
+          "fve": 0.2119
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 68.31,
+          "fve": -0.0691
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 62.91,
+          "fve": -0.1747
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 68.78,
+          "fve": 0.0165
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 75.59,
+          "fve": 0.2659
+        },
+        "in_protein_nw_rbf": {
+          "r1": 79.58,
+          "fve": 0.3486
+        }
+      },
+      "2iok": {
+        "lopo_plain_raw": {
+          "r1": 66.43,
+          "fve": -1.2794
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 72.54,
+          "fve": 0.2075
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 70.89,
+          "fve": -0.0291
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 72.54,
+          "fve": 0.004
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 72.07,
+          "fve": 0.0358
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 75.59,
+          "fve": 0.2971
+        },
+        "in_protein_nw_rbf": {
+          "r1": 80.28,
+          "fve": 0.3543
+        }
+      },
+      "3a2i": {
+        "lopo_plain_raw": {
+          "r1": 53.99,
+          "fve": -1.5616
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 67.61,
+          "fve": 0.2281
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 66.67,
+          "fve": 0.0819
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 66.67,
+          "fve": 0.0321
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 67.37,
+          "fve": 0.0987
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 68.08,
+          "fve": 0.2721
+        },
+        "in_protein_nw_rbf": {
+          "r1": 79.11,
+          "fve": 0.3459
+        }
+      }
+    },
+    "fg_fluorine": {
+      "brd4": {
+        "lopo_plain_raw": {
+          "r1": 8.73,
+          "fve": -4.7255
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 73.57,
+          "fve": 0.2202
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 55.11,
+          "fve": 0.019
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 23.44,
+          "fve": -0.7888
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 62.59,
+          "fve": 0.0872
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 65.84,
+          "fve": 0.2093
+        },
+        "in_protein_nw_rbf": {
+          "r1": 80.8,
+          "fve": 0.3312
+        }
+      },
+      "2p15": {
+        "lopo_plain_raw": {
+          "r1": 28.93,
+          "fve": -1.2418
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 76.06,
+          "fve": 0.2293
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 56.61,
+          "fve": -0.0058
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 65.09,
+          "fve": 0.0286
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 62.59,
+          "fve": 0.0573
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 65.34,
+          "fve": 0.1977
+        },
+        "in_protein_nw_rbf": {
+          "r1": 84.04,
+          "fve": 0.3385
+        }
+      },
+      "3zme": {
+        "lopo_plain_raw": {
+          "r1": 12.22,
+          "fve": -2.2309
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 73.07,
+          "fve": 0.2073
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 54.11,
+          "fve": -0.0824
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 40.15,
+          "fve": -0.3243
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 61.85,
+          "fve": 0.0134
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 63.34,
+          "fve": 0.1789
+        },
+        "in_protein_nw_rbf": {
+          "r1": 80.55,
+          "fve": 0.3346
+        }
+      },
+      "4zzn": {
+        "lopo_plain_raw": {
+          "r1": 17.96,
+          "fve": -1.6821
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 72.57,
+          "fve": 0.2183
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 53.12,
+          "fve": -0.0889
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 44.89,
+          "fve": -0.1796
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 58.1,
+          "fve": 0.0012
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 61.85,
+          "fve": 0.1676
+        },
+        "in_protein_nw_rbf": {
+          "r1": 82.54,
+          "fve": 0.3438
+        }
+      },
+      "2iok": {
+        "lopo_plain_raw": {
+          "r1": 29.18,
+          "fve": -1.232
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 75.31,
+          "fve": 0.2301
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 58.1,
+          "fve": -0.0115
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 64.84,
+          "fve": 0.0344
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 64.34,
+          "fve": 0.0615
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 68.58,
+          "fve": 0.2121
+        },
+        "in_protein_nw_rbf": {
+          "r1": 83.54,
+          "fve": 0.3379
+        }
+      },
+      "3a2i": {
+        "lopo_plain_raw": {
+          "r1": 26.68,
+          "fve": -1.4488
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 66.58,
+          "fve": 0.2154
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 47.63,
+          "fve": 0.0448
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 52.62,
+          "fve": 0.0109
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 53.87,
+          "fve": 0.0694
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 53.87,
+          "fve": 0.1491
+        },
+        "in_protein_nw_rbf": {
+          "r1": 82.04,
+          "fve": 0.3381
+        }
+      }
+    },
+    "fg_sulfone": {
+      "brd4": {
+        "lopo_plain_raw": {
+          "r1": 13.78,
+          "fve": -3.6529
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 67.72,
+          "fve": 0.1777
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 70.47,
+          "fve": 0.1697
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 29.53,
+          "fve": -0.6433
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 71.26,
+          "fve": 0.1694
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 64.57,
+          "fve": 0.2004
+        },
+        "in_protein_nw_rbf": {
+          "r1": 76.38,
+          "fve": 0.2877
+        }
+      },
+      "2p15": {
+        "lopo_plain_raw": {
+          "r1": 61.42,
+          "fve": -0.0999
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 62.99,
+          "fve": 0.1735
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 66.14,
+          "fve": 0.1415
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 67.72,
+          "fve": 0.1677
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 66.54,
+          "fve": 0.1465
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 64.96,
+          "fve": 0.1937
+        },
+        "in_protein_nw_rbf": {
+          "r1": 78.35,
+          "fve": 0.3103
+        }
+      },
+      "3zme": {
+        "lopo_plain_raw": {
+          "r1": 23.62,
+          "fve": -1.3666
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 65.75,
+          "fve": 0.1524
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 64.17,
+          "fve": 0.0822
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 40.16,
+          "fve": -0.2751
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 64.96,
+          "fve": 0.1031
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 63.39,
+          "fve": 0.189
+        },
+        "in_protein_nw_rbf": {
+          "r1": 74.8,
+          "fve": 0.2859
+        }
+      },
+      "4zzn": {
+        "lopo_plain_raw": {
+          "r1": 18.11,
+          "fve": -0.9974
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 68.11,
+          "fve": 0.1965
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 69.69,
+          "fve": 0.173
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 38.19,
+          "fve": -0.1547
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 71.65,
+          "fve": 0.1839
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 66.93,
+          "fve": 0.2123
+        },
+        "in_protein_nw_rbf": {
+          "r1": 76.38,
+          "fve": 0.2837
+        }
+      },
+      "2iok": {
+        "lopo_plain_raw": {
+          "r1": 61.02,
+          "fve": -0.1473
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 68.11,
+          "fve": 0.1775
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 65.35,
+          "fve": 0.149
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 67.72,
+          "fve": 0.1406
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 66.54,
+          "fve": 0.1598
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 67.32,
+          "fve": 0.2148
+        },
+        "in_protein_nw_rbf": {
+          "r1": 82.68,
+          "fve": 0.3058
+        }
+      },
+      "3a2i": {
+        "lopo_plain_raw": {
+          "r1": 66.54,
+          "fve": -0.0921
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 64.96,
+          "fve": 0.1796
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 64.57,
+          "fve": 0.1841
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 71.26,
+          "fve": 0.1927
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 66.54,
+          "fve": 0.1798
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 57.48,
+          "fve": 0.178
+        },
+        "in_protein_nw_rbf": {
+          "r1": 84.25,
+          "fve": 0.3081
+        }
+      }
+    },
+    "murcko_disjoint": {
+      "brd4": {
+        "lopo_plain_raw": {
+          "r1": 20.31,
+          "fve": -2.2563
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 91.8,
+          "fve": 0.4034
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 93.16,
+          "fve": 0.3891
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 37.11,
+          "fve": -0.5399
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 93.75,
+          "fve": 0.3924
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 91.02,
+          "fve": 0.4073
+        },
+        "in_protein_nw_rbf": {
+          "r1": 96.88,
+          "fve": 0.4893
+        }
+      },
+      "2p15": {
+        "lopo_plain_raw": {
+          "r1": 91.6,
+          "fve": 0.3322
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 91.21,
+          "fve": 0.4182
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 91.99,
+          "fve": 0.4206
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 92.97,
+          "fve": 0.4139
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 91.8,
+          "fve": 0.4198
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 91.02,
+          "fve": 0.4195
+        },
+        "in_protein_nw_rbf": {
+          "r1": 96.29,
+          "fve": 0.4966
+        }
+      },
+      "3zme": {
+        "lopo_plain_raw": {
+          "r1": 22.46,
+          "fve": -0.8882
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 90.82,
+          "fve": 0.4055
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 91.8,
+          "fve": 0.3878
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 57.03,
+          "fve": -0.125
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 91.99,
+          "fve": 0.3941
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 91.02,
+          "fve": 0.4165
+        },
+        "in_protein_nw_rbf": {
+          "r1": 95.7,
+          "fve": 0.4864
+        }
+      },
+      "4zzn": {
+        "lopo_plain_raw": {
+          "r1": 47.07,
+          "fve": -0.5031
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 93.36,
+          "fve": 0.4166
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 94.34,
+          "fve": 0.4076
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 74.02,
+          "fve": 0.0835
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 94.34,
+          "fve": 0.413
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 90.62,
+          "fve": 0.4131
+        },
+        "in_protein_nw_rbf": {
+          "r1": 97.07,
+          "fve": 0.4943
+        }
+      },
+      "2iok": {
+        "lopo_plain_raw": {
+          "r1": 92.77,
+          "fve": 0.3236
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 92.77,
+          "fve": 0.4181
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 94.34,
+          "fve": 0.418
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 94.14,
+          "fve": 0.4043
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 94.14,
+          "fve": 0.4187
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 91.99,
+          "fve": 0.426
+        },
+        "in_protein_nw_rbf": {
+          "r1": 96.88,
+          "fve": 0.4982
+        }
+      },
+      "3a2i": {
+        "lopo_plain_raw": {
+          "r1": 87.11,
+          "fve": 0.2299
+        },
+        "lopo_centered_raw_l2_r32": {
+          "r1": 88.67,
+          "fve": 0.393
+        },
+        "lopo_zca_l2_r32": {
+          "r1": 91.02,
+          "fve": 0.4078
+        },
+        "lopo_nw_l2_k0": {
+          "r1": 90.04,
+          "fve": 0.3771
+        },
+        "lopo_nw_l2_r32": {
+          "r1": 91.41,
+          "fve": 0.4076
+        },
+        "lopo_nw_rbf_r32": {
+          "r1": 85.94,
+          "fve": 0.359
+        },
+        "in_protein_nw_rbf": {
+          "r1": 96.29,
+          "fve": 0.4927
+        }
+      }
+    }
+  },
+  "elapsed_s": 347.4
+}
