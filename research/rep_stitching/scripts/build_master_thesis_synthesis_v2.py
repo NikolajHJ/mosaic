@@ -344,6 +344,34 @@ def main():
             }
     syn["pillar12_high_fidelity_rec3_s50_zbz_6p_leaderboard"] = hf_zbz_summary
 
+    # 12b. Phase 14A 4-Target Multi-Model (Protenix + Boltz-2) Published Bridges High-Fidelity Upgrade (246 complexes)
+    m14a = load_rows("boltz2_phase14a_hf_multi_pub_4p.json")
+    if m14a:
+        m_by = {}
+        for r in m14a:
+            if r.get("b42_ok"):
+                m_by.setdefault(r["arm"], {}).setdefault(str(r["target"]).lower(), []).append(r)
+        m_sum = {}
+        for arm, tmap in sorted(m_by.items()):
+            am, ab, im, pj, g3 = [], [], [], [], []
+            for t in MUL4:
+                rs = tmap.get(t, [])
+                if not rs: continue
+                am.append(statistics.mean(r["b42_aff_val"] for r in rs))
+                ab.append(min(r["b42_aff_val"] for r in rs))
+                im.append(statistics.mean(r["b42_ipsae"] for r in rs))
+                pj.append(statistics.mean(r["b42_pkt_jacc_exp_cryst"] for r in rs if r.get("b42_pkt_jacc_exp_cryst") is not None))
+                g3.extend(1.0 if r.get("b42_geom_pass") else 0.0 for r in rs)
+            m_sum[arm] = {
+                "n": sum(len(tmap.get(t, [])) for t in MUL4),
+                "affv_mean": round(statistics.mean(am), 3),
+                "affv_best": round(statistics.mean(ab), 3),
+                "ipsae_mean": round(statistics.mean(im), 3),
+                "pkt_jacc_mean": round(statistics.mean(pj), 3),
+                "geom3d_pct": round(100.0 * statistics.mean(g3), 1),
+            }
+        syn["pillar12b_high_fidelity_multi_model_pub_4p"] = m_sum
+
     # 13. 5-Seed High-Fidelity (rec=3, steps=50, mw_corr, seeds 42..46) Verified Flagships (Phase 11F + Phase 12F)
     hf5_all = []
     for fn in ["boltz2_phase11f_hf5seed_flagships_6p.json", "boltz2_phase12f_hf5seed_r6v2_caliblp_6p.json"]:

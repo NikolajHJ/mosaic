@@ -6582,6 +6582,112 @@
       }
     }
   },
+  "pillar12b_high_fidelity_multi_model_pub_4p": {
+    "multi_clip_adapter": {
+      "n": 20,
+      "affv_mean": 0.332,
+      "affv_best": -0.28,
+      "ipsae_mean": 0.231,
+      "pkt_jacc_mean": 0.55,
+      "geom3d_pct": 95.0
+    },
+    "multi_flow_matching": {
+      "n": 20,
+      "affv_mean": 0.311,
+      "affv_best": -0.116,
+      "ipsae_mean": 0.269,
+      "pkt_jacc_mean": 0.533,
+      "geom3d_pct": 100.0
+    },
+    "multi_irp_nw_blockridge": {
+      "n": 14,
+      "affv_mean": 0.228,
+      "affv_best": -0.392,
+      "ipsae_mean": 0.228,
+      "pkt_jacc_mean": 0.587,
+      "geom3d_pct": 100.0
+    },
+    "multi_irp_nw_br_rbf": {
+      "n": 14,
+      "affv_mean": 0.483,
+      "affv_best": 0.222,
+      "ipsae_mean": 0.306,
+      "pkt_jacc_mean": 0.458,
+      "geom3d_pct": 85.7
+    },
+    "multi_plain_ridge": {
+      "n": 20,
+      "affv_mean": 0.25,
+      "affv_best": -0.285,
+      "ipsae_mean": 0.217,
+      "pkt_jacc_mean": 0.517,
+      "geom3d_pct": 90.0
+    },
+    "multi_platos_key_procrustes": {
+      "n": 20,
+      "affv_mean": 0.175,
+      "affv_best": -0.255,
+      "ipsae_mean": 0.22,
+      "pkt_jacc_mean": 0.531,
+      "geom3d_pct": 95.0
+    },
+    "multi_pls_regression": {
+      "n": 20,
+      "affv_mean": 0.288,
+      "affv_best": -0.373,
+      "ipsae_mean": 0.247,
+      "pkt_jacc_mean": 0.564,
+      "geom3d_pct": 100.0
+    },
+    "multi_raw_space_nw_br": {
+      "n": 20,
+      "affv_mean": 0.317,
+      "affv_best": -0.224,
+      "ipsae_mean": 0.261,
+      "pkt_jacc_mean": 0.543,
+      "geom3d_pct": 95.0
+    },
+    "multi_relrep_ridge": {
+      "n": 20,
+      "affv_mean": 0.407,
+      "affv_best": -0.033,
+      "ipsae_mean": 0.239,
+      "pkt_jacc_mean": 0.506,
+      "geom3d_pct": 85.0
+    },
+    "multi_residual_mlp": {
+      "n": 19,
+      "affv_mean": 0.175,
+      "affv_best": -0.271,
+      "ipsae_mean": 0.3,
+      "pkt_jacc_mean": 0.561,
+      "geom3d_pct": 100.0
+    },
+    "multi_shuffled_anchor_stitcher": {
+      "n": 19,
+      "affv_mean": 0.305,
+      "affv_best": -0.173,
+      "ipsae_mean": 0.226,
+      "pkt_jacc_mean": 0.527,
+      "geom3d_pct": 84.2
+    },
+    "multi_uab_bus": {
+      "n": 20,
+      "affv_mean": 0.126,
+      "affv_best": -0.347,
+      "ipsae_mean": 0.299,
+      "pkt_jacc_mean": 0.544,
+      "geom3d_pct": 85.0
+    },
+    "multi_zca_blockridge": {
+      "n": 18,
+      "affv_mean": 1.011,
+      "affv_best": 0.552,
+      "ipsae_mean": 0.247,
+      "pkt_jacc_mean": 0.525,
+      "geom3d_pct": 100.0
+    }
+  },
   "pillar13_hf5seed_rec3_s50_flagships": [
     {
       "source": "boltz2_phase11f_hf5seed_flagships_6p.json",
