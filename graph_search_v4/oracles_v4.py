@@ -152,13 +152,19 @@ def compute_ipsae_from_pae(
     g_ipsae = round(max(_dir(sub_pl), _dir(sub_lp)), 4)
 
     p_ipsae = g_ipsae
+    soft_p_ipsae = g_ipsae
     if pocket_positions:
         idxs = [p - 1 for p in pocket_positions if 0 <= p - 1 < n_prot]
         if idxs:
             p_pl = sub_pl[idxs, :]
             p_lp = sub_lp[:, idxs]
             p_ipsae = round(max(_dir(p_pl), _dir(p_lp)), 4)
-    return g_ipsae, p_ipsae
+            # Smooth fallback without hard 10 A zero cliff for hard/buried pockets (e.g. 9O0Z)
+            def _soft_dir(mat: np.ndarray) -> float:
+                vals = np.mean(1.0 / (1.0 + (mat / 4.0) ** 2), axis=1)
+                return float(np.max(vals)) if vals.size else 0.0
+            soft_p_ipsae = round(max(p_ipsae, 0.75 * max(_soft_dir(p_pl), _soft_dir(p_lp))), 4)
+    return g_ipsae, p_ipsae, soft_p_ipsae
 
 
 def compute_boltz_fold_score(bz: dict, *, use_pocket_ipsae: bool = True) -> float:
@@ -170,7 +176,7 @@ def compute_boltz_fold_score(bz: dict, *, use_pocket_ipsae: bool = True) -> floa
     """
     if bz.get("status") != "ok":
         return 0.0
-    p_ipsae = bz.get("pocket_ipsae")
+    p_ipsae = bz.get("soft_pocket_ipsae", bz.get("pocket_ipsae"))
     struct_term = float(p_ipsae) if (use_pocket_ipsae and p_ipsae is not None) else float(bz.get("iptm", 0.0))
     aff_prob = float(bz.get("aff_prob", 0.0))
     aff_val = float(bz.get("aff_val", 3.0))
@@ -198,7 +204,7 @@ def compute_protenix_fold_score(px: dict) -> float:
         return 0.0
     iptm = float(px.get("px_iptm", 0.0))
     cont = float(px.get("px_contact_prob", 0.0))
-    p_ipsae = float(px.get("px_pocket_ipsae", px.get("px_ipsae_d0_2A", 0.0)))
+    p_ipsae = max(float(px.get("px_pocket_ipsae", 0.0)), 3.0 * float(px.get("px_ipsae_d0_2A", 0.0)))
     # Smooth pocket-contact gating so Protenix search targets the actual binding pocket
     pkt_gate = min(1.0, max(0.10, cont / 0.12))
     raw = 0.40 * min(1.0, iptm / 0.70) + 0.35 * min(1.0, cont / 0.30) + 0.25 * min(1.0, p_ipsae / 0.60)
@@ -303,9 +309,9 @@ def score_boltz_mixed_batch(
                 if af and cf:
                     ad = json.loads(af[0].read_text())
                     cd = json.loads(cf[0].read_text())
-                    g_ip, p_ip = (
+                    g_ip, p_ip, sp_ip = (
                         compute_ipsae_from_pae(pf[0], len(a["sequence"]), a["pocket_positions"])
-                        if pf else (None, None)
+                        if pf else (None, None, None)
                     )
                     geom = cv4.audit_complex_pdb(pdb[0], smi, a["pocket_positions"]) if pdb else {}
                     res = {
@@ -317,6 +323,7 @@ def score_boltz_mixed_batch(
                         "aff_val": round(float(ad.get("affinity_pred_value", 9.0)), 3),
                         "ipsae": g_ip,
                         "pocket_ipsae": p_ip,
+                        "soft_pocket_ipsae": sp_ip,
                         **geom,
                     }
                     res["fold_score"] = compute_boltz_fold_score(res)
