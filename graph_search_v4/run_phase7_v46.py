@@ -127,19 +127,20 @@ def _propose_worker(task: tuple) -> tuple:
     return (t, arm), batch, use_pkt, use_tpl, use_pxt, loo_r2
 
 
-def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: str) -> None:
+def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: str, targets: list[str] | None = None) -> None:
     """Run Phase 7 (v4.6): Waves 0..7 search (N=96, sd=29) + Wave 8 2-seed elite confirmation (N=108, sd=73)."""
     global _G_LIB
     p7_dir.mkdir(exist_ok=True, parents=True)
-    assets = p4.load_assets(fix_dirs, P7_TARGETS)
+    t_list = targets if targets else P7_TARGETS
+    assets = p4.load_assets(fix_dirs, t_list)
     _G_LIB = p3.load_or_build_zinc_features(zinc_path, shared_cache / "zinc10k_feats_v41.npz")
 
     prog_path = p7_dir / "search_progress_v46.json"
     existing = json.loads(prog_path.read_text()) if prog_path.exists() else {}
     runs = {}
     arm_meta = {}
-    for t in P7_TARGETS:
-        use_tpl = (t == "3zmefull")
+    for t in t_list:
+        use_tpl = (t in ("3zmefull", "9tht", "9o0z"))
         for arm, use_pxt, is_hybrid in P7_ARMS:
             arm_meta[(t, arm)] = {"use_pxt": use_pxt, "is_hybrid": is_hybrid, "use_tpl": use_tpl}
             k = f"{t}:{arm}"
@@ -366,11 +367,12 @@ def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
         print(f"  [v4.6 WAVE 08 CONFIRM DONE in {time.monotonic()-tw:.0f}s]", flush=True)
 
 
-def build_p7_eval_items(p7_dir: Path, assets: dict[str, dict]) -> list[dict]:
+def build_p7_eval_items(p7_dir: Path, assets: dict[str, dict], targets: list[str] | None = None) -> list[dict]:
     prog = json.loads((p7_dir / "search_progress_v46.json").read_text())
     items = []
-    for t in P7_TARGETS:
-        ut = (t == "3zmefull")
+    t_list = targets if targets else P7_TARGETS
+    for t in t_list:
+        ut = (t in ("3zmefull", "9tht", "9o0z"))
         items.append({"key": f"crystal_{t}", "target": t, "arm": "crystal", "budget": 0, "rank": 0, "smi": assets[t]["ref_smi"], "use_tpl": ut})
         if t in p4.DBMOL_TOP3:
             for rk, smi in enumerate(p4.DBMOL_TOP3[t], 1):
@@ -405,15 +407,17 @@ def main() -> None:
     ap.add_argument("--shared-cache", type=Path, required=True)
     ap.add_argument("--zinc", type=Path, required=True)
     ap.add_argument("--fix-dirs", type=str, required=True)
+    ap.add_argument("--targets", type=str, default=",".join(P7_TARGETS))
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
+    t_list = [x.strip() for x in args.targets.split(",") if x.strip()]
 
     if args.mode == "search_gpu":
-        run_v46_search(args.p7_dir, args.shared_cache, args.zinc, args.fix_dirs)
+        run_v46_search(args.p7_dir, args.shared_cache, args.zinc, args.fix_dirs, targets=t_list)
         return
 
-    assets = p4.load_assets(args.fix_dirs, P7_TARGETS)
-    items = build_p7_eval_items(args.p7_dir, assets)
+    assets = p4.load_assets(args.fix_dirs, t_list)
+    items = build_p7_eval_items(args.p7_dir, assets, targets=t_list)
     ho_bz = args.shared_cache / "heldout_blind_hf_cache"
     ho_px = args.shared_cache / "heldout_protenix_base_cache"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
@@ -472,8 +476,8 @@ def main() -> None:
                 **px_map.get(it["key"], {}), **gn_map.get(it["key"], {}),
             })
         out_p = args.p7_dir / "phase7_v46_brics_2seed_final.json"
-        out_p.write_text(json.dumps({"targets": P7_TARGETS, "evaluations": rows}, indent=2))
-        for t in P7_TARGETS:
+        out_p.write_text(json.dumps({"targets": t_list, "evaluations": rows}, indent=2))
+        for t in t_list:
             print(f"\n--- PHASE 7 v4.6 SUMMARY: {t.upper()} ---")
             for arm in list(dict.fromkeys(r["arm"] for r in rows if r["target"] == t)):
                 sub = [r for r in rows if r["target"] == t and r["arm"] == arm]
