@@ -210,23 +210,18 @@ def _dock_one_gnina_2seed(args: tuple) -> tuple[str, dict]:
 
     vs, css, cas = [], [], []
     for sd in (7771, 7772):
-        dock_out = cdir / f"dock_{sd}.sdf"
-        cnn_out = cdir / f"cnn_{sd}.sdf"
+        cnn_out = cdir / f"out_{sd}.sdf"
         try:
+            # Exact parity with Phase 1 & Neutral Judge: dock with Vina + CNN rescore over all modes
             subprocess.run([
                 gnina_bin, "-r", pdb, "-l", str(in_sdf),
                 "--autobox_ligand", ref_sdf, "--autobox_add", "4",
-                "--cnn_scoring", "none", "--scoring", "vina", "--no_gpu",
+                "--cnn_scoring", "rescore", "--scoring", "vina", "--no_gpu",
                 "--seed", str(sd), "--cpu", "2", "--exhaustiveness", "8", "--num_modes", "1",
-                "-o", str(dock_out),
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=240)
-            subprocess.run([
-                gnina_bin, "-r", pdb, "-l", str(dock_out),
-                "--score_only", "--cnn_scoring", "rescore", "--no_gpu", "--cpu", "2",
                 "-o", str(cnn_out),
-            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=180)
-            for pose in Chem.SDMolSupplier(str(cnn_out)):
-                if pose is None:
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=300)
+            for pose in Chem.SDMolSupplier(str(cnn_out), removeHs=True):
+                if pose is None or not pose.HasProp("minimizedAffinity"):
                     continue
                 vs.append(float(pose.GetProp("minimizedAffinity")))
                 css.append(float(pose.GetProp("CNNscore")))
