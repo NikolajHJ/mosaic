@@ -28,9 +28,15 @@ import tempfile
 import time
 from pathlib import Path
 
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "4")
+
 import numpy as np
 import torch
 import torch.nn.functional as F
+torch.set_num_threads(4)
 from rdkit import Chem, DataStructs, RDLogger
 from rdkit.Chem import Descriptors, QED, rdFingerprintGenerator
 from rdkit.Contrib.SA_Score import sascorer

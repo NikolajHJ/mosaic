@@ -33,9 +33,15 @@ import tempfile
 import time
 from pathlib import Path
 
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "4")
+os.environ.setdefault("MKL_NUM_THREADS", "4")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "4")
+
 import numpy as np
 import torch
 import torch.nn.functional as F
+torch.set_num_threads(4)
 from rdkit import Chem, DataStructs, RDLogger
 from rdkit.Chem import Descriptors, QED, rdFingerprintGenerator
 from rdkit.Contrib.SA_Score import sascorer
@@ -361,23 +367,34 @@ def main():
     extra_smis = [all_smis[cand_idx[j]] for j in np.linspace(0, len(cand_idx) - 1, min(args.n_extra, len(cand_idx)), dtype=int)]
     eval_smis = seed_smis + extra_smis
 
-    # 1) Extract Boltz-2 rec=0 trunks (and auto-detect blind vs pocket)
-    trunk_model = load_boltz2_trunk_model(device)
-    trunk_mode = args.trunk_mode
-    if trunk_mode == "auto":
-        probe_cache = {}
-        extract_boltz2_trunks(trunk_model, seq, ppos, seed_smis[:12], device, probe_cache, mode="blind", rec=0)
-        c_blind = float(np.mean([v["c_mean"] for v in probe_cache.values()])) if probe_cache else 0.0
-        trunk_mode = "blind" if c_blind >= 0.45 else "pocket"
-        print(f"[AUTO-TRUNK {args.target.upper()}] c_blind={c_blind:.3f} -> trunk_mode={trunk_mode}", flush=True)
-    trunk_cache = {}
-    extract_boltz2_trunks(trunk_model, seq, ppos, eval_smis, device, trunk_cache, mode=trunk_mode, rec=0)
-    del trunk_model
-    torch.cuda.empty_cache()
+    cache_pt = out_dir / f"cache_{args.target}_n{len(eval_smis)}.pt"
+    if cache_pt.exists():
+        ck = torch.load(cache_pt, map_location="cpu", weights_only=False)
+        trunk_mode = ck["trunk_mode"]
+        trunk_cache = ck["trunk_cache"]
+        g_map = ck["g_map"]
+        print(f"[Cache HIT] Loaded {len(trunk_cache)} trunks & {len(g_map)} g-vecs from {cache_pt}", flush=True)
+        aff_model = load_boltz2_aff_model(device)
+    else:
+        # 1) Extract Boltz-2 rec=0 trunks (and auto-detect blind vs pocket)
+        trunk_model = load_boltz2_trunk_model(device)
+        trunk_mode = args.trunk_mode
+        if trunk_mode == "auto":
+            probe_cache = {}
+            extract_boltz2_trunks(trunk_model, seq, ppos, seed_smis[:12], device, probe_cache, mode="blind", rec=0)
+            c_blind = float(np.mean([v["c_mean"] for v in probe_cache.values()])) if probe_cache else 0.0
+            trunk_mode = "blind" if c_blind >= 0.45 else "pocket"
+            print(f"[AUTO-TRUNK {args.target.upper()}] c_blind={c_blind:.3f} -> trunk_mode={trunk_mode}", flush=True)
+        trunk_cache = {}
+        extract_boltz2_trunks(trunk_model, seq, ppos, eval_smis, device, trunk_cache, mode=trunk_mode, rec=0)
+        del trunk_model
+        torch.cuda.empty_cache()
 
-    # 2) Load boltz2_aff.ckpt and harvest exact penultimate g_pre (128+128=256-d) and g_post (384+384=768-d)
-    aff_model = load_boltz2_aff_model(device)
-    g_map = extract_boltz2_aff_g(aff_model, seq, ppos, eval_smis, device, mode=trunk_mode, rec=0, steps=10)
+        # 2) Load boltz2_aff.ckpt and harvest exact penultimate g_pre (128+128=256-d) and g_post (384+384=768-d)
+        aff_model = load_boltz2_aff_model(device)
+        g_map = extract_boltz2_aff_g(aff_model, seq, ppos, eval_smis, device, mode=trunk_mode, rec=0, steps=10)
+        torch.save({"trunk_mode": trunk_mode, "trunk_cache": trunk_cache, "g_map": g_map}, cache_pt)
+        print(f"[Cache SAVED] {cache_pt}", flush=True)
 
     # 3) Load COATI and encode all successfully extracted molecules
     aff_model.cpu(); torch.cuda.empty_cache()
