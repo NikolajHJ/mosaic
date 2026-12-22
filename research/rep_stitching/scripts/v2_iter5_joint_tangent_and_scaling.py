@@ -134,6 +134,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--target", required=True)
     ap.add_argument("--seed64-json", default="")
+    ap.add_argument("--n-cold-seeds", type=int, default=48)
     ap.add_argument("--trunk-family", default="boltz2", choices=["boltz2", "protenix_base", "protenix_tiny", "fused_compact"])
     ap.add_argument("--n-unlabeled", type=int, default=192)
     ap.add_argument("--rounds", type=int, default=3)
@@ -166,6 +167,10 @@ def main():
     mols = json.loads((COATI_DIR / "pilot1_molecules.json").read_text())
     all_smis = [Chem.MolToSmiles(Chem.MolFromSmiles(x["smiles"]), canonical=True, isomericSmiles=False) for x in mols]
     base_excl = set(all_smis) | {Chem.MolToSmiles(Chem.MolFromSmiles(v["smiles"]), canonical=True, isomericSmiles=False) for v in refs.values()}
+    if pkt.get("ligand_smiles"):
+        m_pkt = Chem.MolFromSmiles(pkt["ligand_smiles"])
+        if m_pkt is not None:
+            base_excl.add(Chem.MolToSmiles(m_pkt, canonical=True, isomericSmiles=False))
 
     enc, tok = load_e3gnn_smiles_clip_e2e(str(COATI_DIR / "grande_closed.pkl"), device="cuda")
     enc.eval()
@@ -248,9 +253,10 @@ def main():
         print(f"Loaded {len(seed_rows)} shared seed64 molecules.", flush=True)
     else:
         cand_idx = [i for i in range(1536) if ok_p1[i] and 320 <= mw_p1[i] <= 470]
-        cold_smis = [all_smis[cand_idx[j]] for j in np.linspace(0, len(cand_idx) - 1, 48, dtype=int)]
+        n_cold = min(int(args.n_cold_seeds), len(cand_idx))
+        cold_smis = [all_smis[cand_idx[j]] for j in np.linspace(0, len(cand_idx) - 1, n_cold, dtype=int)]
         seed_rows = [r for r in run_fold_safe(cold_smis, seed_f=17) if r["ok"]]
-        print(f"Cold-start folded {len(seed_rows)}/48 ok.", flush=True)
+        print(f"Cold-start folded {len(seed_rows)}/{n_cold} ok.", flush=True)
 
     c_aff = float(np.percentile([-r["aff_val"] for r in seed_rows], 85))
     for r in seed_rows:
@@ -468,15 +474,18 @@ def main():
         }
         print(f"=== {args.target.upper()} {arm_name} DONE in {arm_results[arm_name]['elapsed_s']}s | top5={arm_results[arm_name]['top5_internal']} ===", flush=True)
 
-    if args.include_crystal and args.target in refs:
-        c_smi = Chem.MolToSmiles(Chem.MolFromSmiles(refs[args.target]["smiles"]), canonical=True, isomericSmiles=False)
-        m = Chem.MolFromSmiles(c_smi)
-        final_panel.append({
-            "target": args.target, "arm": "crystal_ref", "role": "crystal_ref",
-            "name": f"crystal_{args.target}", "smiles": c_smi,
-            "qed": round(float(QED.qed(m)), 3), "sa": round(float(sascorer.calculateScore(m)), 2),
-            "mw": round(float(Descriptors.MolWt(m)), 1),
-        })
+    if args.include_crystal:
+        c_raw = refs[args.target]["smiles"] if args.target in refs else pkt.get("ligand_smiles", "")
+        if c_raw:
+            m = Chem.MolFromSmiles(c_raw)
+            if m is not None:
+                c_smi = Chem.MolToSmiles(m, canonical=True, isomericSmiles=True)
+                final_panel.append({
+                    "target": args.target, "arm": "crystal_ref", "role": "crystal_ref",
+                    "name": f"crystal_{args.target}", "smiles": c_smi,
+                    "qed": round(float(QED.qed(m)), 3), "sa": round(float(sascorer.calculateScore(m)), 2),
+                    "mw": round(float(Descriptors.MolWt(m)), 1),
+                })
 
     (out_dir / f"iter5_panel_{args.target}.json").write_text(json.dumps(final_panel, indent=2) + "\n")
     (out_dir / f"iter5_summary_{args.target}.json").write_text(json.dumps({
