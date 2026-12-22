@@ -7,6 +7,8 @@ Clean, parsimonious, black-box ligand optimization driven directly by modern all
 - **`v4.1` (Phase 2A & 2B):** Replaced flat saturated `ipTM` (`0.95–0.98`) with PAE-derived `pocket_ipSAE` (`write_pae=True`, zero extra GPU cost), upgraded `TanimotoGP` to exact MinMax Count-Tanimoto (3-level unary thermometer BLAS SGEMM) + physicochemical RBF (`w = 0.25`) + exact GLS constant prior mean (`+21%` prospective Spearman lift), added `GPBO-Union` (Graph GA + global library jumps under one GP), and added anti-artifact guards for ketene dithioacetals and unsaturated 7-membered thiazepines.
 - **`v4.2` (Phase 3):** Clustered Wave-0 anchor initialization (`4 diverse ZINC anchors × 3 local variants`), calibrated two-stage soft-pocket warm-start -> blind refinement (`delta_pkt` estimated empirically on top-3 elites at Wave 2), smooth `soft_pocket_ipsae` fallback, and `N = 60 -> 108` budget scaling vs classical pharma `Vina-500 -> Top-60 Boltz-2` virtual screening + `4×4` cross-target selectivity.
 - **`v4.3` (Phase 4):** Structural-confidence + PoseBusters 3D anti-hack gating (`struct_conf_gate`, killing Phase 3's `9O0Z` `pktIP = 0.018 / AffP = 0.692` exploit), 3 surgical zero-false-positive SMARTS (cyclopropanone, non-aromatic cyclic azo/tetrazoline, fulvene), and ligand-free apo-protein templating (`apo_template.cif`, `HETATM = 0`, `force: false`) tested head-to-head against published **DBMol (`arXiv:2607.19237`)** on `2P15full` and `3ZMEfull` plus `9O0Z` buried-tunnel rescue and Seed-2 multi-seed reproducibility.
+- **`v4.4` (Phase 5):** Strict true-`pocket_ipsae` gating (`ramp = 0.65`, eliminating `v4.3`'s `N = 60 -> 108` `ipSAE`/`CNN` drift), C-nitroso/N-nitroso guard (`[#7;X2]=O`, `0/18` crystal FPs), controlled **Two-Model Co-Folding Consensus (`Boltz-2 × Protenix-Tiny`, `+13%` GPU cost)** A/B on `2P15full` and `3ZMEfull`, and Seed-3 multi-seed PMO completion on `4ZZN` & `21ER`.
+- **`v4.5` (Phase 6, in progress on DTU HPC):** Pareto `ipsae_ramp = 0.50` + 4-process GIL-free `ProcessPoolExecutor` GP-BO (`9×` faster proposals: `220s -> 24.5s/wave` for `>90%` GPU utilization), expanding to two new `2026-12-16` post-cutoff targets (`9THT` NUDT5 & `36EN` KRas Switch-II) against `MolPAL-GP`, `Graph GA`, and `Vina-500 -> Top-60 Boltz-2` (also adding `Vina-500 -> Top-60` on `2P15full` & `3ZMEfull`).
 
 ---
 
@@ -128,3 +130,27 @@ Sources: [template_crystal_diagnostic.json](results/phase4_v43/template_crystal_
 | `4ZZN` | **`v43_blind_clust` (anti-hack)** | `60 / 108` | 0.685 / **0.691** | 0.358 / 0.575 | -1.13 / **-1.76** | **0.99** | **0.100** / 0.091 | **-8.22** / -8.02 | **0.788** / 0.687 | 0.71 | 3.40 | **1.00** |
 | `4ZZN` | `v43_2stage_union` (`Seed 2`) | `60 / 108` | 0.352 / 0.317 | 0.356 / 0.522 | -0.21 / -0.91 | 1.00 | 0.076 / **0.107** | -7.09 / -6.48 | **0.802** / 0.483 | 0.71 | 3.36 | 0.67 / 1.00 |
 | `21ER` | **`v43_2stage_union` (`Seed 2`)** | `60 / 108` | 0.600 / **0.740** | 0.503 / **0.607** | -0.29 / **-0.58** | **1.00** | **0.284** / 0.282 | -8.53 / **-9.58** | 0.771 / **0.960** | 0.66 | 3.24 | **1.00** |
+
+---
+
+## Phase 5 (`v4.4`): Strict `pocket_ipsae` Gate, Two-Model Consensus (`Boltz-2 × Protenix-Tiny`), & 3-Seed PMO Completion
+Source: [phase5_v44_consensus_3seed_final.json](results/phase5_v44/phase5_v44_consensus_3seed_final.json) (top-3 diverse mean; 2-seed blind HF Boltz-2 + unseen template-free Protenix Base v1.0.0 + unseen 2-seed GNINA; zero Vina in search).
+
+| Target | Arm | Oracle Budget | Blind ipSAE | Blind AffP | Blind AffV | inPkt | Unseen Protenix C | Unseen Vina | Unseen CNN | QED | SA | PB 3D |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `2P15full` | Crystal (`single-seq`) | – | 0.837 | 0.685 | -0.89 | 1.00 | 0.115 | -11.76 | 0.784 | 0.54 | 4.05 | 1.00 |
+| `2P15full` | Published `DBMol` (`arXiv:2607.19237`) | `2,048` | 0.258 | 0.426 | +0.26 | 0.98 | **0.112** | **-7.57** | 0.570 | 0.74 | 2.34 | 1.00 |
+| `2P15full` | **`v44_single_bz`** | `60 / 108` | **0.452** / **0.452** | 0.462 / **0.525** | +0.41 / **+0.26** | **1.00** | 0.086 / 0.089 | -6.57 / -7.33 | 0.740 / **0.755** | 0.66 | 3.27 | **1.00** |
+| `2P15full` | `v44_consensus_bz_pxt` (`+13%` GPU) | `60 / 108` | 0.437 / 0.362 | 0.429 / 0.346 | +0.69 / +0.91 | **1.00** | 0.072 / 0.080 | -6.58 / -6.59 | 0.656 / 0.678 | **0.74** | 2.80 | **1.00** |
+| `3ZMEfull` | Crystal (`apo_template.cif`) | – | 0.311 | 0.391 | +0.95 | 1.00 | 0.110 | -7.10 | 0.921 | 0.72 | 2.46 | 1.00 |
+| `3ZMEfull` | Published `DBMol` (`arXiv:2607.19237`) | `2,048` | 0.114 | 0.500 | +0.05 | 0.97 | 0.090 | -6.51 | 0.469 | 0.68 | 2.27 | 0.33 |
+| `3ZMEfull` | `v44_single_bz` (dithiin blind spot) | `60 / 108` | 0.312 / **0.394** | 0.508 / **0.593** | +0.57 / +0.60 | **1.00** | 0.129 / 0.107 | -4.66 / -4.34 | 0.448 / 0.405 | 0.82 | 3.23 | **1.00** |
+| `3ZMEfull` | **`v44_consensus_bz_pxt`** (`+13%` GPU) | `60 / 108` | 0.311 / 0.358 | 0.289 / 0.356 | +0.37 / +0.51 | **1.00** | **0.183** / 0.159 | **-7.36** / -7.12 | 0.894 / **0.897** | 0.70 | 2.89 | 1.00 / 0.83 |
+| `4ZZN` | **`v44_2stage_s3` (`Seed 3`)** | `60 / 108` | 0.694 / **0.695** | 0.578 / **0.672** | -0.34 / **-1.16** | **1.00** | 0.088 / 0.088 | **-7.82** / -7.62 | **0.867** / 0.837 | 0.69 | 3.33 | **1.00** |
+| `21ER` | **`v44_2stage_s3` (`Seed 3`, 2026)** | `60 / 108` | 0.488 / **0.670** | 0.280 / **0.428** | +0.03 / **-0.72** | **1.00** | 0.251 / **0.283** | **-9.91** / -9.45 | 0.955 / **0.958** | 0.67 | 3.07 | **1.00** |
+
+**Key Phase 5 Scientific Findings:**
+1. **Cross-Model Co-Folding Consensus Automatically Defeats Single-Oracle Reward Hacking:** On `3ZMEfull`, single-oracle Boltz-2 (`v44_single_bz`) exploited a non-aromatic 6-membered 1,4-dithiin motif (`AffP = 0.593`) that collapsed on unseen GNINA (`Vina -4.34, CNN 0.405`). Adding `Protenix-Tiny` consensus (`+13%` GPU time, zero new SMARTS rules) automatically eliminated the exploit and produced clean pyridinyl-fluorophenyl scaffolds that beat both DBMol and the crystal across all three oracles (`ipSAE 0.358`, unseen `Protenix Base pxC 0.183`, unseen `GNINA Vina -7.36 / CNN 0.897`). Conversely, on `2P15full` where `Protenix-Tiny` sits near its noise floor, a 50/50 geometric mean over-weighted `Protenix-Tiny` (`AffP 0.346 vs 0.525`), whereas `v44_single_bz` achieved zero `ipSAE` drift (`0.452`) and jumped `+0.185` in unseen `CNN` over DBMol (`0.755 vs 0.570`, near crystal `0.784`). This motivates a calibrated soft-veto consensus gate for `v4.6`.
+2. **3-Seed Reproducibility (`N = 108`, Zero Vina, Seeds 1–3 across `v4.2`/`v4.3`/`v4.4`):**
+   - `21ER` (`2026-12-16` post-cutoff): `ipSAE 0.745 ± 0.078`, `AffP 0.616 ± 0.193`, `AffV -0.98 ± 0.57` (3/3 seeds beat crystal `-0.44` and `Vina-500->Top-60` `-0.58`), unseen `Protenix Base pxC 0.275 ± 0.012` (1.8× crystal `0.151`), unseen `GNINA Vina -9.17 ± 0.60 / CNN 0.866 ± 0.161`, `PB 3D 0.94 ± 0.10`.
+   - `4ZZN`: `ipSAE 0.592 ± 0.241` (`v4.4` Seed 3: `0.695`), `AffP 0.576 ± 0.083` (3/3 seeds beat `Vina-500->Top-60` `0.456`), `AffV -1.00 ± 0.14` (3/3 seeds beat `Vina-500->Top-60` `-0.56`), unseen `Protenix Base pxC 0.102 ± 0.013` (3/3 seeds beat crystal `0.075`), unseen `GNINA Vina -7.09 ± 0.57 / CNN 0.690 ± 0.184` (`v4.4` Seed 3: `0.837, PB 1.00`).

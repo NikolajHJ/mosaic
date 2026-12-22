@@ -39,6 +39,7 @@ def main():
         "Nc1ccc(C=CC=C2C=NC(n3cncn3)=C2SCc2ccccc2)nc1",  # Phase 3 4ZZN fulvene
         "Cc1cccc(-c2ccc(C3C=CC(C4CC4=O)=CC3)cc2)c1",    # Phase 3 9O0Z cyclopropanone
         "CCc1ccc(C2N=NN=C2Sc2ccc(C#N)cc2)cc1",          # Phase 3 9O0Z tetrazoline
+        "O=Nc1c(Nc2cccc(F)c2)nnnc1Sc1ccc(F)cn1",        # Phase 4 3ZMEfull C-nitroso
     ]
     for msmi in monsters:
         m = Chem.MolFromSmiles(msmi)
@@ -135,7 +136,20 @@ def main():
         "aff_prob": 0.267, "aff_val": 0.42, "in_pocket_atom_frac": 1.0, "geom_pb_pass": True,
     })
     assert fs_hack < 0.08 and fs_real > 0.30, f"v4.3 anti-hack gate failed: hack={fs_hack} vs real={fs_real}"
-    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), pocket_ipSAE ({fs_low:.3f} vs {fs_hi:.3f}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}) all PASS!")
+    # Test v4.4 strict true-ipSAE gate prevents Phase 4 N=60->N=108 drift (low pktIP / high AffP vs high pktIP!)
+    fs_drift = orc.compute_boltz_fold_score({
+        "status": "ok", "iptm": 0.92, "pocket_ipsae": 0.25, "soft_pocket_ipsae": 0.42,
+        "aff_prob": 0.70, "aff_val": -0.70, "in_pocket_atom_frac": 1.0, "geom_pb_pass": True,
+    }, strict_ipsae_gate=True)
+    fs_solid = orc.compute_boltz_fold_score({
+        "status": "ok", "iptm": 0.92, "pocket_ipsae": 0.70, "soft_pocket_ipsae": 0.70,
+        "aff_prob": 0.62, "aff_val": -0.40, "in_pocket_atom_frac": 1.0, "geom_pb_pass": True,
+    }, strict_ipsae_gate=True)
+    assert fs_solid - fs_drift > 0.20, f"v4.4 strict ipSAE gate failed: drift={fs_drift} vs solid={fs_solid}"
+    c_agree = orc.compute_consensus_fold_score(0.70, 0.55)
+    c_disagree = orc.compute_consensus_fold_score(0.70, 0.05)
+    assert c_agree > c_disagree + 0.20
+    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), consensus ({c_disagree:.3f} vs {c_agree:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace
     sample_pdbs = list(Path("/workspace/stage14/waves").glob("wave_001/boltz_out/boltz_results_*/predictions/*/*_model_0.pdb"))

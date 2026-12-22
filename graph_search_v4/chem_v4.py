@@ -88,6 +88,7 @@ FORBIDDEN_SMARTS_STR = (
     "[#6;r3]=[#8,#16,#7]",                 # cyclopropanone / cyclopropanimine (ultra-strained electrophile)
     "[#7;R;!a]=[#7;R;!a]",                 # non-aromatic cyclic azo / tetrazoline (allows aromatic triazoles/tetrazoles)
     "[#6;r5;!a]=[#6;!R]",                  # fulvene / exocyclic cyclopentadiene polyene (Michael/DA electrophile)
+    "[#7;X2]=O",                           # C-nitroso / N-nitroso (mutagenic/reactive; allows nitro [N+](=O)[O-])
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 

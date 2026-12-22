@@ -208,18 +208,23 @@ def compute_boltz_fold_score(
     *,
     use_pocket_ipsae: bool = True,
     struct_gate: bool = True,
+    strict_ipsae_gate: bool = False,
+    ipsae_ramp: float = 0.65,
 ) -> float:
     """Clean bounded [0, ~1.1] folding-physics score (ZERO medchem terms, ZERO Vina).
 
     v4.1: true `pocket_ipsae` gated by 3D target-pocket occupancy and clash checks.
     v4.2: smooth `soft_pocket_ipsae` fallback eliminating the 10 A zero cliff on buried pockets.
-    v4.3: structural-confidence gating on the affinity head (`struct_conf_gate`) plus full
-          PoseBusters 3D validity gating (`geom_pb_pass`), eliminating affinity-head reward hacking
-          on unconfident/clashing poses (caught in Phase 3 9O0Z: pktIP=0.018, AffP=0.692, 3D=False).
+    v4.3: structural-confidence gating (`struct_conf_gate`) + PoseBusters 3D gating (`geom_pb_pass`).
+    v4.4 (`strict_ipsae_gate=True`): gates affinity by TRUE Dunbrack `pocket_ipsae` ramping to 0.65
+          (with only a small 0.15*soft floor to escape zero) and raises structural weight to 0.45,
+          preventing late-stage `ipSAE` & `CNN` drift observed between N=60 and N=108 in Phase 4.
     """
     if bz.get("status") != "ok":
         return 0.0
-    p_ipsae = bz.get("soft_pocket_ipsae", bz.get("pocket_ipsae"))
+    raw_p_ipsae = bz.get("pocket_ipsae")
+    soft_p_ipsae = bz.get("soft_pocket_ipsae", raw_p_ipsae)
+    p_ipsae = soft_p_ipsae if soft_p_ipsae is not None else raw_p_ipsae
     struct_term = float(p_ipsae) if (use_pocket_ipsae and p_ipsae is not None) else float(bz.get("iptm", 0.0))
     aff_prob = float(bz.get("aff_prob", 0.0))
     aff_val = float(bz.get("aff_val", 3.0))
@@ -237,16 +242,28 @@ def compute_boltz_fold_score(
         geom_gate *= max(0.40, 1.0 - 0.15 * n_vdw)
     if max_berr is not None and max_berr > 0.25:
         geom_gate *= 0.65
-    if struct_gate and bz.get("geom_pb_pass") is False:
+    if (struct_gate or strict_ipsae_gate) and bz.get("geom_pb_pass") is False:
         geom_gate *= 0.60
 
-    if struct_gate:
-        # Gate affinity-head readout by structural confidence so unconfident poses cannot hack affinity alone
+    if strict_ipsae_gate and use_pocket_ipsae and raw_p_ipsae is not None:
+        tp = float(raw_p_ipsae)
+        sp = float(soft_p_ipsae) if soft_p_ipsae is not None else tp
+        s_term = 0.80 * tp + 0.20 * sp
+        struct_conf_gate = min(1.0, max(0.15, (tp + 0.15 * sp) / max(0.25, float(ipsae_ramp))))
+        raw = 0.45 * s_term + struct_conf_gate * (0.30 * aff_prob + 0.25 * aff_norm)
+    elif struct_gate:
+        # v4.3 gate
         struct_conf_gate = min(1.0, max(0.15, struct_term / 0.35))
         raw = 0.35 * struct_term + struct_conf_gate * (0.35 * aff_prob + 0.30 * aff_norm)
     else:
         raw = 0.35 * aff_prob + 0.35 * aff_norm + 0.30 * struct_term
     return round(float(pkt_gate * geom_gate * raw), 5)
+
+
+def compute_consensus_fold_score(bz_fold: float, px_tiny_fold: float) -> float:
+    """Two-model co-folding consensus (`Boltz-2 x Protenix-Tiny`): penalizes single-oracle blind spots."""
+    px_gate = 0.60 + 0.40 * min(1.0, max(0.0, float(px_tiny_fold) / 0.50))
+    return round(float(bz_fold * px_gate), 5)
 
 
 def compute_protenix_fold_score(px: dict) -> float:
@@ -281,6 +298,8 @@ def score_boltz_mixed_batch(
     write_pae: bool = False,
     use_template: bool = False,
     struct_gate: bool = True,
+    strict_ipsae_gate: bool = False,
+    ipsae_ramp: float = 0.65,
 ) -> dict[tuple, dict]:
     """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned, blind, and templated YAMLs!
 
@@ -310,7 +329,7 @@ def score_boltz_mixed_batch(
         if rp.exists():
             d = json.loads(rp.read_text())
             if d.get("status") == "ok":
-                d["fold_score"] = compute_boltz_fold_score(d, struct_gate=struct_gate)
+                d["fold_score"] = compute_boltz_fold_score(d, struct_gate=struct_gate, strict_ipsae_gate=strict_ipsae_gate, ipsae_ramp=ipsae_ramp)
                 out[raw_item] = d
                 continue
         if cid not in todo:
@@ -387,7 +406,7 @@ def score_boltz_mixed_batch(
                         "soft_pocket_ipsae": sp_ip,
                         **geom,
                     }
-                    res["fold_score"] = compute_boltz_fold_score(res, struct_gate=struct_gate)
+                    res["fold_score"] = compute_boltz_fold_score(res, struct_gate=struct_gate, strict_ipsae_gate=strict_ipsae_gate, ipsae_ramp=ipsae_ramp)
             cdir = cache_dir / cid
             cdir.mkdir(exist_ok=True, parents=True)
             (cdir / "result.json").write_text(json.dumps(res, indent=2))
