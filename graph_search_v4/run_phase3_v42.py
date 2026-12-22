@@ -52,7 +52,7 @@ import run_phase2_benchmark as p2
 
 
 TARGETS_DEFAULT = ["brd4", "4zzn", "21er", "9o0z"]
-CHECKPOINT_WAVES = [4, 9, 14]  # N = 60, 120, 180
+CHECKPOINT_WAVES = [4, 8]  # N = 60, 108
 
 
 def load_or_build_zinc_features(zinc_path: Path, cache_npz: Path) -> tuple[list[str], np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -331,7 +331,7 @@ def run_vina_prescreen_baseline(
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", choices=["search_gpu", "vina_prescreen_cpu", "eval_gnina", "eval_gpu", "finalize"], required=True)
+    ap.add_argument("--mode", choices=["search_gpu", "vina_prescreen_cpu", "eval_gnina", "eval_protenix", "eval_gpu", "finalize"], required=True)
     ap.add_argument("--work-dir", type=Path, required=True)
     ap.add_argument("--shared-cache", type=Path, required=True)
     ap.add_argument("--zinc", type=Path, required=True)
@@ -408,6 +408,12 @@ def main() -> None:
                     out[key] = res
             (args.work_dir / "eval_gnina_v42.json").write_text(json.dumps(out, indent=2))
             print(f"[EVAL GNINA v4.2] DONE {len(out)} complexes", flush=True)
+        elif args.mode == "eval_protenix":
+            px_map = orc.score_protenix_batch([(it["key"], it["target"], it["smi"]) for it in eval_items],
+                                              assets, args.work_dir / "heldout_px_v42",
+                                              model_name="protenix_base_default_v1.0.0", cycles=4, steps=25, seed=17, cache_dir=ho_px_cache)
+            (args.work_dir / "eval_protenix_v42.json").write_text(json.dumps(px_map, indent=2))
+            print(f"[EVAL PROTENIX v4.2] DONE {len(px_map)} complexes", flush=True)
         elif args.mode == "eval_gpu":
             bz_pairs = list(dict.fromkeys((it["target"], it["smi"]) for it in eval_items))
             for sd in (42, 101):
@@ -435,7 +441,7 @@ def main() -> None:
                 fp = AllChem.GetMorganFingerprintAsBitVect(m, 2, nBits=2048) if m is not None else None
                 tan_c = round(float(DataStructs.TanimotoSimilarity(fp, assets[t]["ref_fp"])), 4) if fp is not None else 0.0
                 rset = ref_c.get(t, set())
-                jaccs = [len(set(r.get("contacts", [])) & rset) / max(1, len(set(r.get("contacts", [])) | rset)) for r in oks] if rset else [0.0]
+                jaccs = [len(set(r.get("contacts", [])) & rset) / max(1, len(set(r.get("contacts", [])) | rset)) for r in oks] if (rset and oks) else [0.0]
                 def _m(f):
                     vs = [float(r[f]) for r in oks if r.get(f) is not None]
                     return round(statistics.mean(vs), 4) if vs else None

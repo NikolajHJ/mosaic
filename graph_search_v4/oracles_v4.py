@@ -82,6 +82,33 @@ def load_target_asset(fix_root: Path, target: str, extra_roots: list[Path] | Non
     }
 
 
+def ensure_apo_template_cif(pdb_path: str | Path) -> Path:
+    """Build a ligand-free, Boltz-2-parseable apo mmCIF template from receptor protein.pdb.
+
+    Boltz-2's `parse_pdb()` crashes on coordinate-only PDBs lacking SEQRES records; writing a
+    proper mmCIF with `full_sequence` + `assign_label_seq_id()` (and stripping any ligands/waters)
+    ensures zero ligand leakage and 100% clean `parse_yaml()` loading.
+    """
+    pdb_p = Path(pdb_path).resolve()
+    cif_p = pdb_p.with_name("apo_template.cif")
+    if cif_p.exists() and cif_p.stat().st_size > 100:
+        return cif_p
+    import gemmi  # lazy import so non-Boltz scripts don't require gemmi
+    st = gemmi.read_structure(str(pdb_p))
+    st.remove_ligands_and_waters()
+    st.setup_entities()
+    for ent in st.entities:
+        if ent.entity_type == gemmi.EntityType.Polymer:
+            for c in st[0]:
+                pol = c.get_polymer()
+                if len(pol) > 0:
+                    ent.full_sequence = [r.name for r in pol]
+                    break
+    st.assign_label_seq_id()
+    st.make_mmcif_document().write_file(str(cif_p))
+    return cif_p
+
+
 def write_boltz_yaml(
     path: Path,
     seq: str,
@@ -90,6 +117,7 @@ def write_boltz_yaml(
     pocket_positions: list[int] | None = None,
     max_dist: float = 6.0,
     force_pocket: bool = False,
+    template_pdb: str | Path | None = None,
 ) -> None:
     lines = [
         "version: 1",
@@ -111,6 +139,14 @@ def write_boltz_yaml(
             f"      contacts: [{contacts_str}]",
             f"      max_distance: {max_dist}",
             f"      force: {'true' if force_pocket else 'false'}",
+        ])
+    if template_pdb is not None:
+        cif_path = ensure_apo_template_cif(template_pdb)
+        lines.extend([
+            "templates:",
+            f"  - cif: {cif_path}",
+            "    chain_id: A",
+            "    force: false",
         ])
     lines.extend([
         "properties:",
@@ -167,12 +203,19 @@ def compute_ipsae_from_pae(
     return g_ipsae, p_ipsae, soft_p_ipsae
 
 
-def compute_boltz_fold_score(bz: dict, *, use_pocket_ipsae: bool = True) -> float:
+def compute_boltz_fold_score(
+    bz: dict,
+    *,
+    use_pocket_ipsae: bool = True,
+    struct_gate: bool = True,
+) -> float:
     """Clean bounded [0, ~1.1] folding-physics score (ZERO medchem terms, ZERO Vina).
 
-    v4.1 upgrade: uses true `pocket_ipsae` (when PAE is written, zero GPU overhead) instead of
-    flat saturated `ipTM` (which sat at 0.95-0.98 in Phase 1), gated by 3D target-pocket
-    occupancy and 3D clash/bond-length safeguards so the optimizer cannot reward-hack.
+    v4.1: true `pocket_ipsae` gated by 3D target-pocket occupancy and clash checks.
+    v4.2: smooth `soft_pocket_ipsae` fallback eliminating the 10 A zero cliff on buried pockets.
+    v4.3: structural-confidence gating on the affinity head (`struct_conf_gate`) plus full
+          PoseBusters 3D validity gating (`geom_pb_pass`), eliminating affinity-head reward hacking
+          on unconfident/clashing poses (caught in Phase 3 9O0Z: pktIP=0.018, AffP=0.692, 3D=False).
     """
     if bz.get("status") != "ok":
         return 0.0
@@ -188,13 +231,21 @@ def compute_boltz_fold_score(bz: dict, *, use_pocket_ipsae: bool = True) -> floa
     aff_norm = min(1.15, max(0.0, (2.0 - aff_val) / 5.0))
     # Target-pocket occupancy gate: full 1.0 if >= 65% of ligand heavy atoms lie within 5 A of target pocket
     pkt_gate = min(1.0, max(0.05, in_pkt / 0.65))
-    # 3D geometry safeguard during search
+    # 3D geometry safeguard during search (PoseBusters-aligned)
     geom_gate = 1.0
     if n_vdw is not None and n_vdw > 0:
         geom_gate *= max(0.40, 1.0 - 0.15 * n_vdw)
     if max_berr is not None and max_berr > 0.25:
         geom_gate *= 0.65
-    raw = 0.35 * aff_prob + 0.35 * aff_norm + 0.30 * struct_term
+    if struct_gate and bz.get("geom_pb_pass") is False:
+        geom_gate *= 0.60
+
+    if struct_gate:
+        # Gate affinity-head readout by structural confidence so unconfident poses cannot hack affinity alone
+        struct_conf_gate = min(1.0, max(0.15, struct_term / 0.35))
+        raw = 0.35 * struct_term + struct_conf_gate * (0.35 * aff_prob + 0.30 * aff_norm)
+    else:
+        raw = 0.35 * aff_prob + 0.35 * aff_norm + 0.30 * struct_term
     return round(float(pkt_gate * geom_gate * raw), 5)
 
 
@@ -218,7 +269,7 @@ def compute_total_objective(fold_score: float, smi: str) -> tuple[float, float, 
 
 
 def score_boltz_mixed_batch(
-    items: list[tuple[str, str, bool]],  # (target, smi, use_pocket_constraint)
+    items: list[tuple[str, str, bool] | tuple[str, str, bool, bool]],  # (target, smi, use_pkt[, use_tpl])
     assets: dict[str, dict],
     cache_dir: Path,
     work_dir: Path,
@@ -228,30 +279,39 @@ def score_boltz_mixed_batch(
     steps: int = 20,
     seed: int = 29,
     write_pae: bool = False,
-) -> dict[tuple[str, str, bool], dict]:
-    """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned and blind YAMLs!
+    use_template: bool = False,
+    struct_gate: bool = True,
+) -> dict[tuple, dict]:
+    """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned, blind, and templated YAMLs!
 
-    Boltz-2 reads `constraints: - pocket:` per YAML file, so combining both modes into a single
+    Boltz-2 reads `constraints: - pocket:` and `templates:` per YAML file, so combining modes into a single
     `boltz predict <yaml_dir>/` loads the 4.3 GB checkpoints ONCE instead of twice (~2 min saved/wave).
     Uses `--num_workers 0` so our deterministic ETKDG seed patch applies cleanly in-process.
     """
     cache_dir.mkdir(exist_ok=True, parents=True)
-    out: dict[tuple[str, str, bool], dict] = {}
-    todo: dict[str, tuple[str, str, bool]] = {}
+    out: dict[tuple, dict] = {}
+    todo: dict[str, tuple[tuple, str, str, bool, bool]] = {}
     wdir = work_dir / f"bz_{tag}_r{recycles}_s{steps}_sd{seed}"
     ydir = wdir / "yamls"
     ydir.mkdir(exist_ok=True, parents=True)
     for old in ydir.glob("*.yaml"):
         old.unlink()
 
-    for t, smi, use_pkt in items:
-        mode_tag = f"pkt6_r{recycles}_s{steps}_sd{seed}" if use_pkt else f"blind_r{recycles}_s{steps}_sd{seed}"
-        cid = f"{t}_{'p' if use_pkt else 'b'}_{hashlib.sha256(f'{mode_tag}:{t}:{smi}'.encode()).hexdigest()[:16]}"
+    for raw_item in items:
+        if len(raw_item) == 4:
+            t, smi, use_pkt, item_tpl = raw_item
+        else:
+            t, smi, use_pkt = raw_item
+            item_tpl = use_template
+        tpl_prefix = "tpl_" if item_tpl else ""
+        mode_tag = f"{tpl_prefix}pkt6_r{recycles}_s{steps}_sd{seed}" if use_pkt else f"{tpl_prefix}blind_r{recycles}_s{steps}_sd{seed}"
+        cid = f"{t}_{'t' if item_tpl else ''}{'p' if use_pkt else 'b'}_{hashlib.sha256(f'{mode_tag}:{t}:{smi}'.encode()).hexdigest()[:16]}"
         rp = cache_dir / cid / "result.json"
         if rp.exists():
             d = json.loads(rp.read_text())
             if d.get("status") == "ok":
-                out[(t, smi, use_pkt)] = d
+                d["fold_score"] = compute_boltz_fold_score(d, struct_gate=struct_gate)
+                out[raw_item] = d
                 continue
         if cid not in todo:
             a = assets[t]
@@ -262,8 +322,9 @@ def score_boltz_mixed_batch(
                 pocket_positions=a["pocket_positions"] if use_pkt else None,
                 max_dist=6.0,
                 force_pocket=False,
+                template_pdb=a["pdb"] if item_tpl else None,
             )
-            todo[cid] = (t, smi, use_pkt)
+            todo[cid] = (raw_item, t, smi, use_pkt, item_tpl)
 
     if todo:
         boltz_out = wdir / "boltz_out"
@@ -296,7 +357,7 @@ def score_boltz_mixed_batch(
         dt = round(time.monotonic() - t0, 1)
         print(f"  [BOLTZ MIXED r{recycles}s{steps} sd{seed} {tag}] {len(todo)} complexes in {dt}s ({dt / len(todo):.1f}s/complex)", flush=True)
 
-        for cid, (t, smi, use_pkt) in todo.items():
+        for cid, (raw_item, t, smi, use_pkt, item_tpl) in todo.items():
             a = assets[t]
             pdirs = list(boltz_out.glob(f"boltz_results_*/predictions/{cid}"))
             res = {"status": "failed"}
@@ -326,11 +387,11 @@ def score_boltz_mixed_batch(
                         "soft_pocket_ipsae": sp_ip,
                         **geom,
                     }
-                    res["fold_score"] = compute_boltz_fold_score(res)
+                    res["fold_score"] = compute_boltz_fold_score(res, struct_gate=struct_gate)
             cdir = cache_dir / cid
             cdir.mkdir(exist_ok=True, parents=True)
             (cdir / "result.json").write_text(json.dumps(res, indent=2))
-            out[(t, smi, use_pkt)] = res
+            out[raw_item] = res
     return out
 
 
@@ -346,12 +407,15 @@ def score_boltz_batch(
     steps: int = 20,
     seed: int = 29,
     write_pae: bool = False,
+    use_template: bool = False,
+    struct_gate: bool = True,
 ) -> dict[tuple[str, str], dict]:
     """Run ONE batched deterministic seeded Boltz-2 call over all uncached (target, smi) pairs."""
     mixed = score_boltz_mixed_batch(
         [(t, smi, use_pocket_constraint) for t, smi in pairs],
         assets, cache_dir, work_dir, tag,
         recycles=recycles, steps=steps, seed=seed, write_pae=write_pae,
+        use_template=use_template, struct_gate=struct_gate,
     )
     return {(t, smi): v for (t, smi, _), v in mixed.items()}
 

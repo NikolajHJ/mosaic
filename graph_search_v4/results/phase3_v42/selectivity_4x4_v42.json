@@ -1,0 +1,147 @@
+[
+  {
+    "home_target": "brd4",
+    "arm": "v42_2stage_union_N108",
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1sc(F)cc1F",
+    "dAffP": 0.6679,
+    "dIpSAE": 0.6732,
+    "matrix": {
+      "brd4": {
+        "aff_prob": 0.8562,
+        "aff_val": -1.668,
+        "ipsae": 0.8787
+      },
+      "21er": {
+        "aff_prob": 0.2343,
+        "aff_val": -0.045,
+        "ipsae": 0.4509
+      },
+      "4zzn": {
+        "aff_prob": 0.0701,
+        "aff_val": 0.246,
+        "ipsae": 0.1063
+      },
+      "9o0z": {
+        "aff_prob": 0.2604,
+        "aff_val": 0.583,
+        "ipsae": 0.0594
+      }
+    }
+  },
+  {
+    "home_target": "brd4",
+    "arm": "v42_blind_clust_N108",
+    "smi": "CCOc1sc(Cl)cc1Cn1c(O)cc(=O)c2sccc21",
+    "dAffP": 0.6945,
+    "dIpSAE": 0.5629,
+    "matrix": {
+      "brd4": {
+        "aff_prob": 0.9316,
+        "aff_val": -1.946,
+        "ipsae": 0.898
+      },
+      "21er": {
+        "aff_prob": 0.2546,
+        "aff_val": 0.239,
+        "ipsae": 0.7283
+      },
+      "4zzn": {
+        "aff_prob": 0.0893,
+        "aff_val": 1.262,
+        "ipsae": 0.2489
+      },
+      "9o0z": {
+        "aff_prob": 0.3674,
+        "aff_val": 0.18,
+        "ipsae": 0.0281
+      }
+    }
+  },
+  {
+    "home_target": "21er",
+    "arm": "v42_2stage_union_N108",
+    "smi": "CN(C(=O)c1cc(Cl)c2ccc(F)cc2c1O)c1cccc(C(N)=O)c1",
+    "dAffP": 0.4843,
+    "dIpSAE": 0.6491,
+    "matrix": {
+      "brd4": {
+        "aff_prob": 0.3819,
+        "aff_val": -0.944,
+        "ipsae": 0.2844
+      },
+      "21er": {
+        "aff_prob": 0.7917,
+        "aff_val": -1.768,
+        "ipsae": 0.8582
+      },
+      "4zzn": {
+        "aff_prob": 0.1898,
+        "aff_val": 0.842,
+        "ipsae": 0.321
+      },
+      "9o0z": {
+        "aff_prob": 0.3505,
+        "aff_val": 0.615,
+        "ipsae": 0.0219
+      }
+    }
+  },
+  {
+    "home_target": "4zzn",
+    "arm": "v42_2stage_union_N108",
+    "smi": "Cc1cccc(-n2cnnc2COC(F)(F)Cc2ccc(C)nc2)c1",
+    "dAffP": 0.2769,
+    "dIpSAE": 0.5024,
+    "matrix": {
+      "brd4": {
+        "aff_prob": 0.4116,
+        "aff_val": -1.026,
+        "ipsae": 0.4663
+      },
+      "21er": {
+        "aff_prob": 0.2064,
+        "aff_val": 0.616,
+        "ipsae": 0.3453
+      },
+      "4zzn": {
+        "aff_prob": 0.5513,
+        "aff_val": -0.774,
+        "ipsae": 0.7973
+      },
+      "9o0z": {
+        "aff_prob": 0.2053,
+        "aff_val": 0.729,
+        "ipsae": 0.0732
+      }
+    }
+  },
+  {
+    "home_target": "9o0z",
+    "arm": "v42_2stage_union_N108",
+    "smi": "Cc1ccc(C(CNC2CC2)Sc2nnnn2-c2ccc(C)cc2)cc1",
+    "dAffP": -0.0134,
+    "dIpSAE": -0.0893,
+    "matrix": {
+      "brd4": {
+        "aff_prob": 0.4413,
+        "aff_val": -0.739,
+        "ipsae": 0.3759
+      },
+      "21er": {
+        "aff_prob": 0.2225,
+        "aff_val": 0.4,
+        "ipsae": 0.3006
+      },
+      "4zzn": {
+        "aff_prob": 0.1386,
+        "aff_val": 0.246,
+        "ipsae": 0.0356
+      },
+      "9o0z": {
+        "aff_prob": 0.2541,
+        "aff_val": 0.64,
+        "ipsae": 0.1481
+      }
+    }
+  }
+]

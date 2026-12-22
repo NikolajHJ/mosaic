@@ -1,0 +1,128 @@
+{
+  "9o0z": {
+    "single_seq": {
+      "ipsae": 0.1036,
+      "pocket_ipsae": 0.1008,
+      "aff_prob": 0.6204,
+      "aff_val": 0.2885,
+      "in_pkt": 1.0,
+      "pb_pass": 0.5
+    },
+    "apo_template": {
+      "ipsae": 0.5864,
+      "pocket_ipsae": 0.5864,
+      "aff_prob": 0.6221,
+      "aff_val": 0.373,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    }
+  },
+  "21er": {
+    "single_seq": {
+      "ipsae": 0.8818,
+      "pocket_ipsae": 0.8818,
+      "aff_prob": 0.8546,
+      "aff_val": -0.4385,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.9029,
+      "pocket_ipsae": 0.9029,
+      "aff_prob": 0.8513,
+      "aff_val": -0.4255,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    }
+  },
+  "4zzn": {
+    "single_seq": {
+      "ipsae": 0.7193,
+      "pocket_ipsae": 0.7193,
+      "aff_prob": 0.7953,
+      "aff_val": -1.3905,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.6568,
+      "pocket_ipsae": 0.6568,
+      "aff_prob": 0.794,
+      "aff_val": -1.423,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    }
+  },
+  "brd4": {
+    "single_seq": {
+      "ipsae": 0.9119,
+      "pocket_ipsae": 0.9115,
+      "aff_prob": 0.9879,
+      "aff_val": -2.6995,
+      "in_pkt": 0.9677,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.9012,
+      "pocket_ipsae": 0.9002,
+      "aff_prob": 0.9879,
+      "aff_val": -2.7035,
+      "in_pkt": 0.9677,
+      "pb_pass": 1.0
+    }
+  },
+  "2p15full": {
+    "single_seq": {
+      "ipsae": 0.8368,
+      "pocket_ipsae": 0.8368,
+      "aff_prob": 0.6846,
+      "aff_val": -0.888,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.8717,
+      "pocket_ipsae": 0.8717,
+      "aff_prob": 0.4896,
+      "aff_val": -0.4275,
+      "in_pkt": 0.9844,
+      "pb_pass": 1.0
+    }
+  },
+  "3zmefull": {
+    "single_seq": {
+      "ipsae": 0.1376,
+      "pocket_ipsae": 0.1364,
+      "aff_prob": 0.3465,
+      "aff_val": 0.928,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.3114,
+      "pocket_ipsae": 0.311,
+      "aff_prob": 0.3909,
+      "aff_val": 0.9545,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    }
+  },
+  "5l2m": {
+    "single_seq": {
+      "ipsae": 0.0,
+      "pocket_ipsae": 0.0,
+      "aff_prob": 0.5622,
+      "aff_val": -0.298,
+      "in_pkt": 0.7222,
+      "pb_pass": 0.0
+    },
+    "apo_template": {
+      "ipsae": 0.0,
+      "pocket_ipsae": 0.0,
+      "aff_prob": 0.5891,
+      "aff_val": 0.2465,
+      "in_pkt": 0.0,
+      "pb_pass": 1.0
+    }
+  }
+}

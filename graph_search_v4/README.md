@@ -5,7 +5,8 @@ Clean, parsimonious, black-box ligand optimization driven directly by modern all
 ## Evolution Summary
 - **`v4.0` (Phase 1):** Replaced legacy `v3` Vina hill-climbing with an exact gray-box `TanimotoGP` + in-silico Graph GA crossover/mutation + Kriging Believer diverse batching; fixed silent QED/SA deletion, strained fused 3/4-membered aromatic rings, and unseeded ETKDG conformers.
 - **`v4.1` (Phase 2A & 2B):** Replaced flat saturated `ipTM` (`0.95–0.98`) with PAE-derived `pocket_ipSAE` (`write_pae=True`, zero extra GPU cost), upgraded `TanimotoGP` to exact MinMax Count-Tanimoto (3-level unary thermometer BLAS SGEMM) + physicochemical RBF (`w = 0.25`) + exact GLS constant prior mean (`+21%` prospective Spearman lift), added `GPBO-Union` (Graph GA + global library jumps under one GP), and added anti-artifact guards for ketene dithioacetals and unsaturated 7-membered thiazepines.
-- **`v4.2` (Phase 3 – Active):** Clustered Wave-0 anchor initialization (`4 diverse ZINC anchors × 3 local variants`), calibrated two-stage soft-pocket warm-start -> blind refinement (`delta_pkt` estimated empirically on top-3 elites at Wave 2), smooth `soft_pocket_ipsae` fallback (eliminating the `10 Å` zero cliff on buried pockets), and `N = 60 -> 120 -> 180` budget scaling vs classical pharma `Vina-500 -> Top-60 Boltz-2` virtual screening.
+- **`v4.2` (Phase 3):** Clustered Wave-0 anchor initialization (`4 diverse ZINC anchors × 3 local variants`), calibrated two-stage soft-pocket warm-start -> blind refinement (`delta_pkt` estimated empirically on top-3 elites at Wave 2), smooth `soft_pocket_ipsae` fallback, and `N = 60 -> 108` budget scaling vs classical pharma `Vina-500 -> Top-60 Boltz-2` virtual screening + `4×4` cross-target selectivity.
+- **`v4.3` (Phase 4):** Structural-confidence + PoseBusters 3D anti-hack gating (`struct_conf_gate`, killing Phase 3's `9O0Z` `pktIP = 0.018 / AffP = 0.692` exploit), 3 surgical zero-false-positive SMARTS (cyclopropanone, non-aromatic cyclic azo/tetrazoline, fulvene), and ligand-free apo-protein templating (`apo_template.cif`, `HETATM = 0`, `force: false`) tested head-to-head against published **DBMol (`arXiv:2607.19237`)** on `2P15full` and `3ZMEfull` plus `9O0Z` buried-tunnel rescue and Seed-2 multi-seed reproducibility.
 
 ---
 
@@ -79,3 +80,51 @@ Source: [oracle_ladder_2seed_3oracle_final.json](results/phase2b_oracle_ladder/o
 | `9O0Z` | Tier 1: `Protenix-Tiny v0.5.0` | 0.080 | 0.314 | +1.60 | 0.33 | 0.191 | -9.44 | **0.763** | **1.00** | +0.055 |
 | `9O0Z` | Tier 2: `Protenix-Base v1.0.0` | **0.081** | 0.197 | +0.67 | 0.34 | 0.171 | -9.04 | 0.620 | **1.00** | -0.113 |
 | `9O0Z` | **Tier 3: `Boltz-2 Blind`** | 0.040 | **0.508** | **-0.10** | 0.25 | 0.116 | -10.75 | 0.697 | 0.67 | -0.050 |
+
+---
+
+## Phase 3 (`v4.2`): Budget Scaling (`N = 60 -> 108`), Classical `Vina-500 -> Top-60 Boltz-2`, & `4×4` Selectivity
+Sources: [phase3_v42_budget_scaling_final.json](results/phase3_v42/phase3_v42_budget_scaling_final.json), [selectivity_4x4_v42.json](results/phase3_v42/selectivity_4x4_v42.json) (top-3 diverse mean; 2-seed blind HF Boltz-2 + unseen Protenix Base v1.0.0 + unseen 2-seed GNINA; zero Vina during `v4.2` search).
+
+| Target | Arm | Budget (BZ + Vina) | Blind ipSAE | Blind AffP | Blind AffV | inPkt | Unseen Protenix C | Unseen Vina | Unseen CNN | QED | SA | PB 3D |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `BRD4` | Crystal `(+)-JQ1` | – | 0.912 | 0.988 | -2.70 | 0.97 | 0.199 | -8.81 | 0.973 | 0.49 | 3.33 | 1.00 |
+| `BRD4` | `Vina-500 -> Top-60` | `60 + 500` | 0.663 | 0.840 | -1.73 | 0.82 | 0.178 | **-7.34** | 0.794 | 0.71 | 2.99 | 1.00 |
+| `BRD4` | `v42_2stage_union` | `60 / 108` (`0` Vina) | 0.852 / 0.855 | 0.800 / 0.822 | -1.39 / -1.67 | **1.00** | 0.146 / 0.145 | -6.87 / -6.69 | 0.872 / 0.894 | **0.80** | 3.23 | **1.00** |
+| `BRD4` | **`v42_blind_clust`** | `60 / 108` (`0` Vina) | 0.822 / **0.891** | 0.840 / **0.909** | -1.20 / **-1.80** | **1.00** | 0.176 / **0.181** | -5.70 / -6.20 | **0.948** / 0.899 | 0.77 | 3.29 | **1.00** |
+| `21ER` | Crystal (`21ER`, 2026) | – | 0.882 | 0.855 | -0.44 | 1.00 | 0.151 | -8.62 | 0.926 | 0.73 | 2.42 | 1.00 |
+| `21ER` | `Vina-500 -> Top-60` | `60 + 500` | 0.529 | 0.284 | -0.58 | 0.94 | 0.188 | -7.57 | 0.637 | 0.64 | 2.36 | 1.00 |
+| `21ER` | **`v42_2stage_union`** | `60 / 108` (`0` Vina) | 0.745 / **0.826** | 0.574 / **0.813** | -0.26 / **-1.63** | 0.97 / 0.80 | 0.220 / **0.261** | -6.73 / **-8.49** | 0.574 / **0.680** | 0.67 | 2.51 | 1.00 / 0.83 |
+| `4ZZN` | Crystal (`4ZZN`) | – | 0.719 | 0.795 | -1.39 | 1.00 | 0.075 | -7.36 | 0.952 | 0.76 | 2.39 | 1.00 |
+| `4ZZN` | `Vina-500 -> Top-60` | `60 + 500` | 0.657 | 0.456 | -0.56 | 1.00 | 0.084 | **-7.85** | **0.790** | 0.62 | 2.76 | 0.83 |
+| `4ZZN` | **`v42_2stage_union`** | `60 / 108` (`0` Vina) | 0.635 / **0.765** | 0.357 / **0.535** | -0.59 / **-0.93** | **1.00** | 0.093 / **0.112** | -7.53 / -7.17 | 0.821 / 0.749 | 0.67 | 2.81 | 0.83 |
+| `4ZZN` | `v42_blind_clust` (fulvene bug) | `108` (`0` Vina) | 0.380 | 0.588 | -1.01 | 0.99 | 0.086 | -6.91 | 0.486 | 0.68 | 3.27 | 0.83 |
+| `9O0Z` | Crystal (`9O0Z`, single-seq) | – | 0.104 | 0.620 | +0.29 | 1.00 | 0.158 | -12.60 | 0.823 | 0.62 | 2.64 | 0.50 |
+| `9O0Z` | `Vina-500 -> Top-60` | `60 + 500` | 0.092 | 0.415 | -0.22 | 0.92 | 0.113 | -11.18 | 0.650 | 0.68 | 2.55 | 0.67 |
+| `9O0Z` | `v42_2stage_union` (single-seq) | `108` (`0` Vina) | 0.061 | 0.205 | +0.10 | 0.93 | 0.082 | -9.10 | 0.503 | 0.70 | 3.07 | 0.33 |
+
+**`4×4` Cross-Target Selectivity (`N = 108` Top-1, 2-seed blind HF Boltz-2, zero off-target penalty):**
+- `BRD4` (`v42_blind_clust`): `on_AffP = 0.932`, **`dAffP = +0.695`**, `on_ipSAE = 0.898`, **`dIpSAE = +0.563`** (`v42_2stage_union`: `dAffP = +0.668, dIpSAE = +0.673`).
+- `21ER` (`v42_2stage_union`): `on_AffP = 0.792`, **`dAffP = +0.484`**, `on_ipSAE = 0.858`, **`dIpSAE = +0.649`**.
+- `4ZZN` (`v42_2stage_union`): `on_AffP = 0.551`, **`dAffP = +0.277`**, `on_ipSAE = 0.797`, **`dIpSAE = +0.502`**.
+
+---
+
+## Phase 4 (`v4.3`): Apo-Template Rescue (`9O0Z`), Direct DBMol Head-to-Head (`2P15full`, `3ZMEfull`), Anti-Hack Ablation (`4ZZN`), & Multi-Seed (`Seed 2`)
+Sources: [template_crystal_diagnostic.json](results/phase4_v43/template_crystal_diagnostic.json), [phase4_v43_dbmol_template_final.json](results/phase4_v43/phase4_v43_dbmol_template_final.json) (top-3 diverse mean; 2-seed blind HF Boltz-2 + unseen template-free Protenix Base v1.0.0 + unseen 2-seed GNINA; zero Vina in search).
+
+| Target | Arm | Oracle Budget | Blind ipSAE | Blind AffP | Blind AffV | inPkt | Unseen Protenix C | Unseen Vina | Unseen CNN | QED | SA | PB 3D |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `9O0Z` | Crystal (`apo_template.cif`) | – | 0.586 | 0.622 | +0.37 | 1.00 | 0.158 | -12.60 | 0.823 | 0.62 | 2.64 | 1.00 |
+| `9O0Z` | Phase 3 `v42` (single-seq) | `108` | 0.061 | 0.205 | +0.10 | 0.93 | 0.082 | -9.10 | 0.503 | 0.70 | 3.07 | 0.33 |
+| `9O0Z` | **`v43_2stage_tpl` (apo-tpl)** | `60 / 108` | **0.645** / 0.589 | 0.565 / **0.612** | -0.51 / **-0.64** | **1.00** | **0.205** / 0.203 | -8.98 / **-9.52** | 0.876 / **0.883** | **0.74** | **2.50** | **1.00** |
+| `3ZMEfull` | Crystal (`apo_template.cif`) | – | 0.311 | 0.391 | +0.95 | 1.00 | 0.110 | -7.10 | 0.921 | 0.72 | 2.46 | 1.00 |
+| `3ZMEfull` | Published `DBMol` (`arXiv:2607.19237`) | `2,048` | 0.114 | 0.500 | +0.05 | 0.97 | 0.090 | -6.51 | 0.469 | 0.68 | 2.27 | 0.33 |
+| `3ZMEfull` | **`v43_2stage_union` (apo-tpl)** | `60 / 108` | **0.250** / 0.123 | 0.609 / **0.679** | +0.19 / **-0.46** | **1.00** | **0.157** / 0.118 | **-7.61** / -7.49 | **0.842** / 0.797 | 0.70 | 3.01 | **1.00** / 0.83 |
+| `2P15full` | Crystal (`single-seq`) | – | 0.837 | 0.685 | -0.89 | 1.00 | 0.115 | -11.76 | 0.784 | 0.54 | 4.05 | 1.00 |
+| `2P15full` | Published `DBMol` (`arXiv:2607.19237`) | `2,048` | 0.258 | 0.426 | +0.26 | 0.98 | **0.112** | **-7.57** | 0.570 | 0.74 | 2.34 | 1.00 |
+| `2P15full` | **`v43_2stage_union`** | `60 / 108` | **0.435** / 0.301 | 0.634 / **0.666** | -0.37 / **-0.66** | **1.00** | 0.062 / 0.061 | -7.37 / -7.10 | **0.627** / 0.561 | 0.65 | 3.35 | **1.00** / 0.67 |
+| `4ZZN` | Phase 3 `v42_blind_clust` | `108` | 0.380 | 0.588 | -1.01 | 0.99 | 0.086 | -6.91 | 0.486 | 0.68 | 3.27 | 0.83 |
+| `4ZZN` | **`v43_blind_clust` (anti-hack)** | `60 / 108` | 0.685 / **0.691** | 0.358 / 0.575 | -1.13 / **-1.76** | **0.99** | **0.100** / 0.091 | **-8.22** / -8.02 | **0.788** / 0.687 | 0.71 | 3.40 | **1.00** |
+| `4ZZN` | `v43_2stage_union` (`Seed 2`) | `60 / 108` | 0.352 / 0.317 | 0.356 / 0.522 | -0.21 / -0.91 | 1.00 | 0.076 / **0.107** | -7.09 / -6.48 | **0.802** / 0.483 | 0.71 | 3.36 | 0.67 / 1.00 |
+| `21ER` | **`v43_2stage_union` (`Seed 2`)** | `60 / 108` | 0.600 / **0.740** | 0.503 / **0.607** | -0.29 / **-0.58** | **1.00** | **0.284** / 0.282 | -8.53 / **-9.58** | 0.771 / **0.960** | 0.66 | 3.24 | **1.00** |

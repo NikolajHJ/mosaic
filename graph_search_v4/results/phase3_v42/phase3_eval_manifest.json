@@ -1,0 +1,482 @@
+[
+  {
+    "key": "brd4_v42_2stage_union_N60_top1",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1cc(F)sc1F"
+  },
+  {
+    "key": "brd4_v42_2stage_union_N60_top2",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1cc(Cl)sn1"
+  },
+  {
+    "key": "brd4_v42_2stage_union_N60_top3",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1ccsc1"
+  },
+  {
+    "key": "brd4_v42_2stage_union_N108_top1",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1sc(F)cc1F"
+  },
+  {
+    "key": "brd4_v42_2stage_union_N108_top2",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "O=C(NCn1cc(F)c(=O)c2sccc21)c1ccc(F)s1"
+  },
+  {
+    "key": "brd4_v42_2stage_union_N108_top3",
+    "target": "brd4",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "O=C(NCn1ccc(=O)c2sccc21)c1cc(Cl)sc1F"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N60_top1",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "O=c1ccn(CCOc2ccsc2)c2ccsc12"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N60_top2",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "O=C(OCn1ccc(=O)c2sccc21)c1cccs1"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N60_top3",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "O=c1ccn(COCc2ccsc2)c2ccsc12"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N108_top1",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "CCOc1sc(Cl)cc1Cn1c(O)cc(=O)c2sccc21"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N108_top2",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "O=c1cc(O)n(Cc2cc(C(F)(F)F)sc2Cl)c2ccsc12"
+  },
+  {
+    "key": "brd4_v42_blind_clust_N108_top3",
+    "target": "brd4",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "COc1nc(Cn2c(O)cc(=O)c3sccc32)c(Cl)s1"
+  },
+  {
+    "key": "brd4_vina500_bz60_top1",
+    "target": "brd4",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1cc2c(cc1S(=O)(=O)N1CCCC1C(=O)NCc1ccccc1Cl)OC(C)C(=O)N2"
+  },
+  {
+    "key": "brd4_vina500_bz60_top2",
+    "target": "brd4",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cn1c(=O)oc2cc(S(=O)(=O)N3CCCC3c3ccc(F)cc3)ccc21"
+  },
+  {
+    "key": "brd4_vina500_bz60_top3",
+    "target": "brd4",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1cc(C(=O)Nc2ccc3c(c2)NC(=O)C(C)O3)c2c(C)noc2n1"
+  },
+  {
+    "key": "21er_v42_2stage_union_N60_top1",
+    "target": "21er",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "NC(=O)c1cccc(NC(=O)c2cc(Cl)c3ccc(F)cc3c2O)c1"
+  },
+  {
+    "key": "21er_v42_2stage_union_N60_top2",
+    "target": "21er",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "NCc1cc(NC(=O)c2cc(Cl)c3ccccc3c2O)ccc1F"
+  },
+  {
+    "key": "21er_v42_2stage_union_N60_top3",
+    "target": "21er",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "CNCc1cccc(NC(=O)c2cc(Cl)c3ccccc3c2O)c1"
+  },
+  {
+    "key": "21er_v42_2stage_union_N108_top1",
+    "target": "21er",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "CN(C(=O)c1cc(Cl)c2ccc(F)cc2c1O)c1cccc(C(N)=O)c1"
+  },
+  {
+    "key": "21er_v42_2stage_union_N108_top2",
+    "target": "21er",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "CN(C(=O)c1cc(Cl)c2ccccc2c1O)c1cccc(C(=O)NN2CCOCC2)c1"
+  },
+  {
+    "key": "21er_v42_2stage_union_N108_top3",
+    "target": "21er",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "CN(C(=O)c1cc(Cl)c2ccc(F)cc2c1O)c1cccc(CNN2CCOCC2)c1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N60_top1",
+    "target": "21er",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)C(C(=O)C(C)O)c2ccccc2)cc1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N60_top2",
+    "target": "21er",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)C(C(=O)CO)c2cccc(C)c2)cc1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N60_top3",
+    "target": "21er",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)C(c2ccccc2)C2CC2=O)cc1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N108_top1",
+    "target": "21er",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)C(C(=O)CO)c2ccc(Cl)c(Cl)c2)cc1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N108_top2",
+    "target": "21er",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)C(C(=O)N2CSC2)c2ccc(Cl)cc2O)cc1"
+  },
+  {
+    "key": "21er_v42_blind_clust_N108_top3",
+    "target": "21er",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "Cc1ccc(-n2nnnc2S(=O)(=O)N(C(=O)N2CCC2)c2ccc(Cl)cc2O)cc1C"
+  },
+  {
+    "key": "21er_vina500_bz60_top1",
+    "target": "21er",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "CC(O)C(NS(=O)(=O)c1ccc(Cl)c(Cl)c1)C(=O)Nc1ccc(C(C)(C)C)cc1"
+  },
+  {
+    "key": "21er_vina500_bz60_top2",
+    "target": "21er",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cc1cc(OCC(=O)Nc2ccc(-c3ccc(CO)o3)c(C)c2)ccc1Cl"
+  },
+  {
+    "key": "21er_vina500_bz60_top3",
+    "target": "21er",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1cccc2c(CC(=O)Nc3ccccc3C(=O)NC3CC3)c[nH]c12"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N60_top1",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1ccc(CC(F)(F)SCc2nnnn2-c2ccc(C)c(C)c2)cn1"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N60_top2",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cc1ccc(-n2nnnc2CSC(F)(F)Cc2cccnc2)cc1"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N60_top3",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1ccc(-n2nnnc2COC(F)(F)Cc2ccc(C)nc2)cc1"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N108_top1",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "Cc1cccc(-n2cnnc2COC(F)(F)Cc2ccc(C)nc2)c1"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N108_top2",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "Cc1ccc(-n2cnnc2COC(F)(F)Cc2cccnc2)cc1C"
+  },
+  {
+    "key": "4zzn_v42_2stage_union_N108_top3",
+    "target": "4zzn",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "Cc1ccc(CC(F)(F)SCc2nnnn2-c2ccc(C)c(C)c2)cn1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N60_top1",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Nc1ccc(C=C2C=CC(SCc3ccccc3)=C(n3cnnn3)C=C2)nc1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N60_top2",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Nc1ccc(C=C2C=CC=C(C(=Cc3ccc(N)cn3)c3ccccc3)C=C2)nc1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N60_top3",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Nc1ccc(C=C2C=CC=C(n3nnnc3SCc3ccccc3)C=C2)nc1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N108_top1",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "Nc1ccc(C=CC=C2C=NC(n3cncn3)=C2SCc2ccccc2)nc1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N108_top2",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "Nc1ccc(C=CC=C2C=CC(n3cnnn3)=C2SCc2ccccc2)nc1"
+  },
+  {
+    "key": "4zzn_v42_blind_clust_N108_top3",
+    "target": "4zzn",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "Nc1ccc(C=C2C=CC(SCc3ccccc3)=C(n3nnnc3Cl)C=C2)nc1"
+  },
+  {
+    "key": "4zzn_vina500_bz60_top1",
+    "target": "4zzn",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "CCc1ccccc1Nc1nc(N)nc(CN(C)CC2COc3ccccc3O2)n1"
+  },
+  {
+    "key": "4zzn_vina500_bz60_top2",
+    "target": "4zzn",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "COc1ccccc1CN1CC(C(=O)NCc2noc(-c3ccccc3)n2)CCC1=O"
+  },
+  {
+    "key": "4zzn_vina500_bz60_top3",
+    "target": "4zzn",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1ccc(-n2nccc2NC(=O)c2cccc(-c3ccoc3)c2)nn1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N60_top1",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1ccc(C(CNC2CC2)Sc2nnnn2-c2ccc(C)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N60_top2",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "CNCC(Sc1ccc(C)cc1Cl)c1ccc(CN)cc1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N60_top3",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "COC(=O)NC(=O)c1ccc(C(CNC2CC2=O)Sc2ccc(O)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N108_top1",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "Cc1ccc(C(CNC2CC2)Sc2nnnn2-c2ccc(C)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N108_top2",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "Cc1ccc(SC(CNC2CC2=O)c2ccc(C(N)=O)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_2stage_union_N108_top3",
+    "target": "9o0z",
+    "arm": "v42_2stage_union_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "NCc1ccc(C(CNC2CC2=O)Sc2ccc(O)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N60_top1",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1ccc(C(CNC2CC2)Sc2nnnn2-c2ccc(C)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N60_top2",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cc1ccc(-n2nnnc2SC(C)c2ccccc2C2CC2=O)cc1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N60_top3",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "Cc1ccc(-n2nnnc2SC(CNC2CC2=O)c2ccccc2F)cc1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N108_top1",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 1,
+    "smi": "Cc1cccc(-c2ccc(C3C=CC(C4CC4=O)=CC3)cc2)c1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N108_top2",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 2,
+    "smi": "Cc1ccc(C(CNC2CC2)Sc2nnnn2-c2ccc(C)cc2)cc1"
+  },
+  {
+    "key": "9o0z_v42_blind_clust_N108_top3",
+    "target": "9o0z",
+    "arm": "v42_blind_clust_N108",
+    "budget": 108,
+    "rank": 3,
+    "smi": "N#Cc1ccc(-c2ccc(C3C=CC(C4CC4=O)=CC3)cc2)cc1"
+  },
+  {
+    "key": "9o0z_vina500_bz60_top1",
+    "target": "9o0z",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 1,
+    "smi": "Cc1ccc(-n2nccc2NC(=O)c2cccc(-c3ccoc3)c2)nn1"
+  },
+  {
+    "key": "9o0z_vina500_bz60_top2",
+    "target": "9o0z",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 2,
+    "smi": "Cc1cc(Cl)ccc1NC(=O)c1cccc(S(=O)(=O)N2CCCCC2C)c1"
+  },
+  {
+    "key": "9o0z_vina500_bz60_top3",
+    "target": "9o0z",
+    "arm": "vina500_bz60_N60",
+    "budget": 60,
+    "rank": 3,
+    "smi": "CS(=O)(=O)c1ccc(-c2cccc3c2OC(CNC(=O)Cc2ccc(Cl)cc2)C3)cc1"
+  }
+]

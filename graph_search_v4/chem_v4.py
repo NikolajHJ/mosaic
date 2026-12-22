@@ -85,6 +85,9 @@ FORBIDDEN_SMARTS_STR = (
     "[#8]=[#6]=[#8]",                      # CO2-like
     "[#6]=[#6]([#16])[#16]",               # ketene dithioacetal (reactive/non-drug-like)
     "[#16;r7]-[#6;r7]=[#6,#7;r7]",         # unsaturated 7-membered thiepine/thiazepine artifact (allows JQ1)
+    "[#6;r3]=[#8,#16,#7]",                 # cyclopropanone / cyclopropanimine (ultra-strained electrophile)
+    "[#7;R;!a]=[#7;R;!a]",                 # non-aromatic cyclic azo / tetrazoline (allows aromatic triazoles/tetrazoles)
+    "[#6;r5;!a]=[#6;!R]",                  # fulvene / exocyclic cyclopentadiene polyene (Michael/DA electrophile)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 

@@ -36,12 +36,15 @@ def main():
         "c1cc2c(-c3sc4nc3-4)c3c(-c4c5nc-5c5[nH]ccc45)c-3c2nn1",
         "Nc1ncc2cnc(-c3cc(-c4nc5nc-5c4-c4ccncc4)c4cnc5c(c4c3)C=NC=CN5)nc2n1",
         "Cc1occc1-c1ccc(-c2cccnc2-c2cc3ccoc3cc2-c2coc(-c3cnco3)c2)cc1",  # 7 aromatic rings
+        "Nc1ccc(C=CC=C2C=NC(n3cncn3)=C2SCc2ccccc2)nc1",  # Phase 3 4ZZN fulvene
+        "Cc1cccc(-c2ccc(C3C=CC(C4CC4=O)=CC3)cc2)c1",    # Phase 3 9O0Z cyclopropanone
+        "CCc1ccc(C2N=NN=C2Sc2ccc(C#N)cc2)cc1",          # Phase 3 9O0Z tetrazoline
     ]
     for msmi in monsters:
         m = Chem.MolFromSmiles(msmi)
         assert m is not None
         assert cv4.has_forbidden_motif(m), f"FAILED to block monster: {msmi}"
-    print("[PASS 1] All 4 strained / poly-aromatic Stage 11-14 monsters cleanly rejected!")
+    print(f"[PASS 1] All {len(monsters)} strained / fulvene / cyclopropanone / tetrazoline artifacts cleanly rejected!")
 
     # 2. Real drugs pass grammar cleanly
     jq1 = "Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=NC(CC(=O)OC(C)(C)C)c1nnc(C)n1-2"
@@ -122,7 +125,17 @@ def main():
     fs_low = orc.compute_boltz_fold_score({"status": "ok", "iptm": 0.98, "pocket_ipsae": 0.25, "aff_prob": 0.5, "aff_val": 0.0, "in_pocket_atom_frac": 1.0})
     fs_hi = orc.compute_boltz_fold_score({"status": "ok", "iptm": 0.98, "pocket_ipsae": 0.85, "aff_prob": 0.5, "aff_val": 0.0, "in_pocket_atom_frac": 1.0})
     assert fs_hi - fs_low > 0.15, f"pocket_ipsae failed to separate scores: {fs_low} vs {fs_hi}"
-    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), and pocket_ipSAE ({fs_low:.3f} vs {fs_hi:.3f}) all PASS!")
+    # Test v4.3 anti-hack structural-confidence & PoseBusters gate (exact 9O0Z Phase 3 exploit!)
+    fs_hack = orc.compute_boltz_fold_score({
+        "status": "ok", "iptm": 0.45, "pocket_ipsae": 0.018, "soft_pocket_ipsae": 0.018,
+        "aff_prob": 0.692, "aff_val": -0.01, "in_pocket_atom_frac": 1.0, "geom_pb_pass": False,
+    })
+    fs_real = orc.compute_boltz_fold_score({
+        "status": "ok", "iptm": 0.62, "pocket_ipsae": 0.402, "soft_pocket_ipsae": 0.402,
+        "aff_prob": 0.267, "aff_val": 0.42, "in_pocket_atom_frac": 1.0, "geom_pb_pass": True,
+    })
+    assert fs_hack < 0.08 and fs_real > 0.30, f"v4.3 anti-hack gate failed: hack={fs_hack} vs real={fs_real}"
+    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), pocket_ipSAE ({fs_low:.3f} vs {fs_hi:.3f}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace
     sample_pdbs = list(Path("/workspace/stage14/waves").glob("wave_001/boltz_out/boltz_results_*/predictions/*/*_model_0.pdb"))
