@@ -63,8 +63,31 @@ from v2_iter2c_tangent_stitch import (  # noqa: E402
 )
 
 RDLogger.DisableLog("rdApp.*")
-PROTENIX_PY = Path("/opt/bachelor-latent-study-20261217/official-px/venv/bin/python")
-PX_HELPER = Path("/opt/rep_stitching_20261220/scripts/mypc_protenix_trunk_helper.py")
+PROTENIX_PY = Path(os.environ.get("APTS_PROTENIX_PY", "/opt/bachelor-latent-study-20261217/official-px/venv/bin/python"))
+PX_HELPER = Path(os.environ.get("APTS_PX_HELPER", str(SCRIPT_DIR / "mypc_protenix_trunk_helper.py")))
+
+
+def apply_covmatch_to_jacobian(U_tr: torch.Tensor, Y_tr: torch.Tensor, W_ridge: torch.Tensor, cm_blend: float = 0.80) -> torch.Tensor:
+    """Bures-Wasserstein covariance coloring of Ridge output Jacobian (Iter 9A +15% winner on 2P15)."""
+    Ud, Yd = U_tr.double(), Y_tr.double()
+    Uc = Ud - Ud.mean(0, keepdim=True)
+    Yc = Yd - Yd.mean(0, keepdim=True)
+    Yhc = Uc @ W_ridge.double()
+    Yhc = Yhc - Yhc.mean(0, keepdim=True)
+    n, d = max(len(Yc) - 1, 1), Yc.shape[1]
+    reg = 0.05
+    C_yh = (Yhc.T @ Yhc) / n
+    C_yt = (Yc.T @ Yc) / n
+    C_yh = 0.5 * (C_yh + C_yh.T) + reg * (C_yh.trace() / d) * torch.eye(d, dtype=torch.float64)
+    C_yt = 0.5 * (C_yt + C_yt.T) + reg * (C_yt.trace() / d) * torch.eye(d, dtype=torch.float64)
+    eh, Vh_c = torch.linalg.eigh(C_yh)
+    Ch_h = (Vh_c * eh.clamp_min(1e-8).sqrt()[None, :]) @ Vh_c.T
+    Ch_mh = (Vh_c * eh.clamp_min(1e-8).rsqrt()[None, :]) @ Vh_c.T
+    M = 0.5 * (Ch_h @ C_yt @ Ch_h + (Ch_h @ C_yt @ Ch_h).T)
+    em, Vm = torch.linalg.eigh(M)
+    T_bw = Ch_mh @ ((Vm * em.clamp_min(1e-8).sqrt()[None, :]) @ Vm.T) @ Ch_mh
+    W_cm = W_ridge.double() @ ((1.0 - cm_blend) * torch.eye(d, dtype=torch.float64) + cm_blend * T_bw)
+    return W_cm.float()
 
 
 def extract_protenix_trunks_subproc(
@@ -151,6 +174,8 @@ def main():
     ap.add_argument("--px-cycle", type=int, default=2)
     ap.add_argument("--gamma-z", type=float, default=0.65)
     ap.add_argument("--beta-chem", type=float, default=0.50)
+    ap.add_argument("--fusion-dim", type=int, default=160, choices=[64, 160], help="Total PCA dims for fused_compact (160=80+80, 64=32+32 for small N)")
+    ap.add_argument("--bridge-op", default="plain_ridge", choices=["plain_ridge", "covmatch"], help="Local-delta Jacobian operator W_{U->Z}")
     ap.add_argument("--arms", nargs="+", default=["JointTangentAPTS", "TangentAPTS_Ridge"])
     ap.add_argument("--arm-prefix", default="")
     ap.add_argument("--include-crystal", action="store_true")
@@ -281,8 +306,9 @@ def main():
     all_bridge_smis = [s for s, o in zip(all_bridge_smis, ok_br) if o]
     Z_all_br = Z_all_br[ok_br]
     if args.trunk_family == "fused_compact":
-        pbz = build_pocket_pca([trunk_cache[s]["bz"] for s in all_bridge_smis], k_zpl=48, k_sp=16, k_sl=16)
-        ppx = build_pocket_pca([trunk_cache[s]["px"] for s in all_bridge_smis], k_zpl=48, k_sp=16, k_sl=16)
+        kz, ks, kl = (20, 6, 6) if args.fusion_dim == 64 else (48, 16, 16)
+        pbz = build_pocket_pca([trunk_cache[s]["bz"] for s in all_bridge_smis], k_zpl=kz, k_sp=ks, k_sl=kl)
+        ppx = build_pocket_pca([trunk_cache[s]["px"] for s in all_bridge_smis], k_zpl=kz, k_sp=ks, k_sl=kl)
         r_bz = max(float(pbz([trunk_cache[s]["bz"] for s in all_bridge_smis]).norm(dim=1).mean().item()), 1e-6)
         r_px = max(float(ppx([trunk_cache[s]["px"] for s in all_bridge_smis]).norm(dim=1).mean().item()), 1e-6)
 
@@ -334,6 +360,8 @@ def main():
                 j_med = float(np.median(list(j_map.values())))
                 w_br = torch.tensor([3.0 if j_map.get(s, -99.0) > j_med else 1.0 for s in br_smis], dtype=torch.float32)
                 W_u2z, br_r2 = fit_ridge_jacobian(U_br, br_Z, weights=w_br)
+                if args.bridge_op == "covmatch":
+                    W_u2z = apply_covmatch_to_jacobian(U_br, br_Z, W_u2z, cm_blend=0.80)
 
                 if raw_arm == "TangentAPTS_Ridge":
                     init_u = (U_p[top12] / u_rms) + 0.05 * torch.randn_like(U_p[top12])

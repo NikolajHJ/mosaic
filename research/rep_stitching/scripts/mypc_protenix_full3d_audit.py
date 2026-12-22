@@ -24,13 +24,15 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-OFFICIAL_PX = Path("/opt/bachelor-latent-study-20261217/official-px")
+OFFICIAL_PX = Path(os.environ.get("APTS_PROTENIX_ROOT", "/opt/bachelor-latent-study-20261217/official-px"))
 os.environ["LAYERNORM_TYPE"] = "torch"
 os.environ["FUSED_DROPOUT_RESIDUAL"] = "False"
 os.environ["PROTENIX_ROOT_DIR"] = str(OFFICIAL_PX)
 
-sys.path.insert(0, str(OFFICIAL_PX / "feature-deps"))
-sys.path.insert(0, "/opt/rep_stitching_20261220")
+if (OFFICIAL_PX / "feature-deps").exists():
+    sys.path.insert(0, str(OFFICIAL_PX / "feature-deps"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, os.environ.get("APTS_ROOT", "/opt/rep_stitching_20261220"))
 
 import numpy as np
 import torch
@@ -65,9 +67,15 @@ def _seeded_embed(mol, *args, **kwargs):
 
 
 def get_fixture_dir(target: str) -> Path:
-    if target == "brd4":
-        return Path("/opt/bachelor-latent-study-20261217/brd4-benchmark-20261218/fixture")
-    return Path(f"/opt/bachelor-latent-study-20261217/dbmol7-fixtures/{target}")
+    froot = Path(os.environ.get("APTS_FIXTURES", "/opt/bachelor-latent-study-20261217"))
+    for cand in [
+        froot / "dbmol7-fixtures" / target,
+        froot / target,
+        froot / "brd4-benchmark-20261218" / "fixture" if target == "brd4" else Path("/nonexistent"),
+    ]:
+        if (cand / "pocket.json").exists():
+            return cand
+    return froot / "dbmol7-fixtures" / target
 
 
 def exp_crystal_contacts(target: str, cutoff: float = 4.0) -> set[int]:
@@ -213,7 +221,8 @@ def main():
             print(f"\n=== [Protenix Full-3D {tgt.upper()}] todo={len(todo_smis)}/{len(uniq_smis)} (len={n_protein}, exp_cryst={len(exp_c)}) ===", flush=True)
 
             if todo_smis:
-                msa_p = Path(f"/opt/rep_stitching_20261220/msas/{tgt}.a3m")
+                msa_dir = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
+                msa_p = msa_dir / f"{tgt}.a3m"
                 pchain = {"sequence": seq, "count": 1}
                 if msa_p.exists() and msa_p.stat().st_size > 100:
                     pchain["unpairedMsaPath"] = str(msa_p)

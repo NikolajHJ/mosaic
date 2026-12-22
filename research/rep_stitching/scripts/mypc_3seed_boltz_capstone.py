@@ -15,7 +15,8 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/opt/rep_stitching_20261220")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, os.environ.get("APTS_ROOT", "/opt/rep_stitching_20261220"))
 from mypc_heldout_boltz42_audit import (
     BOLTZ_BIN,
     compute_ipsae_from_pae,
@@ -23,12 +24,12 @@ from mypc_heldout_boltz42_audit import (
     parse_pdb_contacts,
 )
 from mypc_gpu_oracle_worker import (
+    BOLTZ_CACHE,
+    ROOT,
     atomic_write,
     check_boltz2_pdb_geometry_clash,
     get_pocket_json,
 )
-
-BOLTZ_CACHE = Path("/opt/bachelor-research-20261022/assets/boltz-cache")
 
 
 def main():
@@ -73,7 +74,7 @@ def main():
             pass
 
     targets = sorted({r["target"].lower() for r in rows})
-    work_root = Path(f"/opt/rep_stitching_20261220/work/capstone3s_{os.getpid()}")
+    work_root = ROOT / f"work/capstone3s_{os.getpid()}"
     work_root.mkdir(parents=True, exist_ok=True)
 
     try:

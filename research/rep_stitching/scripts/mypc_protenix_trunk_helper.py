@@ -13,13 +13,15 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-OFFICIAL_PX = Path("/opt/bachelor-latent-study-20261217/official-px")
+OFFICIAL_PX = Path(os.environ.get("APTS_PROTENIX_ROOT", "/opt/bachelor-latent-study-20261217/official-px"))
 os.environ["LAYERNORM_TYPE"] = "torch"
 os.environ["FUSED_DROPOUT_RESIDUAL"] = "False"
 os.environ["PROTENIX_ROOT_DIR"] = str(OFFICIAL_PX)
 
-sys.path.insert(0, str(OFFICIAL_PX / "feature-deps"))
-sys.path.insert(0, "/opt/rep_stitching_20261220")
+if (OFFICIAL_PX / "feature-deps").exists():
+    sys.path.insert(0, str(OFFICIAL_PX / "feature-deps"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, os.environ.get("APTS_ROOT", "/opt/rep_stitching_20261220"))
 
 import numpy as np
 import torch
@@ -109,7 +111,8 @@ def main():
     seq = pkt["protein_sequence"]
     n_protein = len(seq)
 
-    msa_p = Path(f"/opt/rep_stitching_20261220/msas/{args.target.lower()}.a3m")
+    msa_dir = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
+    msa_p = msa_dir / f"{args.target.lower()}.a3m"
     use_msa = msa_p.exists() and msa_p.stat().st_size > 100
     model, config, device, dtype = load_protenix_model(args.family, n_cycle=args.n_cycle, seed=args.seed, use_msa=use_msa)
     pidx = torch.tensor(sorted({int(r["sequence_position"]) - 1 for r in pkt["residues"]}), device=device, dtype=torch.long)

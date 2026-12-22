@@ -20,9 +20,11 @@ from rdkit import Chem, RDLogger
 from rdkit.Chem import Descriptors, QED
 from rdkit.Contrib.SA_Score import sascorer
 
-sys.path.insert(0, "/opt/rep_stitching_20261220")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, os.environ.get("APTS_ROOT", "/opt/rep_stitching_20261220"))
 from mypc_gpu_oracle_worker import (
     BOLTZ_CACHE,
+    FIXTURE_ROOT,
     ROOT,
     atomic_write,
     check_boltz2_pdb_geometry_clash,
@@ -30,13 +32,18 @@ from mypc_gpu_oracle_worker import (
 )
 
 RDLogger.DisableLog("rdApp.*")
-BOLTZ_BIN = Path("/opt/bachelor-research-20261022/venv-boltz/bin/boltz")
+BOLTZ_BIN = Path(os.environ.get("APTS_BOLTZ_BIN", "/opt/bachelor-research-20261022/venv-boltz/bin/boltz"))
 
 
 def get_fixture_dir(target: str) -> Path:
-    if target == "brd4":
-        return Path("/opt/bachelor-latent-study-20261217/brd4-benchmark-20261218/fixture")
-    return Path(f"/opt/bachelor-latent-study-20261217/dbmol7-fixtures/{target}")
+    for cand in [
+        FIXTURE_ROOT / "dbmol7-fixtures" / target,
+        FIXTURE_ROOT / target,
+        FIXTURE_ROOT / "brd4-benchmark-20261218" / "fixture" if target == "brd4" else Path("/nonexistent"),
+    ]:
+        if (cand / "pocket.json").exists():
+            return cand
+    return FIXTURE_ROOT / "dbmol7-fixtures" / target
 
 
 def parse_pdb_contacts(pdb_path: Path, cutoff: float = 4.0):

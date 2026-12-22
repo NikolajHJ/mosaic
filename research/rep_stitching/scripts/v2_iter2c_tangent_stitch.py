@@ -83,6 +83,13 @@ def build_cats():
 
 
 def get_fixture_dir(target: str) -> Path:
+    for cand in [
+        FIXTURE_ROOT / "dbmol7-fixtures" / target,
+        FIXTURE_ROOT / target,
+        FIXTURE_ROOT / "brd4-benchmark-20261218" / "fixture" if target == "brd4" else Path("/nonexistent"),
+    ]:
+        if (cand / "pocket.json").exists():
+            return cand
     if target == "brd4":
         return FIXTURE_ROOT / "brd4-benchmark-20261218" / "fixture"
     return FIXTURE_ROOT / "dbmol7-fixtures" / target

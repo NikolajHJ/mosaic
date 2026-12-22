@@ -24,9 +24,9 @@ from unittest.mock import patch
 
 os.environ["LAYERNORM_TYPE"] = "torch"
 os.environ["FUSED_DROPOUT_RESIDUAL"] = "False"
-os.environ["PROTENIX_ROOT_DIR"] = "/opt/bachelor-latent-study-20261217/official-px"
+os.environ.setdefault("PROTENIX_ROOT_DIR", os.environ.get("APTS_PROTENIX_ROOT", "/opt/bachelor-latent-study-20261217/official-px"))
 
-sys.path.insert(0, "/opt/bachelor-latent-study-20261217/fixed_pc")
+sys.path.insert(0, os.environ.get("APTS_FIXED_PC", "/opt/bachelor-latent-study-20261217/fixed_pc"))
 
 import numpy as np
 from rdkit import Chem, RDLogger, rdBase
@@ -35,10 +35,11 @@ from archive_code.ip_score import ligand_ipsae
 
 RDLogger.DisableLog("rdApp.*")
 
-ROOT = Path("/opt/rep_stitching_20261220")
-BOLTZ_PY = Path("/opt/bachelor-research-20261022/venv-boltz/bin/python")
-BOLTZ_READOUT = Path("/opt/bachelor-latent-study-20261217/fixed_pc/boltz_fixed_readout.py")
-BOLTZ_CACHE = Path("/opt/bachelor-research-20261022/assets/boltz-cache")
+ROOT = Path(os.environ.get("APTS_ROOT", "/opt/rep_stitching_20261220"))
+BOLTZ_PY = Path(os.environ.get("APTS_BOLTZ_PY", "/opt/bachelor-research-20261022/venv-boltz/bin/python"))
+BOLTZ_READOUT = Path(os.environ.get("APTS_FIXED_PC", "/opt/bachelor-latent-study-20261217/fixed_pc")) / "boltz_fixed_readout.py"
+BOLTZ_CACHE = Path(os.environ.get("APTS_BOLTZ_CACHE", "/opt/bachelor-research-20261022/assets/boltz-cache"))
+FIXTURE_ROOT = Path(os.environ.get("APTS_FIXTURES", "/opt/bachelor-latent-study-20261217"))
 
 VDW_RADII = {
     "H": 1.20, "C": 1.70, "N": 1.55, "O": 1.52, "F": 1.47,
@@ -56,11 +57,14 @@ def _seeded_embed(mol, *args, **kwargs):
 
 
 def get_pocket_json(target: str) -> dict:
-    if target == "brd4":
-        p = Path("/opt/bachelor-latent-study-20261217/brd4-benchmark-20261218/fixture/pocket.json")
-    else:
-        p = Path(f"/opt/bachelor-latent-study-20261217/dbmol7-fixtures/{target}/pocket.json")
-    return json.loads(p.read_text())
+    for cand in [
+        FIXTURE_ROOT / "dbmol7-fixtures" / target / "pocket.json",
+        FIXTURE_ROOT / target / "pocket.json",
+        FIXTURE_ROOT / "brd4-benchmark-20261218" / "fixture" / "pocket.json" if target == "brd4" else Path("/nonexistent"),
+    ]:
+        if cand.exists():
+            return json.loads(cand.read_text())
+    raise FileNotFoundError(f"Missing pocket.json for {target} under {FIXTURE_ROOT}")
 
 
 def check_boltz2_pdb_geometry_clash(pdb_path: Path, canonical_smiles: str) -> dict:
