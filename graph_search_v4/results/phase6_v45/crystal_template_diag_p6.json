@@ -1,0 +1,40 @@
+{
+  "9tht": {
+    "single_seq": {
+      "ipsae": 0.1068,
+      "pocket_ipsae": 0.0983,
+      "aff_prob": 0.2609,
+      "aff_val": -0.1175,
+      "in_pkt": 0.5442,
+      "pb_pass": 0.0
+    },
+    "apo_template": {
+      "ipsae": 0.3133,
+      "pocket_ipsae": 0.2967,
+      "aff_prob": 0.2475,
+      "aff_val": -0.093,
+      "in_pkt": 0.9853,
+      "pb_pass": 1.0
+    },
+    "use_template": true
+  },
+  "36en": {
+    "single_seq": {
+      "ipsae": 0.7883,
+      "pocket_ipsae": 0.7883,
+      "aff_prob": 0.425,
+      "aff_val": -0.78,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "apo_template": {
+      "ipsae": 0.8521,
+      "pocket_ipsae": 0.8521,
+      "aff_prob": 0.4214,
+      "aff_val": -0.7795,
+      "in_pkt": 1.0,
+      "pb_pass": 1.0
+    },
+    "use_template": false
+  }
+}
