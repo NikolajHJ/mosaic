@@ -1,0 +1,116 @@
+{
+  "target": "21er",
+  "trunk_mode": "blind",
+  "n_bridge": 222,
+  "n_noise_pairs": 64,
+  "conformer_noise_ratio": 0.0519,
+  "snr_max": 64922.79,
+  "snr_n_gt1": 211,
+  "r1_gp_h_loo_r2": 0.1891,
+  "cv_8fold_telemetry": {
+    "PlainRidge": {
+      "cv_r1": 0.3649,
+      "cv_r5": 0.7342,
+      "cv_fve": 0.241,
+      "cv_local_delta_cos": 0.564
+    },
+    "CovMatch_BW": {
+      "cv_r1": 0.3829,
+      "cv_r5": 0.7523,
+      "cv_fve": 0.1011,
+      "cv_local_delta_cos": 0.5687
+    },
+    "StandardZCA_Ridge": {
+      "cv_r1": 0.027,
+      "cv_r5": 0.1847,
+      "cv_fve": -1.4054,
+      "cv_local_delta_cos": 0.4436
+    },
+    "NW_NoiseWhitened": {
+      "cv_r1": 0.027,
+      "cv_r5": 0.1892,
+      "cv_fve": -1.4281,
+      "cv_local_delta_cos": 0.4424
+    },
+    "EB_Wiener": {
+      "cv_r1": 0.2973,
+      "cv_r5": 0.6847,
+      "cv_fve": 0.2069,
+      "cv_local_delta_cos": 0.5362
+    },
+    "Maiorca2024_IRP": {
+      "cv_r1": 0.036,
+      "cv_r5": 0.1036,
+      "cv_fve": -0.1006,
+      "cv_local_delta_cos": 0.1987
+    }
+  },
+  "r1_tangent_cos_to_PlainRidge": {
+    "PlainRidge": 1.0,
+    "CovMatch_BW": 0.9337,
+    "StandardZCA_Ridge": 0.7536,
+    "NW_NoiseWhitened": 0.7549,
+    "EB_Wiener": 0.985,
+    "Maiorca2024_IRP": 0.2749,
+    "PlainRidge_MagPres": 1.0
+  },
+  "r1_raw_rel_l2_to_PlainRidge": {
+    "PlainRidge": 0.0,
+    "CovMatch_BW": 0.9764,
+    "StandardZCA_Ridge": 0.6564,
+    "NW_NoiseWhitened": 0.6544,
+    "EB_Wiener": 0.1675,
+    "Maiorca2024_IRP": 1.0419,
+    "PlainRidge_MagPres": 0.0
+  },
+  "r1_raw_norm_ratio_to_PlainRidge": {
+    "PlainRidge": 1.0,
+    "CovMatch_BW": 1.8411,
+    "StandardZCA_Ridge": 0.8387,
+    "NW_NoiseWhitened": 0.8406,
+    "EB_Wiener": 0.9974,
+    "Maiorca2024_IRP": 0.6302,
+    "PlainRidge_MagPres": 1.0
+  },
+  "r1_fit_meta": {
+    "PlainRidge": {
+      "alpha": 1.0,
+      "loo_r2": 0.265
+    },
+    "CovMatch_BW": {
+      "alpha": 1.0,
+      "loo_r2": 0.265,
+      "cm_blend": 0.8
+    },
+    "StandardZCA_Ridge": {
+      "alpha": 1.0,
+      "loo_r2": 0.1704
+    },
+    "NW_NoiseWhitened": {
+      "alpha": 1.0,
+      "loo_r2": 0.1733,
+      "eta": 0.85
+    },
+    "EB_Wiener": {
+      "tau": 4.0,
+      "alpha": 1.0,
+      "loo_r2": 0.2659
+    },
+    "Maiorca2024_IRP": {
+      "n_anc": 192
+    },
+    "PlainRidge_MagPres": {
+      "alpha": 1.0,
+      "loo_r2": 0.265
+    }
+  },
+  "active_ops_run": [
+    "PlainRidge",
+    "CovMatch_BW",
+    "StandardZCA_Ridge",
+    "NW_NoiseWhitened",
+    "EB_Wiener",
+    "Maiorca2024_IRP",
+    "PlainRidge_MagPres"
+  ]
+}

@@ -227,13 +227,41 @@ class SimpleRBFGP:
         return self.y_mean + self.y_std * mu, self.y_std * var.sqrt()
 
 
-def optimize_gp_starts(gp: SimpleRBFGP, X_starts: torch.Tensor, steps: int = 80, lr: float = 0.05, kappa: float = 0.35, max_radius: float = 2.5):
-    """Gradient ascent on GP UCB (mu + kappa*std) starting from top folded leads."""
+def optimize_gp_starts(
+    gp: SimpleRBFGP,
+    X_starts: torch.Tensor,
+    steps: int = 80,
+    lr: float = 0.05,
+    kappa: float = 0.35,
+    max_radius: float = 2.5,
+    opt_mode: str = "adam",
+    d_u: Optional[int] = None,
+):
+    """Gradient ascent on GP UCB (mu + kappa*std) starting from top folded leads.
+
+    - opt_mode='adam'       : original coordinate-wise Adam (can inject noise across 20k dims).
+    - opt_mode='exact_span' : exact normalized gradient ascent (Representer-Theorem span-preserving,
+                              zero orthogonal noise in 20k dims, balanced U vs Z step magnitudes).
+    """
     X0 = X_starts.float().detach().clone()
     d2 = torch.cdist(gp.X, gp.X, p=2.0)
     med_step = float(torch.median(d2[d2 > 0]).item()) if (d2 > 0).any() else 1.0
     max_move = max_radius * med_step
     X = X0.clone().requires_grad_(True)
+    if opt_mode == "exact_span":
+        step_size = (max_move / max(steps, 1)) * 1.8
+        for _ in range(steps):
+            mu, sd = gp.predict(X)
+            obj = (mu + kappa * sd).sum()
+            grad = torch.autograd.grad(obj, X)[0]
+            with torch.no_grad():
+                gn = grad.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                X.add_(step_size * (grad / gn))
+                delta = X - X0
+                dn = delta.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                X.copy_(X0 + delta * (dn.clamp(max=max_move) / dn))
+        return X.detach()
+
     opt = torch.optim.Adam([X], lr=lr * max(med_step / max(math.sqrt(X.shape[1]), 1.0), 1e-3))
     for _ in range(steps):
         opt.zero_grad()
@@ -484,15 +512,16 @@ def run_diag_grid(args):
     out_dir.mkdir(parents=True, exist_ok=True)
 
     Z_50k = bank["Z_50k"].float()
-    strict_mask = bank["strict_clean"].bool()
-    Z_grel_bank = Z_50k[strict_mask]  # Clean strict drug-like gallery for GREL
-    mu_coati = bank["mu_coati"].double()
-    Sigma_coati = bank["Sigma_coati"].double()
+    strict_mask = bank["strict_clean"].bool().clone()
     bank_idx = trunks["bank_indices"]
     ok = trunks["ok_mask"].numpy()
-
     val_pos = [p for p in trunks["val_500_union_pos"] if ok[p]]
     val_bank_idx = [bank_idx[p] for p in val_pos]
+    # Strictly exclude held-out val_500 molecules from GREL gallery during diagnostics (zero leakage!)
+    strict_mask[val_bank_idx] = False
+    Z_grel_bank = Z_50k[strict_mask]
+    mu_coati = bank["mu_coati"].double()
+    Sigma_coati = bank["Sigma_coati"].double()
     Z_val = Z_50k[val_bank_idx].to(dev)
 
     ns = [int(x) for x in args.grid_ns]
@@ -596,6 +625,8 @@ def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_c
         return [r for r in rows if r.get("ok")], excl
 
     p1 = fdir / "pilot1_molecules.json"
+    if not p1.exists():
+        p1 = COATI_DIR / "pilot1_molecules.json"
     if p1.exists():
         raw = json.loads(p1.read_text())
         smis = []
@@ -644,6 +675,8 @@ def run_active_arm(
     op_name = str(arm_cfg["operator"])
     anchor_mode = str(arm_cfg.get("anchor_mode", "local_delta"))
     step_mode = str(arm_cfg.get("step_mode", "unit_clipped"))
+    gp_opt = str(arm_cfg.get("gp_opt", "adam"))
+    gp_space = str(arm_cfg.get("gp_space", "full"))  # 'full' or 'bridge_subspace' (low-dim GP lifted to full 20k!)
     use_unpaired = bool(arm_cfg.get("use_unpaired_sigma", True))
     arm_label = arm_cfg["arm_name"]
 
@@ -657,8 +690,10 @@ def run_active_arm(
     z_std = float(bank["norm_stats"]["z_std"])
     bank_idx = trunks["bank_indices"]
 
-    # Fit feature transform + bridge on CPU (fast! OR load pre-fitted .pt if cached in work_dir!)
-    bridge_cache_p = work_dir / f"bridge_{target}_{selector}_N{n_a}_{dim_mode}_{op_name}_u{int(use_unpaired)}.pt"
+    # Fit feature transform + bridge on CPU (fast! OR load pre-fitted .pt if cached in bridges_dir / work_dir!)
+    bname = f"bridge_{target}_{selector}_N{n_a}_{dim_mode}_{op_name}_u{int(use_unpaired)}.pt"
+    bdir_alt = work_dir.parent / "bridges"
+    bridge_cache_p = (bdir_alt / bname) if (bdir_alt / bname).exists() else (work_dir / bname)
     if bridge_cache_p.exists():
         saved = torch.load(bridge_cache_p, map_location="cpu", weights_only=False)
         tfm = saved["tfm"]
@@ -708,10 +743,18 @@ def run_active_arm(
         y_f = torch.tensor([r["J"] for r in valid_f], dtype=torch.float32)
 
         # Normalize U_f and Z_f to equal RMS scale inside joint GP H = [U_scaled, gamma_z * Z_scaled]
-        u_rms = max(float((U_f - U_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
-        z_rms = max(float((Z_f - Z_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+        # When gp_space == 'bridge_subspace', fit RBF GP in compact bridge-predicted pocket-to-COATI space
+        # (256-d, zero 20k isotropic curse!) and lift the exact Representer weights back to full 20.6k U_opt!
         gamma_z = 0.65
-        H_f = torch.cat([U_f / u_rms, (Z_f / z_rms) * gamma_z], dim=1)
+        z_rms = max(float((Z_f - Z_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+        if gp_space == "bridge_subspace":
+            # Compact 256-d pocket view via the 10k bridge itself: U_gp = T(U_f) (high-SNR, pocket-conditioned!)
+            U_gp_f = bridge(U_f).float()
+            u_rms = max(float((U_gp_f - U_gp_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+            H_f = torch.cat([U_gp_f / u_rms, (Z_f / z_rms) * gamma_z], dim=1)
+        else:
+            u_rms = max(float((U_f - U_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+            H_f = torch.cat([U_f / u_rms, (Z_f / z_rms) * gamma_z], dim=1)
         gp_H = SimpleRBFGP(H_f, y_f)
 
         # Select top-8 diverse folded anchors by J
@@ -720,10 +763,23 @@ def run_active_arm(
         H_anc = H_f[anc_idx]
         U_anc = U_f[anc_idx]
         Z_anc = Z_f[anc_idx]
-        H_opt = optimize_gp_starts(gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=2.2)
-        d_u = U_f.shape[1]
-        U_opt = H_opt[:, :d_u] * u_rms
-        dZ_chem_raw = (H_opt[:, d_u:] - H_anc[:, d_u:]) * (z_rms / gamma_z)
+        H_opt = optimize_gp_starts(gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=2.2, opt_mode=gp_opt)
+        d_u_gp = H_f.shape[1] - Z_f.shape[1]
+        if gp_space == "bridge_subspace":
+            # Lift optimal displacement in centered bridge-subspace back to full 20.6k U_opt cleanly!
+            U_gp_opt = H_opt[:, :d_u_gp] * u_rms
+            U_gp_ctr = U_gp_f - U_gp_f.mean(0, keepdim=True)
+            U_f_ctr = U_f - U_f.mean(0, keepdim=True)
+            G_gp = U_gp_ctr @ U_gp_ctr.T
+            tr_gp = max(float(G_gp.diagonal().mean().item()), 1e-6)
+            w_d = torch.linalg.solve(
+                G_gp + 1e-2 * tr_gp * torch.eye(len(U_gp_f), dtype=torch.float32),
+                U_gp_ctr @ (U_gp_opt - U_gp_f[anc_idx]).T,
+            ).T
+            U_opt = U_anc + w_d @ U_f_ctr
+        else:
+            U_opt = H_opt[:, :d_u_gp] * u_rms
+        dZ_chem_raw = (H_opt[:, d_u_gp:] - H_anc[:, d_u_gp:]) * (z_rms / gamma_z)
 
         # Generate proposals according to anchor_mode x step_mode!
         if anchor_mode == "direct_global":
@@ -788,7 +844,8 @@ def run_active_arm(
         Z_c, ok_zc = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in c_ok], device="cpu")
         c_ok = [c_ok[i] for i in ok_zc]
         U_c = torch.cat([tfm.transform_raw_dict(tcache[c["smiles"]]) for c in c_ok], dim=0)
-        H_c = torch.cat([U_c / u_rms, (Z_c / z_rms) * gamma_z], dim=1)
+        U_gp_c = bridge(U_c).float() if gp_space == "bridge_subspace" else U_c
+        H_c = torch.cat([U_gp_c / u_rms, (Z_c / z_rms) * gamma_z], dim=1)
         mu_c, sd_c = gp_H.predict(H_c)
         acq = (mu_c + 0.25 * sd_c).numpy()
 
