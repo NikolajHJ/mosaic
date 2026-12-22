@@ -159,9 +159,11 @@ def main():
     br_batch, br_r2, br_n = opt.propose_brics_gpbo_batch(evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42))
     assert len(br_batch) >= 2 and all(s not in eval_smis for s in br_batch)
     ub_batch, ub_r2, ub_n = opt.propose_gpbo_union_batch(
-        evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42), n_generations=3, offspring_per_gen=20, use_brics=True, brics_target=40,
+        evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 6, random.Random(42),
+        n_generations=3, offspring_per_gen=20, use_brics=True, brics_target=40, n_global_min=2,
     )
-    assert len(ub_batch) == 4 and all(s not in eval_smis for s in ub_batch)
+    assert len(ub_batch) == 6 and len(set(ub_batch)) == 6 and all(s not in eval_smis for s in ub_batch)
+    assert sum(1 for s in ub_batch if s in set(lib_smis)) >= 2, "n_global_min=2 portfolio quota failed"
     print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO (r2={br_r2:.3f}, pool={br_n}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), consensus ({c_disagree:.3f} vs {c_agree:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace

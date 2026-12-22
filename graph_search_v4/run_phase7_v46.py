@@ -67,24 +67,28 @@ def _select_confirm_candidates(evals: list[dict], k: int = 12) -> list[str]:
 
 
 def _propose_worker(task: tuple) -> tuple:
-    t, arm, use_pxt, is_hybrid, wave, use_tpl, evals, seen, seen_blind, delta = task
+    t, arm, use_pxt, is_hybrid, wave, use_tpl, need_pkt_w1, evals, seen, seen_blind, delta = task
     lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem = _G_LIB
     batch_size = 12
     rng = random.Random(700001 * (wave + 1) + abs(hash(f"v46:{t}:{arm}")) % 99991)
-    use_pkt = bool(wave <= 1)
+    # Adaptive blind-first entry: Wave 0 ALWAYS runs blind (zero crystal leakage!).
+    # Only if Wave 0 blind ligands miss the pocket (`need_pkt_w1=True`) do we run a 1-wave PKT warm-start.
+    use_pkt = bool(wave == 1 and need_pkt_w1)
+    # Portfolio global scaffold-hop quota so local mutants never starve global discovery (fixes Phase 6 36EN lock!)
+    n_gmin = 4 if len(evals) < 60 else 2
 
     if wave == 0:
         batch = p3.select_clustered_zinc_init(lib_smis, lib_x2, batch_size=batch_size, n_anchors=4, seed=20261223)
-        return (t, arm), batch, use_pkt, use_tpl, use_pxt, None
+        return (t, arm), batch, False, use_tpl, use_pxt, None
 
-    if wave == 2:
+    if wave == 2 and need_pkt_w1:
         elites = p2.select_top_k_diverse(evals, k=3, max_tan=0.65)
         cal_smis = [e["smi"] for e in elites]
         rem = batch_size - len(cal_smis)
         if is_hybrid:
             new_batch, loo_r2, _ = opt.propose_gpbo_union_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
-                seen, rem, rng, use_brics=True, brics_target=260,
+                seen, rem, rng, use_brics=True, brics_target=260, n_global_min=min(3, rem // 2),
             )
         else:
             new_batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
@@ -113,7 +117,7 @@ def _propose_worker(task: tuple) -> tuple:
     if is_hybrid:
         batch, loo_r2, _ = opt.propose_gpbo_union_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
-            s_mask, batch_size, rng, use_brics=True, brics_target=260,
+            s_mask, batch_size, rng, use_brics=True, brics_target=260, n_global_min=n_gmin,
         )
     else:
         batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
@@ -148,6 +152,7 @@ def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
                 runs[(t, arm)] = {
                     "target": t, "arm": arm, "use_template": use_tpl,
                     "use_pxt_consensus": use_pxt, "is_hybrid": is_hybrid,
+                    "need_pkt_w1": False,
                     "evaluated": [], "confirmed_w8": [], "seen": set(), "seen_blind": set(),
                     "pkt_shift_delta": 0.0, "wave_stats": [],
                 }
@@ -169,6 +174,7 @@ def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
             meta = arm_meta[(t, arm)]
             tasks.append((
                 t, arm, meta["use_pxt"], meta["is_hybrid"], wave, meta["use_tpl"],
+                bool(st.get("need_pkt_w1", False)),
                 st["evaluated"], st["seen"], st["seen_blind"], float(st.get("pkt_shift_delta", 0.0)),
             ))
 
@@ -241,7 +247,15 @@ def run_v46_search(p7_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
                     if smi in pkt_by_smi:
                         deltas.append(float(pkt_by_smi[smi]["fold_score"]) - fs)
 
-            if deltas and wave == 2:
+            if wave == 0:
+                w0_hits = sum(
+                    1 for e in st["evaluated"]
+                    if e["wave"] == 0 and e.get("in_pocket_atom_frac", 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
+                )
+                st["need_pkt_w1"] = (w0_hits < 3)
+                print(f"  [ADAPTIVE ENTRY {t}:{arm}] w0_blind_pocket_hits={w0_hits}/12 -> need_pkt_w1={st['need_pkt_w1']}", flush=True)
+
+            if deltas and wave == 2 and st.get("need_pkt_w1", False):
                 st["pkt_shift_delta"] = round(max(0.0, statistics.mean(deltas)), 4)
                 print(f"  [CALIBRATION {t}:{arm}] pkt->blind shift = {st['pkt_shift_delta']:+.4f}", flush=True)
 

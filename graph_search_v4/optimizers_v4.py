@@ -576,12 +576,14 @@ def propose_gpbo_union_batch(
     lib_top_k: int = 220,
     use_brics: bool = False,
     brics_target: int = 260,
+    n_global_min: int = 0,
 ) -> tuple[list[str], float, int]:
     """v4.1/v4.6 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
     In every wave, the exact same Count-Tanimoto + PhysRBF GP compares novel Graph GA descendants,
     optional reaction-valid BRICS recombinations, and top-UCB unseen library scaffolds head-to-head
-    via Kriging Believer.
+    via Kriging Believer. Setting `n_global_min > 0` (v4.6) reserves guaranteed global scaffold-hop
+    slots so dense local mutants cannot starve library exploration (curing Phase 6 36EN basin lock).
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
@@ -643,9 +645,36 @@ def propose_gpbo_union_batch(
     if not union_smis:
         return propose_graph_ga_batch(evaluated, seen, batch_size, rng, max_atoms=max_atoms), gp.loo_r2, 0
 
-    chosen = select_batch_kriging_believer(
-        union_smis, ux2, ux3, uxp, umc, gp, batch_size, max_tanimoto=0.70,
-    )
+    global_picks: list[str] = []
+    if n_global_min > 0 and avail:
+        n_g = min(int(n_global_min), batch_size // 2, len(lib_sub_smis))
+        if n_g > 0:
+            global_picks = select_batch_kriging_believer(
+                lib_sub_smis, lib_x2[li], lib_x3[li], lib_xp[li], lib_mchem[li],
+                gp, n_g, max_tanimoto=0.60, beta_schedule=(1.25, 1.75, 2.25, 2.75),
+            )
+
+    rem_n = batch_size - len(global_picks)
+    if rem_n <= 0:
+        return global_picks[:batch_size], gp.loo_r2, len(cand_pool) + len(avail)
+
+    if global_picks:
+        gset = set(global_picks)
+        keep = [i for i, s in enumerate(union_smis) if s not in gset]
+        if keep:
+            k_arr = np.asarray(keep, dtype=np.int64)
+            u_smis = [union_smis[i] for i in keep]
+            local_picks = select_batch_kriging_believer(
+                u_smis, ux2[k_arr], ux3[k_arr], uxp[k_arr], umc[k_arr],
+                gp, rem_n, max_tanimoto=0.70,
+            )
+        else:
+            local_picks = []
+        chosen = local_picks + global_picks
+    else:
+        chosen = select_batch_kriging_believer(
+            union_smis, ux2, ux3, uxp, umc, gp, batch_size, max_tanimoto=0.70,
+        )
     return chosen, gp.loo_r2, len(cand_pool) + len(avail)
 
 
