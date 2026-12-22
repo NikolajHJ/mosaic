@@ -3,21 +3,18 @@
 Tests Oscar's hypothesis directly inside the active local-delta (JointTangentAPTS) loop on 2P15 & 21ER:
   Do the earlier operators that led on alignment in Iteration 1 (CovMatch/BW, StandardZCA, Noise-Whitened NW,
   Empirical-Bayes Wiener, Maiorca-2024 IRP) — which previously failed only under absolute-coordinate decoding —
-  improve over PlainRidge when used purely as LOCAL-DELTA tangent operators:
-      dZ_fold = unit(T(U_anc + dU) - T(U_anc))?
+  improve over PlainRidge when used as LOCAL-DELTA tangent operators, both unit-normalized and
+  magnitude-preserving (preserving relative per-anchor step norms ||T(U_opt) - T(U_anc)||)?
 
-Design (zero overengineering, strict apples-to-apples control):
-  1. Phase 1 (Zero-Fold Directional Diagnostic, ~45s):
-     - Extracts 64 independent-conformer repeat trunks (RDKit seed=137 vs seed=42) to compute exact S_noise.
-     - Measures 8-fold CV held-out alignment (R@1, R@5, FVE), held-out local-delta directional cosine
-       cos(T(U_j) - T(U_i), Z_j - Z_i) on nearest-neighbor pairs, and exact Round-1 tangent cosine
-       cos(dZ_op, dZ_PlainRidge) on actual GP-optimized steps dU = H_opt[:, :d_u] - U_anc.
-     - Automatically drops any operator whose Round-1 tangent direction is nearly identical to PlainRidge
-       (mean_cos >= --dedup-cos, default 0.97) to avoid wasting folding budget on redundant clones.
-  2. Phase 2 (Controlled Active JointTangentAPTS Loop, matched budget):
+Design (zero overengineering, strict apples-to-apples control, downstream-only judging):
+  1. Never drops any operator via upstream proxies (cosine, R@1, or FVE). Diagnostic metrics (including
+     raw relative L2 difference and per-anchor step-norm ratios, not just cosine) are logged purely
+     for post-hoc mechanistic analysis.
+  2. Controlled Active JointTangentAPTS Loop (matched budget):
      - Holds the exact same cold-start seeds, exact same rec=0 trunks, exact same gp_h, exact same H_opt,
-       and exact same beta_chem=0.50; swaps ONLY the dU -> dZ_fold bridge operator!
-     - Outputs diverse top-5 panel per operator for held-out Blind HF Boltz-2 + Full-3D Protenix grading.
+       and exact same beta_chem=0.50; swaps ONLY the dU -> dZ_fold bridge operator (and optional magnitude
+       preservation)!
+     - Outputs diverse top-5 panel per operator for held-out Blind HF Boltz-2 + Full-3D Protenix + GNINA grading.
 """
 import argparse
 import json
@@ -72,7 +69,16 @@ ALL_OPERATORS = [
     "NW_NoiseWhitened",
     "EB_Wiener",
     "Maiorca2024_IRP",
+    "PlainRidge_MagPres",
+    "CovMatch_BW_MagPres",
+    "EB_Wiener_MagPres",
 ]
+
+
+def parse_op_spec(spec: str) -> tuple[str, bool]:
+    if spec.endswith("_MagPres"):
+        return spec[:-8], True
+    return spec, False
 
 
 def extract_boltz2_trunks_seeded(model, seq, ppos, smis, device, cache, mode="blind", rec=0, conformer_seed=42):
@@ -260,25 +266,38 @@ def joint_tangent_propose_with_op(
     z_step_scale: float,
     n_lo: float,
     n_hi: float,
-) -> tuple[torch.Tensor, torch.Tensor]:
-    """Unified Joint Tangent Step using an arbitrary bridge operator T: U -> Z via local delta:
-       dZ_fold = unit(T(U_opt) - T(U_anc))
-       dZ_dir  = unit(dZ_fold + beta_chem * unit(dZ_chem))
-    Returns (Z_props [3*K, d_z], dZ_fold [K, d_z]).
+    preserve_mag: bool = False,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Unified Joint Tangent Step using an arbitrary bridge operator T: U -> Z via local delta.
+    - preserve_mag=False: per-anchor unit normalization (original JointTangentAPTS).
+    - preserve_mag=True : preserves relative per-anchor step magnitudes ||T(U_opt) - T(U_anc)||
+                          using only a single global batch RMS normalization (clamped to [0.35, 2.2]x).
+    Returns (Z_props [3*K, d_z], dZ_fold_unit [K, d_z], dZ_fold_raw [K, d_z]).
     """
     d_u = U_anc.shape[1]
     U_opt = H_opt[:, :d_u].float()
     dZ_fold_raw = (op_pred(U_opt) - op_pred(U_anc.float())).float()
-    dZ_fold = F.normalize(dZ_fold_raw, dim=1)
+    dZ_fold_unit = F.normalize(dZ_fold_raw, dim=1)
     Z_anc_scaled = (Z_anc.float() / max(z_rms, 1e-6)) * gamma_z
-    dZ_chem = F.normalize((H_opt[:, d_u:] - Z_anc_scaled).float(), dim=1)
-    dZ_dir = F.normalize(dZ_fold + beta_chem * dZ_chem, dim=1)
+    dZ_chem_raw = (H_opt[:, d_u:] - Z_anc_scaled).float()
+    if preserve_mag:
+        rms_f = dZ_fold_raw.norm(dim=1).mean().clamp_min(1e-6)
+        rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+        dZ_comb = (dZ_fold_raw / rms_f) + beta_chem * (dZ_chem_raw / rms_c)
+        rms_comb = dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+        dZ_vec = dZ_comb / rms_comb
+        # Clamp per-anchor relative multiplier cleanly to [0.35, 2.2] so relative magnitude is preserved without blowup
+        vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+    else:
+        dZ_chem = F.normalize(dZ_chem_raw, dim=1)
+        dZ_step = F.normalize(dZ_fold_unit + beta_chem * dZ_chem, dim=1)
     props = []
     for alpha in (0.45, 0.85, 1.30):
-        Zp = Z_anc.float() + (alpha * z_step_scale) * dZ_dir
+        Zp = Z_anc.float() + (alpha * z_step_scale) * dZ_step
         rn = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
         props.append(Zp * (rn.clamp(min=n_lo, max=n_hi) / rn))
-    return torch.cat(props, dim=0), dZ_fold
+    return torch.cat(props, dim=0), dZ_fold_unit, dZ_fold_raw
 
 
 def eval_cv_operators(U_all: torch.Tensor, Z_all: torch.Tensor, U_n1: torch.Tensor, U_n2: torch.Tensor, k: int = 8):
@@ -292,7 +311,8 @@ def eval_cv_operators(U_all: torch.Tensor, Z_all: torch.Tensor, U_n1: torch.Tens
         nn_idx = torch.topk(D_u, k=3, dim=1, largest=False).indices.numpy()  # [n, 3]
 
     out = {}
-    for op in ALL_OPERATORS:
+    base_ops = ["PlainRidge", "CovMatch_BW", "StandardZCA_Ridge", "NW_NoiseWhitened", "EB_Wiener", "Maiorca2024_IRP"]
+    for op in base_ops:
         Y_hat = torch.zeros_like(Z_all)
         delta_cos = []
         for fi in range(k):
@@ -344,8 +364,7 @@ def main():
     ap.add_argument("--fold-mode", default="blind", choices=["pocket", "blind"])
     ap.add_argument("--gamma-z", type=float, default=0.65)
     ap.add_argument("--beta-chem", type=float, default=0.50)
-    ap.add_argument("--dedup-cos", type=float, default=0.97, help="Drop active loop arm if Round-1 dZ_fold cos with PlainRidge >= threshold")
-    ap.add_argument("--operators", nargs="+", default=ALL_OPERATORS)
+    ap.add_argument("--operators", nargs="+", default=["PlainRidge", "CovMatch_BW", "StandardZCA_Ridge", "NW_NoiseWhitened", "EB_Wiener", "Maiorca2024_IRP", "PlainRidge_MagPres"])
     ap.add_argument("--diag-only", action="store_true")
     ap.add_argument("--out-dir", required=True)
     args = ap.parse_args()
@@ -492,29 +511,32 @@ def main():
     H_opt0 = optimize_gp_native(H_s, gp_h0, H_s[top12_0] + 0.05 * torch.randn_like(H_s[top12_0]), n_steps=80, lr=0.03, beta=0.45)
 
     r1_dz_folds = {}
+    r1_dz_raws = {}
     r1_meta = {}
-    for op in args.operators:
-        pred_op, meta_op = fit_bridge_operator(op, U_all_n, Z_all_br, U_n1, U_n2)
-        _, dz_f = joint_tangent_propose_with_op(Z_s[top12_0], U_s_n[top12_0], H_opt0, pred_op, z_rms, args.gamma_z, args.beta_chem, z_step_scale, n_lo, n_hi)
-        r1_dz_folds[op] = dz_f
-        r1_meta[op] = meta_op
+    base_pred, _ = fit_bridge_operator("PlainRidge", U_all_n, Z_all_br, U_n1, U_n2)
+    _, base_dz, base_raw = joint_tangent_propose_with_op(Z_s[top12_0], U_s_n[top12_0], H_opt0, base_pred, z_rms, args.gamma_z, args.beta_chem, z_step_scale, n_lo, n_hi, preserve_mag=False)
+    for op_spec in args.operators:
+        base_op, pmag = parse_op_spec(op_spec)
+        pred_op, meta_op = fit_bridge_operator(base_op, U_all_n, Z_all_br, U_n1, U_n2)
+        _, dz_f, dz_r = joint_tangent_propose_with_op(Z_s[top12_0], U_s_n[top12_0], H_opt0, pred_op, z_rms, args.gamma_z, args.beta_chem, z_step_scale, n_lo, n_hi, preserve_mag=pmag)
+        r1_dz_folds[op_spec] = dz_f
+        r1_dz_raws[op_spec] = dz_r
+        r1_meta[op_spec] = meta_op
 
     cos_to_ridge = {}
-    base_dz = r1_dz_folds["PlainRidge"]
-    for op in args.operators:
-        c = float((r1_dz_folds[op] * base_dz).sum(dim=1).mean().item())
-        cos_to_ridge[op] = round(c, 4)
+    rel_l2_to_ridge = {}
+    raw_norm_ratio = {}
+    base_norm_mean = float(base_raw.norm(dim=1).mean().item()) + 1e-8
+    for op_spec in args.operators:
+        cos_to_ridge[op_spec] = round(float((r1_dz_folds[op_spec] * base_dz).sum(dim=1).mean().item()), 4)
+        rel_l2_to_ridge[op_spec] = round(float((r1_dz_raws[op_spec] - base_raw).norm(dim=1).mean().item() / base_norm_mean), 4)
+        raw_norm_ratio[op_spec] = round(float(r1_dz_raws[op_spec].norm(dim=1).mean().item() / base_norm_mean), 4)
 
     _, S_tot0, S_noise0 = compute_noise_and_tot_covs(U_all_n, U_n1, U_n2)
     _, _, _, gamma0, _ = generalized_snr_decomp(S_tot0, S_noise0, noise_reg_frac=0.05)
 
-    active_ops = []
-    dropped_ops = []
-    for op in args.operators:
-        if op == "PlainRidge" or cos_to_ridge[op] < args.dedup_cos:
-            active_ops.append(op)
-        else:
-            dropped_ops.append({"op": op, "cos_to_PlainRidge": cos_to_ridge[op]})
+    # NEVER auto-drop operators based on upstream cosine/R@1/FVE! Run ALL requested operators and judge strictly downstream!
+    active_ops = list(args.operators)
 
     diag = {
         "target": args.target,
@@ -525,11 +547,12 @@ def main():
         "snr_max": round(float(gamma0.max().item()), 2),
         "snr_n_gt1": int((gamma0 > 1.0).sum().item()),
         "r1_gp_h_loo_r2": gp_h0.loo_r2,
-        "cv_8fold": cv_stats,
+        "cv_8fold_telemetry": cv_stats,
         "r1_tangent_cos_to_PlainRidge": cos_to_ridge,
+        "r1_raw_rel_l2_to_PlainRidge": rel_l2_to_ridge,
+        "r1_raw_norm_ratio_to_PlainRidge": raw_norm_ratio,
         "r1_fit_meta": r1_meta,
-        "active_ops_selected": active_ops,
-        "dropped_as_identical": dropped_ops,
+        "active_ops_run": active_ops,
     }
     print("\n=== ITER 9 BRIDGE OPERATOR LOCAL-DELTA DIAGNOSTIC ===", flush=True)
     print(json.dumps(diag, indent=2), flush=True)
@@ -571,13 +594,14 @@ def main():
             torch.manual_seed(100 + rd)
             Z_opt = optimize_gp_native(Z_p / z_rms, gp_z, Z_p[top12] / z_rms + 0.05 * torch.randn_like(Z_p[top12]), n_steps=80, lr=0.03, beta=0.45) * z_rms
 
+            base_op, pmag = parse_op_spec(op)
             U_br_n = proj_u([trunk_cache[s] for s in br_smis]) / u_rms
-            op_pred, op_meta = fit_bridge_operator(op, U_br_n, br_Z, U_n1, U_n2)
+            op_pred, op_meta = fit_bridge_operator(base_op, U_br_n, br_Z, U_n1, U_n2)
 
             torch.manual_seed(300 + rd)
             H_opt = optimize_gp_native(H_p, gp_h, H_p[top12] + 0.05 * torch.randn_like(H_p[top12]), n_steps=80, lr=0.03, beta=0.45)
-            Z_tan, dz_f = joint_tangent_propose_with_op(
-                Z_p[top12], U_p_n[top12], H_opt, op_pred, z_rms, args.gamma_z, args.beta_chem, z_step_scale, n_lo, n_hi
+            Z_tan, dz_f, _ = joint_tangent_propose_with_op(
+                Z_p[top12], U_p_n[top12], H_opt, op_pred, z_rms, args.gamma_z, args.beta_chem, z_step_scale, n_lo, n_hi, preserve_mag=pmag
             )
 
             # Matched decoding seeds across operators (only Z_tan differs via op_pred!)
