@@ -574,13 +574,14 @@ def propose_gpbo_union_batch(
     max_atoms: int = 36,
     beta_in_ga: float = 1.25,
     lib_top_k: int = 220,
+    use_brics: bool = False,
+    brics_target: int = 260,
 ) -> tuple[list[str], float, int]:
-    """v4.1 Flagship: Unified GP-BO over BOTH de novo Graph GA offspring AND global library jumps.
+    """v4.1/v4.6 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
-    In every wave, the exact same Count-Tanimoto + PhysRBF GP compares ~1,000 novel Graph GA
-    descendants head-to-head against the top-UCB unseen library scaffolds via Kriging Believer.
-    This automatically takes global scaffold hops when the library beats local edits, and switches
-    smoothly to unconstrained de novo optimization beyond the library once a strong hit emerges.
+    In every wave, the exact same Count-Tanimoto + PhysRBF GP compares novel Graph GA descendants,
+    optional reaction-valid BRICS recombinations, and top-UCB unseen library scaffolds head-to-head
+    via Kriging Believer.
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
@@ -592,6 +593,20 @@ def propose_gpbo_union_batch(
         n_generations=n_generations, pop_size=pop_size,
         offspring_per_gen=offspring_per_gen, max_atoms=max_atoms, beta_in_ga=beta_in_ga,
     )
+    # Optional v4.6 reaction-valid BRICS recombinations of elites + top library scaffolds
+    if use_brics:
+        ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+        elite_smis = [e["smi"] for e in ranked[: min(14, len(ranked))]]
+        brics_cands = cv4.brics_recombine_pool(
+            elite_smis, library_smiles, rng,
+            n_target=brics_target, max_atoms=max_atoms, max_sa=3.4,
+            require_clean=True, seen=seen,
+        )
+        for bsmi in brics_cands:
+            if bsmi not in cand_pool and bsmi not in seen:
+                mc_val = cv4.medchem_multiplier(bsmi)
+                if mc_val >= 0.35:
+                    cand_pool[bsmi] = mc_val
     ga_smis = list(cand_pool.keys())
     ga_mchem = np.array([cand_pool[s] for s in ga_smis], dtype=np.float64) if ga_smis else np.zeros(0)
     if ga_smis:
@@ -632,3 +647,91 @@ def propose_gpbo_union_batch(
         union_smis, ux2, ux3, uxp, umc, gp, batch_size, max_tanimoto=0.70,
     )
     return chosen, gp.loo_r2, len(cand_pool) + len(avail)
+
+
+# ---------------------------------------------------------------------------
+# Optimizer 5: Reaction-Constrained Synthesizable BRICS-GPBO (SynFlowNet/f-RAG paradigm)
+# ---------------------------------------------------------------------------
+
+def propose_brics_gpbo_batch(
+    evaluated: list[dict],
+    library_smiles: list[str],
+    lib_x2: np.ndarray,
+    lib_x3: np.ndarray,
+    lib_xp: np.ndarray,
+    lib_mchem: np.ndarray,
+    seen: set[str],
+    batch_size: int,
+    rng: random.Random,
+    *,
+    n_generations: int = 3,
+    n_per_gen: int = 280,
+    max_atoms: int = 36,
+    max_sa: float = 3.3,
+    beta_in_gen: float = 1.25,
+) -> tuple[list[str], float, int]:
+    """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
+
+    Analogous to reaction-space synthesizable generators (SynFlowNet, SynFormer, f-RAG): every
+    proposed candidate is assembled strictly via Degen et al. BRICS synthetic rules from elite
+    and ZINC building-block synthons, then ranked by our exact Count-Tanimoto + PhysRBF GP.
+    """
+    tr_smis = [e["smi"] for e in evaluated]
+    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
+    gp = TanimotoGP().fit(tr_smis, tr_y)
+
+    ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+    cur_elites = [e["smi"] for e in ranked[: min(16, len(ranked))]]
+    # Also draw top-UCB unseen library scaffolds as diverse synthon donors
+    avail = [i for i, s in enumerate(library_smiles) if s not in seen]
+    partner_pool = list(library_smiles)
+    if avail:
+        a_idx = np.asarray(avail, dtype=np.int64)
+        l_mu, l_std = gp.predict_features(lib_x2[a_idx], lib_x3[a_idx], lib_xp[a_idx])
+        l_opt = np.maximum(l_mu + 2.0 * l_std, 0.0) * lib_mchem[a_idx]
+        top_p = a_idx[np.argpartition(-l_opt, min(160, len(avail)) - 1)[: min(160, len(avail))]]
+        partner_pool = [library_smiles[int(i)] for i in top_p]
+
+    cand_pool: dict[str, float] = {}
+    local_seen = set(seen)
+    for _ in range(n_generations):
+        gen_smis = cv4.brics_recombine_pool(
+            cur_elites, partner_pool, rng,
+            n_target=n_per_gen, max_atoms=max_atoms, max_sa=max_sa,
+            require_clean=True, seen=local_seen,
+        )
+        new_added = []
+        for s in gen_smis:
+            if s not in local_seen and s not in cand_pool:
+                mc_val = cv4.medchem_multiplier(s)
+                if mc_val >= 0.35:
+                    cand_pool[s] = mc_val
+                    local_seen.add(s)
+                    new_added.append(s)
+        if not new_added:
+            continue
+        eval_list = list(dict.fromkeys(cur_elites + new_added))
+        ex2, ex3, exp = featurize_smiles_batch(eval_list)
+        mu, std = gp.predict_features(ex2, ex3, exp)
+        mchems = np.array([cand_pool.get(s, cv4.medchem_multiplier(s)) for s in eval_list], dtype=np.float64)
+        ucb = np.maximum(mu + beta_in_gen * std, 0.0) * mchems
+        top_idx = np.argsort(-ucb)[:20]
+        cur_elites = [eval_list[int(i)] for i in top_idx]
+
+    all_cands = list(cand_pool.keys())
+    if not all_cands:
+        return propose_molpal_batch(evaluated, library_smiles, lib_x2, lib_x3, lib_xp, lib_mchem, seen, batch_size, rng)[0], gp.loo_r2, 0
+
+    all_mchem = np.array([cand_pool[s] for s in all_cands], dtype=np.float64)
+    cx2, cx3, cxp = featurize_smiles_batch(all_cands)
+    mu, std = gp.predict_features(cx2, cx3, cxp)
+    opt_acq = np.maximum(mu + 2.5 * std, 0.0) * all_mchem
+    top_k = min(360, len(all_cands))
+    top_idx = np.argpartition(-opt_acq, top_k - 1)[:top_k]
+
+    sub_smis = [all_cands[int(i)] for i in top_idx]
+    chosen = select_batch_kriging_believer(
+        sub_smis, cx2[top_idx], cx3[top_idx], cxp[top_idx], all_mchem[top_idx],
+        gp, batch_size, max_tanimoto=0.70,
+    )
+    return chosen, gp.loo_r2, len(all_cands)

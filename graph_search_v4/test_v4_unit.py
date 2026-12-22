@@ -149,7 +149,20 @@ def main():
     c_agree = orc.compute_consensus_fold_score(0.70, 0.55)
     c_disagree = orc.compute_consensus_fold_score(0.70, 0.05)
     assert c_agree > c_disagree + 0.20
-    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), consensus ({c_disagree:.3f} vs {c_agree:.3f}) all PASS!")
+    # v4.6 carbamic acid guard + BRICS synthon assembly + BRICS-GPBO + BRICS-augmented Union
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("Cc1coc2cc(N)c3c(C(=O)NC(=O)O)nc(C4CC4)n3c12")) == "", "carbamic acid should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("COC(=O)Nc1ccccc1")) != "", "methyl carbamate should be allowed"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(=O)NC(=O)c1ccccc1")) != "", "imide/amide should be allowed"
+    b_pool = cv4.brics_recombine_pool(lib_smis[:6], lib_smis[6:], random.Random(42), n_target=30, max_sa=3.6)
+    b_pool2 = cv4.brics_recombine_pool(lib_smis[:6], lib_smis[6:], random.Random(42), n_target=30, max_sa=3.6)
+    assert len(b_pool) >= 5 and b_pool == b_pool2, f"BRICS pool invalid or non-deterministic: {len(b_pool)}"
+    br_batch, br_r2, br_n = opt.propose_brics_gpbo_batch(evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42))
+    assert len(br_batch) >= 2 and all(s not in eval_smis for s in br_batch)
+    ub_batch, ub_r2, ub_n = opt.propose_gpbo_union_batch(
+        evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42), n_generations=3, offspring_per_gen=20, use_brics=True, brics_target=40,
+    )
+    assert len(ub_batch) == 4 and all(s not in eval_smis for s in ub_batch)
+    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO (r2={br_r2:.3f}, pool={br_n}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), consensus ({c_disagree:.3f} vs {c_agree:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace
     sample_pdbs = list(Path("/workspace/stage14/waves").glob("wave_001/boltz_out/boltz_results_*/predictions/*/*_model_0.pdb"))
