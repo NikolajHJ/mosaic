@@ -1,0 +1,551 @@
+"""Oracle-Agnostic Batched Folding & Evaluation Wrappers (v4).
+
+Supports plug-and-play black-box structural oracles with 100% deterministic seeding and
+single-load GPU batching:
+  - `boltz2_pkt`:   Pocket-conditioned Boltz-2 (`constraints: pocket, force: false`) + 3D pocket occupancy
+  - `boltz2_blind`: Unconstrained blind Boltz-2 + explicit 3D pocket occupancy gating
+  - `protenix_base` / `protenix_tiny`: Batched Protenix v1.0 / v0.5 pocket-contact + ipTM/ipSAE
+  - `gnina_2seed`:  Fast CPU multi-SDF Vina + batched GPU CNN rescoring (strictly held-out / ablation)
+
+Every evaluation returns BOTH raw physical oracle fields and a clean bounded folding quality score
+`fold_score in [0, 1.1]` decoupled from deterministic RDKit `medchem_multiplier(smi)` so gray-box
+surrogates learn pure pocket physics while total reward is `fold_score * medchem_multiplier(smi)`.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from rdkit import Chem, DataStructs, rdBase
+from rdkit.Chem import AllChem
+
+rdBase.DisableLog("rdApp.*")
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import chem_v4 as cv4
+
+BOLTZ_PY = os.environ.get("V4_BOLTZ_PY", sys.executable)
+BOLTZ_SEEDED_CLI = SCRIPT_DIR / "boltz_seeded_cli.py"
+BOLTZ_CACHE = Path(os.environ.get("BOLTZ_CACHE", "/workspace/boltz_cache"))
+USE_NO_KERNELS = os.environ.get("V4_NO_KERNELS", "1") == "1"
+
+PX_PY = os.environ.get("V4_PX_PY", "/workspace/env_px/bin/python")
+PX_READOUT = Path(os.environ.get("V4_PX_READOUT", "/workspace/protenix_readout.py"))
+PX_ROOT = Path(os.environ.get("PROTENIX_ROOT_DIR", "/workspace/protenix_cache"))
+PX_DTYPE = os.environ.get("V4_PX_DTYPE", "bf16")
+
+GNINA_BIN = Path(os.environ.get("V4_GNINA", "/workspace/gnina_wrap.sh"))
+if not GNINA_BIN.exists():
+    GNINA_BIN = Path("/workspace/gnina")
+
+
+def load_target_asset(fix_root: Path, target: str, extra_roots: list[Path] | None = None) -> dict:
+    search_roots = [fix_root]
+    if extra_roots:
+        search_roots.extend(extra_roots)
+    env_dirs = os.environ.get("V4_FIX_DIRS", "")
+    for d in env_dirs.split(":"):
+        if d.strip():
+            search_roots.append(Path(d.strip()))
+    tdir = None
+    for r in search_roots:
+        cand = r / target
+        if (cand / "pocket.json").exists():
+            tdir = cand
+            break
+    if tdir is None:
+        raise FileNotFoundError(f"Target fixture '{target}' not found in {search_roots}")
+    pjson = json.loads((tdir / "pocket.json").read_text())
+    seq = pjson["protein_sequence"]
+    pocket_pos = sorted({int(r["sequence_position"]) for r in pjson["residues"]})
+    ref_mol = Chem.SDMolSupplier(str(tdir / "reference.sdf"))[0]
+    ref_smi = Chem.MolToSmiles(Chem.RemoveHs(ref_mol), canonical=True, isomericSmiles=False)
+    ref_fp = AllChem.GetMorganFingerprintAsBitVect(ref_mol, 2, nBits=2048)
+    return {
+        "target": target,
+        "pdb": str(tdir / "protein.pdb"),
+        "sdf": str(tdir / "reference.sdf"),
+        "sequence": seq,
+        "pocket_positions": pocket_pos,
+        "ref_smi": ref_smi,
+        "ref_fp": ref_fp,
+    }
+
+
+def write_boltz_yaml(
+    path: Path,
+    seq: str,
+    smi: str,
+    *,
+    pocket_positions: list[int] | None = None,
+    max_dist: float = 6.0,
+    force_pocket: bool = False,
+) -> None:
+    lines = [
+        "version: 1",
+        "sequences:",
+        "  - protein:",
+        "      id: A",
+        f"      sequence: {seq}",
+        "      msa: empty",
+        "  - ligand:",
+        "      id: B",
+        f"      smiles: '{smi}'",
+    ]
+    if pocket_positions:
+        contacts_str = ", ".join(f"[A, {p}]" for p in pocket_positions)
+        lines.extend([
+            "constraints:",
+            "  - pocket:",
+            "      binder: B",
+            f"      contacts: [{contacts_str}]",
+            f"      max_distance: {max_dist}",
+            f"      force: {'true' if force_pocket else 'false'}",
+        ])
+    lines.extend([
+        "properties:",
+        "  - affinity:",
+        "      binder: B",
+    ])
+    path.write_text("\n".join(lines) + "\n")
+
+
+def compute_ipsae_from_pae(
+    pae_npz: Path,
+    n_prot: int,
+    pocket_positions: list[int] | None = None,
+    pae_cut: float = 10.0,
+) -> tuple[float, float]:
+    """Return (global_ipsae, pocket_restricted_ipsae) using Dunbrack d0 formula."""
+    data = np.load(pae_npz)
+    pae = data["pae"] if "pae" in data else data[list(data.keys())[0]]
+    if pae.ndim == 3:
+        pae = pae[0]
+    if pae.shape[0] <= n_prot:
+        return 0.0, 0.0
+
+    def _dir(mat: np.ndarray) -> float:
+        best = 0.0
+        for row in mat:
+            valid = row[row <= pae_cut]
+            if valid.size == 0:
+                continue
+            n0 = float(valid.size)
+            d0 = max(1.0, 1.24 * (max(n0 - 15.0, 1.0) ** (1.0 / 3.0)) - 1.8)
+            val = float(np.mean(1.0 / (1.0 + (valid / d0) ** 2)))
+            if val > best:
+                best = val
+        return best
+
+    sub_pl = pae[:n_prot, n_prot:]
+    sub_lp = pae[n_prot:, :n_prot]
+    g_ipsae = round(max(_dir(sub_pl), _dir(sub_lp)), 4)
+
+    p_ipsae = g_ipsae
+    if pocket_positions:
+        idxs = [p - 1 for p in pocket_positions if 0 <= p - 1 < n_prot]
+        if idxs:
+            p_pl = sub_pl[idxs, :]
+            p_lp = sub_lp[:, idxs]
+            p_ipsae = round(max(_dir(p_pl), _dir(p_lp)), 4)
+    return g_ipsae, p_ipsae
+
+
+def compute_boltz_fold_score(bz: dict, *, use_pocket_ipsae: bool = True) -> float:
+    """Clean bounded [0, ~1.1] folding-physics score (ZERO medchem terms, ZERO Vina).
+
+    v4.1 upgrade: uses true `pocket_ipsae` (when PAE is written, zero GPU overhead) instead of
+    flat saturated `ipTM` (which sat at 0.95-0.98 in Phase 1), gated by 3D target-pocket
+    occupancy and 3D clash/bond-length safeguards so the optimizer cannot reward-hack.
+    """
+    if bz.get("status") != "ok":
+        return 0.0
+    p_ipsae = bz.get("pocket_ipsae")
+    struct_term = float(p_ipsae) if (use_pocket_ipsae and p_ipsae is not None) else float(bz.get("iptm", 0.0))
+    aff_prob = float(bz.get("aff_prob", 0.0))
+    aff_val = float(bz.get("aff_val", 3.0))
+    in_pkt = float(bz.get("in_pocket_atom_frac", 0.0))
+    n_vdw = bz.get("n_pl_vdw_clashes")
+    max_berr = bz.get("max_bond_err_A")
+
+    # Smooth normalized potency: +2.0 -> 0.0, 0.0 -> 0.4, -2.0 -> 0.8, -3.0 -> 1.0
+    aff_norm = min(1.15, max(0.0, (2.0 - aff_val) / 5.0))
+    # Target-pocket occupancy gate: full 1.0 if >= 65% of ligand heavy atoms lie within 5 A of target pocket
+    pkt_gate = min(1.0, max(0.05, in_pkt / 0.65))
+    # 3D geometry safeguard during search
+    geom_gate = 1.0
+    if n_vdw is not None and n_vdw > 0:
+        geom_gate *= max(0.40, 1.0 - 0.15 * n_vdw)
+    if max_berr is not None and max_berr > 0.25:
+        geom_gate *= 0.65
+    raw = 0.35 * aff_prob + 0.35 * aff_norm + 0.30 * struct_term
+    return round(float(pkt_gate * geom_gate * raw), 5)
+
+
+def compute_protenix_fold_score(px: dict) -> float:
+    """Clean bounded [0, ~1.0] Protenix folding-physics score for oracle-scaling ablations."""
+    if px.get("px_status") != "ok":
+        return 0.0
+    iptm = float(px.get("px_iptm", 0.0))
+    cont = float(px.get("px_contact_prob", 0.0))
+    p_ipsae = float(px.get("px_pocket_ipsae", px.get("px_ipsae_d0_2A", 0.0)))
+    # Smooth pocket-contact gating so Protenix search targets the actual binding pocket
+    pkt_gate = min(1.0, max(0.10, cont / 0.12))
+    raw = 0.40 * min(1.0, iptm / 0.70) + 0.35 * min(1.0, cont / 0.30) + 0.25 * min(1.0, p_ipsae / 0.60)
+    return round(float(pkt_gate * raw), 5)
+
+
+def compute_total_objective(fold_score: float, smi: str) -> tuple[float, float, dict]:
+    prof = cv4.medchem_profile(smi)
+    m_chem = cv4.medchem_multiplier(prof)
+    return round(float(fold_score * m_chem), 5), round(m_chem, 4), prof
+
+
+def score_boltz_mixed_batch(
+    items: list[tuple[str, str, bool]],  # (target, smi, use_pocket_constraint)
+    assets: dict[str, dict],
+    cache_dir: Path,
+    work_dir: Path,
+    tag: str,
+    *,
+    recycles: int = 1,
+    steps: int = 20,
+    seed: int = 29,
+    write_pae: bool = False,
+) -> dict[tuple[str, str, bool], dict]:
+    """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned and blind YAMLs!
+
+    Boltz-2 reads `constraints: - pocket:` per YAML file, so combining both modes into a single
+    `boltz predict <yaml_dir>/` loads the 4.3 GB checkpoints ONCE instead of twice (~2 min saved/wave).
+    Uses `--num_workers 0` so our deterministic ETKDG seed patch applies cleanly in-process.
+    """
+    cache_dir.mkdir(exist_ok=True, parents=True)
+    out: dict[tuple[str, str, bool], dict] = {}
+    todo: dict[str, tuple[str, str, bool]] = {}
+    wdir = work_dir / f"bz_{tag}_r{recycles}_s{steps}_sd{seed}"
+    ydir = wdir / "yamls"
+    ydir.mkdir(exist_ok=True, parents=True)
+    for old in ydir.glob("*.yaml"):
+        old.unlink()
+
+    for t, smi, use_pkt in items:
+        mode_tag = f"pkt6_r{recycles}_s{steps}_sd{seed}" if use_pkt else f"blind_r{recycles}_s{steps}_sd{seed}"
+        cid = f"{t}_{'p' if use_pkt else 'b'}_{hashlib.sha256(f'{mode_tag}:{t}:{smi}'.encode()).hexdigest()[:16]}"
+        rp = cache_dir / cid / "result.json"
+        if rp.exists():
+            d = json.loads(rp.read_text())
+            if d.get("status") == "ok":
+                out[(t, smi, use_pkt)] = d
+                continue
+        if cid not in todo:
+            a = assets[t]
+            write_boltz_yaml(
+                ydir / f"{cid}.yaml",
+                a["sequence"],
+                smi,
+                pocket_positions=a["pocket_positions"] if use_pkt else None,
+                max_dist=6.0,
+                force_pocket=False,
+            )
+            todo[cid] = (t, smi, use_pkt)
+
+    if todo:
+        boltz_out = wdir / "boltz_out"
+        boltz_out.mkdir(exist_ok=True, parents=True)
+        env = dict(os.environ)
+        env["BOLTZ_CASE_SEED"] = str(seed)
+        cmd = [
+            BOLTZ_PY, str(BOLTZ_SEEDED_CLI), "predict", str(ydir),
+            "--cache", str(BOLTZ_CACHE),
+            "--out_dir", str(boltz_out),
+            "--accelerator", "gpu", "--model", "boltz2",
+            "--recycling_steps", str(recycles),
+            "--sampling_steps", str(steps),
+            "--diffusion_samples", "1",
+            "--sampling_steps_affinity", str(steps),
+            "--diffusion_samples_affinity", "1",
+            "--affinity_mw_correction",
+            "--seed", str(seed),
+            "--output_format", "pdb",
+            "--num_workers", "0",
+            "--preprocessing-threads", "4",
+            "--override",
+        ]
+        if USE_NO_KERNELS:
+            cmd.append("--no_kernels")
+        if write_pae:
+            cmd.append("--write_full_pae")
+        t0 = time.monotonic()
+        subprocess.run(cmd, env=env, check=True)
+        dt = round(time.monotonic() - t0, 1)
+        print(f"  [BOLTZ MIXED r{recycles}s{steps} sd{seed} {tag}] {len(todo)} complexes in {dt}s ({dt / len(todo):.1f}s/complex)", flush=True)
+
+        for cid, (t, smi, use_pkt) in todo.items():
+            a = assets[t]
+            pdirs = list(boltz_out.glob(f"boltz_results_*/predictions/{cid}"))
+            res = {"status": "failed"}
+            if pdirs:
+                pdir = pdirs[0]
+                af = list(pdir.glob("affinity_*.json"))
+                cf = list(pdir.glob("confidence_*.json"))
+                pf = list(pdir.glob("pae_*.npz"))
+                pdb = list(pdir.glob("*_model_0.pdb"))
+                if af and cf:
+                    ad = json.loads(af[0].read_text())
+                    cd = json.loads(cf[0].read_text())
+                    g_ip, p_ip = (
+                        compute_ipsae_from_pae(pf[0], len(a["sequence"]), a["pocket_positions"])
+                        if pf else (None, None)
+                    )
+                    geom = cv4.audit_complex_pdb(pdb[0], smi, a["pocket_positions"]) if pdb else {}
+                    res = {
+                        "status": "ok",
+                        "iptm": round(float(cd.get("iptm", 0.0)), 4),
+                        "ptm": round(float(cd.get("ptm", 0.0)), 4),
+                        "confidence_score": round(float(cd.get("confidence_score", 0.0)), 4),
+                        "aff_prob": round(float(ad.get("affinity_probability_binary", 0.0)), 4),
+                        "aff_val": round(float(ad.get("affinity_pred_value", 9.0)), 3),
+                        "ipsae": g_ip,
+                        "pocket_ipsae": p_ip,
+                        **geom,
+                    }
+                    res["fold_score"] = compute_boltz_fold_score(res)
+            cdir = cache_dir / cid
+            cdir.mkdir(exist_ok=True, parents=True)
+            (cdir / "result.json").write_text(json.dumps(res, indent=2))
+            out[(t, smi, use_pkt)] = res
+    return out
+
+
+def score_boltz_batch(
+    pairs: list[tuple[str, str]],
+    assets: dict[str, dict],
+    cache_dir: Path,
+    work_dir: Path,
+    tag: str,
+    *,
+    use_pocket_constraint: bool = True,
+    recycles: int = 1,
+    steps: int = 20,
+    seed: int = 29,
+    write_pae: bool = False,
+) -> dict[tuple[str, str], dict]:
+    """Run ONE batched deterministic seeded Boltz-2 call over all uncached (target, smi) pairs."""
+    mixed = score_boltz_mixed_batch(
+        [(t, smi, use_pocket_constraint) for t, smi in pairs],
+        assets, cache_dir, work_dir, tag,
+        recycles=recycles, steps=steps, seed=seed, write_pae=write_pae,
+    )
+    return {(t, smi): v for (t, smi, _), v in mixed.items()}
+
+
+def score_protenix_batch(
+    items: list[tuple[str, str, str]],  # (key, target, smi)
+    assets: dict[str, dict],
+    out_dir: Path,
+    *,
+    model_name: str = "protenix_base_default_v1.0.0",
+    cycles: int = 4,
+    steps: int = 25,
+    seed: int = 17,
+    cache_dir: Path | None = None,
+) -> dict[str, dict]:
+    """Run ONE batched Protenix call (checkpoint loaded once) with optional caching & pocket_ipSAE."""
+    if not items:
+        return {}
+    out_dir.mkdir(exist_ok=True, parents=True)
+    if cache_dir is not None:
+        cache_dir.mkdir(exist_ok=True, parents=True)
+
+    results: dict[str, dict] = {}
+    px_inputs = []
+    todo_meta: dict[str, tuple[str, str, str, str]] = {}  # key -> (px_nm, cid, target, smi)
+    seen_px = set()
+
+    for key, t, smi in items:
+        h = hashlib.sha256(f"{model_name}:c{cycles}:s{steps}:sd{seed}:{t}:{smi}".encode()).hexdigest()[:14]
+        px_nm = f"{t}_{h}"
+        cid = f"{model_name}_{px_nm}"
+        if cache_dir is not None:
+            cp = cache_dir / cid / "result.json"
+            if cp.exists():
+                d = json.loads(cp.read_text())
+                if d.get("px_status") == "ok":
+                    results[key] = d
+                    continue
+        todo_meta[key] = (px_nm, cid, t, smi)
+        if px_nm in seen_px:
+            continue
+        seen_px.add(px_nm)
+        px_inputs.append({
+            "name": px_nm,
+            "sequences": [
+                {"proteinChain": {"sequence": assets[t]["sequence"], "count": 1}},
+                {"ligand": {"ligand": smi, "count": 1}},
+            ],
+        })
+
+    if px_inputs:
+        in_json = out_dir / "protenix_inputs.json"
+        in_json.write_text(json.dumps(px_inputs, indent=2))
+        env = dict(os.environ)
+        env.update({
+            "PROTENIX_ROOT_DIR": str(PX_ROOT),
+            "LAYERNORM_TYPE": "torch",
+            "OMP_NUM_THREADS": "4",
+            "OPENBLAS_NUM_THREADS": "4",
+            "MKL_NUM_THREADS": "4",
+        })
+        readout_script = PX_READOUT
+        local_v4_readout = SCRIPT_DIR / "protenix_readout_v4.py"
+        if local_v4_readout.exists() and not os.environ.get("V4_PX_READOUT"):
+            readout_script = local_v4_readout
+        cmd = [
+            PX_PY, "-u", str(readout_script), "pred",
+            "-i", str(in_json), "-o", str(out_dir / "px_out"),
+            "-n", model_name,
+            "-s", str(seed), "-c", str(cycles), "-p", str(steps), "-e", "1",
+            "--use_msa", "false", "--use_template", "false", "--use_default_params", "false",
+            "--need_atom_confidence", "true",
+            "--triatt_kernel", "torch", "--trimul_kernel", "torch",
+            "--enable_fusion", "false", "--dtype", PX_DTYPE,
+        ]
+        t0 = time.monotonic()
+        subprocess.run(cmd, env=env, check=True)
+        dt = round(time.monotonic() - t0, 1)
+        print(f"  [PROTENIX {model_name}] {len(px_inputs)} complexes in {dt}s ({dt / len(px_inputs):.1f}s/complex)", flush=True)
+
+        for key, (px_nm, cid, t, smi) in todo_meta.items():
+            n_prot = len(assets[t]["sequence"])
+            pkt_pos = assets[t]["pocket_positions"]
+            pdir = out_dir / "px_out" / px_nm / f"seed_{seed}" / "predictions"
+            try:
+                full = json.loads((pdir / f"{px_nm}_full_data_sample_0.json").read_text())
+                summ = json.loads((pdir / f"{px_nm}_summary_confidence_sample_0.json").read_text())
+                sub = np.load(pdir / "pocket_probabilities.npy", allow_pickle=False)
+                pae = np.asarray(full["token_pair_pae"], dtype=np.float64)
+                frames = np.asarray(full["token_has_frame"])[:n_prot].astype(bool)
+                block = pae[:n_prot, n_prot:][frames]
+                ipsae_d0_2 = float((1.0 / (1.0 + (block / 2.0) ** 2)).mean(axis=1).max())
+                # Standard Dunbrack pocket-restricted ipSAE on Protenix PAE
+                sub_pl = pae[:n_prot, n_prot:]
+                sub_lp = pae[n_prot:, :n_prot]
+                idxs = [p - 1 for p in pkt_pos if 0 <= p - 1 < n_prot]
+                def _px_dir(mat: np.ndarray) -> float:
+                    best = 0.0
+                    for row in mat:
+                        valid = row[row <= 10.0]
+                        if valid.size == 0:
+                            continue
+                        n0 = float(valid.size)
+                        d0 = max(1.0, 1.24 * (max(n0 - 15.0, 1.0) ** (1.0 / 3.0)) - 1.8)
+                        val = float(np.mean(1.0 / (1.0 + (valid / d0) ** 2)))
+                        if val > best:
+                            best = val
+                    return best
+                px_p_ipsae = round(max(_px_dir(sub_pl[idxs, :]), _px_dir(sub_lp[:, idxs])), 4) if idxs else 0.0
+                loss = -np.log(np.maximum(sub, 1e-8))
+                contact_prob = round(float(sub.max(axis=0).mean()), 4)
+                pocket_loss = round(float((loss.min(axis=1).mean() + loss.min()) / 2.0), 4)
+                d = {
+                    "px_status": "ok",
+                    "px_iptm": round(float(summ.get("iptm", 0.0)), 4),
+                    "px_ptm": round(float(summ.get("ptm", 0.0)), 4),
+                    "px_ipsae_d0_2A": round(ipsae_d0_2, 4),
+                    "px_pocket_ipsae": px_p_ipsae,
+                    "px_contact_prob": contact_prob,
+                    "px_pocket_loss": pocket_loss,
+                }
+                d["fold_score"] = compute_protenix_fold_score(d)
+                results[key] = d
+                if cache_dir is not None:
+                    cdir = cache_dir / cid
+                    cdir.mkdir(exist_ok=True, parents=True)
+                    (cdir / "result.json").write_text(json.dumps(d, indent=2))
+            except Exception as e:
+                results[key] = {"px_status": "failed", "px_reason": str(e)[:140], "fold_score": 0.0}
+    return results
+
+
+def score_gnina_2seed_heldout(
+    items: list[tuple[str, str, str]],  # (key, target, smi)
+    assets: dict[str, dict],
+    work_dir: Path,
+    *,
+    cpus: int = 8,
+) -> dict[str, dict]:
+    """Held-out 2-seed GNINA (CPU Vina exhaustiveness=8 + GPU CNN rescore)."""
+    work_dir.mkdir(exist_ok=True, parents=True)
+    by_prot: dict[str, list[tuple[str, str]]] = {}
+    for k, t, smi in items:
+        by_prot.setdefault(t, []).append((k, smi))
+
+    out_map: dict[str, dict] = {}
+    for t, pairs in by_prot.items():
+        a = assets[t]
+        tdir = work_dir / t
+        tdir.mkdir(exist_ok=True, parents=True)
+        in_sdf = tdir / "in_multi.sdf"
+        with Chem.SDWriter(str(in_sdf)) as w:
+            for k, smi in pairs:
+                m = Chem.MolFromSmiles(smi)
+                if m is None:
+                    continue
+                mh = Chem.AddHs(m)
+                params = AllChem.ETKDGv3()
+                params.randomSeed = 99911
+                if AllChem.EmbedMolecule(mh, params) != 0:
+                    params.useRandomCoords = True
+                    if AllChem.EmbedMolecule(mh, params) != 0:
+                        continue
+                if AllChem.UFFHasAllMoleculeParams(mh):
+                    AllChem.UFFOptimizeMolecule(mh, maxIters=200)
+                mh.SetProp("_Name", k)
+                w.write(mh)
+
+        per_k: dict[str, dict[str, list[float]]] = {k: {"v": [], "cs": [], "ca": []} for k, _ in pairs}
+        for sd in (7771, 7772):
+            dock_out = tdir / f"dock_{sd}.sdf"
+            cnn_out = tdir / f"cnn_{sd}.sdf"
+            subprocess.run([
+                str(GNINA_BIN), "-r", a["pdb"], "-l", str(in_sdf),
+                "--autobox_ligand", a["sdf"], "--autobox_add", "4",
+                "--cnn_scoring", "none", "--scoring", "vina", "--no_gpu",
+                "--seed", str(sd), "--cpu", str(cpus), "--exhaustiveness", "8", "--num_modes", "1",
+                "-o", str(dock_out),
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=600)
+            subprocess.run([
+                str(GNINA_BIN), "-r", a["pdb"], "-l", str(dock_out),
+                "--score_only", "--cnn_scoring", "rescore",
+                "-o", str(cnn_out),
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=180)
+            for pose in Chem.SDMolSupplier(str(cnn_out)):
+                if pose is None:
+                    continue
+                k = pose.GetProp("_Name").strip()
+                if k in per_k:
+                    per_k[k]["v"].append(float(pose.GetProp("minimizedAffinity")))
+                    per_k[k]["cs"].append(float(pose.GetProp("CNNscore")))
+                    per_k[k]["ca"].append(float(pose.GetProp("CNNaffinity")))
+        for k, vals in per_k.items():
+            if vals["v"]:
+                out_map[k] = {
+                    "gnina_ok": True,
+                    "vina_2s_mean": round(sum(vals["v"]) / len(vals["v"]), 3),
+                    "vina_2s_best": round(min(vals["v"]), 3),
+                    "cnn_score_2s": round(sum(vals["cs"]) / len(vals["cs"]), 4),
+                    "cnn_aff_2s": round(sum(vals["ca"]) / len(vals["ca"]), 3),
+                }
+            else:
+                out_map[k] = {"gnina_ok": False}
+    return out_map

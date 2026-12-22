@@ -1,0 +1,634 @@
+"""Oracle-Agnostic Folding-First Graph Optimizers & Published Baselines (v4.1).
+
+Clean, parsimonious, head-to-head molecular optimizers under an identical black-box
+folding-oracle budget (ZERO Vina dependency, ZERO neural retraining, 100% plug-and-play
+across Boltz-2, Protenix-Tiny, Protenix-Base, and future folding models):
+
+  1. `MolPAL-GP` (Graff et al., 2021): Active virtual screening over a zero-leakage drug-like
+     library using our upgraded Count-Tanimoto + PhysRBF GP and Kriging Believer UCB batching.
+  2. `GraphGA` (Jensen, 2019 — #1 PMO evolutionary baseline): Direct graph crossover + clean
+     legal-graph mutation optimizing the folding oracle without a surrogate.
+  3. `GPBO-GraphGA` (Tripp et al., 2021/2024 + Gray-Box Composite BO): Exact Gaussian Process
+     with MinMax Count-Tanimoto kernel (via exact 3-level unary thermometer BLAS SGEMM) +
+     physicochemical RBF cross-scaffold kernel + exact GLS constant prior mean (fixing rising-
+     archive prior inflation). Multiplies predicted folding physics analytically by exact
+     deterministic `medchem_multiplier(x)` and optimizes batch UCB via fast in-silico Graph GA
+     + Kriging Believer diversity selection.
+  4. `GPBO-Union` (v4.1 flagship): Scores BOTH ~1,000 de novo Graph GA offspring AND top-UCB
+     unseen molecules from the clean library under the SAME GP + Kriging Believer, combining
+     global scaffold hopping (MolPAL) with unconstrained de novo local/crossover optimization.
+"""
+from __future__ import annotations
+
+import math
+import random
+import sys
+from pathlib import Path
+
+import numpy as np
+from rdkit import Chem, DataStructs, rdBase
+from rdkit.Chem import AllChem, Descriptors, rdMolDescriptors
+
+rdBase.DisableLog("rdApp.*")
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+import chem_v4 as cv4
+
+
+# ---------------------------------------------------------------------------
+# Fast Exact Count-Tanimoto (MinMax) + PhysRBF Kernel & GLS-Mean GP
+# ---------------------------------------------------------------------------
+
+COUNT_CAP = 3  # Unary thermometer levels >=1, >=2, >=3 -> EXACT MinMax Tanimoto via BLAS SGEMM
+N_BITS_R2 = 1024
+N_BITS_R3 = 512
+N_PHYS = 8
+
+# Cached sparse thermometer on-bit indices + 8 normalized physicochemical descriptors
+_FEAT_CACHE: dict[str, tuple[tuple[int, ...], tuple[int, ...], tuple[float, ...]]] = {}
+
+
+def _get_mol_feats(smi: str) -> tuple[tuple[int, ...], tuple[int, ...], tuple[float, ...]]:
+    cached = _FEAT_CACHE.get(smi)
+    if cached is not None:
+        return cached
+    m = Chem.MolFromSmiles(smi)
+    if m is None:
+        feats = ((), (), (0.0,) * N_PHYS)
+    else:
+        c2 = AllChem.GetHashedMorganFingerprint(m, 2, nBits=N_BITS_R2).GetNonzeroElements()
+        b2 = tuple(b * COUNT_CAP + k for b, cnt in c2.items() for k in range(min(cnt, COUNT_CAP)))
+        c3 = AllChem.GetHashedMorganFingerprint(m, 3, nBits=N_BITS_R3).GetNonzeroElements()
+        b3 = tuple(b * COUNT_CAP + k for b, cnt in c3.items() for k in range(min(cnt, COUNT_CAP)))
+        phys = (
+            float(Descriptors.MolWt(m)) / 500.0,
+            float(Descriptors.MolLogP(m)) / 5.0,
+            float(rdMolDescriptors.CalcTPSA(m)) / 140.0,
+            float(rdMolDescriptors.CalcNumHBD(m)) / 5.0,
+            float(rdMolDescriptors.CalcNumHBA(m)) / 10.0,
+            float(rdMolDescriptors.CalcNumRotatableBonds(m)) / 10.0,
+            float(rdMolDescriptors.CalcNumAromaticRings(m)) / 4.0,
+            float(rdMolDescriptors.CalcFractionCSP3(m)),
+        )
+        feats = (b2, b3, phys)
+    if len(_FEAT_CACHE) < 100000:
+        _FEAT_CACHE[smi] = feats
+    return feats
+
+
+def featurize_smiles_batch(smiles_list: list[str]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return (x2_thermo, x3_thermo, x_phys) for exact MinMax Count-Tanimoto + PhysRBF."""
+    n = len(smiles_list)
+    x2 = np.zeros((n, N_BITS_R2 * COUNT_CAP), dtype=np.float32)
+    x3 = np.zeros((n, N_BITS_R3 * COUNT_CAP), dtype=np.float32)
+    xp = np.zeros((n, N_PHYS), dtype=np.float64)
+    for i, smi in enumerate(smiles_list):
+        b2, b3, phys = _get_mol_feats(smi)
+        if b2:
+            x2[i, b2] = 1.0
+        if b3:
+            x3[i, b3] = 1.0
+        xp[i] = phys
+    return x2, x3, xp
+
+
+def tanimoto_kernel_matrix(
+    a2: np.ndarray,
+    a3: np.ndarray,
+    ap: np.ndarray,
+    b2: np.ndarray,
+    b3: np.ndarray,
+    bp: np.ndarray,
+    *,
+    w2: float = 0.65,
+    w_phys: float = 0.25,
+    phys_ls: float = 1.2,
+) -> np.ndarray:
+    """Positive-definite exact MinMax Count-Tanimoto + physicochemical RBF kernel matrix."""
+    dot2 = (a2 @ b2.T).astype(np.float64)
+    sa2 = a2.sum(axis=1, dtype=np.float64)[:, None]
+    sb2 = b2.sum(axis=1, dtype=np.float64)[None, :]
+    k2 = dot2 / np.maximum(sa2 + sb2 - dot2, 1e-8)
+
+    dot3 = (a3 @ b3.T).astype(np.float64)
+    sa3 = a3.sum(axis=1, dtype=np.float64)[:, None]
+    sb3 = b3.sum(axis=1, dtype=np.float64)[None, :]
+    k3 = dot3 / np.maximum(sa3 + sb3 - dot3, 1e-8)
+
+    k_tan = w2 * k2 + (1.0 - w2) * k3
+    if w_phys <= 0.0:
+        return k_tan
+    # Vectorized squared Euclidean distance in normalized 8D descriptor space
+    pa_sq = np.sum(ap * ap, axis=1, keepdims=True)
+    pb_sq = np.sum(bp * bp, axis=1, keepdims=True).T
+    sq_dist = np.maximum(pa_sq + pb_sq - 2.0 * (ap @ bp.T), 0.0)
+    k_phys = np.exp(-0.5 * sq_dist / (phys_ls * phys_ls))
+    return (1.0 - w_phys) * k_tan + w_phys * k_phys
+
+
+class TanimotoGP:
+    """Exact GP with MinMax Count-Tanimoto + PhysRBF kernel & exact GLS constant prior mean."""
+
+    def __init__(self, w2: float = 0.65, w_phys: float = 0.25, phys_ls: float = 1.2):
+        self.w2 = w2
+        self.w_phys = w_phys
+        self.phys_ls = phys_ls
+        self.x2_tr: np.ndarray | None = None
+        self.x3_tr: np.ndarray | None = None
+        self.xp_tr: np.ndarray | None = None
+        self.y_mean: float = 0.0
+        self.y_std: float = 1.0
+        self.m_hat: float = 0.0
+        self.L: np.ndarray | None = None
+        self.alpha: np.ndarray | None = None
+        self.signal_var: float = 1.0
+        self.noise_var: float = 0.08
+        self.loo_r2: float = 0.0
+
+    def fit(self, smiles: list[str], y: np.ndarray) -> "TanimotoGP":
+        x2, x3, xp = featurize_smiles_batch(smiles)
+        return self.fit_features(x2, x3, xp, y)
+
+    def fit_features(
+        self, x2: np.ndarray, x3: np.ndarray, xp: np.ndarray, y: np.ndarray
+    ) -> "TanimotoGP":
+        self.x2_tr = x2
+        self.x3_tr = x3
+        self.xp_tr = xp
+        y = np.asarray(y, dtype=np.float64)
+        self.y_mean = float(y.mean())
+        self.y_std = float(y.std())
+        if self.y_std < 1e-6:
+            self.y_std = 1.0
+        yn = (y - self.y_mean) / self.y_std
+        n = len(yn)
+        K_base = tanimoto_kernel_matrix(
+            x2, x3, xp, x2, x3, xp, w2=self.w2, w_phys=self.w_phys, phys_ls=self.phys_ls
+        )
+
+        # Tune signal_var, noise_var, and exact GLS constant prior mean via profile LML
+        best_lml = -1e18
+        best_state = None
+        eye = np.eye(n, dtype=np.float64)
+        ones = np.ones(n, dtype=np.float64)
+        for sig in (0.6, 1.0, 1.4):
+            for n_ratio in (0.02, 0.05, 0.12, 0.25, 0.50):
+                nv = sig * n_ratio
+                try:
+                    K = sig * K_base + (nv + 1e-6) * eye
+                    L = np.linalg.cholesky(K)
+                    k_inv_1 = np.linalg.solve(L.T, np.linalg.solve(L, ones))
+                    k_inv_y = np.linalg.solve(L.T, np.linalg.solve(L, yn))
+                    m_hat = float((ones @ k_inv_y) / max(float(ones @ k_inv_1), 1e-9))
+                    yr = yn - m_hat
+                    alpha = np.linalg.solve(L.T, np.linalg.solve(L, yr))
+                    lml = (
+                        -0.5 * float(yr @ alpha)
+                        - float(np.sum(np.log(np.diag(L))))
+                        - 0.5 * n * math.log(2.0 * math.pi)
+                    )
+                    if lml > best_lml:
+                        best_lml = lml
+                        best_state = (sig, nv, L, alpha, m_hat)
+                except np.linalg.LinAlgError:
+                    continue
+
+        if best_state is None:
+            K = K_base + 0.10 * eye
+            L = np.linalg.cholesky(K)
+            alpha = np.linalg.solve(L.T, np.linalg.solve(L, yn))
+            self.signal_var, self.noise_var, self.L, self.alpha, self.m_hat = 1.0, 0.10, L, alpha, 0.0
+        else:
+            self.signal_var, self.noise_var, self.L, self.alpha, self.m_hat = best_state
+
+        # Exact closed-form LOO-R^2 diagnostic
+        try:
+            Linv = np.linalg.solve(self.L, eye)
+            Kinv_diag = np.sum(Linv * Linv, axis=0)
+            loo_err = self.alpha / np.maximum(Kinv_diag, 1e-9)
+            ss_res = float(np.sum(loo_err ** 2))
+            ss_tot = float(np.sum((yn - yn.mean()) ** 2)) + 1e-9
+            self.loo_r2 = round(1.0 - ss_res / ss_tot, 4)
+        except Exception:
+            self.loo_r2 = 0.0
+        return self
+
+    def predict_features(
+        self, x2: np.ndarray, x3: np.ndarray, xp: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        assert self.x2_tr is not None and self.x3_tr is not None and self.xp_tr is not None
+        assert self.L is not None and self.alpha is not None
+        K_s = self.signal_var * tanimoto_kernel_matrix(
+            x2, x3, xp, self.x2_tr, self.x3_tr, self.xp_tr,
+            w2=self.w2, w_phys=self.w_phys, phys_ls=self.phys_ls,
+        )
+        mu_n = self.m_hat + (K_s @ self.alpha)
+        v = np.linalg.solve(self.L, K_s.T)
+        var_n = np.maximum(self.signal_var - np.sum(v * v, axis=0), 1e-8)
+        mu = self.y_mean + self.y_std * mu_n
+        std = self.y_std * np.sqrt(var_n)
+        return mu, std
+
+    def predict(self, smiles: list[str]) -> tuple[np.ndarray, np.ndarray]:
+        x2, x3, xp = featurize_smiles_batch(smiles)
+        return self.predict_features(x2, x3, xp)
+
+
+def select_batch_kriging_believer(
+    cand_smiles: list[str],
+    cand_x2: np.ndarray,
+    cand_x3: np.ndarray,
+    cand_xp: np.ndarray,
+    cand_mchem: np.ndarray,
+    gp: TanimotoGP,
+    batch_size: int,
+    *,
+    max_tanimoto: float = 0.72,
+    beta_schedule: tuple[float, ...] = (0.25, 0.75, 1.25, 1.75, 2.50),
+) -> list[str]:
+    """Select diverse high-UCB batch using exact Kriging Believer variance fantasy updates."""
+    if not cand_smiles:
+        return []
+    n_c = len(cand_smiles)
+    mu, std = gp.predict_features(cand_x2, cand_x3, cand_xp)
+
+    chosen_idxs: list[int] = []
+    chosen_x2: list[np.ndarray] = []
+    cur_var = (std / max(gp.y_std, 1e-8)) ** 2
+
+    assert gp.x2_tr is not None and gp.x3_tr is not None and gp.xp_tr is not None
+    aug_x2 = gp.x2_tr
+    aug_x3 = gp.x3_tr
+    aug_xp = gp.xp_tr
+    K_aug = gp.signal_var * tanimoto_kernel_matrix(
+        aug_x2, aug_x3, aug_xp, aug_x2, aug_x3, aug_xp,
+        w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
+    )
+    K_aug[np.diag_indices_from(K_aug)] += gp.noise_var + 1e-6
+    # Precompute candidate-to-training kernel ONCE and append 1 column per Kriging Believer pick!
+    K_sc = gp.signal_var * tanimoto_kernel_matrix(
+        cand_x2, cand_x3, cand_xp, aug_x2, aug_x3, aug_xp,
+        w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
+    )
+    # Precompute row sums of cand_x2 once for fast diversity check
+    cand_s2 = cand_x2.sum(axis=1, dtype=np.float64)
+
+    for b_i in range(min(batch_size, n_c)):
+        beta = beta_schedule[b_i % len(beta_schedule)]
+        cur_std = gp.y_std * np.sqrt(np.maximum(cur_var, 1e-8))
+        acq = np.maximum(mu + beta * cur_std, 0.0) * cand_mchem
+
+        order = np.argsort(-acq)
+        picked = -1
+        for idx in order:
+            idx_int = int(idx)
+            if idx_int in chosen_idxs:
+                continue
+            if chosen_x2:
+                c_vec = cand_x2[idx_int]
+                c_sum = float(cand_s2[idx_int])
+                too_close = False
+                for px, ps in chosen_x2:
+                    inter = float(np.dot(c_vec, px))
+                    tan = inter / max(c_sum + ps - inter, 1e-8)
+                    if tan >= max_tanimoto:
+                        too_close = True
+                        break
+                if too_close:
+                    continue
+            picked = idx_int
+            break
+
+        if picked == -1:
+            for idx in order:
+                if int(idx) not in chosen_idxs:
+                    picked = int(idx)
+                    break
+        if picked == -1:
+            break
+
+        chosen_idxs.append(picked)
+        chosen_x2.append((cand_x2[picked], float(cand_s2[picked])))
+
+        # Exact Kriging Believer variance update conditioned on observing `picked` (incremental!)
+        if b_i + 1 < batch_size:
+            p2 = cand_x2[picked:picked + 1]
+            p3 = cand_x3[picked:picked + 1]
+            pp = cand_xp[picked:picked + 1]
+            k_new_old = K_sc[picked]  # ALREADY computed!
+            k_cand_new = gp.signal_var * tanimoto_kernel_matrix(
+                cand_x2, cand_x3, cand_xp, p2, p3, pp,
+                w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
+            )
+            n_old = K_aug.shape[0]
+            K_next = np.empty((n_old + 1, n_old + 1), dtype=np.float64)
+            K_next[:n_old, :n_old] = K_aug
+            K_next[n_old, :n_old] = k_new_old
+            K_next[:n_old, n_old] = k_new_old
+            K_next[n_old, n_old] = gp.signal_var + gp.noise_var + 1e-6
+            K_aug = K_next
+            K_sc = np.hstack([K_sc, k_cand_new])
+            try:
+                L_aug = np.linalg.cholesky(K_aug)
+                v = np.linalg.solve(L_aug, K_sc.T)
+                cur_var = np.maximum(gp.signal_var - np.sum(v * v, axis=0), 1e-8)
+            except np.linalg.LinAlgError:
+                pass
+
+    return [cand_smiles[i] for i in chosen_idxs]
+
+
+# ---------------------------------------------------------------------------
+# Optimizer 1: Published MolPAL-GP (Active Virtual Screening)
+# ---------------------------------------------------------------------------
+
+def propose_molpal_batch(
+    evaluated: list[dict],
+    library_smiles: list[str],
+    lib_x2: np.ndarray,
+    lib_x3: np.ndarray,
+    lib_xp: np.ndarray,
+    lib_mchem: np.ndarray,
+    seen: set[str],
+    batch_size: int,
+    rng: random.Random,
+) -> tuple[list[str], float]:
+    """Select next batch from fixed clean drug-like library via GP + Kriging Believer."""
+    tr_smis = [e["smi"] for e in evaluated]
+    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
+    gp = TanimotoGP().fit(tr_smis, tr_y)
+
+    avail = [i for i, s in enumerate(library_smiles) if s not in seen]
+    if not avail:
+        return [], gp.loo_r2
+    a_idx = np.asarray(avail, dtype=np.int64)
+    mu, std = gp.predict_features(lib_x2[a_idx], lib_x3[a_idx], lib_xp[a_idx])
+    top_k = min(400, len(avail))
+    opt_acq = np.maximum(mu + 2.5 * std, 0.0) * lib_mchem[a_idx]
+    top_local = np.argpartition(-opt_acq, top_k - 1)[:top_k]
+    sub_idx = a_idx[top_local]
+
+    sub_smis = [library_smiles[int(i)] for i in sub_idx]
+    chosen = select_batch_kriging_believer(
+        sub_smis, lib_x2[sub_idx], lib_x3[sub_idx], lib_xp[sub_idx], lib_mchem[sub_idx],
+        gp, batch_size, max_tanimoto=0.65,
+    )
+    return chosen, gp.loo_r2
+
+
+# ---------------------------------------------------------------------------
+# Optimizer 2: Published Jensen (2019) Graph GA (Directly on Folding Oracle)
+# ---------------------------------------------------------------------------
+
+def propose_graph_ga_batch(
+    evaluated: list[dict],
+    seen: set[str],
+    batch_size: int,
+    rng: random.Random,
+    *,
+    mating_pool_size: int = 16,
+    crossover_prob: float = 0.55,
+    mutation_after_crossover_prob: float = 0.50,
+    max_atoms: int = 36,
+) -> list[str]:
+    """Textbook Jensen (2019) Graph GA directly proposing novel clean offspring."""
+    ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+    pool = ranked[: min(mating_pool_size, len(ranked))]
+    scores = np.array([max(1e-4, e["total_score"]) for e in pool], dtype=np.float64)
+    weights = scores / scores.sum()
+    pool_smis = [e["smi"] for e in pool]
+
+    chosen: list[str] = []
+    chosen_fps = []
+    local_seen = set(seen)
+    attempts = 0
+    max_attempts = batch_size * 40
+
+    while len(chosen) < batch_size and attempts < max_attempts:
+        attempts += 1
+        cand = ""
+        if len(pool_smis) >= 2 and rng.random() < crossover_prob:
+            p1, p2 = rng.choices(pool_smis, weights=weights, k=2)
+            if p1 != p2:
+                cand = cv4.crossover_mols(p1, p2, rng, max_atoms=max_atoms, require_clean=True, max_sa=4.2)
+                if cand and rng.random() < mutation_after_crossover_prob:
+                    m_cand = cv4.mutate_mol(cand, rng, max_atoms=max_atoms, require_clean=True, n_steps=1, max_sa=4.2)
+                    if m_cand:
+                        cand = m_cand
+        if not cand:
+            p1 = rng.choices(pool_smis, weights=weights, k=1)[0]
+            n_st = 1 if rng.random() < 0.70 else 2
+            cand = cv4.mutate_mol(p1, rng, max_atoms=max_atoms, require_clean=True, n_steps=n_st, max_sa=4.2)
+
+        if not cand or cand in local_seen:
+            continue
+        m = Chem.MolFromSmiles(cand)
+        if m is None:
+            continue
+        fp = AllChem.GetMorganFingerprintAsBitVect(m, 2, nBits=2048)
+        if chosen_fps and any(DataStructs.TanimotoSimilarity(fp, f) >= 0.80 for f in chosen_fps):
+            continue
+        local_seen.add(cand)
+        chosen.append(cand)
+        chosen_fps.append(fp)
+
+    return chosen
+
+
+# ---------------------------------------------------------------------------
+# Optimizer 3 & 4: Gray-Box GP-BO + GraphGA (Pure De Novo & Union-Library)
+# ---------------------------------------------------------------------------
+
+def _generate_ga_candidates(
+    evaluated: list[dict],
+    seen: set[str],
+    gp: TanimotoGP,
+    rng: random.Random,
+    *,
+    n_generations: int = 8,
+    pop_size: int = 40,
+    offspring_per_gen: int = 90,
+    max_atoms: int = 36,
+    beta_in_ga: float = 1.25,
+) -> dict[str, float]:
+    ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+    pop_smis = [e["smi"] for e in ranked[: min(pop_size // 2, len(ranked))]]
+    rest = [e["smi"] for e in ranked[len(pop_smis):]]
+    if rest:
+        rng.shuffle(rest)
+        pop_smis.extend(rest[: max(0, pop_size - len(pop_smis))])
+
+    cand_pool: dict[str, float] = {}
+    local_seen = set(seen)
+
+    def _register(smi: str) -> None:
+        if smi and smi not in local_seen and smi not in cand_pool:
+            mc = cv4.medchem_multiplier(smi)
+            if mc >= 0.30:
+                cand_pool[smi] = mc
+
+    # 1) Dense local neighborhood around top-6 real hits (exploits local SAR)
+    top_elites = [e["smi"] for e in ranked[: min(6, len(ranked))]]
+    for parent in top_elites:
+        for _ in range(35):
+            _register(cv4.mutate_mol(parent, rng, max_atoms=max_atoms, require_clean=True, n_steps=1, max_sa=4.1))
+        for _ in range(20):
+            _register(cv4.mutate_mol(parent, rng, max_atoms=max_atoms, require_clean=True, n_steps=2, max_sa=4.1))
+
+    # 2) Multi-generation in-silico Graph GA maximizing Gray-Box GP-UCB
+    cur_pop = list(dict.fromkeys(pop_smis))
+    for _ in range(n_generations):
+        gen_offspring = []
+        for _ in range(offspring_per_gen):
+            cand = ""
+            if len(cur_pop) >= 2 and rng.random() < 0.55:
+                p1, p2 = rng.sample(cur_pop, 2)
+                cand = cv4.crossover_mols(p1, p2, rng, max_atoms=max_atoms, require_clean=True, max_sa=4.1)
+                if cand and rng.random() < 0.45:
+                    mc = cv4.mutate_mol(cand, rng, max_atoms=max_atoms, require_clean=True, n_steps=1, max_sa=4.1)
+                    if mc:
+                        cand = mc
+            if not cand and cur_pop:
+                p1 = rng.choice(cur_pop)
+                cand = cv4.mutate_mol(
+                    p1, rng, max_atoms=max_atoms, require_clean=True,
+                    n_steps=(1 if rng.random() < 0.72 else 2), max_sa=4.1,
+                )
+            if cand and cand not in local_seen and cand not in cand_pool:
+                mc_val = cv4.medchem_multiplier(cand)
+                if mc_val >= 0.30:
+                    cand_pool[cand] = mc_val
+                    gen_offspring.append(cand)
+
+        if not gen_offspring:
+            continue
+        eval_list = list(dict.fromkeys(cur_pop + gen_offspring))
+        ex2, ex3, exp = featurize_smiles_batch(eval_list)
+        mu, std = gp.predict_features(ex2, ex3, exp)
+        mchems = np.array([cand_pool.get(s, cv4.medchem_multiplier(s)) for s in eval_list], dtype=np.float64)
+        ucb = np.maximum(mu + beta_in_ga * std, 0.0) * mchems
+        top_idx = np.argsort(-ucb)[:pop_size]
+        cur_pop = [eval_list[int(i)] for i in top_idx]
+
+    return cand_pool
+
+
+def propose_gpbo_graphga_batch(
+    evaluated: list[dict],
+    seen: set[str],
+    batch_size: int,
+    rng: random.Random,
+    *,
+    n_generations: int = 8,
+    pop_size: int = 40,
+    offspring_per_gen: int = 90,
+    max_atoms: int = 36,
+    beta_in_ga: float = 1.25,
+) -> tuple[list[str], float, int]:
+    """Pure de novo GP-BO + GraphGA (zero external library proposals during active waves)."""
+    tr_smis = [e["smi"] for e in evaluated]
+    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
+    gp = TanimotoGP().fit(tr_smis, tr_y)
+
+    cand_pool = _generate_ga_candidates(
+        evaluated, seen, gp, rng,
+        n_generations=n_generations, pop_size=pop_size,
+        offspring_per_gen=offspring_per_gen, max_atoms=max_atoms, beta_in_ga=beta_in_ga,
+    )
+    if not cand_pool:
+        return propose_graph_ga_batch(evaluated, seen, batch_size, rng, max_atoms=max_atoms), gp.loo_r2, 0
+
+    all_cands = list(cand_pool.keys())
+    all_mchem = np.array([cand_pool[s] for s in all_cands], dtype=np.float64)
+    cx2, cx3, cxp = featurize_smiles_batch(all_cands)
+
+    mu, std = gp.predict_features(cx2, cx3, cxp)
+    opt_acq = np.maximum(mu + 2.5 * std, 0.0) * all_mchem
+    top_k = min(400, len(all_cands))
+    top_idx = np.argpartition(-opt_acq, top_k - 1)[:top_k]
+
+    sub_smis = [all_cands[int(i)] for i in top_idx]
+    chosen = select_batch_kriging_believer(
+        sub_smis, cx2[top_idx], cx3[top_idx], cxp[top_idx], all_mchem[top_idx],
+        gp, batch_size, max_tanimoto=0.72,
+    )
+    return chosen, gp.loo_r2, len(all_cands)
+
+
+def propose_gpbo_union_batch(
+    evaluated: list[dict],
+    library_smiles: list[str],
+    lib_x2: np.ndarray,
+    lib_x3: np.ndarray,
+    lib_xp: np.ndarray,
+    lib_mchem: np.ndarray,
+    seen: set[str],
+    batch_size: int,
+    rng: random.Random,
+    *,
+    n_generations: int = 8,
+    pop_size: int = 40,
+    offspring_per_gen: int = 90,
+    max_atoms: int = 36,
+    beta_in_ga: float = 1.25,
+    lib_top_k: int = 220,
+) -> tuple[list[str], float, int]:
+    """v4.1 Flagship: Unified GP-BO over BOTH de novo Graph GA offspring AND global library jumps.
+
+    In every wave, the exact same Count-Tanimoto + PhysRBF GP compares ~1,000 novel Graph GA
+    descendants head-to-head against the top-UCB unseen library scaffolds via Kriging Believer.
+    This automatically takes global scaffold hops when the library beats local edits, and switches
+    smoothly to unconstrained de novo optimization beyond the library once a strong hit emerges.
+    """
+    tr_smis = [e["smi"] for e in evaluated]
+    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
+    gp = TanimotoGP().fit(tr_smis, tr_y)
+
+    # 1) De novo Graph GA candidates
+    cand_pool = _generate_ga_candidates(
+        evaluated, seen, gp, rng,
+        n_generations=n_generations, pop_size=pop_size,
+        offspring_per_gen=offspring_per_gen, max_atoms=max_atoms, beta_in_ga=beta_in_ga,
+    )
+    ga_smis = list(cand_pool.keys())
+    ga_mchem = np.array([cand_pool[s] for s in ga_smis], dtype=np.float64) if ga_smis else np.zeros(0)
+    if ga_smis:
+        gx2, gx3, gxp = featurize_smiles_batch(ga_smis)
+        g_mu, g_std = gp.predict_features(gx2, gx3, gxp)
+        g_opt = np.maximum(g_mu + 2.5 * g_std, 0.0) * ga_mchem
+        gk = min(280, len(ga_smis))
+        gi = np.argpartition(-g_opt, gk - 1)[:gk]
+        ga_smis = [ga_smis[int(i)] for i in gi]
+        gx2, gx3, gxp, ga_mchem = gx2[gi], gx3[gi], gxp[gi], ga_mchem[gi]
+    else:
+        gx2 = np.zeros((0, N_BITS_R2 * COUNT_CAP), dtype=np.float32)
+        gx3 = np.zeros((0, N_BITS_R3 * COUNT_CAP), dtype=np.float32)
+        gxp = np.zeros((0, N_PHYS), dtype=np.float64)
+
+    # 2) Global library UCB candidates (excluding seen and already-present GA candidates)
+    ga_set = set(ga_smis)
+    avail = [i for i, s in enumerate(library_smiles) if s not in seen and s not in ga_set]
+    if avail:
+        a_idx = np.asarray(avail, dtype=np.int64)
+        l_mu, l_std = gp.predict_features(lib_x2[a_idx], lib_x3[a_idx], lib_xp[a_idx])
+        l_opt = np.maximum(l_mu + 2.5 * l_std, 0.0) * lib_mchem[a_idx]
+        lk = min(lib_top_k, len(avail))
+        li = a_idx[np.argpartition(-l_opt, lk - 1)[:lk]]
+        lib_sub_smis = [library_smiles[int(i)] for i in li]
+        union_smis = ga_smis + lib_sub_smis
+        ux2 = np.vstack([gx2, lib_x2[li]])
+        ux3 = np.vstack([gx3, lib_x3[li]])
+        uxp = np.vstack([gxp, lib_xp[li]])
+        umc = np.concatenate([ga_mchem, lib_mchem[li]])
+    else:
+        union_smis, ux2, ux3, uxp, umc = ga_smis, gx2, gx3, gxp, ga_mchem
+
+    if not union_smis:
+        return propose_graph_ga_batch(evaluated, seen, batch_size, rng, max_atoms=max_atoms), gp.loo_r2, 0
+
+    chosen = select_batch_kriging_believer(
+        union_smis, ux2, ux3, uxp, umc, gp, batch_size, max_tanimoto=0.70,
+    )
+    return chosen, gp.loo_r2, len(cand_pool) + len(avail)
