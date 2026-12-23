@@ -24,6 +24,8 @@ DOCK_BIN = SCORING / "dock_binary.sh"
 
 def get_fixture_dir(target: str) -> Path:
     for cand in [
+        Path("/work3/s224177/stitching_mol_20261219/v2/fixtures") / target,
+        Path("/work3/s224177/research_v4_20261222/fixtures") / target,
         SCORING / "fixtures" / target,
         Path("/work3/s224177/research_v3_20261218/dbmol7_fixtures") / target,
         Path("/work3/s224177/stitching_mol_20261219/data/fixtures") / target,

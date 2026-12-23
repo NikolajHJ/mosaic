@@ -1,0 +1,959 @@
+#!/usr/bin/env python3
+"""Iteration 17+ Unified StitchV3 Active Closed-Loop Pocket-Space Binder Design Runner.
+
+Clean, non-overengineered active runner supporting all 5 research directions under one matched 60-fold budget
+(30 shared cold-start seeds + 3 rounds x 10 blind Boltz-2 folds), 100% single-GPU subprocess safe (works on
+mypc RTX 4080, DTU HPC exclusive_process GPUs, and RunPod!):
+
+  - View modes:
+      * single     : standard Boltz-2 final Pairformer layer [z_pl, s_pkt, s_lig, c_mean]
+      * dual_bz_px : side-by-side [Boltz-2 + Protenix Base] views (separate per-view RMS!)
+      * multilayer : side-by-side [Pairformer L21 + L42 + L63 + c_mean] (0% extra forward-pass time!)
+  - Bridge types:
+      * knee_cca    : GenerativeSpace + KneeCCA (smooth knee + 5-fold OOF r_k; gain_mode=mean|gain2|bw)
+      * knee_ridge  : GenerativeSpace + KneeRidgeBW (smooth knee Ridge + optional 50k OOF BW)
+      * added_prior : METHOD.md §3 K_tgt + b*K_prior on 2-protein pooled s_lig (+ optional full-pocket residual)
+      * trres_2prot : 2-protein pooled s_lig prior + target full-pocket residual + 50k OOF BW
+      * hour11_seen : hour11.py helper-protein full-pocket SeenByOtherProteins COATI target view
+      * legacy_v2   : exact v2_wide_bridges operator (e.g. PlainRidge, CovMatch_BW_wsrc) for matched controls
+  - Decode modes:
+      * direct_global     : T(U_opt)
+      * bank_kalman_match : s0 + T(U_opt) - E[T|s0] with 50k COATI match-score weighted base (top-64 softmax)
+      * bank_kalman_top16 : s0 + T(U_opt) - E[T|s0] with mean of top-16 real unpaired 50k COATI bank states
+      * multi_anc_k16     : T(U_opt) + alpha * mean_{i in N_16} (Z_i - T(U_i))
+      * multi_anc_w32     : T(U_opt) + alpha * sum_{i in N_32} w_i (Z_i - T(U_i)) (rebuilding weights)
+      * local_delta_magpres : single-lead local delta with magnitude preservation (Wave 2 baseline)
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from rdkit import Chem, DataStructs, RDLogger
+from rdkit.Chem import rdFingerprintGenerator
+
+RDLogger.DisableLog("rdApp.*")
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from v2_extract_wide_anchor_trunks import load_target_meta
+from v2_iter11_wide_anchor_active import (
+    BOLTZ_PY,
+    SimpleRBFGP,
+    balanced_objective,
+    build_cats,
+    coati_encode,
+    decode_clean_pool,
+    extract_trunks_subprocess,
+    fold_batch_boltz2_blind,
+    load_coati,
+    load_cold_seeds,
+    optimize_gp_starts,
+    select_anchor_positions,
+)
+from v2_wide_bridges import (
+    _bw_transport_matrix,
+    _solve_wsrc_loo_given_gamma,
+    compute_anchor_svd,
+    fit_bridge,
+    fit_pocket_feature_transform,
+)
+from v2_stitch_v3 import (
+    AddedPriorFusion,
+    GenerativeSpace,
+    KneeCCA,
+    KneeRidgeBW,
+    extract_single_dict_views,
+    extract_trunk_views,
+)
+
+PROTENIX_PY = Path(os.environ.get("APTS_PROTENIX_PY", "/opt/venv-protenix/bin/python"))
+MSA_DIR = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
+
+
+# ---------------------------------------------------------------------------
+# Multi-Layer & Protenix Subprocess Trunk Extractors (Zero CUDA Context Overlap)
+# ---------------------------------------------------------------------------
+
+def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int]) -> dict:
+    cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
+    todo = [s for s in smis if s not in cache]
+    if todo:
+        req_p = work_dir / f"ml3req_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
+        req_p.write_text(json.dumps(todo))
+        cmd = [
+            str(BOLTZ_PY), "-u", str(HERE / "v2_extract_multilayer_trunks.py"),
+            "--mode", "single-cache", "--target", target, "--trunk-mode", trunk_mode,
+            "--layers", *[str(l) for l in layers],
+            "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
+        ]
+        proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=900)
+        req_p.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"v2_extract_multilayer_trunks single-cache failed (rc={proc.returncode}):\n{proc.stderr[-600:]}")
+        cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+    return cache
+
+
+def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1) -> dict:
+    cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
+    todo = [s for s in smis if s not in cache]
+    if todo:
+        req_p = work_dir / f"pxreq_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
+        req_p.write_text(json.dumps(todo))
+        cmd = [
+            str(PROTENIX_PY), "-u", str(HERE / "v2_extract_wide_protenix_trunks.py"),
+            "--mode", "single-cache", "--target", target, "--n-cycle", str(n_cycle),
+            "--msa-dir", str(MSA_DIR), "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
+        ]
+        proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1200)
+        req_p.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Protenix trunk helper failed (rc={proc.returncode}):\n{proc.stderr[-600:]}")
+        cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+    return cache
+
+
+def extract_ml3_views(trunks: dict, pos: list[int], layer_indices: list[int]) -> list[torch.Tensor]:
+    """Concatenate multi-layer Pairformer blocks as separate views (per-view RMS in GenerativeSpace!)."""
+    views = []
+    for li in layer_indices:
+        ld = trunks["layers"][li]
+        views.extend([ld["z_pl"][pos].float(), ld["s_pkt"][pos].float(), ld["s_lig"][pos].float()])
+    if "c_mean" in trunks:
+        cm = trunks["c_mean"][pos].float().reshape(-1, 1)
+        if float((cm - cm.mean()).pow(2).mean().item()) > 1e-12:
+            views.append(cm)
+    return views
+
+
+def extract_ml3_single_views(d: dict, layer_indices: list[int]) -> list[torch.Tensor]:
+    views = []
+    for li in layer_indices:
+        ld = d["layers"][li]
+        views.extend([
+            torch.as_tensor(ld["z_pl"], dtype=torch.float32).reshape(1, -1),
+            torch.as_tensor(ld["s_pkt"], dtype=torch.float32).reshape(1, -1),
+            torch.as_tensor(ld["s_lig"], dtype=torch.float32).reshape(1, -1),
+        ])
+    if "c_mean" in d:
+        views.append(torch.tensor([[float(d["c_mean"])]], dtype=torch.float32))
+    return views
+
+
+# ---------------------------------------------------------------------------
+# Unified Arm Model Wrapper (maps raw RMS-scaled concat feature U -> COATI Z!)
+# ---------------------------------------------------------------------------
+
+class UnifiedStitchModel:
+    """Wraps any StitchV3 or legacy bridge behind a uniform interface operating on RMS-scaled raw views `U_cat`:
+      - `views_to_u(views)`          -> [B, D_cat] RMS-scaled feature vector for SimpleRBFGP
+      - `predict_direct(U_cat)`      -> [B, 256] direct linear/CCA COATI prediction
+      - `decode_targets(U_opt, U_anc, Z_anc, dZ_chem, ...)` -> proposal Z tensor [M, 256]
+      - `ellipsoid_linear_params()`  -> optional (W, mx, my) for ellipsoid_multi GP ascent!
+    """
+
+    def __init__(
+        self,
+        arm_cfg: dict,
+        trunks: dict,
+        bank: dict,
+        trunks_px: Optional[dict] = None,
+        helper_trunks: Optional[list[tuple[str, dict, int]]] = None,
+        fit_device: Optional[torch.device] = None,
+    ):
+        dev = fit_device or torch.device("cpu")
+        self.cfg = arm_cfg
+        self.bridge_type = str(arm_cfg["bridge_type"])
+        self.view_mode = str(arm_cfg.get("view_mode", "single"))
+        self.decode_mode = str(arm_cfg.get("decode_mode", "direct_global"))
+        self.gain_mode = str(arm_cfg.get("gain_mode", "gain2"))
+        self.apply_fresh = bool(arm_cfg.get("apply_fresh", True))
+        self.allow_read_search = bool(arm_cfg.get("allow_read_search", True))
+        self.n_a = int(arm_cfg["n_anchors"])
+        self.dim_mode = str(arm_cfg.get("dim_mode", "full_raw"))
+        self.layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
+        self.meta: dict = {}
+
+        Z_50k = bank["Z_50k"].float()
+        strict_mask = bank["strict_clean"].bool()
+        self.Z_bank_raw = Z_50k[strict_mask]
+        mu_coati = bank["mu_coati"].double()
+        Sigma_coati = bank["Sigma_coati"].double()
+        self.mu_coati = mu_coati
+        self.Sigma_coati = Sigma_coati
+
+        # Build exact 50k COATI Space on fit_device
+        self.Y_space = GenerativeSpace([Z_50k], cap=256, view_scale_mode="per_coord", compute_fresh=False, compute_even=False, device=dev)
+        self.B_bank_sp = self.Y_space.transform([self.Z_bank_raw], apply_fresh=False)
+        B_50k_sp = self.Y_space.transform([Z_50k], apply_fresh=False)
+
+        ok = trunks["ok_mask"].numpy()
+        bidx_all = trunks["bank_indices"]
+
+        # Select anchors according to view_mode
+        if self.view_mode == "dual_bz_px":
+            assert trunks_px is not None, "dual_bz_px requires --trunks-px-pt"
+            ok_px = trunks_px["ok_mask"].numpy()
+            smi2bz = {s: i for i, s in enumerate(trunks["smiles"]) if ok[i]}
+            pairs = [(smi2bz[trunks_px["smiles"][p]], p) for p in trunks_px["rand_10k_union_pos"] if ok_px[p] and trunks_px["smiles"][p] in smi2bz]
+            pairs = pairs[: self.n_a]
+            pbz = [a for a, _ in pairs]
+            ppx = [b for _, b in pairs]
+            tr_bidx = [trunks_px["bank_indices"][b] for b in ppx]
+            v_tr = extract_trunk_views(trunks, pbz, include_c_mean=True) + extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            pos = pbz
+        elif self.view_mode == "multilayer":
+            pos = select_anchor_positions(trunks, "rand", self.n_a)
+            tr_bidx = [bidx_all[p] for p in pos]
+            v_tr = extract_ml3_views(trunks, pos, self.layers)
+        else:
+            pos = select_anchor_positions(trunks, "rand", self.n_a)
+            tr_bidx = [bidx_all[p] for p in pos]
+            v_tr = extract_trunk_views(trunks, pos, include_c_mean=True)
+
+        self.Y_tr = Z_50k[tr_bidx].to(dev)
+        B_tr_sp = B_50k_sp[tr_bidx].to(dev)
+        self.pos = pos
+
+        # Fit unified bridge!
+        if self.bridge_type == "legacy_v2":
+            op_name = str(arm_cfg.get("operator", "PlainRidge"))
+            self.tfm_legacy = fit_pocket_feature_transform(
+                trunks["z_pl"][pos], trunks["s_pkt"][pos], trunks["s_lig"][pos], trunks["c_mean"][pos],
+                dim_mode=self.dim_mode, device=dev,
+            )
+            U_tr = self.tfm_legacy.transform_blocks(trunks["z_pl"][pos], trunks["s_pkt"][pos], trunks["s_lig"][pos], trunks["c_mean"][pos])
+            svd = compute_anchor_svd(U_tr)
+            self.br_legacy = fit_bridge(op_name, U_tr, self.Y_tr, svd=svd, mu_coati=mu_coati, Sigma_coati=Sigma_coati)
+            self.meta = dict(self.br_legacy.meta)
+            self.X_sp = None
+            return
+
+        cap = int(arm_cfg.get("cap", min(2048, self.n_a - 1)))
+        self.X_sp = GenerativeSpace(
+            v_tr, cap=cap, view_scale_mode="per_block",
+            compute_fresh=self.apply_fresh, compute_even=self.allow_read_search,
+            device=dev,
+        )
+        self.A_tr_sp = self.X_sp.transform(v_tr, apply_fresh=False)
+
+        if self.bridge_type == "knee_cca":
+            self.kcca = KneeCCA(
+                self.X_sp, self.Y_space, self.A_tr_sp, B_tr_sp,
+                y_exact_pop=True, allow_read_search=self.allow_read_search,
+                cv_metric=str(arm_cfg.get("cv_metric", "prob")),
+            )
+            self.meta = {
+                "set": [str(x) for x in self.kcca.best_set],
+                "read_x": self.kcca.read_x,
+                "n_dirs": int(len(self.kcca.r)),
+                "top5_r": [round(float(x), 3) for x in self.kcca.r[:5]],
+                "w_norm2": round(self.kcca.operator_spectral_norm(self.gain_mode), 2),
+                "temp": self.kcca.temp,
+                "oof_prob": round(self.kcca.oof_prob, 4),
+            }
+            return
+
+        if self.bridge_type == "knee_ridge":
+            use_bw = bool(arm_cfg.get("use_bw", True))
+            self.use_bw = use_bw
+            self.kridge = KneeRidgeBW(
+                self.X_sp, self.A_tr_sp, self.Y_tr, Sigma_coati.to(dev),
+                with_bw=use_bw, allow_read_search=self.allow_read_search,
+            )
+            self.meta = {
+                "t": str(self.kridge.t_best),
+                "c": self.kridge.c_best,
+                "read_x": self.kridge.read_x,
+                "use_bw": use_bw,
+                "w_norm2": round(self.kridge.operator_spectral_norm(use_bw), 2),
+                "oof_mse": round(self.kridge.oof_mse, 4),
+            }
+            return
+
+        if self.bridge_type in ("added_prior", "trres_2prot", "hour11_seen"):
+            assert helper_trunks and len(helper_trunks) >= 1, f"{self.bridge_type} requires helper trunks!"
+            tgt_smis = {trunks["smiles"][p] for p in pos}
+            val_smis = {trunks["smiles"][p] for p in trunks["val_500_union_pos"] if ok[p]}
+            excl = tgt_smis | val_smis
+
+            sl_chunks, b_chunks = [], []
+            helper_full_ccas = []
+            for hname, trh, h_max in helper_trunks:
+                ok_h = trh["ok_mask"].numpy()
+                hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:h_max]
+                hbidx = [trh["bank_indices"][p] for p in hpos]
+                sl = trh["s_lig"][hpos].float()
+                sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
+                sl_chunks.append(sl)
+                b_chunks.append(B_50k_sp[hbidx])
+                if self.bridge_type == "hour11_seen":
+                    vh = extract_trunk_views(trh, hpos[:2500], include_c_mean=True)
+                    Xh = GenerativeSpace(vh, cap=min(1536, len(hpos[:2500]) - 1), view_scale_mode="per_block", compute_fresh=False, compute_even=False, device=dev)
+                    helper_full_ccas.append(KneeCCA(Xh, self.Y_space, Xh.transform(vh, apply_fresh=False), B_50k_sp[hbidx[:2500]], y_exact_pop=True, allow_read_search=False))
+
+            if self.bridge_type == "hour11_seen":
+                ky_y = self.Y_space.axes.shape[1]
+                W_imp = torch.zeros((ky_y, ky_y), dtype=torch.float64, device=dev)
+                for hcca in helper_full_ccas:
+                    W_imp += (hcca.Q.double() * (hcca.r.double() ** 2)[None, :]) @ hcca.Q.double().T
+                W_imp /= float(len(helper_full_ccas))
+                e_imp, V_imp = torch.linalg.eigh(0.5 * (W_imp + W_imp.T))
+                e_imp = e_imp.clamp_min(0.0)
+                self.M_seen = (V_imp * (e_imp + 0.10 * e_imp.mean()).sqrt()[None, :]) @ V_imp.T
+                self.M_seen_inv = (V_imp * (e_imp + 0.10 * e_imp.mean()).rsqrt()[None, :]) @ V_imp.T
+                self.Y_seen_sp = GenerativeSpace([B_50k_sp.double() @ self.M_seen], cap=ky_y, least=1e-9, view_scale_mode="per_coord", compute_fresh=False, compute_even=False, device=dev)
+                self.B_bank_seen_sp = self.Y_seen_sp.transform([(self.B_bank_sp.double() @ self.M_seen).float()], apply_fresh=False)
+                B_t_seen = self.Y_seen_sp.transform([(B_tr_sp.double() @ self.M_seen).float()], apply_fresh=False)
+                self.kcca_seen = KneeCCA(self.X_sp, self.Y_seen_sp, self.A_tr_sp, B_t_seen, y_exact_pop=False, allow_read_search=self.allow_read_search)
+                self.meta = {"n_helpers": len(helper_full_ccas), "set": [str(x) for x in self.kcca_seen.best_set], "read_x": self.kcca_seen.read_x, "n_dirs": len(self.kcca_seen.r)}
+                return
+
+            # Shared s_lig Space across helpers
+            Sl_prior = torch.cat(sl_chunks, dim=0).to(dev)
+            B_prior = torch.cat(b_chunks, dim=0).to(dev)
+            self.Slig_space = GenerativeSpace([Sl_prior], cap=768, view_scale_mode="per_coord", compute_fresh=False, compute_even=False, device=dev)
+            A_sl_prior = self.Slig_space.transform([Sl_prior], apply_fresh=False)
+            self.prior_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_prior, B_prior, y_exact_pop=True, allow_read_search=False)
+
+            sl_tr = trunks["s_lig"][pos].float().to(dev)
+            self.mu_sl_t = sl_tr.mean(0, keepdim=True)
+            self.sc_sl_t = max(float((sl_tr - self.mu_sl_t).pow(2).sum(1).mean().sqrt()), 1e-6)
+            sl_tr_n = (sl_tr - self.mu_sl_t) / self.sc_sl_t
+            A_sl_tr = self.Slig_space.transform([sl_tr_n], apply_fresh=False)
+            self.sl_offset = self.X_sp.view_dims[0] + self.X_sp.view_dims[1]
+            self.sl_dim = self.X_sp.view_dims[2]
+
+            if self.bridge_type == "added_prior":
+                tgt_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp, y_exact_pop=True, allow_read_search=False)
+                self.added = AddedPriorFusion(tgt_slig_cca, self.prior_slig_cca)
+                self.add_full_res = bool(arm_cfg.get("add_full_res", True))
+                self.kr_res = None
+                if self.add_full_res:
+                    P_tr_y = self.added.predict_y_space(A_sl_tr, mode="mean")
+                    ky_y = self.Y_space.axes.shape[1]
+                    self.kr_res = KneeRidgeBW(self.X_sp, self.A_tr_sp, (B_tr_sp - P_tr_y), torch.eye(ky_y, device=dev), with_bw=False, allow_read_search=False)
+                self.meta = {"b": self.added.b, "add_full_res": self.add_full_res, "n_dirs": len(self.added.r), "oof_prob": round(self.added.oof_prob, 4)}
+                return
+
+            if self.bridge_type == "trres_2prot":
+                P0_tr = self.Y_space.unmap_single_view(self.prior_slig_cca.predict_y_space(A_sl_tr, mode="mean"))
+                svd_f = compute_anchor_svd(self.A_tr_sp)
+                Yc_t = self.Y_tr.double() - self.Y_tr.double().mean(0, keepdim=True)
+                self.my_trres = self.Y_tr.double().mean(0, keepdim=True).float()
+                self.p0_mu = P0_tr.double().mean(0, keepdim=True)
+                Pc_tr = P0_tr.double() - self.p0_mu
+                best_wp = None
+                for wp in (0.25, 0.5, 0.75, 0.9, 1.0):
+                    sol = _solve_wsrc_loo_given_gamma(svd_f, Yc_t - wp * Pc_tr, gamma=1.0)
+                    mse = float(((Yc_t - (wp * Pc_tr + sol["loo_pred_c"])) ** 2).sum().item())
+                    if best_wp is None or mse < best_wp["mse"]:
+                        best_wp = {"mse": mse, "wp": wp, "sol": sol}
+                wp, sol = best_wp["wp"], best_wp["sol"]
+                Y_oof = wp * Pc_tr + sol["loo_pred_c"]
+                C_oof = ((Y_oof - Y_oof.mean(0)).T @ (Y_oof - Y_oof.mean(0))) / float(max(self.n_a - 1, 1))
+                T_bw = _bw_transport_matrix(C_oof, Sigma_coati.to(dev), reg_src=min(0.35, 256.0 / (256.0 + self.n_a)), reg_tgt=1e-4)
+                cm_b = 0.65 if self.n_a <= 64 else 0.85
+                self.T_eff_trres = ((1.0 - cm_b) * torch.eye(256, dtype=torch.float64, device=dev) + cm_b * T_bw).float()
+                self.wp_trres = float(wp)
+                self.svd_mu_trres = svd_f.mu_x.float()
+                self.W_res_trres = sol["W_lin"].float()
+                self.meta = {"wp": wp, "n_prior": int(len(Sl_prior)), "n_tgt": self.n_a}
+                return
+
+        raise ValueError(f"Unknown bridge_type: {self.bridge_type}")
+
+    def to_cpu_slim(self) -> "UnifiedStitchModel":
+        """Move all fitted tensors to CPU and drop heavy training moment caches for tiny fast serialization."""
+        cpu = torch.device("cpu")
+        def _mv(obj):
+            if obj is None:
+                return
+            if hasattr(obj, "to") and isinstance(obj, GenerativeSpace):
+                obj.to(cpu)
+                return
+            for k, v in list(vars(obj).items()):
+                if k in ("C_tr", "C_va", "left_folds", "own_moments", "probe", "fold", "A", "B", "W_fold", "tgt", "prior"):
+                    setattr(obj, k, None)
+                elif torch.is_tensor(v):
+                    setattr(obj, k, v.to(cpu))
+                elif isinstance(v, GenerativeSpace):
+                    v.to(cpu)
+                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion)):
+                    _mv(v)
+        for k, v in list(vars(self).items()):
+            if k in ("Z_bank_raw", "B_bank_sp", "B_bank_seen_sp"):
+                if torch.is_tensor(v):
+                    setattr(self, k, v.to(cpu))
+            elif torch.is_tensor(v):
+                setattr(self, k, v.to(cpu))
+            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion)):
+                _mv(v)
+            elif hasattr(v, "to") and k == "tfm_legacy":
+                setattr(self, k, v.to(cpu))
+        if self.bridge_type == "legacy_v2":
+            from v2_wide_bridges import rebuild_bridge_from_state
+            self.br_legacy = rebuild_bridge_from_state(self.br_legacy.state, device=cpu)
+        return self
+
+    def views_to_u(self, views: list[torch.Tensor]) -> torch.Tensor:
+        """Convert raw views into RMS-scaled concatenated feature matrix U_cat [B, D_cat]."""
+        if self.bridge_type == "legacy_v2":
+            return self.tfm_legacy.transform_blocks(views[0], views[1], views[2], views[3].reshape(-1))
+        return torch.cat([v.float() / s for v, s in zip(views, self.X_sp.size)], dim=1)
+
+    def u_to_xspace(self, U_cat: torch.Tensor) -> torch.Tensor:
+        """Map RMS-scaled concatenated feature vector U_cat [B, D_cat] -> X_space coords [B, kx]."""
+        z = (U_cat.float() - self.X_sp.mean[None, :]) @ self.X_sp.axes
+        if self.apply_fresh and self.X_sp.new_var is not None:
+            z = z * self.X_sp.new_var.clamp_min(0.05).rsqrt().float()[None, :]
+        return z
+
+    def _u_to_slig_space(self, U_cat: torch.Tensor) -> torch.Tensor:
+        """Extract s_lig slice from U_cat, restore raw scale, normalize by target s_lig stats, map to Slig_space."""
+        sl_raw = U_cat[:, self.sl_offset : self.sl_offset + self.sl_dim] * float(self.X_sp.size[2])
+        sl_n = (sl_raw - self.mu_sl_t) / self.sc_sl_t
+        return self.Slig_space.transform([sl_n], apply_fresh=False)
+
+    @torch.no_grad()
+    def predict_direct(self, U_cat: torch.Tensor) -> torch.Tensor:
+        if self.bridge_type == "legacy_v2":
+            return self.br_legacy(U_cat).float()
+        X_q = self.u_to_xspace(U_cat)
+        if self.bridge_type == "knee_cca":
+            return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
+        if self.bridge_type == "knee_ridge":
+            return self.kridge.predict(X_q, use_bw=self.use_bw).float()
+        if self.bridge_type == "added_prior":
+            A_sl = self._u_to_slig_space(U_cat)
+            if self.add_full_res and self.kr_res is not None:
+                y_sp = self.added.predict_y_space(A_sl, mode="mean") + self.kr_res.predict(X_q, use_bw=False)
+                return self.Y_space.unmap_single_view(y_sp).float()
+            return self.added.predict_coati(A_sl, mode=self.gain_mode).float()
+        if self.bridge_type == "trres_2prot":
+            A_sl = self._u_to_slig_space(U_cat)
+            P0 = self.Y_space.unmap_single_view(self.prior_slig_cca.predict_y_space(A_sl, mode="mean"))
+            Pc = P0 - self.p0_mu.float()
+            res = (X_q - self.svd_mu_trres) @ self.W_res_trres
+            return (self.my_trres + (self.wp_trres * Pc + res) @ self.T_eff_trres).float()
+        if self.bridge_type == "hour11_seen":
+            B_hat = self.Y_seen_sp.unmap_single_view(self.kcca_seen.predict_y_space(X_q, mode=self.gain_mode))
+            return self.Y_space.unmap_single_view((B_hat.double() @ self.M_seen_inv).float()).float()
+        raise ValueError(self.bridge_type)
+
+    def ellipsoid_linear_params(self) -> Optional[dict]:
+        """Exact linear (W, mx, my) mapping U_cat -> COATI 256-d for ellipsoid_multi GP ascent."""
+        if self.bridge_type == "legacy_v2":
+            if self.br_legacy.state.get("kind") == "linear":
+                return {"W": self.br_legacy.state["W"].float(), "mx": self.br_legacy.state["mx"].float(), "my": self.br_legacy.state["my"].float()}
+            return None
+        # Compute exact linear action U_cat -> COATI for knee_cca and knee_ridge!
+        fresh_scale = self.X_sp.new_var.clamp_min(0.05).rsqrt().float() if (self.apply_fresh and self.X_sp.new_var is not None) else torch.ones(self.X_sp.axes.shape[1])
+        Ax = self.X_sp.axes * fresh_scale[None, :]  # [D_cat, kx]
+        mx = self.X_sp.mean[None, :]  # [1, D_cat]
+        if self.bridge_type == "knee_cca":
+            W_xy = self.kcca.linear_map_in_space(self.gain_mode)  # [kx, 256]
+            Vy_s = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
+            W_full = (Ax @ W_xy) @ Vy_s.T  # [D_cat, 256]
+            # Exact intercept at U_cat = mx (so X_q = 0 -> y_sp = mu_b - mu_a @ W_xy)
+            y0 = self.Y_space.unmap_single_view(self.kcca.mu_b.float() - self.kcca.mu_a.float() @ W_xy)
+            return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
+        if self.bridge_type == "knee_ridge":
+            W_x = self.kridge.W if self.use_bw else self.kridge.W_base
+            W_full = Ax @ W_x
+            y0 = self.kridge.mu_y.float() - self.kridge.mu_a.float() @ W_x
+            return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
+        if self.bridge_type == "hour11_seen":
+            W_xy_s = self.kcca_seen.linear_map_in_space(self.gain_mode)  # [kx, ky_seen]
+            Vy_seen = (self.Y_seen_sp.V.double() * self.Y_seen_sp.var.sqrt()[None, :]).float() * float(self.Y_seen_sp.size[0])
+            Vy_coati = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
+            M_inv_f = self.M_seen_inv.float()
+            W_full = (((Ax @ W_xy_s) @ Vy_seen.T) @ M_inv_f) @ Vy_coati.T
+            b0_seen = self.Y_seen_sp.unmap_single_view(self.kcca_seen.mu_b.float() - self.kcca_seen.mu_a.float() @ W_xy_s)
+            y0 = self.Y_space.unmap_single_view((b0_seen.double() @ self.M_seen_inv).float())
+            return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
+        if self.bridge_type == "added_prior":
+            # Exact linear action on the s_lig block inside U_cat -> COATI 256-d!
+            W_sl_y = self.added.P @ (self.added.r[:, None] * self.added.S_y)  # [kx_sl, ky]
+            Vy_coati = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
+            W_sl_raw = (self.Slig_space.axes @ W_sl_y) @ Vy_coati.T  # [768, 256]
+            scale_sl = float(self.X_sp.size[2]) / float(self.sc_sl_t)
+            W_full = torch.zeros((self.X_sp.axes.shape[0], 256), dtype=torch.float32)
+            W_full[self.sl_offset : self.sl_offset + self.sl_dim, :] = scale_sl * W_sl_raw
+            y0 = self.predict_direct(mx)
+            return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
+        return None
+
+    @torch.no_grad()
+    def decode_targets(
+        self,
+        U_opt: torch.Tensor,
+        U_anc_r: torch.Tensor,
+        Z_anc_r: torch.Tensor,
+        dZ_chem_raw: torch.Tensor,
+        z_step_scale: float,
+    ) -> tuple[torch.Tensor, dict]:
+        """Generate target COATI latent proposals according to self.decode_mode."""
+        dm = self.decode_mode
+        if dm == "direct_global":
+            Z_g = self.predict_direct(U_opt)
+            Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
+            return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
+
+        if dm in ("bank_kalman_match", "bank_kalman_top16"):
+            X_q = self.u_to_xspace(U_opt)
+            if self.bridge_type == "knee_cca":
+                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
+                Z_bk = self.kcca.bank_kalman_coati(X_q, self.B_bank_sp, base_mode=bm).float()
+            elif self.bridge_type == "knee_ridge":
+                Z_bk = self.kridge.bank_kalman(X_q, self.Z_bank_raw, top_k=16).float()
+            elif self.bridge_type == "hour11_seen":
+                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
+                B_bk_seen = self.kcca_seen.bank_kalman_coati(X_q, self.B_bank_seen_sp, base_mode=bm).float()
+                Z_bk = self.Y_space.unmap_single_view((B_bk_seen.double() @ self.M_seen_inv).float()).float()
+            elif self.bridge_type == "added_prior":
+                A_sl = self._u_to_slig_space(U_opt)
+                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
+                Z_bk = self.added.bank_kalman_coati(A_sl, self.B_bank_sp, base_mode=bm).float()
+                if self.add_full_res and self.kr_res is not None:
+                    # Add target full-pocket residual cleanly on top of the Kalman-updated s_lig base!
+                    d_y = self.kr_res.predict(X_q, use_bw=False)
+                    Vy_s = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
+                    Z_bk = Z_bk + (d_y @ Vy_s.T)
+            else:
+                Z_bk = self.predict_direct(U_opt)
+            Z_props = torch.cat([Z_bk, Z_bk + 0.25 * dZ_chem_raw, Z_bk + 0.50 * dZ_chem_raw], dim=0)
+            return Z_props, {"rel_norm_bk": round(float(Z_bk.norm(dim=1).mean().item() / 7.392), 3)}
+
+        if dm in ("multi_anc_k16", "multi_anc_w32", "multi_anc_w32_a125"):
+            assert self.bridge_type == "knee_cca", "multi_anc_* uses KneeCCA canonical neighbor search"
+            X_q = self.u_to_xspace(U_opt)
+            if dm == "multi_anc_k16":
+                Z_m = self.kcca.multi_anchor_disp_coati(X_q, self.A_tr_sp, self.Y_tr, base_gain=self.gain_mode, k_nn=16, rebuilding=False, alpha=1.0).float()
+            elif dm == "multi_anc_w32":
+                Z_m = self.kcca.multi_anchor_disp_coati(X_q, self.A_tr_sp, self.Y_tr, base_gain=self.gain_mode, k_nn=32, rebuilding=True, alpha=1.0).float()
+            else:
+                Z_m = self.kcca.multi_anchor_disp_coati(X_q, self.A_tr_sp, self.Y_tr, base_gain=self.gain_mode, k_nn=32, rebuilding=True, alpha=1.25).float()
+            Z_props = torch.cat([Z_m, Z_m + 0.25 * dZ_chem_raw, Z_m + 0.50 * dZ_chem_raw], dim=0)
+            return Z_props, {"rel_norm_ma": round(float(Z_m.norm(dim=1).mean().item() / 7.392), 3)}
+
+        if dm == "local_delta_magpres":
+            dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+            rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+            dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+            vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+            Z_props = torch.cat([Z_anc_r + (a * z_step_scale) * dZ_step for a in (0.45, 0.85, 1.30)], dim=0)
+            return Z_props, {"raw_dZ_norm": round(float(dZ_fold.norm(dim=1).mean().item()), 3)}
+
+        raise ValueError(f"Unknown decode_mode: {dm}")
+
+
+# ---------------------------------------------------------------------------
+# Active Closed-Loop Runner
+# ---------------------------------------------------------------------------
+
+def run_v3_arm(
+    arm_cfg: dict,
+    target: str,
+    trunk_mode: str,
+    seq: str,
+    bank: dict,
+    trunks: dict,
+    trunks_px: Optional[dict],
+    helper_trunks: list[tuple[str, dict, int]],
+    cold_rows: list[dict],
+    excl_base: set[str],
+    enc,
+    tok,
+    embed_fn,
+    pcat,
+    bcat,
+    mfg,
+    work_dir: Path,
+    trunk_cache_pt: Path,
+    px_trunk_cache_pt: Path,
+    ml3_trunk_cache_pt: Path,
+    fold_cache: dict,
+    rounds: int = 3,
+    per_round: int = 10,
+) -> tuple[list[dict], dict]:
+    t0 = time.time()
+    arm_label = arm_cfg["arm_name"]
+    gp_opt = str(arm_cfg.get("gp_opt", "exact_span_multi"))
+    diverse_starts = bool(arm_cfg.get("diverse_starts", True))
+    max_radius = float(arm_cfg.get("max_radius", 2.0))
+    view_mode = str(arm_cfg.get("view_mode", "single"))
+    layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
+
+    prefit_p = work_dir / f"prefit_{arm_label}.pt"
+    if prefit_p.exists():
+        print(f"\n>>> LOADING GPU-prefitted StitchV3 arm={arm_label} from {prefit_p.name} ...", flush=True)
+        model = torch.load(prefit_p, map_location="cpu", weights_only=False)
+        print(f"    loaded in {time.time()-t0:.2f}s | meta={model.meta}", flush=True)
+    else:
+        print(f"\n>>> FITTING StitchV3 arm={arm_label} (type={arm_cfg['bridge_type']}, view={view_mode}, dec={arm_cfg.get('decode_mode')}, gp={gp_opt}) ...", flush=True)
+        model = UnifiedStitchModel(arm_cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, fit_device=torch.device("cpu"))
+        print(f"    fitted in {time.time()-t0:.1f}s | meta={model.meta}", flush=True)
+
+    # Optional COATI-ellipsoid barrier context (only if gp_opt == 'ellipsoid_multi')
+    ellipsoid_base = None
+    if gp_opt == "ellipsoid_multi":
+        lp = model.ellipsoid_linear_params()
+        if lp is not None:
+            Sigma_coati = bank["Sigma_coati"].double()
+            mu_coati = bank["mu_coati"].double()
+            Z_50k = bank["Z_50k"].float()
+            ec_m, Vc_m = torch.linalg.eigh(0.5 * (Sigma_coati + Sigma_coati.T))
+            ec_m = ec_m.clamp_min(1e-6)
+            W_mah = ((Vc_m * (ec_m + 1e-2 * ec_m.mean()).rsqrt()[None, :]) @ Vc_m.T).float()
+            mu_cf = mu_coati.float().reshape(1, -1)
+            R_mah = float(torch.quantile(((Z_50k[:5000] - mu_cf) @ W_mah).norm(dim=1), 0.90))
+            ellipsoid_base = {
+                **lp, "W_mah": W_mah, "mu_cf": mu_cf, "R_mah": R_mah,
+                "r_z": float(arm_cfg.get("r_z", 3.5)),
+            }
+
+    n_lo = float(bank["norm_stats"]["p05"])
+    n_hi = float(bank["norm_stats"]["p95"])
+    z_std = float(bank["norm_stats"]["z_std"])
+    z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
+
+    c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85))
+    folded = []
+    for r in cold_rows:
+        rc = dict(r)
+        rc["J"] = balanced_objective(rc["ipsae"], rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+        rc["round"] = 0
+        folded.append(rc)
+
+    def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict]:
+        tc_bz, tc_px, tc_ml = {}, {}, {}
+        if view_mode == "multilayer":
+            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers)
+        else:
+            tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir)
+            if view_mode == "dual_bz_px":
+                tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
+        return tc_bz, tc_px, tc_ml
+
+    def _rows_to_u(smis: list[str], tc_bz: dict, tc_px: dict, tc_ml: dict) -> tuple[torch.Tensor, list[int]]:
+        us, ok_i = [], []
+        for i, s in enumerate(smis):
+            if view_mode == "multilayer":
+                if s not in tc_ml:
+                    continue
+                vs = extract_ml3_single_views(tc_ml[s], layers)
+            elif view_mode == "dual_bz_px":
+                if s not in tc_bz or s not in tc_px:
+                    continue
+                vs = extract_single_dict_views(tc_bz[s], include_c_mean=True, extra_dicts=[tc_px[s]])
+            else:
+                if s not in tc_bz:
+                    continue
+                vs = extract_single_dict_views(tc_bz[s], include_c_mean=True)
+            us.append(model.views_to_u(vs))
+            ok_i.append(i)
+        return (torch.cat(us, dim=0) if us else torch.zeros((0, 1))), ok_i
+
+    tc_bz, tc_px, tc_ml = _get_views_for_smis([r["smiles"] for r in folded])
+    excl_arm = set(excl_base) | {r["smiles"] for r in folded}
+    round_logs = []
+
+    for rd in range(1, rounds + 1):
+        f_smis = [r["smiles"] for r in folded]
+        U_f, ok_u = _rows_to_u(f_smis, tc_bz, tc_px, tc_ml)
+        valid_f = [folded[i] for i in ok_u]
+        Z_f, ok_z = coati_encode(enc, tok, embed_fn, [r["smiles"] for r in valid_f], device="cpu")
+        valid_f = [valid_f[i] for i in ok_z]
+        U_f = U_f[ok_z]
+        y_f = torch.tensor([r["J"] for r in valid_f], dtype=torch.float32)
+
+        gamma_z = 0.65
+        u_rms = max(float((U_f - U_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+        z_rms = max(float((Z_f - Z_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+        H_f = torch.cat([U_f / u_rms, (Z_f / z_rms) * gamma_z], dim=1)
+        gp_H = SimpleRBFGP(H_f, y_f)
+
+        order = torch.argsort(y_f, descending=True).tolist()
+        if diverse_starts:
+            anc_idx, anc_fps = [], []
+            for ii in order:
+                m_i = Chem.MolFromSmiles(valid_f[ii]["smiles"])
+                fp_i = mfg.GetFingerprint(m_i) if m_i is not None else None
+                if fp_i is not None and any(DataStructs.TanimotoSimilarity(fp_i, pf) > 0.65 for pf in anc_fps):
+                    continue
+                anc_idx.append(ii)
+                if fp_i is not None:
+                    anc_fps.append(fp_i)
+                if len(anc_idx) >= 8:
+                    break
+            for ii in order:
+                if len(anc_idx) >= min(8, len(order)):
+                    break
+                if ii not in anc_idx:
+                    anc_idx.append(ii)
+        else:
+            anc_idx = order[: min(8, len(order))]
+
+        H_anc = H_f[anc_idx]
+        U_anc = U_f[anc_idx]
+        Z_anc = Z_f[anc_idx]
+        d_u_gp = U_f.shape[1]
+        ectx = ({**ellipsoid_base, "u_rms": u_rms} if ellipsoid_base is not None else None)
+        H_opt = optimize_gp_starts(
+            gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=max_radius,
+            opt_mode=gp_opt, d_u=d_u_gp, ellipsoid_ctx=ectx,
+        )
+        n_rep = max(1, H_opt.shape[0] // H_anc.shape[0])
+        U_anc_r = U_anc.repeat(n_rep, 1)
+        Z_anc_r = Z_anc.repeat(n_rep, 1)
+        U_opt = H_opt[:, :d_u_gp] * u_rms
+        dZ_chem_raw = (H_opt[:, d_u_gp:] - H_anc.repeat(n_rep, 1)[:, d_u_gp:]) * (z_rms / gamma_z)
+
+        Z_props, step_diag = model.decode_targets(U_opt, U_anc_r, Z_anc_r, dZ_chem_raw, z_step_scale)
+        # Clean non-truncating multi-noise COATI decode: runs each noise level cleanly with early-exit at target_n=40
+        # so multi-snapshot Z_props (72 rows) NEVER truncate off sig_n=0.18/0.30 exploration!
+        from v2_iter11_wide_anchor_active import coati_decode_batch, is_clean_drug
+        rn = Z_props.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        Zb = Z_props * (rn.clamp(min=n_lo, max=n_hi) / rn)
+        torch.manual_seed(1000 * rd + abs(hash(arm_label)) % 997)
+        seen_d, cands, fps_d = set(), [], []
+        for inv_t, sched in [
+            (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
+            (1.4, [(0.22, 2), (0.38, 3)]),
+        ]:
+            for sig_n, reps in sched:
+                if len(cands) >= 40:
+                    break
+                for _ in range(reps):
+                    if len(cands) >= 40:
+                        break
+                    Zp = Zb if sig_n == 0.0 else (Zb + sig_n * z_std * torch.randn_like(Zb))
+                    r = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                    Zp = Zp * (r.clamp(min=n_lo, max=n_hi) / r)
+                    raw_smis = coati_decode_batch(enc, tok, Zp, device="cpu", inv_temp=inv_t)
+                    for s in raw_smis:
+                        info = is_clean_drug(s, excl_arm, pcat, bcat)
+                        if info is None or info["smiles"] in seen_d:
+                            continue
+                        fp = mfg.GetFingerprint(Chem.MolFromSmiles(info["smiles"]))
+                        if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.85 for pf in fps_d):
+                            continue
+                        seen_d.add(info["smiles"])
+                        fps_d.append(fp)
+                        cands.append(info)
+                        if len(cands) >= 40:
+                            break
+            if len(cands) >= 40:
+                break
+        if not cands:
+            print(f"[{target.upper()} {arm_label} R{rd}] WARNING: 0 clean decodes!", flush=True)
+            continue
+
+        cand_smis = [c["smiles"] for c in cands]
+        tc_bz, tc_px, tc_ml = _get_views_for_smis(cand_smis)
+        U_c, ok_cu = _rows_to_u(cand_smis, tc_bz, tc_px, tc_ml)
+        c_ok = [cands[i] for i in ok_cu]
+        Z_c, ok_cz = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in c_ok], device="cpu")
+        c_ok = [c_ok[i] for i in ok_cz]
+        U_c = U_c[ok_cz]
+
+        H_c = torch.cat([U_c / u_rms, (Z_c / z_rms) * gamma_z], dim=1)
+        mu_c, sd_c = gp_H.predict(H_c)
+        acq = (mu_c + 0.25 * sd_c).numpy()
+
+        ord_c = np.argsort(-acq)
+        chosen, ch_fps = [], []
+        for idx in ord_c:
+            c = c_ok[int(idx)]
+            fp = mfg.GetFingerprint(Chem.MolFromSmiles(c["smiles"]))
+            if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.80 for pf in ch_fps):
+                continue
+            chosen.append(c["smiles"])
+            ch_fps.append(fp)
+            if len(chosen) >= per_round:
+                break
+
+        new_rows = fold_batch_boltz2_blind(seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25)
+        rd_ips, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], []
+        for r in new_rows:
+            excl_arm.add(r["smiles"])
+            if not r.get("ok"):
+                continue
+            rc = dict(r)
+            rc["J"] = balanced_objective(rc["ipsae"], rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+            rc["round"] = rd
+            folded.append(rc)
+            rd_ips.append(rc["ipsae"])
+            rd_ap.append(rc["aff_prob"])
+            rd_av.append(rc["aff_val"])
+            rd_g3.append(float(rc["g3"]))
+            rd_J.append(rc["J"])
+
+        rlog = {
+            "round": rd, "gpH_loo_r": round(gp_H.loo_r, 3), "n_dec": len(c_ok), "n_ok": len(rd_J),
+            "mean_J": round(float(np.mean(rd_J)), 3) if rd_J else -9.0,
+            "best_J": round(float(np.max(rd_J)), 3) if rd_J else -9.0,
+            "mean_ipsae": round(float(np.mean(rd_ips)), 3) if rd_ips else 0.0,
+            "mean_affp": round(float(np.mean(rd_ap)), 3) if rd_ap else 0.0,
+            "mean_affv": round(float(np.mean(rd_av)), 3) if rd_av else 0.0,
+            "pass3d": round(100.0 * float(np.mean(rd_g3)), 1) if rd_g3 else 0.0,
+            **step_diag,
+        }
+        round_logs.append(rlog)
+        print(
+            f"[{target.upper()} {arm_label:36s} R{rd}] gpH={rlog['gpH_loo_r']:+.2f} dec={rlog['n_dec']:2d} | "
+            f"J={rlog['mean_J']:.3f} (best {rlog['best_J']:.3f}) ipSAE={rlog['mean_ipsae']:.3f} "
+            f"AffP={rlog['mean_affp']:.3f} AffV={rlog['mean_affv']:.3f} 3D={rlog['pass3d']:.0f}% {step_diag}",
+            flush=True,
+        )
+
+    gen_rows = sorted([r for r in folded if r["round"] >= 1], key=lambda x: -x["J"])
+    top5 = gen_rows[:5]
+    panel_entries = []
+    for i, r in enumerate(top5):
+        e = dict(r)
+        e["target"] = target
+        e["arm"] = arm_label
+        e["role"] = arm_label
+        e["name"] = f"{target}_{arm_label}_top{i+1}"
+        panel_entries.append(e)
+
+    summary = {
+        "arm": arm_label,
+        "config": arm_cfg,
+        "bridge_meta": model.meta,
+        "elapsed_s": round(time.time() - t0, 1),
+        "n_gen_ok": len(gen_rows),
+        "top5": {
+            "mean_J": round(float(np.mean([r["J"] for r in top5])), 3) if top5 else -9.0,
+            "mean_ipsae": round(float(np.mean([r["ipsae"] for r in top5])), 3) if top5 else 0.0,
+            "mean_affp": round(float(np.mean([r["aff_prob"] for r in top5])), 3) if top5 else 0.0,
+            "mean_affv": round(float(np.mean([r["aff_val"] for r in top5])), 3) if top5 else 0.0,
+            "mean_qed": round(float(np.mean([r["qed"] for r in top5])), 3) if top5 else 0.0,
+            "mean_sa": round(float(np.mean([r["sa"] for r in top5])), 2) if top5 else 0.0,
+            "pass3d": round(100.0 * float(np.mean([float(r["g3"]) for r in top5])), 1) if top5 else 0.0,
+        },
+        "rounds": round_logs,
+    }
+    print(f"=== {target.upper()} {arm_label} DONE in {summary['elapsed_s']:.1f}s | top5={summary['top5']} ===", flush=True)
+    return panel_entries, summary
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", default="active", choices=["prefit-gpu", "active"])
+    ap.add_argument("--target", required=True)
+    ap.add_argument("--trunk-mode", default="pocket", choices=["pocket", "blind"])
+    ap.add_argument("--bank-pt", required=True)
+    ap.add_argument("--trunks-pt", required=True)
+    ap.add_argument("--trunks-px-pt", default=None, help="Optional Protenix Base wide_trunks.pt for dual_bz_px view mode")
+    ap.add_argument("--helper-trunks", nargs="*", default=[], help="Optional helper trunks as name:path:max_n for 2-protein priors")
+    ap.add_argument("--arms-json", required=True)
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--tag", default="v3_run")
+    ap.add_argument("--cold-seeds-json", default=None)
+    ap.add_argument("--n-cold-seeds", type=int, default=30)
+    ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--per-round", type=int, default=10)
+    args = ap.parse_args()
+
+    t0 = time.time()
+    torch.set_num_threads(4)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    work_dir = out_dir / "work"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    seq, _ = load_target_meta(args.target)
+    bank = torch.load(Path(args.bank_pt), map_location="cpu", weights_only=False)
+    trunks = torch.load(Path(args.trunks_pt), map_location="cpu", weights_only=False)
+    trunks_px = torch.load(Path(args.trunks_px_pt), map_location="cpu", weights_only=False) if args.trunks_px_pt else None
+    helper_trunks = []
+    for spec in args.helper_trunks:
+        hname, hpath, hmax = spec.split(":")
+        helper_trunks.append((hname, torch.load(Path(hpath), map_location="cpu", weights_only=False), int(hmax)))
+
+    arm_specs = json.loads(Path(args.arms_json).read_text())
+
+    if args.mode == "prefit-gpu":
+        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        print(f"[STITCH-V3 PREFIT-GPU] target={args.target} | dev={dev} | {len(arm_specs)} arms", flush=True)
+        for cfg in arm_specs:
+            aname = cfg["arm_name"]
+            prefit_p = work_dir / f"prefit_{aname}.pt"
+            if prefit_p.exists():
+                print(f"  [SKIP] {aname} already prefitted", flush=True)
+                continue
+            ta = time.time()
+            m = UnifiedStitchModel(cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, fit_device=dev)
+            m.to_cpu_slim()
+            tmp_p = prefit_p.with_suffix(".pt.tmp")
+            torch.save(m, tmp_p)
+            tmp_p.rename(prefit_p)
+            print(f"  [PREFIT] {aname:42s} | {time.time()-ta:.1f}s | meta={m.meta}", flush=True)
+            del m
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+        print(f"ALL_PREFIT_DONE in {time.time()-t0:.1f}s", flush=True)
+        return
+
+    fold_cache_p = out_dir / f"fold_cache_{args.target}.json"
+    fold_cache = json.loads(fold_cache_p.read_text()) if fold_cache_p.exists() else {}
+    trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}.pt"
+    px_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_protenix_base.pt"
+    ml3_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}_ml3.pt"
+
+    cold_rows, excl_base = load_cold_seeds(
+        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds, extra_seed_json=args.cold_seeds_json
+    )
+    fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
+    print(f"[STITCH-V3 ACTIVE] target={args.target} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
+
+    enc, tok, embed_fn = load_coati(device="cpu")
+    pcat, bcat = build_cats()
+    mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+
+    panel_p = out_dir / f"v3_panel_{args.tag}.json"
+    sum_p = out_dir / f"v3_summary_{args.tag}.json"
+    all_panel = json.loads(panel_p.read_text()) if panel_p.exists() else []
+    all_summaries = json.loads(sum_p.read_text()) if sum_p.exists() else []
+    done_arms = {s["arm"] for s in all_summaries}
+
+    for cfg in arm_specs:
+        if cfg["arm_name"] in done_arms:
+            print(f"[SKIP] {cfg['arm_name']} already completed", flush=True)
+            continue
+        p_entries, summ = run_v3_arm(
+            cfg, args.target, args.trunk_mode, seq, bank, trunks, trunks_px, helper_trunks,
+            cold_rows, excl_base, enc, tok, embed_fn, pcat, bcat, mfg,
+            work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
+            rounds=args.rounds, per_round=args.per_round,
+        )
+        all_panel.extend(p_entries)
+        all_summaries.append(summ)
+        panel_p.write_text(json.dumps(all_panel, indent=2) + "\n")
+        sum_p.write_text(json.dumps(all_summaries, indent=2) + "\n")
+        fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
+
+    print(f"\nALL_V3_ARMS_DONE tag={args.tag} ({len(all_summaries)} arms, {len(all_panel)} leads) in {time.time()-t0:.1f}s", flush=True)
+
+
+if __name__ == "__main__":
+    main()
