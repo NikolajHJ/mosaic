@@ -8,7 +8,7 @@ export APTS_COATI_DIR=/opt/rep_stitching_20261220/coati_assets
 export APTS_BOLTZ_BIN=/opt/bachelor-research-20261022/venv-boltz/bin/boltz
 export APTS_BOLTZ_PY=/opt/bachelor-research-20261022/venv-boltz/bin/python
 export APTS_PROTENIX_PY=/opt/bachelor-latent-study-20261217/official-px/venv/bin/python
-export APTS_BOLTZ_CACHE=/root/.boltz
+export APTS_BOLTZ_CACHE=/opt/bachelor-research-20261022/assets/boltz-cache
 export APTS_FIXTURES=/opt/rep_stitching_20261220/fixtures
 export APTS_MSA_DIR=/opt/rep_stitching_20261220/msas
 export OMP_NUM_THREADS=4
@@ -18,14 +18,7 @@ BZ_PY=/opt/bachelor-research-20261022/venv-boltz/bin/python
 SCR=/opt/rep_stitching_20261220/scripts
 RES=/opt/rep_stitching_20261220/results/px3d_catchup
 
-echo "=== [MYPC BATCH 2B] Phase 1: Protenix-3D Base v1.0.0 on 36EN I24 MSA $(date -u) ==="
-"$PX_PY" -u /opt/rep_stitching_20261220/mypc_protenix_full3d_audit.py \
-  --panel-json "$RES/v3_panel_36en_i24_msa.json" \
-  --output-json "$RES/px3d_36en_i24_msa.json" \
-  --n-cycle 4 --n-step 50 --seed 17
-echo "MYPC_BATCH2B_PHASE1_36EN_MSA_DONE $(date -u)"
-
-echo "=== [MYPC BATCH 2B] Phase 2: Iter 25C Dual-Oracle Side-by-Side (Boltz-2 ML3 + Protenix Base MSA) on 21ER $(date -u) ==="
+echo "=== [MYPC BATCH 2C] Phase 2: Iter 25C Dual-Oracle Side-by-Side (Boltz-2 ML3 + Protenix Base MSA) on 21ER $(date -u) ==="
 OUTD=/opt/rep_stitching_20261220/results/v2_iter25c_21er_dual
 "$BZ_PY" -u "$SCR/v2_iter17_v3_active.py" \
   --mode prefit-gpu --target 21er --trunk-mode blind \
