@@ -318,14 +318,16 @@ def medchem_multiplier(smi_or_prof: str | dict) -> float:
     mw = prof["mw"]
     atoms = prof["atoms"]
     rings = prof["rings"]
+    rot = prof.get("rot_bonds", 0)
     f_qed = min(1.0, max(0.20, (qed - 0.20) / 0.45))          # 1.0 at QED >= 0.65
     f_sa = min(1.0, max(0.20, (4.8 - sa) / 1.4))              # 1.0 at SA <= 3.4, 0.57 at 4.0
     f_logp = 1.0 if logp <= 4.8 else max(0.25, 1.0 - 0.25 * (logp - 4.8))
     f_mw = 1.0 if mw <= 500.0 else max(0.30, 1.0 - 0.005 * (mw - 500.0))
     f_sz = 1.0 if 14 <= atoms <= 36 else (max(0.55, 1.0 - 0.05 * (14 - atoms)) if atoms < 14 else max(0.30, 1.0 - 0.08 * (atoms - 36)))
-    f_rng = 1.0 if rings <= 4 else (0.90 if rings == 5 else 0.50)
+    f_rng = 0.55 if rings == 0 else (1.0 if rings <= 4 else (0.90 if rings == 5 else 0.50))
+    f_rot = 1.0 if rot <= 7 else max(0.45, 1.0 - 0.12 * (rot - 7))
     f_alert = 1.0 if prof["pains_brenk_ok"] else (0.75 if prof["pains_n"] == 0 else 0.40)
-    return float((f_qed ** 0.35) * (f_sa ** 0.35) * (f_logp ** 0.15) * (f_mw ** 0.15) * f_sz * f_rng * f_alert)
+    return float((f_qed ** 0.35) * (f_sa ** 0.35) * (f_logp ** 0.15) * (f_mw ** 0.15) * f_sz * f_rng * f_rot * f_alert)
 
 
 # ---------------------------------------------------------------------------

@@ -504,7 +504,7 @@ def build_p9_eval_items(
     t_list = targets if targets else P9_TARGETS
     active_arms = [a for a in P9_ARMS if (arm_filter is None or a[0] in arm_filter)]
     for t in t_list:
-        std_tpl = (t == "9tht")  # Standard Phase 1-8 evaluation protocol for apples-to-apples comparison
+        std_tpl = (t in ("9tht", "9o0z", "3zmefull"))  # Standard Phase 1-8 evaluation protocol for apples-to-apples comparison
         items.append({"key": f"crystal_{t}", "target": t, "arm": "crystal", "budget": 0, "rank": 0, "smi": assets[t]["ref_smi"], "std_tpl": std_tpl})
         for arm, _, _ in active_arms:
             k = f"{t}:{arm}"
