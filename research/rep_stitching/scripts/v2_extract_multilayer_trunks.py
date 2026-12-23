@@ -215,6 +215,7 @@ def main():
     ap.add_argument("--rec", type=int, default=0)
     ap.add_argument("--on-the-fly", action="store_true")
     ap.add_argument("--cleanup-preproc", action="store_true")
+    ap.add_argument("--msa-dir", default="", help="Optional directory containing <target>.a3m files for Boltz-2 MSA conditioning")
     # single-cache mode args (for active loop!)
     ap.add_argument("--smiles-in", default=None)
     ap.add_argument("--cache-pt", default=None)
@@ -222,6 +223,14 @@ def main():
 
     torch.set_num_threads(4)
     seq, ppos = load_target_meta(args.target)
+    msa_path = None
+    if args.msa_dir:
+        cand = Path(args.msa_dir) / f"{args.target.lower()}.a3m"
+        if cand.exists() and cand.stat().st_size > 100:
+            msa_path = str(cand.resolve())
+        else:
+            raise FileNotFoundError(f"--msa-dir specified but missing {cand}")
+    msa_suf = "_msa" if msa_path else ""
 
     if args.mode == "single-cache":
         smis = json.loads(Path(args.smiles_in).read_text())
@@ -234,7 +243,7 @@ def main():
         t0 = time.time()
         tmp_dir = Path(tempfile.mkdtemp(prefix="v2_ml_hlp_", dir="/tmp"))
         try:
-            preprocess_chunk(0, todo, seq, ppos, args.trunk_mode, tmp_dir, threads=args.threads)
+            preprocess_chunk(0, todo, seq, ppos, args.trunk_mode, tmp_dir, threads=args.threads, msa_path=msa_path)
             device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
             model = load_boltz2_trunk_model(device)
             p_idx = torch.tensor([p - 1 for p in ppos], dtype=torch.long, device=device)
@@ -278,12 +287,12 @@ def main():
     out_dir = Path(args.out_dir)
     preproc_dir.mkdir(parents=True, exist_ok=True)
     out_dir.mkdir(parents=True, exist_ok=True)
-    chunks_out = out_dir / f"chunks_{args.target}_{args.trunk_mode}_ml3"
+    chunks_out = out_dir / f"chunks_{args.target}_{args.trunk_mode}_ml3{msa_suf}"
     chunks_out.mkdir(parents=True, exist_ok=True)
 
     print(
         f"[ml3:{args.mode}] target={args.target} ({len(seq)}aa, {len(ppos)} pkt) mode={args.trunk_mode} "
-        f"layers={args.layers} total={n_total} chunks={c_start}..{c_end-1}/{n_chunks}",
+        f"msa={'ON' if msa_path else 'OFF'} layers={args.layers} total={n_total} chunks={c_start}..{c_end-1}/{n_chunks}",
         flush=True,
     )
 
@@ -291,7 +300,7 @@ def main():
         t0 = time.time()
         for cid in range(c_start, c_end):
             lo, hi = cid * args.chunk_size, min(n_total, (cid + 1) * args.chunk_size)
-            preprocess_chunk(cid, all_smis[lo:hi], seq, ppos, args.trunk_mode, preproc_dir / f"chunk_{cid:03d}", threads=args.threads)
+            preprocess_chunk(cid, all_smis[lo:hi], seq, ppos, args.trunk_mode, preproc_dir / f"chunk_{cid:03d}", threads=args.threads, msa_path=msa_path)
             print(f"  preproc chunk {cid:03d} ({hi-lo}) done | elapsed {time.time()-t0:.1f}s", flush=True)
         print(f"PREPROC_CPU_DONE in {time.time()-t0:.1f}s", flush=True)
         return
@@ -315,7 +324,7 @@ def main():
                     raise FileNotFoundError(f"Missing {cdir}; run preproc-cpu or --on-the-fly")
                 tmp_dir = Path(tempfile.mkdtemp(prefix=f"otf_ml_{cid:03d}_", dir="/tmp"))
                 cdir = tmp_dir
-                preprocess_chunk(cid, all_smis[lo:hi], seq, ppos, args.trunk_mode, cdir, threads=args.threads)
+                preprocess_chunk(cid, all_smis[lo:hi], seq, ppos, args.trunk_mode, cdir, threads=args.threads, msa_path=msa_path)
             tc = time.time()
             res = extract_multilayer_chunk(model, cdir, p_idx, cb, device, args.layers, rec=args.rec, num_workers=args.num_workers)
             tmp_o = out_p.with_suffix(".pt.tmp")
@@ -360,7 +369,7 @@ def main():
             "c_mean": torch.cat([p["c_mean"] for p in parts], dim=0),
             "layers": layers_merged,
         }
-        out_p = out_dir / f"wide_trunks_{args.target}_{args.trunk_mode}_ml3.pt"
+        out_p = out_dir / f"wide_trunks_{args.target}_{args.trunk_mode}_ml3{msa_suf}.pt"
         tmp_o = out_p.with_suffix(".pt.tmp")
         torch.save(merged, tmp_o)
         tmp_o.rename(out_p)

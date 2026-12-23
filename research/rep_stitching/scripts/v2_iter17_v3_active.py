@@ -87,7 +87,7 @@ MSA_DIR = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"
 # Multi-Layer & Protenix Subprocess Trunk Extractors (Zero CUDA Context Overlap)
 # ---------------------------------------------------------------------------
 
-def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int]) -> dict:
+def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int], msa_dir: str = "") -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
     todo = [s for s in smis if s not in cache]
     if todo:
@@ -100,6 +100,8 @@ def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str],
             "--layers", *[str(l) for l in ext_layers],
             "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
         ]
+        if msa_dir:
+            cmd.extend(["--msa-dir", str(msa_dir)])
         proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=900)
         req_p.unlink(missing_ok=True)
         if proc.returncode != 0:
@@ -714,6 +716,8 @@ def run_v3_arm(
     fold_cache: dict,
     rounds: int = 3,
     per_round: int = 10,
+    boltz_msa_dir: str = "",
+    boltz_msa_path: Optional[str] = None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
@@ -767,7 +771,7 @@ def run_v3_arm(
     def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict]:
         tc_bz, tc_px, tc_ml = {}, {}, {}
         if view_mode == "multilayer":
-            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers)
+            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
         else:
             tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir)
             if view_mode == "dual_bz_px":
@@ -915,7 +919,7 @@ def run_v3_arm(
             if len(chosen) >= per_round:
                 break
 
-        new_rows = fold_batch_boltz2_blind(seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25)
+        new_rows = fold_batch_boltz2_blind(seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25, msa_path=boltz_msa_path)
         rd_ips, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
@@ -997,6 +1001,7 @@ def main():
     ap.add_argument("--n-cold-seeds", type=int, default=30)
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--per-round", type=int, default=10)
+    ap.add_argument("--boltz-msa-dir", default="", help="Optional directory containing <target>.a3m for MSA-conditioned Boltz-2 trunks & active folding")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -1039,17 +1044,26 @@ def main():
         print(f"ALL_PREFIT_DONE in {time.time()-t0:.1f}s", flush=True)
         return
 
-    fold_cache_p = out_dir / f"fold_cache_{args.target}.json"
+    boltz_msa_dir = str(args.boltz_msa_dir or "")
+    boltz_msa_path = None
+    if boltz_msa_dir:
+        cand_msa = Path(boltz_msa_dir) / f"{args.target.lower()}.a3m"
+        if not (cand_msa.exists() and cand_msa.stat().st_size > 100):
+            raise FileNotFoundError(f"--boltz-msa-dir specified but missing {cand_msa}")
+        boltz_msa_path = str(cand_msa.resolve())
+    msa_suf = "_msa" if boltz_msa_path else ""
+
+    fold_cache_p = out_dir / f"fold_cache_{args.target}{msa_suf}.json"
     fold_cache = json.loads(fold_cache_p.read_text()) if fold_cache_p.exists() else {}
-    trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}.pt"
+    trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}{msa_suf}.pt"
     px_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_protenix_base.pt"
-    ml3_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}_ml3.pt"
+    ml3_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}_ml3{msa_suf}.pt"
 
     cold_rows, excl_base = load_cold_seeds(
-        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds, extra_seed_json=args.cold_seeds_json
+        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds, extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path
     )
     fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
-    print(f"[STITCH-V3 ACTIVE] target={args.target} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
+    print(f"[STITCH-V3 ACTIVE] target={args.target} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
 
     enc, tok, embed_fn = load_coati(device="cpu")
     pcat, bcat = build_cats()
@@ -1070,6 +1084,7 @@ def main():
             cold_rows, excl_base, enc, tok, embed_fn, pcat, bcat, mfg,
             work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
             rounds=args.rounds, per_round=args.per_round,
+            boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path,
         )
         all_panel.extend(p_entries)
         all_summaries.append(summ)

@@ -462,19 +462,21 @@ def fold_batch_boltz2_blind(
     seed: int = 17,
     rec: int = 3,
     steps: int = 25,
+    msa_path: Optional[str] = None,
 ) -> list[dict]:
     todo = [s for s in smis if s not in fold_cache]
     if todo:
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
         yd, od = bdir / "yamls", bdir / "out"
         yd.mkdir()
+        msa_val = str(Path(msa_path).resolve()) if msa_path else "empty"
         cid2s = {}
         for s in todo:
             cid = f"c_{hashlib.sha256(s.encode()).hexdigest()[:12]}"
             cid2s[cid] = s
             y = (
                 "version: 1\nsequences:\n"
-                f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: empty\n"
+                f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: {msa_val}\n"
                 f"  - ligand:\n      id: B\n      smiles: '{s}'\n"
                 "properties:\n  - affinity:\n      binder: B\n"
             )
@@ -650,7 +652,7 @@ def run_diag_grid(args):
 # Mode 2: Active Closed-Loop Pocket-Space Binder Design (Exclusive-Process Safe!)
 # ---------------------------------------------------------------------------
 
-def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None) -> tuple[list[dict], set[str]]:
+def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
     pj = json.loads((fdir / "pocket.json").read_text())
@@ -686,7 +688,7 @@ def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_c
     else:
         raise FileNotFoundError(f"No pilot1_molecules.json at {p1} and no --cold-seeds-json given")
 
-    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25)
+    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path)
     return [r for r in res if r.get("ok")], excl
 
 

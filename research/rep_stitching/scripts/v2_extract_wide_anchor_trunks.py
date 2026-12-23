@@ -66,6 +66,7 @@ def preprocess_chunk(
     trunk_mode: str,
     chunk_dir: Path,
     threads: int = 8,
+    msa_path: str | None = None,
 ):
     from boltz.main import check_inputs, process_inputs
 
@@ -79,6 +80,7 @@ def preprocess_chunk(
     yd.mkdir(parents=True, exist_ok=True)
     od.mkdir(parents=True, exist_ok=True)
 
+    msa_val = str(Path(msa_path).resolve()) if msa_path else "empty"
     cstr = ", ".join(f"[A, {p}]" for p in ppos)
     id2s = {}
     for i, s in enumerate(smis):
@@ -86,7 +88,7 @@ def preprocess_chunk(
         id2s[rid] = s
         y = (
             "version: 1\nsequences:\n"
-            f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: empty\n"
+            f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: {msa_val}\n"
             f"  - ligand:\n      id: B\n      smiles: '{s}'\n"
         )
         if trunk_mode == "pocket":
@@ -108,7 +110,7 @@ def preprocess_chunk(
             msa_pairing_strategy="greedy",
             boltz2=True,
             preprocessing_threads=threads,
-            max_msa_seqs=1,
+            max_msa_seqs=1024 if msa_path else 1,
         )
     # Remove YAML inputs to save inodes; keep processed/ + id2s map
     shutil.rmtree(yd, ignore_errors=True)
