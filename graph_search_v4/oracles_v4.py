@@ -449,8 +449,9 @@ def score_protenix_batch(
     steps: int = 25,
     seed: int = 17,
     cache_dir: Path | None = None,
+    msa_dir: Path | None = None,
 ) -> dict[str, dict]:
-    """Run ONE batched Protenix call (checkpoint loaded once) with optional caching & pocket_ipSAE."""
+    """Run ONE batched Protenix call (checkpoint loaded once) with optional caching, MSA & pocket_ipSAE."""
     if not items:
         return {}
     out_dir.mkdir(exist_ok=True, parents=True)
@@ -461,11 +462,15 @@ def score_protenix_batch(
     px_inputs = []
     todo_meta: dict[str, tuple[str, str, str, str]] = {}  # key -> (px_nm, cid, target, smi)
     seen_px = set()
+    any_msa = False
 
     for key, t, smi in items:
-        h = hashlib.sha256(f"{model_name}:c{cycles}:s{steps}:sd{seed}:{t}:{smi}".encode()).hexdigest()[:14]
+        msa_p = (msa_dir / f"{t}.a3m") if msa_dir is not None else None
+        has_msa = bool(msa_p is not None and msa_p.exists() and msa_p.stat().st_size > 100)
+        msa_tag = ":msa" if has_msa else ""
+        h = hashlib.sha256(f"{model_name}:c{cycles}:s{steps}:sd{seed}{msa_tag}:{t}:{smi}".encode()).hexdigest()[:14]
         px_nm = f"{t}_{h}"
-        cid = f"{model_name}_{px_nm}"
+        cid = f"{model_name}{'_msa' if has_msa else ''}_{px_nm}"
         if cache_dir is not None:
             cp = cache_dir / cid / "result.json"
             if cp.exists():
@@ -477,10 +482,14 @@ def score_protenix_batch(
         if px_nm in seen_px:
             continue
         seen_px.add(px_nm)
+        pchain: dict = {"sequence": assets[t]["sequence"], "count": 1}
+        if has_msa and msa_p is not None:
+            pchain["unpairedMsaPath"] = str(msa_p)
+            any_msa = True
         px_inputs.append({
             "name": px_nm,
             "sequences": [
-                {"proteinChain": {"sequence": assets[t]["sequence"], "count": 1}},
+                {"proteinChain": pchain},
                 {"ligand": {"ligand": smi, "count": 1}},
             ],
         })
@@ -505,7 +514,7 @@ def score_protenix_batch(
             "-i", str(in_json), "-o", str(out_dir / "px_out"),
             "-n", model_name,
             "-s", str(seed), "-c", str(cycles), "-p", str(steps), "-e", "1",
-            "--use_msa", "false", "--use_template", "false", "--use_default_params", "false",
+            "--use_msa", "true" if any_msa else "false", "--use_template", "false", "--use_default_params", "false",
             "--need_atom_confidence", "true",
             "--triatt_kernel", "torch", "--trimul_kernel", "torch",
             "--enable_fusion", "false", "--dtype", PX_DTYPE,
@@ -551,6 +560,7 @@ def score_protenix_batch(
                     "px_status": "ok",
                     "px_iptm": round(float(summ.get("iptm", 0.0)), 4),
                     "px_ptm": round(float(summ.get("ptm", 0.0)), 4),
+                    "px_plddt": round(float(summ.get("plddt", 0.0)), 2) if summ.get("plddt") is not None else None,
                     "px_ipsae_d0_2A": round(ipsae_d0_2, 4),
                     "px_pocket_ipsae": px_p_ipsae,
                     "px_contact_prob": contact_prob,
