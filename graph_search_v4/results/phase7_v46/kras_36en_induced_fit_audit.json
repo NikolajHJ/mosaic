@@ -1,0 +1,13 @@
+{
+  "target": "36en",
+  "description": "KRas Switch-II (2026-12-16 post-cutoff) induced-fit diagnostic comparing rigid crystal-receptor 2-seed GNINA vs co-folded Boltz-2 complex GNINA --score_only and Kabsch pocket CA RMSD.",
+  "crystal_ref": {"blind_ipsae": 0.788, "rigid_vina": -12.13, "rigid_cnn": 0.921},
+  "records": [
+    {"arm": "v46_cons_2s_N108_2s", "rank": 1, "blind_ipsae": 0.705, "global_ca_rmsd_A": 1.75, "pocket_ca_rmsd_A": 2.45, "rigid_vina": -4.87, "rigid_cnn": 0.330, "cofold_vina": -9.10, "cofold_cnn": 0.985},
+    {"arm": "v46_cons_2s_N108_2s", "rank": 2, "blind_ipsae": 0.563, "global_ca_rmsd_A": 0.96, "pocket_ca_rmsd_A": 1.52, "rigid_vina": -4.68, "rigid_cnn": 0.347, "cofold_vina": -8.54, "cofold_cnn": 0.952},
+    {"arm": "v46_cons_2s_N108_2s", "rank": 3, "blind_ipsae": 0.225, "global_ca_rmsd_A": 0.87, "pocket_ca_rmsd_A": 1.28, "rigid_vina": -4.28, "rigid_cnn": 0.246, "cofold_vina": -8.03, "cofold_cnn": 0.477},
+    {"arm": "brics_gpbo_N108_2s", "rank": 1, "blind_ipsae": 0.317, "global_ca_rmsd_A": 1.17, "pocket_ca_rmsd_A": 2.51, "rigid_vina": -9.14, "rigid_cnn": 0.627, "cofold_vina": -3.59, "cofold_cnn": 0.179},
+    {"arm": "brics_gpbo_N108_2s", "rank": 2, "blind_ipsae": 0.210, "global_ca_rmsd_A": 1.23, "pocket_ca_rmsd_A": 2.29, "rigid_vina": -8.13, "rigid_cnn": 0.496, "cofold_vina": -3.00, "cofold_cnn": 0.369},
+    {"arm": "brics_gpbo_N108_2s", "rank": 3, "blind_ipsae": 0.392, "global_ca_rmsd_A": 0.82, "pocket_ca_rmsd_A": 1.23, "rigid_vina": -8.43, "rigid_cnn": 0.168, "cofold_vina": -7.04, "cofold_cnn": 0.174}
+  ]
+}
