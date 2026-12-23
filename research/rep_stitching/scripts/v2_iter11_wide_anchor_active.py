@@ -236,19 +236,55 @@ def optimize_gp_starts(
     max_radius: float = 2.5,
     opt_mode: str = "adam",
     d_u: Optional[int] = None,
+    ellipsoid_ctx: Optional[dict] = None,
 ):
     """Gradient ascent on GP UCB (mu + kappa*std) starting from top folded leads.
 
-    - opt_mode='adam'       : original coordinate-wise Adam (can inject noise across 20k dims).
-    - opt_mode='exact_span' : exact normalized gradient ascent (Representer-Theorem span-preserving,
-                              zero orthogonal noise in 20k dims, balanced U vs Z step magnitudes).
+    - opt_mode='adam'            : original coordinate-wise Adam.
+    - opt_mode='exact_span'      : exact normalized gradient ascent (Representer-Theorem span-preserving).
+    - opt_mode='exact_span_multi': exact_span returning multi-radius checkpoints (25%, 55%, 100%).
+    - opt_mode='ellipsoid_multi' : COATI-ellipsoid + bridge-step barrier GP ascent (blocks high-N ||W||_2
+                                   off-manifold blow-up by backpropagating 50k Sigma_COATI Mahalanobis norm
+                                   through linear bridge W^T into U_opt!).
     """
     X0 = X_starts.float().detach().clone()
     d2 = torch.cdist(gp.X, gp.X, p=2.0)
     med_step = float(torch.median(d2[d2 > 0]).item()) if (d2 > 0).any() else 1.0
     max_move = max_radius * med_step
     X = X0.clone().requires_grad_(True)
-    if opt_mode in ("exact_span", "exact_span_multi"):
+    if opt_mode == "ellipsoid_multi" and ellipsoid_ctx is not None:
+        W_b = ellipsoid_ctx["W"]
+        mx_b = ellipsoid_ctx["mx"]
+        my_b = ellipsoid_ctx["my"]
+        u_rms = float(ellipsoid_ctx["u_rms"])
+        W_mah = ellipsoid_ctx["W_mah"]
+        mu_cf = ellipsoid_ctx["mu_cf"]
+        R_mah = float(ellipsoid_ctx["R_mah"])
+        r_z = float(ellipsoid_ctx.get("r_z", 3.5))
+        du = int(d_u if d_u is not None else W_b.shape[0])
+        Z0_b = (my_b + (X0[:, :du] * u_rms - mx_b) @ W_b).detach()
+        step_size = (max_move / max(steps, 1)) * 1.4
+        snaps = []
+        snap_steps = {max(1, int(steps * 0.30)), max(2, int(steps * 0.62)), steps}
+        for st in range(1, steps + 1):
+            mu, sd = gp.predict(X)
+            Z_cur = my_b + (X[:, :du] * u_rms - mx_b) @ W_b
+            mah = ((Z_cur - mu_cf) @ W_mah).norm(dim=1)
+            dz_step = (Z_cur - Z0_b).norm(dim=1)
+            pen = 0.5 * torch.relu(mah - R_mah).pow(2) + 0.5 * torch.relu(dz_step - r_z).pow(2)
+            obj = (mu + kappa * sd - pen).sum()
+            grad = torch.autograd.grad(obj, X)[0]
+            with torch.no_grad():
+                gn = grad.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                X.add_(step_size * (grad / gn))
+                delta = X - X0
+                dn = delta.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                X.copy_(X0 + delta * (dn.clamp(max=max_move) / dn))
+                if st in snap_steps:
+                    snaps.append(X.detach().clone())
+        return torch.cat(snaps, dim=0)
+
+    if opt_mode in ("exact_span", "exact_span_multi", "ellipsoid_multi"):
         step_size = (max_move / max(steps, 1)) * 1.8
         snaps = []
         snap_steps = {max(1, int(steps * 0.25)), max(2, int(steps * 0.55)), steps} if opt_mode == "exact_span_multi" else set()
@@ -788,6 +824,24 @@ def run_active_arm(
         bridge_meta = bridge.meta
         torch.save({"tfm": tfm, "bridge_state": bridge.state, "bridge_meta": bridge_meta}, bridge_cache_p)
 
+    # Precompute 50k COATI Mahalanobis whitener once if ellipsoid_multi GP ascent is requested!
+    ellipsoid_base = None
+    if gp_opt == "ellipsoid_multi" and bridge.state.get("kind") == "linear" and gp_space == "full":
+        ec_m, Vc_m = torch.linalg.eigh(0.5 * (Sigma_coati + Sigma_coati.T))
+        ec_m = ec_m.clamp_min(1e-6)
+        W_mah = ((Vc_m * (ec_m + 1e-2 * ec_m.mean()).rsqrt()[None, :]) @ Vc_m.T).float()
+        mu_cf = mu_coati.float().reshape(1, -1)
+        R_mah = float(torch.quantile(((Z_50k[:5000] - mu_cf) @ W_mah).norm(dim=1), 0.90))
+        ellipsoid_base = {
+            "W": bridge.state["W"].float(),
+            "mx": bridge.state["mx"].float(),
+            "my": bridge.state["my"].float(),
+            "W_mah": W_mah,
+            "mu_cf": mu_cf,
+            "R_mah": R_mah,
+            "r_z": float(arm_cfg.get("r_z", 3.5)),
+        }
+
     # Objective calibration strictly from the shared 30 cold-start seeds
     c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85))
     folded = []
@@ -851,13 +905,17 @@ def run_active_arm(
         H_anc = H_f[anc_idx]
         U_anc = U_f[anc_idx]
         Z_anc = Z_f[anc_idx]
-        H_opt = optimize_gp_starts(gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=max_radius, opt_mode=gp_opt)
+        d_u_gp = H_f.shape[1] - Z_f.shape[1]
+        ectx = ({**ellipsoid_base, "u_rms": u_rms} if ellipsoid_base is not None else None)
+        H_opt = optimize_gp_starts(
+            gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=max_radius,
+            opt_mode=gp_opt, d_u=d_u_gp, ellipsoid_ctx=ectx,
+        )
         n_rep = max(1, H_opt.shape[0] // H_anc.shape[0])
         H_anc_r = H_anc.repeat(n_rep, 1)
         U_anc_r = U_anc.repeat(n_rep, 1)
         Z_anc_r = Z_anc.repeat(n_rep, 1)
         anc_idx_r = anc_idx * n_rep
-        d_u_gp = H_f.shape[1] - Z_f.shape[1]
         if gp_space == "bridge_subspace":
             # Lift optimal displacement in centered bridge-subspace back to full 20.6k U_opt cleanly!
             U_gp_opt = H_opt[:, :d_u_gp] * u_rms
