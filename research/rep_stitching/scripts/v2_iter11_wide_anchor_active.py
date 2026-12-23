@@ -751,10 +751,11 @@ def run_active_arm(
         trunks_src = torch.load(Path(arm_cfg["transfer_src_pt"]), map_location="cpu", weights_only=False)
         ok_s = trunks_src["ok_mask"].numpy()
         ok_t = trunks["ok_mask"].numpy()
-        # Strictly molecule-disjoint: source prior uses rand_10k[2000:10000], target uses rand_10k[:n_a]!
-        rand_shared = [p for p in trunks["rand_10k_union_pos"] if ok_s[p] and ok_t[p]]
-        src_pos = rand_shared[2000:10000]
-        pos = rand_shared[:n_a]
+        # Strictly molecule-disjoint: target uses first n_a valid target anchors, source uses disjoint src anchors!
+        tgt_valid = [p for p in trunks["rand_10k_union_pos"] if ok_t[p]]
+        pos = tgt_valid[:n_a]
+        tgt_smis_set = {trunks["smiles"][p] for p in pos}
+        src_pos = [p for p in trunks_src["rand_10k_union_pos"] if ok_s[p] and trunks_src["smiles"][p] not in tgt_smis_set][:8000]
         bidx_s = [trunks_src["bank_indices"][p] for p in src_pos]
         bidx = [bank_idx[p] for p in pos]
         # Fit source s_lig (768-d) prior T_0

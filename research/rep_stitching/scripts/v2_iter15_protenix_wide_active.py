@@ -37,18 +37,43 @@ from v2_wide_bridges import (
     compute_anchor_svd,
     fit_bridge,
     fit_pocket_feature_transform,
-    select_anchor_positions,
 )
 from v2_iter11_wide_anchor_active import (
     SimpleRBFGP,
+    build_cats,
     coati_encode,
     decode_clean_pool,
     is_clean_drug,
     load_coati,
-    make_filters,
     optimize_gp_starts,
-    select_diverse_top5,
+    select_anchor_positions,
 )
+
+
+def select_diverse_top5(designed: list[dict], tanimoto_cap: float = 0.70) -> list[dict]:
+    mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    ranked = sorted(designed, key=lambda r: float(r.get("J", -99.0)), reverse=True)
+    picked, fps = [], []
+    for r in ranked:
+        mol = Chem.MolFromSmiles(r["smiles"])
+        if mol is None:
+            continue
+        fp = mfg.GetFingerprint(mol)
+        if any(DataStructs.TanimotoSimilarity(fp, pf) > tanimoto_cap for pf in fps):
+            continue
+        picked.append(r)
+        fps.append(fp)
+        if len(picked) >= 5:
+            break
+    if len(picked) < 5:
+        seen = {r["smiles"] for r in picked}
+        for r in ranked:
+            if r["smiles"] not in seen:
+                picked.append(r)
+                seen.add(r["smiles"])
+                if len(picked) >= 5:
+                    break
+    return picked
 from mypc_gpu_oracle_worker import atomic_write, get_pocket_json
 
 RDLogger.DisableLog("rdApp.*")
@@ -114,7 +139,7 @@ def fold_batch_protenix_3d(
             raise RuntimeError(f"Protenix active fold failed (rc={proc.returncode}):\n{proc.stderr[-800:]}")
         res = json.loads(tmp_out.read_text())
         tmp_out.unlink(missing_ok=True)
-        pcat, bcat = make_filters()
+        pcat, bcat = build_cats()
         for r in res.get("rows", []):
             s = r["smiles"]
             info = is_clean_drug(s, set(), pcat, bcat) or {"qed": 0.5, "sa": 3.5, "mw": 350.0}
@@ -165,12 +190,12 @@ def run_arm(
     diverse_starts = bool(arm_cfg.get("diverse_starts", True))
     max_radius = float(arm_cfg.get("max_radius", 1.8))
 
-    Z_50k = bank["Z"].float()
-    mu_coati = bank["mu"].float()
-    Sigma_coati = bank["Sigma"].float()
+    Z_50k = bank["Z_50k"].float()
+    mu_coati = bank["mu_coati"].double()
+    Sigma_coati = bank["Sigma_coati"].double()
     bank_idx = trunks["bank_indices"]
     excl_base = set(trunks["smiles"])
-    pcat, bcat = make_filters()
+    pcat, bcat = build_cats()
     mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 
     pos = select_anchor_positions(trunks, "rand", n_a)
@@ -214,7 +239,7 @@ def run_arm(
 
     tcache = extract_px_trunks_subprocess(target, [r["smiles"] for r in folded], trunk_cache_pt, work_dir, n_cycle=1)
     z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
-    n_lo, n_hi, z_std = float(bank["norm_stats"]["p05"]), float(bank["norm_stats"]["p95"]), float(bank["norm_stats"]["std"])
+    n_lo, n_hi, z_std = float(bank["norm_stats"]["p05"]), float(bank["norm_stats"]["p95"]), float(bank["norm_stats"]["z_std"])
     excl_arm = set(excl_base) | {r["smiles"] for r in folded}
     round_logs = []
 

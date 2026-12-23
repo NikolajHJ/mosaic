@@ -1,0 +1,210 @@
+=== [1/3] Extract 4ZZN val_500 chunk 20 on A40 ===
+[extract-gpu] target=4zzn (338aa, 25 pkt res) mode=pocket total=11493 chunks=20..20/23
+/usr/local/lib/python3.12/dist-packages/pytorch_lightning/utilities/migration/utils.py:56: The loaded checkpoint was produced with Lightning v2.5.0.post0, which is newer than your current Lightning version: v2.5.0
+  Loaded Boltz-2 trunk model on NVIDIA A40 in 23.5s
+  chunk 020 DONE: 500/500 ok | 1482.2s (2.964 s/mol) | dims=(6400, 9600, 768) | c_mean=0.827
+EXTRACT_GPU_DONE chunks 20..20 in 1505.7s
+=== [2/3] Merge chunks [0..5, 20] into wide_trunks_4zzn_pocket_3k.pt ===
+MERGED /opt/rep_stitching_20261220/data/wide_trunks/wide_trunks_4zzn_pocket_3k.pt (117.6 MB) | 3500/3500 ok | train=3000 val=500
+=== [3/3] Run 4ZZN diag-grid (256, 1000, 3000 x pca225/1024/full_raw) ===
+=== ITER 11 DIAG GRID target=4zzn | dev=cuda | val=500 | GREL strict bank=33457 | N=[256, 1000, 3000, 10000] | dims=['pca225', 'pca1024', 'full_raw'] ===
+
+--- sel=rand      N=  256 dim=pca225   (D=  225, r= 225) unpSig=True | SVD 0.4s ---
+  PlainRidge           | FVE=+0.250 R@1=0.500 R@5=0.796 PR= 13.3/35.4 relN=0.46 ldCos=+0.405 ldL2=0.92 (0.1s)
+  wsrc_rule            | FVE=+0.254 R@1=0.554 R@5=0.816 PR= 19.8/35.4 relN=0.48 ldCos=+0.408 ldL2=0.91 (0.0s)
+  wsrc_tuned           | FVE=+0.256 R@1=0.530 R@5=0.806 PR= 14.7/35.4 relN=0.48 ldCos=+0.409 ldL2=0.91 (0.1s)
+  CovMatch_BW_Plain    | FVE=+0.076 R@1=0.518 R@5=0.760 PR= 22.7/35.4 relN=0.89 ldCos=+0.400 ldL2=0.97 (0.0s)
+  CovMatch_BW_wsrc     | FVE=+0.054 R@1=0.522 R@5=0.774 PR= 23.7/35.4 relN=0.92 ldCos=+0.401 ldL2=0.99 (0.1s)
+  CCA_Factor1          | FVE=+0.208 R@1=0.510 R@5=0.776 PR= 23.5/35.4 relN=0.63 ldCos=+0.389 ldL2=0.93 (0.9s)
+  CCA_Half             | FVE=+0.251 R@1=0.558 R@5=0.810 PR= 19.7/35.4 relN=0.56 ldCos=+0.407 ldL2=0.91 (0.9s)
+  Fine_Alone           | FVE=+0.236 R@1=0.542 R@5=0.796 PR= 19.7/35.4 relN=0.59 ldCos=+0.403 ldL2=0.92 (0.1s)
+  Fine_Blend           | FVE=-0.200 R@1=0.456 R@5=0.734 PR= 17.4/35.4 relN=1.08 ldCos=+0.369 ldL2=1.07 (0.1s)
+  LIRP_LocalResidual   | FVE=+0.259 R@1=0.550 R@5=0.810 PR= 16.2/35.4 relN=0.48 ldCos=+0.412 ldL2=0.91 (0.1s)
+  LIRP_CovMatch        | FVE=+0.044 R@1=0.530 R@5=0.778 PR= 24.0/35.4 relN=0.93 ldCos=+0.401 ldL2=0.99 (0.1s)
+  GREL_Mean            | FVE=+0.169 R@1=0.466 R@5=0.746 PR= 20.7/35.4 relN=0.80 ldCos=+0.404 ldL2=0.94 (0.2s)
+
+--- sel=rand      N= 1000 dim=pca225   (D=  225, r= 225) unpSig=True | SVD 0.3s ---
+  PlainRidge           | FVE=+0.365 R@1=0.770 R@5=0.954 PR= 16.0/35.4 relN=0.56 ldCos=+0.512 ldL2=0.86 (0.0s)
+  wsrc_rule            | FVE=+0.366 R@1=0.778 R@5=0.956 PR= 20.8/35.4 relN=0.60 ldCos=+0.511 ldL2=0.86 (0.0s)
+  wsrc_tuned           | FVE=+0.372 R@1=0.794 R@5=0.962 PR= 17.8/35.4 relN=0.59 ldCos=+0.517 ldL2=0.85 (0.1s)
+  CovMatch_BW_Plain    | FVE=+0.208 R@1=0.750 R@5=0.922 PR= 26.5/35.4 relN=0.92 ldCos=+0.482 ldL2=0.93 (0.0s)
+  CovMatch_BW_wsrc     | FVE=+0.207 R@1=0.760 R@5=0.932 PR= 27.1/35.4 relN=0.92 ldCos=+0.485 ldL2=0.93 (0.1s)
+  CCA_Factor1          | FVE=+0.340 R@1=0.768 R@5=0.940 PR= 20.5/35.4 relN=0.73 ldCos=+0.507 ldL2=0.87 (1.3s)
+  CCA_Half             | FVE=+0.333 R@1=0.762 R@5=0.948 PR= 23.7/35.4 relN=0.72 ldCos=+0.499 ldL2=0.87 (1.3s)
+  Fine_Alone           | FVE=+0.360 R@1=0.764 R@5=0.952 PR= 17.3/35.4 relN=0.58 ldCos=+0.512 ldL2=0.86 (0.1s)
+  Fine_Blend           | FVE=+0.128 R@1=0.748 R@5=0.928 PR= 24.5/35.4 relN=1.01 ldCos=+0.483 ldL2=0.97 (0.1s)
+  LIRP_LocalResidual   | FVE=+0.372 R@1=0.794 R@5=0.962 PR= 17.8/35.4 relN=0.59 ldCos=+0.517 ldL2=0.85 (0.2s)
+  LIRP_CovMatch        | FVE=+0.206 R@1=0.758 R@5=0.932 PR= 27.2/35.4 relN=0.92 ldCos=+0.485 ldL2=0.94 (0.2s)
+  GREL_Mean            | FVE=+0.317 R@1=0.682 R@5=0.906 PR= 23.7/35.4 relN=0.74 ldCos=+0.492 ldL2=0.88 (0.1s)
+
+--- sel=rand      N= 3000 dim=pca225   (D=  225, r= 225) unpSig=True | SVD 1.8s ---
+  PlainRidge           | FVE=+0.423 R@1=0.890 R@5=0.980 PR= 18.5/35.4 relN=0.65 ldCos=+0.564 ldL2=0.82 (0.0s)
+  wsrc_rule            | FVE=+0.421 R@1=0.898 R@5=0.978 PR= 19.5/35.4 relN=0.65 ldCos=+0.563 ldL2=0.82 (0.0s)
+  wsrc_tuned           | FVE=+0.422 R@1=0.890 R@5=0.978 PR= 18.1/35.4 relN=0.64 ldCos=+0.563 ldL2=0.82 (0.2s)
+  CovMatch_BW_Plain    | FVE=+0.268 R@1=0.860 R@5=0.966 PR= 29.7/35.4 relN=0.92 ldCos=+0.524 ldL2=0.91 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.268 R@1=0.862 R@5=0.970 PR= 29.7/35.4 relN=0.92 ldCos=+0.523 ldL2=0.91 (0.2s)
+  CCA_Factor1          | FVE=+0.383 R@1=0.856 R@5=0.970 PR= 21.1/35.4 relN=0.76 ldCos=+0.545 ldL2=0.84 (1.4s)
+  CCA_Half             | FVE=+0.398 R@1=0.872 R@5=0.974 PR= 22.2/35.4 relN=0.72 ldCos=+0.550 ldL2=0.84 (1.4s)
+  Fine_Alone           | FVE=+0.413 R@1=0.872 R@5=0.976 PR= 17.8/35.4 relN=0.64 ldCos=+0.560 ldL2=0.83 (0.2s)
+  Fine_Blend           | FVE=+0.217 R@1=0.862 R@5=0.966 PR= 25.4/35.4 relN=1.02 ldCos=+0.536 ldL2=0.93 (0.2s)
+  LIRP_LocalResidual   | FVE=+0.434 R@1=0.902 R@5=0.978 PR= 18.5/35.4 relN=0.65 ldCos=+0.574 ldL2=0.82 (0.3s)
+  LIRP_CovMatch        | FVE=+0.356 R@1=0.888 R@5=0.974 PR= 28.0/35.4 relN=0.82 ldCos=+0.546 ldL2=0.86 (0.3s)
+  GREL_Mean            | FVE=+0.386 R@1=0.830 R@5=0.956 PR= 25.4/35.4 relN=0.74 ldCos=+0.546 ldL2=0.84 (0.2s)
+
+--- sel=rand      N= 3000 dim=pca225   (D=  225, r= 225) unpSig=True | SVD 1.8s ---
+  PlainRidge           | FVE=+0.423 R@1=0.890 R@5=0.980 PR= 18.5/35.4 relN=0.65 ldCos=+0.564 ldL2=0.82 (0.0s)
+  wsrc_rule            | FVE=+0.421 R@1=0.898 R@5=0.978 PR= 19.5/35.4 relN=0.65 ldCos=+0.563 ldL2=0.82 (0.0s)
+  wsrc_tuned           | FVE=+0.422 R@1=0.890 R@5=0.978 PR= 18.1/35.4 relN=0.64 ldCos=+0.563 ldL2=0.82 (0.2s)
+  CovMatch_BW_Plain    | FVE=+0.268 R@1=0.860 R@5=0.966 PR= 29.7/35.4 relN=0.92 ldCos=+0.524 ldL2=0.91 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.268 R@1=0.862 R@5=0.970 PR= 29.7/35.4 relN=0.92 ldCos=+0.523 ldL2=0.91 (0.2s)
+  CCA_Factor1          | FVE=+0.383 R@1=0.856 R@5=0.970 PR= 21.1/35.4 relN=0.76 ldCos=+0.545 ldL2=0.84 (1.4s)
+  CCA_Half             | FVE=+0.398 R@1=0.872 R@5=0.974 PR= 22.2/35.4 relN=0.72 ldCos=+0.550 ldL2=0.84 (1.4s)
+  Fine_Alone           | FVE=+0.413 R@1=0.872 R@5=0.976 PR= 17.8/35.4 relN=0.64 ldCos=+0.560 ldL2=0.83 (0.2s)
+  Fine_Blend           | FVE=+0.217 R@1=0.862 R@5=0.966 PR= 25.4/35.4 relN=1.02 ldCos=+0.536 ldL2=0.93 (0.2s)
+  LIRP_LocalResidual   | FVE=+0.434 R@1=0.902 R@5=0.978 PR= 18.5/35.4 relN=0.65 ldCos=+0.574 ldL2=0.82 (0.2s)
+  LIRP_CovMatch        | FVE=+0.356 R@1=0.888 R@5=0.974 PR= 28.0/35.4 relN=0.82 ldCos=+0.546 ldL2=0.86 (0.3s)
+  GREL_Mean            | FVE=+0.386 R@1=0.830 R@5=0.956 PR= 25.4/35.4 relN=0.74 ldCos=+0.546 ldL2=0.84 (0.2s)
+
+--- sel=rand      N=  256 dim=pca225   (D=  225, r= 225) unpSig=False | SVD 0.1s ---
+  CovMatch_BW_Plain    | FVE=+0.043 R@1=0.506 R@5=0.762 PR= 22.4/35.4 relN=0.91 ldCos=+0.392 ldL2=0.98 (0.0s)
+  CovMatch_BW_wsrc     | FVE=+0.026 R@1=0.522 R@5=0.770 PR= 23.3/35.4 relN=0.94 ldCos=+0.394 ldL2=1.00 (0.1s)
+  CCA_Factor1          | FVE=+0.218 R@1=0.522 R@5=0.780 PR= 20.6/35.4 relN=0.61 ldCos=+0.391 ldL2=0.92 (0.9s)
+
+--- sel=rand      N=  256 dim=pca1024  (D=  766, r= 255) unpSig=True | SVD 0.1s ---
+  PlainRidge           | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.432 ldL2=0.90 (0.0s)
+  wsrc_rule            | FVE=+0.233 R@1=0.574 R@5=0.820 PR= 23.4/35.4 relN=0.65 ldCos=+0.415 ldL2=0.92 (0.0s)
+  wsrc_tuned           | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.432 ldL2=0.90 (0.1s)
+  CovMatch_BW_Plain    | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.414 ldL2=1.05 (0.0s)
+  CovMatch_BW_wsrc     | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.414 ldL2=1.05 (0.1s)
+  CCA_Factor1          | FVE=+0.216 R@1=0.560 R@5=0.800 PR= 24.7/35.4 relN=0.68 ldCos=+0.409 ldL2=0.93 (0.9s)
+  CCA_Half             | FVE=+0.272 R@1=0.598 R@5=0.830 PR= 19.2/35.4 relN=0.55 ldCos=+0.431 ldL2=0.90 (0.9s)
+  Fine_Alone           | FVE=+0.241 R@1=0.578 R@5=0.828 PR= 22.3/35.4 relN=0.64 ldCos=+0.419 ldL2=0.92 (0.1s)
+  Fine_Blend           | FVE=-0.166 R@1=0.506 R@5=0.784 PR= 16.0/35.4 relN=1.08 ldCos=+0.390 ldL2=1.05 (0.1s)
+  LIRP_LocalResidual   | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.432 ldL2=0.90 (0.1s)
+  LIRP_CovMatch        | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.414 ldL2=1.05 (0.1s)
+  GREL_Mean            | FVE=+0.184 R@1=0.526 R@5=0.780 PR= 20.5/35.4 relN=0.79 ldCos=+0.421 ldL2=0.92 (0.1s)
+
+--- sel=rand      N= 1000 dim=pca1024  (D= 1025, r= 999) unpSig=True | SVD 0.4s ---
+  PlainRidge           | FVE=+0.391 R@1=0.846 R@5=0.972 PR= 16.8/35.4 relN=0.56 ldCos=+0.545 ldL2=0.84 (0.1s)
+  wsrc_rule            | FVE=+0.386 R@1=0.856 R@5=0.970 PR= 23.0/35.4 relN=0.57 ldCos=+0.540 ldL2=0.84 (0.1s)
+  wsrc_tuned           | FVE=+0.398 R@1=0.856 R@5=0.976 PR= 18.8/35.4 relN=0.59 ldCos=+0.549 ldL2=0.83 (0.3s)
+  CovMatch_BW_Plain    | FVE=+0.218 R@1=0.808 R@5=0.954 PR= 27.6/35.4 relN=0.96 ldCos=+0.516 ldL2=0.92 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.202 R@1=0.826 R@5=0.962 PR= 28.5/35.4 relN=0.99 ldCos=+0.519 ldL2=0.93 (0.3s)
+  CCA_Factor1          | FVE=+0.341 R@1=0.848 R@5=0.966 PR= 25.9/35.4 relN=0.77 ldCos=+0.525 ldL2=0.86 (1.6s)
+  CCA_Half             | FVE=+0.383 R@1=0.846 R@5=0.976 PR= 22.7/35.4 relN=0.69 ldCos=+0.540 ldL2=0.84 (1.6s)
+  Fine_Alone           | FVE=+0.374 R@1=0.862 R@5=0.964 PR= 23.4/35.4 relN=0.70 ldCos=+0.535 ldL2=0.85 (0.5s)
+  Fine_Blend           | FVE=+0.172 R@1=0.818 R@5=0.956 PR= 25.0/35.4 relN=1.02 ldCos=+0.517 ldL2=0.94 (0.5s)
+  LIRP_LocalResidual   | FVE=+0.398 R@1=0.856 R@5=0.976 PR= 20.1/35.4 relN=0.60 ldCos=+0.548 ldL2=0.83 (0.3s)
+  LIRP_CovMatch        | FVE=+0.193 R@1=0.832 R@5=0.962 PR= 28.6/35.4 relN=1.00 ldCos=+0.519 ldL2=0.94 (0.3s)
+  GREL_Mean            | FVE=+0.339 R@1=0.788 R@5=0.952 PR= 23.4/35.4 relN=0.85 ldCos=+0.542 ldL2=0.85 (0.4s)
+
+--- sel=rand      N= 3000 dim=pca1024  (D= 1025, r=1025) unpSig=True | SVD 2.0s ---
+  PlainRidge           | FVE=+0.473 R@1=0.950 R@5=0.996 PR= 21.6/35.4 relN=0.71 ldCos=+0.616 ldL2=0.78 (0.1s)
+  wsrc_rule            | FVE=+0.466 R@1=0.944 R@5=0.996 PR= 23.9/35.4 relN=0.67 ldCos=+0.612 ldL2=0.79 (0.1s)
+  wsrc_tuned           | FVE=+0.473 R@1=0.952 R@5=0.996 PR= 21.0/35.4 relN=0.68 ldCos=+0.616 ldL2=0.78 (0.7s)
+  CovMatch_BW_Plain    | FVE=+0.346 R@1=0.926 R@5=0.990 PR= 30.6/35.4 relN=0.94 ldCos=+0.585 ldL2=0.86 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.341 R@1=0.926 R@5=0.992 PR= 30.6/35.4 relN=0.94 ldCos=+0.582 ldL2=0.86 (0.6s)
+  CCA_Factor1          | FVE=+0.390 R@1=0.918 R@5=0.986 PR= 28.2/35.4 relN=0.83 ldCos=+0.577 ldL2=0.83 (1.8s)
+  CCA_Half             | FVE=+0.454 R@1=0.934 R@5=0.990 PR= 22.5/35.4 relN=0.72 ldCos=+0.600 ldL2=0.80 (1.8s)
+  Fine_Alone           | FVE=+0.457 R@1=0.938 R@5=0.996 PR= 23.4/35.4 relN=0.74 ldCos=+0.609 ldL2=0.79 (1.0s)
+  Fine_Blend           | FVE=+0.284 R@1=0.924 R@5=0.988 PR= 27.3/35.4 relN=1.05 ldCos=+0.590 ldL2=0.89 (1.0s)
+  LIRP_LocalResidual   | FVE=+0.473 R@1=0.952 R@5=0.996 PR= 21.0/35.4 relN=0.68 ldCos=+0.616 ldL2=0.78 (0.6s)
+  LIRP_CovMatch        | FVE=+0.342 R@1=0.926 R@5=0.992 PR= 30.6/35.4 relN=0.94 ldCos=+0.583 ldL2=0.86 (0.7s)
+  GREL_Mean            | FVE=+0.410 R@1=0.926 R@5=0.988 PR= 29.5/35.4 relN=0.85 ldCos=+0.597 ldL2=0.82 (0.8s)
+
+--- sel=rand      N= 3000 dim=pca1024  (D= 1025, r=1025) unpSig=True | SVD 1.9s ---
+  PlainRidge           | FVE=+0.473 R@1=0.950 R@5=0.996 PR= 21.6/35.4 relN=0.71 ldCos=+0.616 ldL2=0.78 (0.1s)
+  wsrc_rule            | FVE=+0.466 R@1=0.944 R@5=0.996 PR= 23.9/35.4 relN=0.67 ldCos=+0.612 ldL2=0.79 (0.1s)
+  wsrc_tuned           | FVE=+0.473 R@1=0.952 R@5=0.996 PR= 21.0/35.4 relN=0.68 ldCos=+0.616 ldL2=0.78 (0.6s)
+  CovMatch_BW_Plain    | FVE=+0.346 R@1=0.926 R@5=0.990 PR= 30.6/35.4 relN=0.94 ldCos=+0.585 ldL2=0.86 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.341 R@1=0.926 R@5=0.992 PR= 30.6/35.4 relN=0.94 ldCos=+0.582 ldL2=0.86 (0.6s)
+  CCA_Factor1          | FVE=+0.390 R@1=0.918 R@5=0.986 PR= 28.2/35.4 relN=0.83 ldCos=+0.577 ldL2=0.83 (1.8s)
+  CCA_Half             | FVE=+0.454 R@1=0.934 R@5=0.990 PR= 22.5/35.4 relN=0.72 ldCos=+0.600 ldL2=0.80 (1.8s)
+  Fine_Alone           | FVE=+0.457 R@1=0.938 R@5=0.996 PR= 23.4/35.4 relN=0.74 ldCos=+0.609 ldL2=0.79 (1.0s)
+  Fine_Blend           | FVE=+0.284 R@1=0.924 R@5=0.988 PR= 27.3/35.4 relN=1.05 ldCos=+0.590 ldL2=0.89 (1.0s)
+  LIRP_LocalResidual   | FVE=+0.473 R@1=0.952 R@5=0.996 PR= 21.0/35.4 relN=0.68 ldCos=+0.616 ldL2=0.78 (0.6s)
+  LIRP_CovMatch        | FVE=+0.342 R@1=0.926 R@5=0.992 PR= 30.6/35.4 relN=0.94 ldCos=+0.583 ldL2=0.86 (0.7s)
+  GREL_Mean            | FVE=+0.410 R@1=0.926 R@5=0.988 PR= 29.5/35.4 relN=0.85 ldCos=+0.597 ldL2=0.82 (0.7s)
+
+--- sel=rand      N=  256 dim=pca1024  (D=  766, r= 255) unpSig=False | SVD 0.1s ---
+  CovMatch_BW_Plain    | FVE=-0.118 R@1=0.558 R@5=0.782 PR= 25.7/35.4 relN=1.08 ldCos=+0.409 ldL2=1.05 (0.0s)
+  CovMatch_BW_wsrc     | FVE=-0.118 R@1=0.558 R@5=0.782 PR= 25.7/35.4 relN=1.08 ldCos=+0.409 ldL2=1.05 (0.1s)
+  CCA_Factor1          | FVE=+0.252 R@1=0.582 R@5=0.824 PR= 20.5/35.4 relN=0.62 ldCos=+0.424 ldL2=0.91 (1.0s)
+
+--- sel=rand      N=  256 dim=full_raw (D=16769, r= 255) unpSig=True | SVD 0.0s ---
+  PlainRidge           | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.435 ldL2=0.90 (0.0s)
+  wsrc_rule            | FVE=+0.233 R@1=0.574 R@5=0.820 PR= 23.4/35.4 relN=0.65 ldCos=+0.419 ldL2=0.92 (0.0s)
+  wsrc_tuned           | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.435 ldL2=0.90 (0.1s)
+  CovMatch_BW_Plain    | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.417 ldL2=1.05 (0.1s)
+  CovMatch_BW_wsrc     | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.417 ldL2=1.05 (0.1s)
+  CCA_Factor1          | FVE=+0.216 R@1=0.560 R@5=0.800 PR= 24.7/35.4 relN=0.68 ldCos=+0.411 ldL2=0.93 (0.9s)
+  CCA_Half             | FVE=+0.272 R@1=0.598 R@5=0.830 PR= 19.2/35.4 relN=0.55 ldCos=+0.435 ldL2=0.90 (0.9s)
+  Fine_Alone           | FVE=+0.241 R@1=0.578 R@5=0.828 PR= 22.3/35.4 relN=0.64 ldCos=+0.423 ldL2=0.91 (0.1s)
+  Fine_Blend           | FVE=-0.166 R@1=0.506 R@5=0.784 PR= 16.0/35.4 relN=1.08 ldCos=+0.393 ldL2=1.05 (0.1s)
+  LIRP_LocalResidual   | FVE=+0.272 R@1=0.592 R@5=0.832 PR= 17.7/35.4 relN=0.55 ldCos=+0.435 ldL2=0.90 (0.1s)
+  LIRP_CovMatch        | FVE=-0.099 R@1=0.562 R@5=0.800 PR= 25.9/35.4 relN=1.07 ldCos=+0.417 ldL2=1.05 (0.1s)
+  GREL_Mean            | FVE=+0.184 R@1=0.526 R@5=0.780 PR= 20.5/35.4 relN=0.79 ldCos=+0.424 ldL2=0.92 (0.1s)
+
+--- sel=rand      N= 1000 dim=full_raw (D=16769, r= 999) unpSig=True | SVD 0.2s ---
+  PlainRidge           | FVE=+0.404 R@1=0.874 R@5=0.976 PR= 21.1/35.4 relN=0.66 ldCos=+0.558 ldL2=0.83 (0.1s)
+  wsrc_rule            | FVE=+0.369 R@1=0.854 R@5=0.970 PR= 26.1/35.4 relN=0.71 ldCos=+0.538 ldL2=0.85 (0.1s)
+  wsrc_tuned           | FVE=+0.404 R@1=0.874 R@5=0.976 PR= 21.1/35.4 relN=0.66 ldCos=+0.558 ldL2=0.83 (0.3s)
+  CovMatch_BW_Plain    | FVE=+0.171 R@1=0.840 R@5=0.960 PR= 30.0/35.4 relN=1.03 ldCos=+0.526 ldL2=0.95 (0.1s)
+  CovMatch_BW_wsrc     | FVE=+0.171 R@1=0.840 R@5=0.960 PR= 30.0/35.4 relN=1.03 ldCos=+0.526 ldL2=0.95 (0.3s)
+  CCA_Factor1          | FVE=+0.363 R@1=0.862 R@5=0.970 PR= 25.0/35.4 relN=0.76 ldCos=+0.541 ldL2=0.85 (1.6s)
+  CCA_Half             | FVE=+0.395 R@1=0.870 R@5=0.974 PR= 22.3/35.4 relN=0.69 ldCos=+0.553 ldL2=0.83 (1.6s)
+  Fine_Alone           | FVE=+0.343 R@1=0.852 R@5=0.958 PR= 26.7/35.4 relN=0.78 ldCos=+0.533 ldL2=0.86 (0.5s)
+  Fine_Blend           | FVE=+0.189 R@1=0.830 R@5=0.964 PR= 24.9/35.4 relN=1.02 ldCos=+0.531 ldL2=0.93 (0.5s)
+  LIRP_LocalResidual   | FVE=+0.404 R@1=0.874 R@5=0.976 PR= 21.1/35.4 relN=0.66 ldCos=+0.558 ldL2=0.83 (0.4s)
+  LIRP_CovMatch        | FVE=+0.171 R@1=0.840 R@5=0.960 PR= 30.0/35.4 relN=1.03 ldCos=+0.526 ldL2=0.95 (0.4s)
+  GREL_Mean            | FVE=+0.304 R@1=0.830 R@5=0.964 PR= 27.7/35.4 relN=0.88 ldCos=+0.536 ldL2=0.87 (0.5s)
+
+--- sel=rand      N= 3000 dim=full_raw (D=16769, r=2999) unpSig=True | SVD 1.9s ---
+  PlainRidge           | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (0.2s)
+  wsrc_rule            | FVE=+0.488 R@1=0.964 R@5=0.996 PR= 24.4/35.4 relN=0.64 ldCos=+0.636 ldL2=0.77 (0.2s)
+  wsrc_tuned           | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (1.9s)
+  CovMatch_BW_Plain    | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (0.3s)
+  CovMatch_BW_wsrc     | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (1.8s)
+  CCA_Factor1          | FVE=+0.433 R@1=0.954 R@5=0.994 PR= 28.9/35.4 relN=0.86 ldCos=+0.619 ldL2=0.80 (2.4s)
+  CCA_Half             | FVE=+0.479 R@1=0.960 R@5=0.994 PR= 24.2/35.4 relN=0.76 ldCos=+0.629 ldL2=0.78 (2.4s)
+  Fine_Alone           | FVE=+0.443 R@1=0.958 R@5=0.994 PR= 27.8/35.4 relN=0.83 ldCos=+0.620 ldL2=0.80 (4.8s)
+  Fine_Blend           | FVE=+0.319 R@1=0.954 R@5=0.994 PR= 27.4/35.4 relN=1.05 ldCos=+0.615 ldL2=0.87 (4.9s)
+  LIRP_LocalResidual   | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (1.9s)
+  LIRP_CovMatch        | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (1.9s)
+  GREL_Mean            | FVE=+0.438 R@1=0.946 R@5=0.990 PR= 29.5/35.4 relN=0.82 ldCos=+0.611 ldL2=0.80 (2.2s)
+
+--- sel=rand      N= 3000 dim=full_raw (D=16769, r=2999) unpSig=True | SVD 1.8s ---
+  PlainRidge           | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (0.2s)
+  wsrc_rule            | FVE=+0.488 R@1=0.964 R@5=0.996 PR= 24.4/35.4 relN=0.64 ldCos=+0.636 ldL2=0.77 (0.2s)
+  wsrc_tuned           | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (1.9s)
+  CovMatch_BW_Plain    | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (0.3s)
+  CovMatch_BW_wsrc     | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (1.8s)
+  CCA_Factor1          | FVE=+0.433 R@1=0.954 R@5=0.994 PR= 28.9/35.4 relN=0.86 ldCos=+0.619 ldL2=0.80 (2.4s)
+  CCA_Half             | FVE=+0.479 R@1=0.960 R@5=0.994 PR= 24.2/35.4 relN=0.76 ldCos=+0.629 ldL2=0.78 (2.4s)
+  Fine_Alone           | FVE=+0.443 R@1=0.958 R@5=0.994 PR= 27.8/35.4 relN=0.83 ldCos=+0.620 ldL2=0.80 (4.8s)
+  Fine_Blend           | FVE=+0.319 R@1=0.954 R@5=0.994 PR= 27.4/35.4 relN=1.05 ldCos=+0.615 ldL2=0.87 (4.9s)
+  LIRP_LocalResidual   | FVE=+0.494 R@1=0.964 R@5=0.996 PR= 22.3/35.4 relN=0.72 ldCos=+0.637 ldL2=0.77 (1.8s)
+  LIRP_CovMatch        | FVE=+0.348 R@1=0.954 R@5=0.992 PR= 31.9/35.4 relN=0.98 ldCos=+0.605 ldL2=0.85 (1.9s)
+  GREL_Mean            | FVE=+0.438 R@1=0.946 R@5=0.990 PR= 29.5/35.4 relN=0.82 ldCos=+0.611 ldL2=0.80 (2.3s)
+
+--- sel=rand      N=  256 dim=full_raw (D=16769, r= 255) unpSig=False | SVD 0.1s ---
+  CovMatch_BW_Plain    | FVE=-0.118 R@1=0.558 R@5=0.782 PR= 25.7/35.4 relN=1.08 ldCos=+0.413 ldL2=1.05 (0.1s)
+  CovMatch_BW_wsrc     | FVE=-0.118 R@1=0.558 R@5=0.782 PR= 25.7/35.4 relN=1.08 ldCos=+0.413 ldL2=1.05 (0.1s)
+  CCA_Factor1          | FVE=+0.252 R@1=0.582 R@5=0.824 PR= 20.5/35.4 relN=0.62 ldCos=+0.428 ldL2=0.91 (1.0s)
+/opt/rep_stitching_20261220/scripts/v2_wide_bridges.py:153: UserWarning: std(): degrees of freedom is <= 0. Correction should be strictly less than the reduction factor (input numel divided by output numel). (Triggered internally at /pytorch/aten/src/ATen/native/ReduceOps.cpp:1839.)
+  s_m = max(float(M.std().item()), 1e-4)
+Traceback (most recent call last):
+  File "/opt/rep_stitching_20261220/scripts/v2_iter11_wide_anchor_active.py", line 1176, in <module>
+    main()
+  File "/opt/rep_stitching_20261220/scripts/v2_iter11_wide_anchor_active.py", line 1169, in main
+    run_diag_grid(args)
+  File "/opt/rep_stitching_20261220/scripts/v2_iter11_wide_anchor_active.py", line 605, in run_diag_grid
+    svd = compute_anchor_svd(U_tr)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/utils/_contextlib.py", line 120, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/rep_stitching_20261220/scripts/v2_wide_bridges.py", line 219, in compute_anchor_svd
+    tol = max(float(ev[0].item()) * 1e-10, 1e-12)
+                    ~~^^^
+IndexError: index 0 is out of bounds for dimension 0 with size 0
