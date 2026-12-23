@@ -19,8 +19,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from v2_iter17_v3_active import extract_ml3_views
-from v2_iter17_v3_diag import eval_coati_preds
-from v2_stitch_v3 import AddedPriorFusion, GenerativeSpace, KneeCCA, KneeRidgeBW, extract_trunk_views
+from v2_stitch_v3 import AddedPriorFusion, GenerativeSpace, KneeCCA, KneeRidgeBW, eval_coati_diagnostics, extract_trunk_views
 
 
 def extract_slig_layers(trunks: dict, pos: list[int], layers: list[int]) -> list[torch.Tensor]:
@@ -61,6 +60,9 @@ def run_target_lopo(
     B_bank_sp = Y_space.transform([Z_bank_clean], apply_fresh=False)
     ky_y = Y_space.axes.shape[1]
 
+    v_va_ref = extract_trunk_views(tr_tgt, val_pos, include_c_mean=True)
+    U_va_ref = torch.cat([v / max(float((v - v.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6) for v in v_va_ref], dim=1)
+
     rows = []
     tgt_pool = [p for p in tr_tgt["rand_10k_union_pos"] if ok_t[p]]
 
@@ -87,7 +89,7 @@ def run_target_lopo(
             ("L63_TargetOnly_Gain2", cca_l63.predict_coati(A_l63_va, mode="gain2")),
             ("L63_TargetOnly_BankKalman16", cca_l63.bank_kalman_coati(A_l63_va, B_bank_sp, base_mode="top16")),
         ]:
-            ev = eval_coati_preds(Zp, Z_val, mu_coati)
+            ev = eval_coati_diagnostics(Zp, Z_val, mu_coati, U_va_ref)
             rec = {"target": tgt_name, "n_tgt": n_tgt, "method": mname, "w_norm2": round(cca_l63.operator_spectral_norm("mean"), 2), **ev}
             rows.append(rec)
             print(f"  {mname:34s} | ||W||={rec['w_norm2']:5.2f} FVE={ev['val_fve']:+.3f} R1={ev['val_r1']:.3f} R5={ev['val_r5']:.3f} ldC={ev['ld_cos']:+.3f} PR={ev['val_pr']:4.1f}", flush=True)
@@ -105,7 +107,7 @@ def run_target_lopo(
             ("ML3_TargetOnly_BankKalman16", cca_ml3.bank_kalman_coati(A_ml3_va, B_bank_sp, base_mode="top16"), cca_ml3.operator_spectral_norm("mean")),
             ("ML3_TargetOnly_KneeRidge_BK16", kr_ml3.bank_kalman(A_ml3_va, Z_bank_clean, top_k=16), kr_ml3.operator_spectral_norm(False)),
         ]:
-            ev = eval_coati_preds(Zp, Z_val, mu_coati)
+            ev = eval_coati_diagnostics(Zp, Z_val, mu_coati, U_va_ref)
             rec = {"target": tgt_name, "n_tgt": n_tgt, "method": mname, "w_norm2": round(wn, 2), **ev}
             rows.append(rec)
             print(f"  {mname:34s} | ||W||={rec['w_norm2']:5.2f} FVE={ev['val_fve']:+.3f} R1={ev['val_r1']:.3f} R5={ev['val_r5']:.3f} ldC={ev['ld_cos']:+.3f} PR={ev['val_pr']:4.1f}", flush=True)
@@ -150,16 +152,17 @@ def run_target_lopo(
             A_t_sl = Sl_sp.transform(t_views_tr, apply_fresh=False)
             A_v_sl = Sl_sp.transform(t_views_va_clean, apply_fresh=False)
             cca_pr = KneeCCA(Sl_sp, Y_space, A_h_sl, B_h_pool, y_exact_pop=True, allow_read_search=False)
-            added = AddedPriorFusion(Sl_sp, Y_space, A_t_sl, B_tr, cca_pr)
+            cca_t_sl = KneeCCA(Sl_sp, Y_space, A_t_sl, B_tr, y_exact_pop=True, allow_read_search=False)
+            added = AddedPriorFusion(cca_t_sl, cca_pr)
             for suf, Zp in [
                 ("Gain2", added.predict_coati(A_v_sl, mode="gain2")),
                 ("BankKalman16", added.bank_kalman_coati(A_v_sl, B_bank_sp, base_mode="top16")),
             ]:
-                ev = eval_coati_preds(Zp, Z_val, mu_coati)
+                ev = eval_coati_diagnostics(Zp, Z_val, mu_coati, U_va_ref)
                 mname = f"{tag}_{suf}"
-                rec = {"target": tgt_name, "n_tgt": n_tgt, "method": mname, "b": added.b_best, **ev}
+                rec = {"target": tgt_name, "n_tgt": n_tgt, "method": mname, "b": added.b, **ev}
                 rows.append(rec)
-                print(f"  {mname:34s} | b={added.b_best:4.2f} FVE={ev['val_fve']:+.3f} R1={ev['val_r1']:.3f} R5={ev['val_r5']:.3f} ldC={ev['ld_cos']:+.3f} PR={ev['val_pr']:4.1f}", flush=True)
+                print(f"  {mname:34s} | b={added.b:4.2f} FVE={ev['val_fve']:+.3f} R1={ev['val_r1']:.3f} R5={ev['val_r5']:.3f} ldC={ev['ld_cos']:+.3f} PR={ev['val_pr']:4.1f}", flush=True)
 
         # 4) ML3 Hour11_SeenBy2Prot_Full (helper ML3 proteins re-weight COATI subspace!)
         W_imp = torch.zeros((ky_y, ky_y), dtype=torch.float64, device=dev)
@@ -180,7 +183,7 @@ def run_target_lopo(
             ("BankKalman16", cca_h11.bank_kalman_coati(A_ml3_va, B_bank_seen, base_mode="top16")),
         ]:
             Zp = Y_space.unmap_single_view((Z_seen.double() @ M_seen_inv).float())
-            ev = eval_coati_preds(Zp, Z_val, mu_coati)
+            ev = eval_coati_diagnostics(Zp, Z_val, mu_coati, U_va_ref)
             mname = f"ML3_Hour11_SeenBy2Prot_{suf}"
             rec = {"target": tgt_name, "n_tgt": n_tgt, "method": mname, "w_norm2": round(cca_h11.operator_spectral_norm("mean"), 2), **ev}
             rows.append(rec)
