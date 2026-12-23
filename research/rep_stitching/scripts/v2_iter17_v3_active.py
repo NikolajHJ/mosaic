@@ -93,10 +93,11 @@ def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str],
     if todo:
         req_p = work_dir / f"ml3req_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
+        ext_layers = sorted(set(layers) | {21, 42, 63})
         cmd = [
             str(BOLTZ_PY), "-u", str(HERE / "v2_extract_multilayer_trunks.py"),
             "--mode", "single-cache", "--target", target, "--trunk-mode", trunk_mode,
-            "--layers", *[str(l) for l in layers],
+            "--layers", *[str(l) for l in ext_layers],
             "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
         ]
         proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=900)
@@ -574,9 +575,9 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
 
-        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16"):
+        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16"):
             X_q = self.u_to_xspace(U_opt)
-            is_div = dm == "bank_kalman_div16"
+            is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16")
             excl_mask = None
             if is_div and excl_smis and getattr(self, "bank_smiles", None):
                 excl_mask = torch.tensor([s in excl_smis for s in self.bank_smiles], dtype=torch.bool)
@@ -601,6 +602,20 @@ class UnifiedStitchModel:
                 Z_bk = self.predict_direct(U_opt)
             n_blk = max(1, Z_bk.shape[0] // dZ_chem_raw.shape[0])
             dZ_rep = dZ_chem_raw.repeat(n_blk, 1)
+            if dm == "hybrid_kalman_div16":
+                # Unified GP-screened proposal pool: global BankKalman_Div16 + lead-anchored local_delta_magpres
+                dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+                rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+                rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+                dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+                dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+                vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+                Z_loc = torch.cat([Z_anc_r + (a * z_step_scale) * dZ_step for a in (0.60, 1.05)], dim=0)
+                # Interleave global BankKalman & local delta so both halves get fair COATI decode slots!
+                b0 = U_opt.shape[0]
+                Z_props = torch.cat([Z_bk[:b0], Z_loc[:b0], Z_bk[b0 : 2 * b0], Z_loc[b0:], Z_bk[2 * b0 :], Z_bk[:b0] + 0.30 * dZ_chem_raw], dim=0)
+                return Z_props, {"rel_norm_bk": round(float(Z_bk[:b0].norm(dim=1).mean().item() / 7.392), 3), "hybrid": True}
             if is_div:
                 Z_props = torch.cat([Z_bk, Z_bk + 0.30 * dZ_rep], dim=0)
             else:
@@ -807,7 +822,7 @@ def run_v3_arm(
             (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
             (1.4, [(0.22, 2), (0.38, 3)]),
         ]
-        if model.decode_mode == "bank_kalman_div16":
+        if model.decode_mode in ("bank_kalman_div16", "hybrid_kalman_div16"):
             dec_passes.append((1.2, [(0.42, 2)]))
         for inv_t, sched in dec_passes:
             for sig_n, reps in sched:

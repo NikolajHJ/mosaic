@@ -1,0 +1,58 @@
+[
+  {
+    "arm_name": "I22_21ER_N1000_ML3_HybridKalmanDiv16_R11",
+    "n_anchors": 1000,
+    "bridge_type": "knee_cca",
+    "gain_mode": "mean",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "decode_mode": "hybrid_kalman_div16",
+    "gp_opt": "exact_span_multi",
+    "apply_fresh": true,
+    "allow_read_search": true,
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I22_21ER_N1000_ML3_BankKalmanDiv16_R11",
+    "n_anchors": 1000,
+    "bridge_type": "knee_cca",
+    "gain_mode": "mean",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "decode_mode": "bank_kalman_div16",
+    "gp_opt": "exact_span_multi",
+    "apply_fresh": true,
+    "allow_read_search": true,
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I22_21ER_N1000_SingleL42_BankKalmanDiv16_R11",
+    "n_anchors": 1000,
+    "bridge_type": "knee_cca",
+    "gain_mode": "mean",
+    "view_mode": "multilayer",
+    "layers": [42],
+    "decode_mode": "bank_kalman_div16",
+    "gp_opt": "exact_span_multi",
+    "apply_fresh": true,
+    "allow_read_search": true,
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I22_21ER_N3000_ML3_HybridKalmanDiv16_R11",
+    "n_anchors": 3000,
+    "bridge_type": "knee_cca",
+    "gain_mode": "mean",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "decode_mode": "hybrid_kalman_div16",
+    "gp_opt": "exact_span_multi",
+    "apply_fresh": true,
+    "allow_read_search": true,
+    "diverse_starts": true,
+    "max_radius": 1.1
+  }
+]
