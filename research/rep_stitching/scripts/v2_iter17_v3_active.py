@@ -294,7 +294,7 @@ class UnifiedStitchModel:
             }
             return
 
-        if self.bridge_type in ("added_prior", "trres_2prot", "hour11_seen"):
+        if self.bridge_type in ("added_prior", "pooled_cov_prior", "trres_2prot", "hour11_seen"):
             assert helper_trunks and len(helper_trunks) >= 1, f"{self.bridge_type} requires helper trunks!"
             tgt_smis = {trunks["smiles"][p] for p in pos}
             val_smis = {trunks["smiles"][p] for p in trunks["val_500_union_pos"] if ok[p]}
@@ -303,21 +303,26 @@ class UnifiedStitchModel:
             use_ml3_h = self.view_mode == "multilayer"
             sl_layer_lists = [[] for _ in (self.layers if use_ml3_h else [0])]
             b_chunks = []
+            helper_per_prot = []
             helper_full_ccas = []
             for hname, trh, h_max in helper_trunks:
                 ok_h = trh["ok_mask"].numpy()
                 hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:h_max]
                 hbidx = [trh["bank_indices"][p] for p in hpos]
+                h_views_this = []
                 if use_ml3_h and "layers" in trh:
                     for j, li in enumerate(self.layers):
                         sl = trh["layers"][li]["s_lig"][hpos].float()
                         sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
                         sl_layer_lists[j].append(sl)
+                        h_views_this.append(sl)
                 else:
                     sl = trh["s_lig"][hpos].float()
                     sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
                     sl_layer_lists[0].append(sl)
+                    h_views_this.append(sl)
                 b_chunks.append(B_50k_sp[hbidx])
+                helper_per_prot.append((h_views_this, B_50k_sp[hbidx]))
                 if self.bridge_type == "hour11_seen":
                     vh = extract_ml3_views(trh, hpos[:2500], self.layers) if (use_ml3_h and "layers" in trh) else extract_trunk_views(trh, hpos[:2500], include_c_mean=True)
                     Xh = GenerativeSpace(vh, cap=min(1536, len(hpos[:2500]) - 1), view_scale_mode="per_block", compute_fresh=False, compute_even=False, device=dev)
@@ -380,6 +385,46 @@ class UnifiedStitchModel:
             self.sl_dim = self.sl_specs[0][1]
             self.mu_sl_t = self.sl_specs[0][3]
             self.sc_sl_t = self.sl_specs[0][4]
+
+            if self.bridge_type == "pooled_cov_prior":
+                # Claude LOG.md Point 12: Earlier domains are samples -> pour mean-centered helper covariances into the fit!
+                kx_s = self.Slig_space.axes.shape[1]
+                ky_s = B_tr_sp.shape[1]
+                Cxx_o = torch.zeros((kx_s, kx_s), dtype=torch.float64, device=dev)
+                Cyy_o = torch.zeros((ky_s, ky_s), dtype=torch.float64, device=dev)
+                Cxy_o = torch.zeros((kx_s, ky_s), dtype=torch.float64, device=dev)
+                n_h_tot = 0
+                for h_vs, Bh in helper_per_prot:
+                    Ah = self.Slig_space.transform([v.to(dev) for v in h_vs], apply_fresh=False).double()
+                    Bh_d = Bh.to(dev, torch.float64)
+                    Ah_c = Ah - Ah.mean(0, keepdim=True)
+                    Bh_c = Bh_d - Bh_d.mean(0, keepdim=True)
+                    nh = float(max(len(Ah_c), 1))
+                    Cxx_o += (Ah_c.T @ Ah_c) / nh
+                    Cyy_o += (Bh_c.T @ Bh_c) / nh
+                    Cxy_o += (Ah_c.T @ Bh_c) / nh
+                    n_h_tot += len(Ah_c)
+                inv_h = 1.0 / float(len(helper_per_prot))
+                old_cov = (Cxx_o * inv_h, Cyy_o * inv_h, Cxy_o * inv_h)
+                self.pooled_cca = KneeCCA(
+                    self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp,
+                    y_exact_pop=True, allow_read_search=self.allow_read_search,
+                    old_cov=old_cov,
+                )
+                bk_info = self.pooled_cca.fit_bank_softmax_temp(self.B_bank_sp)
+                self.add_full_res = bool(arm_cfg.get("add_full_res", True))
+                self.kr_res = None
+                if self.add_full_res:
+                    P_tr_y = self.pooled_cca.predict_y_space(A_sl_tr, mode="mean")
+                    ky_y = self.Y_space.axes.shape[1]
+                    self.kr_res = KneeRidgeBW(self.X_sp, self.A_tr_sp, (B_tr_sp - P_tr_y), torch.eye(ky_y, device=dev), with_bw=False, allow_read_search=False)
+                self.meta = {
+                    "w_old": self.pooled_cca.w_old, "n_helpers": len(helper_per_prot), "n_h_tot": n_h_tot,
+                    "add_full_res": self.add_full_res, "n_dirs": len(self.pooled_cca.r),
+                    "oof_prob": round(self.pooled_cca.oof_prob, 4), "set": [str(x) for x in self.pooled_cca.best_set],
+                    **bk_info,
+                }
+                return
 
             if self.bridge_type == "added_prior":
                 tgt_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp, y_exact_pop=True, allow_read_search=False)
@@ -498,6 +543,12 @@ class UnifiedStitchModel:
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
         if self.bridge_type == "knee_ridge":
             return self.kridge.predict(X_q, use_bw=self.use_bw).float()
+        if self.bridge_type == "pooled_cov_prior":
+            A_sl = self._u_to_slig_space(U_cat)
+            if self.add_full_res and self.kr_res is not None:
+                y_sp = self.pooled_cca.predict_y_space(A_sl, mode="mean") + self.kr_res.predict(X_q, use_bw=False)
+                return self.Y_space.unmap_single_view(y_sp).float()
+            return self.pooled_cca.predict_coati(A_sl, mode=self.gain_mode).float()
         if self.bridge_type == "added_prior":
             A_sl = self._u_to_slig_space(U_cat)
             if self.add_full_res and self.kr_res is not None:
@@ -623,6 +674,19 @@ class UnifiedStitchModel:
                 ).float()
                 keff_val = getattr(self.kcca_seen, "last_keff", None)
                 Z_bk = self.Y_space.unmap_single_view((B_bk_seen.double() @ self.M_seen_inv).float()).float()
+            elif self.bridge_type == "pooled_cov_prior":
+                A_sl = self._u_to_slig_space(U_opt)
+                Z_bk = self.pooled_cca.bank_kalman_coati(
+                    A_sl, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                ).float()
+                keff_val = getattr(self.pooled_cca, "last_keff", None)
+                if self.add_full_res and self.kr_res is not None:
+                    d_y = self.kr_res.predict(X_q, use_bw=False)
+                    Vy_s = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
+                    d_z = d_y @ Vy_s.T
+                    n_blk = max(1, Z_bk.shape[0] // d_z.shape[0])
+                    Z_bk = Z_bk + d_z.repeat(n_blk, 1)
             elif self.bridge_type == "added_prior":
                 A_sl = self._u_to_slig_space(U_opt)
                 Z_bk = self.added.bank_kalman_coati(
@@ -720,9 +784,11 @@ def run_v3_arm(
     per_round: int = 10,
     boltz_msa_dir: str = "",
     boltz_msa_path: Optional[str] = None,
+    pocket_idx: Optional[list[int]] = None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
+    use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
     gp_opt = str(arm_cfg.get("gp_opt", "exact_span_multi"))
     diverse_starts = bool(arm_cfg.get("diverse_starts", True))
     max_radius = float(arm_cfg.get("max_radius", 2.0))
@@ -766,7 +832,8 @@ def run_v3_arm(
     folded = []
     for r in cold_rows:
         rc = dict(r)
-        rc["J"] = balanced_objective(rc["ipsae"], rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+        ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
+        rc["J"] = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
         rc["round"] = 0
         folded.append(rc)
 
@@ -866,7 +933,7 @@ def run_v3_arm(
             (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
             (1.4, [(0.22, 2), (0.38, 3)]),
         ]
-        if model.decode_mode in ("bank_kalman_div16", "hybrid_kalman_div16"):
+        if model.decode_mode in ("bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft_div"):
             dec_passes.append((1.2, [(0.42, 2)]))
         for inv_t, sched in dec_passes:
             for sig_n, reps in sched:
@@ -921,17 +988,22 @@ def run_v3_arm(
             if len(chosen) >= per_round:
                 break
 
-        new_rows = fold_batch_boltz2_blind(seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25, msa_path=boltz_msa_path)
-        rd_ips, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], []
+        new_rows = fold_batch_boltz2_blind(
+            seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25,
+            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
+        )
+        rd_ips, rd_pips, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
             if not r.get("ok"):
                 continue
             rc = dict(r)
-            rc["J"] = balanced_objective(rc["ipsae"], rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+            ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
+            rc["J"] = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
             rc["round"] = rd
             folded.append(rc)
             rd_ips.append(rc["ipsae"])
+            rd_pips.append(float(rc.get("pkt_ipsae", rc["ipsae"])))
             rd_ap.append(rc["aff_prob"])
             rd_av.append(rc["aff_val"])
             rd_g3.append(float(rc["g3"]))
@@ -942,15 +1014,17 @@ def run_v3_arm(
             "mean_J": round(float(np.mean(rd_J)), 3) if rd_J else -9.0,
             "best_J": round(float(np.max(rd_J)), 3) if rd_J else -9.0,
             "mean_ipsae": round(float(np.mean(rd_ips)), 3) if rd_ips else 0.0,
+            "mean_pkt_ipsae": round(float(np.mean(rd_pips)), 3) if rd_pips else 0.0,
             "mean_affp": round(float(np.mean(rd_ap)), 3) if rd_ap else 0.0,
             "mean_affv": round(float(np.mean(rd_av)), 3) if rd_av else 0.0,
             "pass3d": round(100.0 * float(np.mean(rd_g3)), 1) if rd_g3 else 0.0,
             **step_diag,
         }
         round_logs.append(rlog)
+        pips_s = f" pktSAE={rlog['mean_pkt_ipsae']:.3f}" if use_pkt_ipsae else ""
         print(
             f"[{target.upper()} {arm_label:36s} R{rd}] gpH={rlog['gpH_loo_r']:+.2f} dec={rlog['n_dec']:2d} | "
-            f"J={rlog['mean_J']:.3f} (best {rlog['best_J']:.3f}) ipSAE={rlog['mean_ipsae']:.3f} "
+            f"J={rlog['mean_J']:.3f} (best {rlog['best_J']:.3f}) ipSAE={rlog['mean_ipsae']:.3f}{pips_s} "
             f"AffP={rlog['mean_affp']:.3f} AffV={rlog['mean_affv']:.3f} 3D={rlog['pass3d']:.0f}% {step_diag}",
             flush=True,
         )
@@ -1013,7 +1087,8 @@ def main():
     work_dir = out_dir / "work"
     work_dir.mkdir(parents=True, exist_ok=True)
 
-    seq, _ = load_target_meta(args.target)
+    seq, ppos = load_target_meta(args.target)
+    p_idx = [p - 1 for p in ppos]
     bank = torch.load(Path(args.bank_pt), map_location="cpu", weights_only=False)
     trunks = torch.load(Path(args.trunks_pt), map_location="cpu", weights_only=False)
     trunks_px = torch.load(Path(args.trunks_px_pt), map_location="cpu", weights_only=False) if args.trunks_px_pt else None
@@ -1061,8 +1136,11 @@ def main():
     px_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_protenix_base.pt"
     ml3_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}_ml3{msa_suf}.pt"
 
+    any_pkt = any(bool(c.get("use_pkt_ipsae", False)) for c in arm_specs)
     cold_rows, excl_base = load_cold_seeds(
-        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds, extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path
+        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
+        extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
+        pocket_idx=p_idx, require_pkt_ipsae=any_pkt,
     )
     fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
     print(f"[STITCH-V3 ACTIVE] target={args.target} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
@@ -1086,7 +1164,7 @@ def main():
             cold_rows, excl_base, enc, tok, embed_fn, pcat, bcat, mfg,
             work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
             rounds=args.rounds, per_round=args.per_round,
-            boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path,
+            boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
         )
         all_panel.extend(p_entries)
         all_summaries.append(summ)

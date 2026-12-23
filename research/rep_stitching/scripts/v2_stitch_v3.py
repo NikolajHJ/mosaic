@@ -417,6 +417,8 @@ class KneeCCA:
         allow_read_search: bool = True,
         cv_metric: str = "prob",  # 'prob' (stitch14.py) or 'mse'
         seed: int = 3,
+        old_cov: Optional[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
+        old_weight_grid: Sequence[float] = (0.03, 0.1, 0.3, 0.5, 1.0, 2.0),
     ):
         dev = A_tr.device
         self.x_space = x_space
@@ -453,8 +455,10 @@ class KneeCCA:
 
         self.W_fold = torch.tensor([sums[f][0] for f in range(FOLDS)], dtype=DTYPE64, device=dev)
         self.W_fold /= self.W_fold.sum()
-        self.C_tr = [_cov([h for h in range(FOLDS) if h != f]) for f in range(FOLDS)] + [_cov(range(FOLDS))]
+        C_tr_raw = [_cov([h for h in range(FOLDS) if h != f]) for f in range(FOLDS)] + [_cov(range(FOLDS))]
+        self.C_tr = C_tr_raw
         self.C_va = [_cov([f]) for f in range(FOLDS)]
+        self.w_old = 0.0
         self.A = A
         self.B = B
         self.mu_a = A.mean(0, keepdim=True)
@@ -496,6 +500,38 @@ class KneeCCA:
                 self.read_x, best_s, self._memo = old_state
             else:
                 best_s = cand_s
+
+        if old_cov is not None:
+            Cxx_o, Cyy_o, Cxy_o = (c.to(dev, DTYPE64) for c in old_cov)
+            best_w = 0.0
+            best_read = self.read_x
+            best_v, best_e = self._value(best_s)
+            for w_o in old_weight_grid:
+                w_f = float(w_o)
+                if w_f <= 0.0:
+                    continue
+                self.w_old = w_f
+                self.C_tr = [
+                    ((a + w_f * Cxx_o) / (1.0 + w_f), (b + w_f * Cyy_o) / (1.0 + w_f), (c + w_f * Cxy_o) / (1.0 + w_f))
+                    for a, b, c in C_tr_raw
+                ]
+                self._half_cache.clear()
+                self._memo.clear()
+                cand_s = self._search_walk(best_s, coarse, walk_dims)
+                cv, ce = self._value(cand_s)
+                if cv < best_v and _better_se(ce, best_e, z=0.5):
+                    best_w, best_s, best_read, best_v, best_e = w_f, cand_s, self.read_x, cv, ce
+            self.w_old = best_w
+            self.read_x = best_read
+            if best_w > 0.0:
+                self.C_tr = [
+                    ((a + best_w * Cxx_o) / (1.0 + best_w), (b + best_w * Cyy_o) / (1.0 + best_w), (c + best_w * Cxy_o) / (1.0 + best_w))
+                    for a, b, c in C_tr_raw
+                ]
+            else:
+                self.C_tr = C_tr_raw
+            self._half_cache.clear()
+            self._memo.clear()
 
         self.best_set = best_s
         res = self._eval_setting(best_s)
@@ -550,7 +586,7 @@ class KneeCCA:
         else:
             idx = None
             n_sub = self.n
-        if n_sub >= 0.7 * len(k):
+        if getattr(self, "w_old", 0.0) > 0.0 or n_sub >= 0.7 * len(k):
             Ct = C_xx if R is None else (R.T @ C_xx @ R)
             M = k[:, None] * Ct * k[None, :]
             M = 0.5 * (M + M.T)
@@ -717,6 +753,24 @@ class KneeCCA:
                         idx += step
                     if self._wins(far, now):
                         now = far
+            if len(walk_dims) >= 2:
+                pairs = ((0, 1),) + (((2, 3),) if len(walk_dims) >= 4 else ())
+                for p0, p1 in pairs:
+                    g0, g1 = grids[p0], grids[p1]
+                    for s0, s1 in ((1, 1), (-1, -1), (1, -1), (-1, 1)):
+                        i0, i1 = g0.index(now[p0]) + s0, g1.index(now[p1]) + s1
+                        far = now
+                        while 0 <= i0 < len(g0) and 0 <= i1 < len(g1):
+                            cl = list(now)
+                            cl[p0], cl[p1] = g0[i0], g1[i1]
+                            cand = tuple(cl)
+                            if self._value(cand)[0] >= self._value(far)[0]:
+                                break
+                            far = cand
+                            i0 += s0
+                            i1 += s1
+                        if self._wins(far, now):
+                            now = far
             if old == now:
                 break
         return now
@@ -1420,6 +1474,18 @@ class AddedPriorFusion:
             self.last_keff = float(k_use)
             ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
             outs = [_upd(B_sp[idx].mean(dim=1))]
+            for j in ranks:
+                outs.append(_upd(B_sp[idx[:, j]]))
+            return torch.cat(outs, dim=0)
+        if base_mode == "fullsoft_div":
+            v_use = float(softmax_temp) if softmax_temp is not None else min(float(self.temp), 0.2)
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            s0 = w @ B_sp
+            k_use = min(16, len(B_sp))
+            idx = S.topk(k_use, dim=1).indices
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_upd(s0)]
             for j in ranks:
                 outs.append(_upd(B_sp[idx[:, j]]))
             return torch.cat(outs, dim=0)

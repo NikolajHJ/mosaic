@@ -154,12 +154,19 @@ def check_3d_pass(pdb_path: Path) -> bool:
     return True
 
 
-def compute_ipsae(pae_npz: Path, n_prot: int, pae_cut: float = 10.0) -> float:
+def compute_ipsae(pae_npz: Path, n_prot: int, pae_cut: float = 10.0, pocket_idx: Optional[Sequence[int]] = None) -> float:
     data = np.load(pae_npz)
     pae = data["pae"] if "pae" in data else data[list(data.keys())[0]]
     if pae.ndim == 3:
         pae = pae[0]
     if pae.shape[0] <= n_prot:
+        return 0.0
+    p_sel = (
+        np.asarray([int(i) for i in pocket_idx if 0 <= int(i) < n_prot], dtype=np.int64)
+        if pocket_idx is not None
+        else np.arange(n_prot, dtype=np.int64)
+    )
+    if len(p_sel) == 0:
         return 0.0
 
     def dir_score(mat):
@@ -175,7 +182,7 @@ def compute_ipsae(pae_npz: Path, n_prot: int, pae_cut: float = 10.0) -> float:
                 best = val
         return best
 
-    return round(max(dir_score(pae[:n_prot, n_prot:]), dir_score(pae[n_prot:, :n_prot])), 4)
+    return round(max(dir_score(pae[p_sel, n_prot:]), dir_score(pae[n_prot:, p_sel])), 4)
 
 
 # ---------------------------------------------------------------------------
@@ -463,8 +470,13 @@ def fold_batch_boltz2_blind(
     rec: int = 3,
     steps: int = 25,
     msa_path: Optional[str] = None,
+    pocket_idx: Optional[Sequence[int]] = None,
+    require_pkt_ipsae: bool = False,
 ) -> list[dict]:
-    todo = [s for s in smis if s not in fold_cache]
+    todo = [
+        s for s in smis
+        if s not in fold_cache or (require_pkt_ipsae and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_ipsae" not in fold_cache[s])
+    ]
     if todo:
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
         yd, od = bdir / "yamls", bdir / "out"
@@ -507,6 +519,7 @@ def fold_batch_boltz2_blind(
                 fold_cache[s] = {
                     "ok": True, "smiles": s,
                     "ipsae": compute_ipsae(pae_p, len(seq)),
+                    **({"pkt_ipsae": compute_ipsae(pae_p, len(seq), pocket_idx=pocket_idx)} if pocket_idx is not None else {}),
                     "iptm": round(float(cf.get("iptm", 0.0)), 4),
                     "aff_prob": round(float(af.get("affinity_probability_binary", 0.0)), 4),
                     "aff_val": round(float(af.get("affinity_pred_value", 0.0)), 4),
@@ -652,7 +665,7 @@ def run_diag_grid(args):
 # Mode 2: Active Closed-Loop Pocket-Space Binder Design (Exclusive-Process Safe!)
 # ---------------------------------------------------------------------------
 
-def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None) -> tuple[list[dict], set[str]]:
+def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None, pocket_idx: Optional[Sequence[int]] = None, require_pkt_ipsae: bool = False) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
     pj = json.loads((fdir / "pocket.json").read_text())
@@ -688,7 +701,7 @@ def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_c
     else:
         raise FileNotFoundError(f"No pilot1_molecules.json at {p1} and no --cold-seeds-json given")
 
-    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path)
+    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae)
     return [r for r in res if r.get("ok")], excl
 
 
