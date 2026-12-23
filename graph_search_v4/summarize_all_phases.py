@@ -20,7 +20,8 @@ PHASE_FILES = [
     ("Phase 4 (v4.3)", ROOT / "phase4_v43" / "phase4_v43_dbmol_template_final.json"),
     ("Phase 5 (v4.4)", ROOT / "phase5_v44" / "phase5_v44_consensus_3seed_final.json"),
     ("Phase 6 (v4.5)", ROOT / "phase6_v45" / "phase6_v45_postcutoff_final.json"),
-    ("Phase 7 (v4.6)", ROOT / "phase7_v46" / "phase7_v46_brics_2seed_final.json"),
+    ("Phase 7A (v4.6)", ROOT / "phase7_v46" / "phase7_v46_brics_2seed_final.json"),
+    ("Phase 7B (v4.6)", ROOT / "phase7b_v46" / "phase7_v46_brics_2seed_final.json"),
 ]
 
 

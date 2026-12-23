@@ -182,8 +182,8 @@ Sources: [crystal_template_diag_p6.json](results/phase6_v45/crystal_template_dia
 
 ---
 
-## Phase 7 (`v4.6`): Portfolio GP-BO, `BRICS-GPBO` Synthesizable Assembly, & Wave-8 2-Seed Winner's-Curse Confirmation
-Source: [phase7_v46_brics_2seed_final.json](results/phase7_v46/phase7_v46_brics_2seed_final.json) (top-3 diverse mean; 2-seed blind HF Boltz-2 + unseen template-free Protenix Base v1.0.0 + unseen 2-seed GNINA; zero Vina in search).
+## Phase 7 (`v4.6`): Portfolio GP-BO, `BRICS-GPBO` Synthesizable Assembly, & Wave-8 2-Seed Winner's-Curse Confirmation (All 6 Targets)
+Sources: [phase7_v46_brics_2seed_final.json](results/phase7_v46/phase7_v46_brics_2seed_final.json) (`2P15full`, `3ZMEfull`, `36EN`), [phase7b_v46/phase7_v46_brics_2seed_final.json](results/phase7b_v46/phase7_v46_brics_2seed_final.json) (`9THT`, `21ER`, `9O0Z`) (top-3 diverse mean; 2-seed blind HF Boltz-2 + unseen Protenix Base + unseen 2-seed GNINA; zero Vina in search).
 
 | Target | Arm | Budget | Blind ipSAE | Blind AffP | Blind AffV | inPkt | Unseen Protenix C | Unseen Vina | Unseen CNN | QED | SA | PB 3D |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -199,6 +199,15 @@ Source: [phase7_v46_brics_2seed_final.json](results/phase7_v46/phase7_v46_brics_
 | `36EN` | Crystal (`single-seq`, 2026 KRas) | – | 0.788 | 0.425 | -0.78 | 1.00 | 0.221 | -12.13 | 0.921 | 0.55 | 3.67 | 1.00 |
 | `36EN` | `v46_cons_2s` (`N60` / `N96_1s` / `N108_2s`) | `60 / 96 / 108` | 0.395 / **0.602** / 0.498 | 0.212 / 0.357 / 0.315 | +0.94 / -0.53 / **-0.85** | 0.67 / 0.99 / **1.00** | 0.159 / 0.161 / **0.169** | -8.52 / -4.82 / -4.61 | **0.727** / 0.396 / 0.307 | 0.70 | 3.60 | **1.00** |
 | `36EN` | `brics_gpbo` (`N60` / `N108_2s`, pure BRICS) | `60 / 108` | 0.291 / 0.306 | 0.260 / **0.487** | +0.33 / -0.20 | 0.49 | **0.195** / 0.146 | -5.98 / **-8.57** | 0.620 / 0.431 | **0.84** / 0.68 | **2.10** / 2.57 | **1.00** / 0.83 |
+| `9THT` | Crystal (`apo_template.cif`, 2026 NUDT5) | – | 0.313 | 0.247 | -0.09 | 0.99 | 0.098 | -7.42 | 0.739 | 0.44 | 2.76 | 1.00 |
+| `9THT` | `v46_cons_2s` (`N96_1s` -> `N108_2s`) | `96 -> 108` | 0.273 -> **0.379** | 0.320 -> **0.349** | -0.22 -> -0.06 | 0.70 -> **0.86** | 0.069 -> 0.048 | -5.85 -> -5.64 | 0.695 -> 0.730 | 0.65 | 2.49 | 0.83 |
+| `9THT` | `brics_gpbo` (`N96_1s` -> `N108_2s`) | `96 -> 108` | 0.225 -> 0.296 | 0.309 -> 0.285 | +0.52 -> +0.76 | 0.81 | **0.078** | -5.65 | 0.711 -> **0.742** | **0.88** | **1.80** | 0.83 |
+| `21ER` | Crystal (`single-seq`, 2026 Hsp90α) | – | 0.882 | 0.855 | -0.44 | 1.00 | 0.151 | -8.62 | 0.926 | 0.73 | 2.42 | 1.00 |
+| `21ER` | **`v46_cons_2s` (`N108_2s`)** | `108` | 0.805 | 0.601 | **-0.17** | 0.94 | **0.246** | -7.10 | **0.800** | **0.75** | 2.83 | **1.00** |
+| `21ER` | **`brics_gpbo` (`N108_2s`, pure BRICS)** | `108` | **0.814** | **0.669** | -0.06 | **1.00** | 0.200 | **-7.33** | 0.700 | 0.69 | **2.39** | **1.00** |
+| `9O0Z` | Crystal (`apo_template.cif`, 2026 TEAD1) | – | 0.586 | 0.622 | +0.37 | 1.00 | 0.158 | -12.60 | 0.823 | 0.62 | 2.64 | 1.00 |
+| `9O0Z` | `v46_cons_2s` (`N96_1s` -> `N108_2s`) | `96 -> 108` | 0.534 | **0.632** | +0.45 -> +0.18 | **1.00** | **0.140** | -7.75 -> **-8.47** | 0.582 -> 0.674 | **0.71** | **2.52** | **1.00** |
+| `9O0Z` | **`brics_gpbo` (`N108_2s`, pure BRICS)** | `108` | **0.607** | 0.604 | **+0.10** | **1.00** | 0.089 | -7.53 | **0.737** | 0.63 | 2.68 | **1.00** |
 
 **Key Phase 7 Scientific Findings:**
 1. **Causal Proof of Wave-8 2-Seed Winner's-Curse Elimination (`0%` Extra Budget):** On `2P15full`, switching from 1-seed (`N96_1s`) to 2-seed confirmed selection (`N108_2s`, exact same search trajectory!) lifted blind `ipSAE` `0.344 -> 0.423 (+23%)`, unseen GNINA `Vina -2.71 -> -9.48` (`+6.8 kcal/mol`), unseen `CNN 0.545 -> 0.725`, and `PB 3D 0.67 -> 1.00`, sweeping published DBMol (`2,048` draws, `ipSAE 0.258, Vina -7.57, CNN 0.570`) at `19×` lower budget and matching SynFormer synthesizability (`SA 2.52 vs 2.34`).
