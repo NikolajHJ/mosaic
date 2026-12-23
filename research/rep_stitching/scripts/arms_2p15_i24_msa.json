@@ -1,0 +1,41 @@
+[
+  {
+    "arm_name": "I24_2P15_MSA_N1000_ML3_LocDel_MagPres",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "local_delta_magpres",
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I24_2P15_MSA_N1000_ML3_BankKalmanDiv16_R11",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_div16",
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I24_2P15_MSA_N1000_ML3_FullSoft_a0.3_Lin_R11",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "linear",
+    "mask_folded_bank": true,
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "diverse_starts": true,
+    "max_radius": 1.1
+  }
+]
