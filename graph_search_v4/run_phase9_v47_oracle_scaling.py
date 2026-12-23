@@ -189,11 +189,20 @@ def run_msa_crystal_diagnostic(p9_dir: Path, shared_cache: Path, fix_dirs: str, 
     out_p.write_text(json.dumps({"targets": DIAG_TARGETS, "records": rows}, indent=2))
 
 
-def run_v47_search(p9_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: str, msa_dir: Path, targets: list[str] | None = None) -> None:
+def run_v47_search(
+    p9_dir: Path,
+    shared_cache: Path,
+    zinc_path: Path,
+    fix_dirs: str,
+    msa_dir: Path,
+    targets: list[str] | None = None,
+    arm_filter: set[str] | None = None,
+) -> None:
     """Run Phase 9 (v4.7): Waves 0..7 search (N=96) + Wave 8 2-seed elite confirmation (N=108)."""
     global _G_LIB
     p9_dir.mkdir(exist_ok=True, parents=True)
     t_list = targets if targets else P9_TARGETS
+    active_arms = [a for a in P9_ARMS if (arm_filter is None or a[0] in arm_filter)]
     assets = p4.load_assets(fix_dirs, t_list)
     _G_LIB = p3.load_or_build_zinc_features(zinc_path, shared_cache / "zinc10k_feats_v41.npz")
 
@@ -202,7 +211,7 @@ def run_v47_search(p9_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
     runs = {}
     arm_meta = {}
     for t in t_list:
-        for arm, omode, is_hybrid in P9_ARMS:
+        for arm, omode, is_hybrid in active_arms:
             arm_meta[(t, arm)] = {"omode": omode, "is_hybrid": is_hybrid}
             k = f"{t}:{arm}"
             if k in existing:
@@ -456,14 +465,20 @@ def run_v47_search(p9_dir: Path, shared_cache: Path, zinc_path: Path, fix_dirs: 
         print(f"  [v4.7 WAVE 08 CONFIRM DONE in {time.monotonic()-tw:.0f}s]", flush=True)
 
 
-def build_p9_eval_items(p9_dir: Path, assets: dict[str, dict], targets: list[str] | None = None) -> list[dict]:
+def build_p9_eval_items(
+    p9_dir: Path,
+    assets: dict[str, dict],
+    targets: list[str] | None = None,
+    arm_filter: set[str] | None = None,
+) -> list[dict]:
     prog = json.loads((p9_dir / "search_progress_v47.json").read_text())
     items = []
     t_list = targets if targets else P9_TARGETS
+    active_arms = [a for a in P9_ARMS if (arm_filter is None or a[0] in arm_filter)]
     for t in t_list:
         std_tpl = (t == "9tht")  # Standard Phase 1-8 evaluation protocol for apples-to-apples comparison
         items.append({"key": f"crystal_{t}", "target": t, "arm": "crystal", "budget": 0, "rank": 0, "smi": assets[t]["ref_smi"], "std_tpl": std_tpl})
-        for arm, _, _ in P9_ARMS:
+        for arm, _, _ in active_arms:
             k = f"{t}:{arm}"
             if k not in prog:
                 continue
@@ -491,19 +506,21 @@ def main() -> None:
     ap.add_argument("--fix-dirs", type=str, required=True)
     ap.add_argument("--msa-dir", type=Path, required=True)
     ap.add_argument("--targets", type=str, default=",".join(P9_TARGETS))
+    ap.add_argument("--arms", type=str, default="")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
     t_list = [x.strip() for x in args.targets.split(",") if x.strip()]
+    arm_filter = {x.strip() for x in args.arms.split(",") if x.strip()} if args.arms.strip() else None
 
     if args.mode == "diag_gpu":
         run_msa_crystal_diagnostic(args.p9_dir, args.shared_cache, args.fix_dirs, args.msa_dir)
         return
     if args.mode == "search_gpu":
-        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list)
+        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter)
         return
 
     assets = p4.load_assets(args.fix_dirs, t_list)
-    items = build_p9_eval_items(args.p9_dir, assets, targets=t_list)
+    items = build_p9_eval_items(args.p9_dir, assets, targets=t_list, arm_filter=arm_filter)
     ho_bz = args.shared_cache / "heldout_blind_hf_cache"
     ho_px_msa = args.shared_cache / "heldout_protenix_base_msa_v47_cache"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"

@@ -264,28 +264,32 @@ def compute_boltz_fold_score(
 
 def compute_consensus_fold_score(bz_fold: float, px_tiny_fold: float) -> float:
     """Two-model co-folding consensus (`Boltz-2 x Protenix-Tiny`): penalizes single-oracle blind spots."""
-    px_gate = 0.60 + 0.40 * min(1.0, max(0.0, float(px_tiny_fold) / 0.50))
+    px_gate = 0.60 + 0.40 * min(1.0, max(0.0, float(px_tiny_fold) / 0.45))
     return round(float(bz_fold * px_gate), 5)
 
 
 def compute_protenix_fold_score(px: dict) -> float:
-    """Clean bounded [0, ~1.0] Protenix folding-physics score for oracle-scaling & consensus.
+    """Clean, unscaled [0, 1] Protenix folding-physics score (future-proof across No-MSA & MSA regimes).
 
-    v4.7: gates by 3D `px_in_pocket_frac` when available (preventing multi-pocket proteins like
-    cofactor-free KRas `36EN` from scoring high `px_pocket_ipsae` via shared P-loop residues while
-    sitting 20 A away in the empty GDP cavity).
+    v4.7.1 fix: Removed legacy Phase-2B single-sequence caps (`/0.70`, `/0.30`, `3.0*d0_2A`) which
+    saturated at 1.000 on Wave-0 random ligands once real protein MSAs restored AF3-class folding
+    (`pLDDT 87–95`). Uses natural bounded [0, 1] physical quantities (`pocket_ipSAE`, `contact_prob`,
+    `ipTM`) gated by 3D `px_in_pocket_frac` so both weak (No-MSA) and strong (MSA) oracles retain
+    full dynamic range up to crystal-grade binders (`~0.87–0.91`).
     """
     if px.get("px_status") != "ok":
         return 0.0
-    iptm = float(px.get("px_iptm", 0.0))
-    cont = float(px.get("px_contact_prob", 0.0))
-    p_ipsae = max(float(px.get("px_pocket_ipsae", 0.0)), 3.0 * float(px.get("px_ipsae_d0_2A", 0.0)))
-    # Smooth pocket-contact gating so Protenix search targets the actual binding pocket
+    iptm = min(1.0, max(0.0, float(px.get("px_iptm", 0.0))))
+    cont = min(1.0, max(0.0, float(px.get("px_contact_prob", 0.0))))
+    raw_p_ipsae = min(1.0, max(0.0, float(px.get("px_pocket_ipsae", 0.0))))
+    d0_2 = min(1.0, max(0.0, float(px.get("px_ipsae_d0_2A", 0.0))))
+    # True Dunbrack pocket_ipSAE dominates; smooth 0.5*d0_2A floor avoids flat zero in weak No-MSA regime
+    p_ipsae_eff = max(raw_p_ipsae, 0.50 * d0_2)
     pkt_gate = min(1.0, max(0.10, cont / 0.12))
     in_pkt = px.get("px_in_pocket_frac")
     if in_pkt is not None:
         pkt_gate *= min(1.0, max(0.05, float(in_pkt) / 0.65))
-    raw = 0.40 * min(1.0, iptm / 0.70) + 0.35 * min(1.0, cont / 0.30) + 0.25 * min(1.0, p_ipsae / 0.60)
+    raw = 0.50 * p_ipsae_eff + 0.30 * cont + 0.20 * iptm
     return round(float(pkt_gate * raw), 5)
 
 

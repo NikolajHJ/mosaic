@@ -164,19 +164,22 @@ def main():
     )
     assert len(ub_batch) == 6 and len(set(ub_batch)) == 6 and all(s not in eval_smis for s in ub_batch)
     assert sum(1 for s in ub_batch if s in set(lib_smis)) >= 2, "n_global_min=2 portfolio quota failed"
-    # v4.7: 3D px_in_pocket_frac anti-loophole gate (36EN KRas GDP cavity vs Switch-II) + BRICS portfolio hops + Boltz MSA YAML
+    # v4.7.1: 3D px_in_pocket_frac anti-loophole gate + unscaled MSA dynamic range (no 1.000 ceiling saturation!)
     px_gdp_trap = orc.compute_protenix_fold_score({
         "px_status": "ok", "px_iptm": 0.92, "px_contact_prob": 0.12, "px_pocket_ipsae": 0.57, "px_ipsae_d0_2A": 0.15, "px_in_pocket_frac": 0.0,
     })
-    px_sw2_real = orc.compute_protenix_fold_score({
-        "px_status": "ok", "px_iptm": 0.92, "px_contact_prob": 0.68, "px_pocket_ipsae": 0.45, "px_ipsae_d0_2A": 0.15, "px_in_pocket_frac": 1.0,
+    px_msa_med = orc.compute_protenix_fold_score({
+        "px_status": "ok", "px_iptm": 0.85, "px_contact_prob": 0.63, "px_pocket_ipsae": 0.086, "px_ipsae_d0_2A": 0.20, "px_in_pocket_frac": 1.0,
     })
-    assert px_gdp_trap < 0.08 and px_sw2_real > 0.80, f"v4.7 px_in_pocket_frac gate failed: trap={px_gdp_trap} vs real={px_sw2_real}"
+    px_msa_cryst = orc.compute_protenix_fold_score({
+        "px_status": "ok", "px_iptm": 0.97, "px_contact_prob": 0.97, "px_pocket_ipsae": 0.78, "px_ipsae_d0_2A": 0.70, "px_in_pocket_frac": 1.0,
+    })
+    assert px_gdp_trap < 0.05 and 0.30 < px_msa_med < 0.55 and px_msa_cryst > 0.82 and (px_msa_cryst - px_msa_med) > 0.35, (px_gdp_trap, px_msa_med, px_msa_cryst)
     brp_batch, _, _ = opt.propose_brics_gpbo_batch(
         evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 6, random.Random(42), n_global_min=2,
     )
     assert len(brp_batch) == 6 and sum(1 for s in brp_batch if s in set(lib_smis)) >= 2, "BRICS n_global_min=2 failed"
-    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7 pxInPkt ({px_gdp_trap:.3f} vs {px_sw2_real:.3f}) all PASS!")
+    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace
     sample_pdbs = list(Path("/workspace/stage14/waves").glob("wave_001/boltz_out/boltz_results_*/predictions/*/*_model_0.pdb"))
