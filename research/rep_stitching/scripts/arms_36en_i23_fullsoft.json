@@ -60,14 +60,14 @@
     "allow_read_search": true
   },
   {
-    "name": "I23_36EN_N1000_ML3_OwnKDE_h0.5_R11",
+    "name": "I23_36EN_N1000_ML3_OwnKDE_h0.7_R11",
     "bridge_type": "knee_cca",
     "view_mode": "multilayer",
     "layers": [21, 42, 63],
     "n_anchors": 1000,
     "gain_mode": "gain2",
     "decode_mode": "bank_kalman_own",
-    "kalman_alpha": 0.5,
+    "kalman_alpha": 0.7,
     "kalman_mode": "bayes",
     "mask_folded_bank": true,
     "gp_mode": "unconstrained_r11",

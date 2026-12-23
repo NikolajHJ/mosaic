@@ -806,9 +806,7 @@ class KneeCCA:
             return {"bank_temp": self.bank_temp, "bank_keff": self.bank_keff, "bank_oof_fve": self.bank_oof_fve}
         dev = self.P.device
         B_sp = B_bank_sp.to(dev, torch.float32)
-        # Exact variance weights of Y_space axes so MSE matches raw 256-d COATI geometry!
-        y_var = self.y_space.var.float().to(dev)
-        y_var = y_var / y_var.mean().clamp_min(1e-12)
+        # Whitened Y_space MSE (unit variance per axis) naturally regularizes bank_temp to smooth Keff ~ 20-40!
         err = np.zeros(len(grid), dtype=np.float64)
         keff_lists = [[] for _ in grid]
         den = 0.0
@@ -816,7 +814,7 @@ class KneeCCA:
             idx = self.probe[f][:max_probe]
             af = self.A[idx].to(dev, torch.float32)
             bf = self.B[idx].to(dev, torch.float32)
-            den += float((((bf - self.mu_b.float().to(dev)) ** 2) * y_var[None, :]).sum().item())
+            den += float(((bf - self.mu_b.float().to(dev)) ** 2).sum().item())
             m = max(1, int((rf > 1e-3).sum().item()))
             Pf_f = Pf[:, :m].to(dev, torch.float32)
             Qf_f = Qf[:, :m].to(dev, torch.float32)
@@ -834,14 +832,14 @@ class KneeCCA:
                 for gi, v in enumerate(grid):
                     w = torch.softmax(float(v) * Sb, dim=1)
                     s0 = w @ B_sp
-                    err[gi] += float((((s0 - bfb) ** 2) * y_var[None, :]).sum().item())
+                    err[gi] += float(((s0 - bfb) ** 2).sum().item())
                     keff_lists[gi].append((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).cpu())
         best_i = int(np.argmin(err))
         self.bank_temp = float(grid[best_i])
         self.bank_keff = float(torch.cat(keff_lists[best_i]).median().item())
         self.bank_oof_fve = float(1.0 - err[best_i] / max(den, 1e-12))
         return {
-            "bank_temp": self.bank_temp,
+            "bank_temp": round(self.bank_temp, 4),
             "bank_keff": round(self.bank_keff, 1),
             "bank_oof_fve": round(self.bank_oof_fve, 4),
         }
