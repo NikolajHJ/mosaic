@@ -441,9 +441,17 @@ class UnifiedStitchModel:
             elif hasattr(v, "to") and k == "tfm_legacy":
                 setattr(self, k, v.to(cpu))
         if self.bridge_type == "legacy_v2":
-            from v2_wide_bridges import rebuild_bridge_from_state
-            self.br_legacy = rebuild_bridge_from_state(self.br_legacy.state, device=cpu)
+            self.br_legacy_state = {k: (v.to(cpu) if torch.is_tensor(v) else v) for k, v in self.br_legacy.state.items()}
+            self.br_legacy_op = self.br_legacy.name
+            self.br_legacy_meta = dict(self.br_legacy.meta)
+            self.br_legacy = None
         return self
+
+    def _ensure_legacy_bridge(self):
+        if self.br_legacy is None:
+            from v2_wide_bridges import rebuild_bridge_from_state
+            self.br_legacy = rebuild_bridge_from_state(self.br_legacy_state, device=torch.device("cpu"))
+        return self.br_legacy
 
     def views_to_u(self, views: list[torch.Tensor]) -> torch.Tensor:
         """Convert raw views into RMS-scaled concatenated feature matrix U_cat [B, D_cat]."""
@@ -474,7 +482,7 @@ class UnifiedStitchModel:
     @torch.no_grad()
     def predict_direct(self, U_cat: torch.Tensor) -> torch.Tensor:
         if self.bridge_type == "legacy_v2":
-            return self.br_legacy(U_cat).float()
+            return self._ensure_legacy_bridge()(U_cat).float()
         X_q = self.u_to_xspace(U_cat)
         if self.bridge_type == "knee_cca":
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
@@ -500,8 +508,9 @@ class UnifiedStitchModel:
     def ellipsoid_linear_params(self) -> Optional[dict]:
         """Exact linear (W, mx, my) mapping U_cat -> COATI 256-d for ellipsoid_multi GP ascent."""
         if self.bridge_type == "legacy_v2":
-            if self.br_legacy.state.get("kind") == "linear":
-                return {"W": self.br_legacy.state["W"].float(), "mx": self.br_legacy.state["mx"].float(), "my": self.br_legacy.state["my"].float()}
+            br = self._ensure_legacy_bridge()
+            if br.state.get("kind") == "linear":
+                return {"W": br.state["W"].float(), "mx": br.state["mx"].float(), "my": br.state["my"].float()}
             return None
         # Compute exact linear action U_cat -> COATI for knee_cca and knee_ridge!
         fresh_scale = self.X_sp.new_var.clamp_min(0.05).rsqrt().float() if (self.apply_fresh and self.X_sp.new_var is not None) else torch.ones(self.X_sp.axes.shape[1])
