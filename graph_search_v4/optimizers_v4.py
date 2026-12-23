@@ -236,6 +236,88 @@ class TanimotoGP:
         return self.predict_features(x2, x3, xp)
 
 
+class DualTanimotoGP:
+    """v4.9 Gray-Box Composite Dual-Oracle GP (Astudillo & Frazier, ICML 2019).
+
+    Fits two exact independent `TanimotoGP` surrogates over the Boltz-2 (`gp_bz`) and
+    Protenix-Base (`gp_px`) structural physics surfaces sharing identical kernel features,
+    then propagates posterior mean and variance analytically through the known consensus gate
+    `f_bz * (gate_floor + (1 - gate_floor) * clip(f_px / px_scale, 0, 1))`.
+    """
+
+    def __init__(
+        self,
+        w2: float = 0.65,
+        w_phys: float = 0.25,
+        phys_ls: float = 1.2,
+        gate_floor: float = 0.35,
+        px_scale: float = 0.65,
+    ):
+        self.w2 = w2
+        self.w_phys = w_phys
+        self.phys_ls = phys_ls
+        self.gate_floor = gate_floor
+        self.px_scale = px_scale
+        self.gp_bz = TanimotoGP(w2=w2, w_phys=w_phys, phys_ls=phys_ls)
+        self.gp_px = TanimotoGP(w2=w2, w_phys=w_phys, phys_ls=phys_ls)
+        self.x2_tr: np.ndarray | None = None
+        self.x3_tr: np.ndarray | None = None
+        self.xp_tr: np.ndarray | None = None
+        self.y_std: float = 1.0
+        self.signal_var: float = 1.0
+        self.noise_var: float = 0.08
+        self.loo_r2: float = 0.0
+
+    def fit(self, smiles: list[str], y_bz: np.ndarray, y_px: np.ndarray, y_fused: np.ndarray | None = None) -> "DualTanimotoGP":
+        x2, x3, xp = featurize_smiles_batch(smiles)
+        self.x2_tr, self.x3_tr, self.xp_tr = x2, x3, xp
+        y_bz = np.asarray(y_bz, dtype=np.float64)
+        y_px = np.asarray(y_px, dtype=np.float64)
+        self.gp_bz.fit_features(x2, x3, xp, y_bz)
+        self.gp_px.fit_features(x2, x3, xp, y_px)
+        self.signal_var = 0.5 * (self.gp_bz.signal_var + self.gp_px.signal_var)
+        self.noise_var = 0.5 * (self.gp_bz.noise_var + self.gp_px.noise_var)
+        y_ref = (
+            np.asarray(y_fused, dtype=np.float64)
+            if y_fused is not None else
+            np.maximum(y_bz, 0.0) * (self.gate_floor + (1.0 - self.gate_floor) * np.clip(y_px / self.px_scale, 0.0, 1.0))
+        )
+        self.y_std = max(float(y_ref.std()), 1e-6)
+        # Exact composite LOO-R^2 diagnostic
+        try:
+            n = len(smiles)
+            eye = np.eye(n, dtype=np.float64)
+            lbz = np.linalg.solve(self.gp_bz.L, eye)
+            lpx = np.linalg.solve(self.gp_px.L, eye)
+            loo_bz = self.gp_bz.y_mean + self.gp_bz.y_std * (
+                (y_bz - self.gp_bz.y_mean) / self.gp_bz.y_std - self.gp_bz.alpha / np.maximum(np.sum(lbz * lbz, axis=0), 1e-9)
+            )
+            loo_px = self.gp_px.y_mean + self.gp_px.y_std * (
+                (y_px - self.gp_px.y_mean) / self.gp_px.y_std - self.gp_px.alpha / np.maximum(np.sum(lpx * lpx, axis=0), 1e-9)
+            )
+            loo_comp = np.maximum(loo_bz, 0.0) * (self.gate_floor + (1.0 - self.gate_floor) * np.clip(loo_px / self.px_scale, 0.0, 1.0))
+            ss_res = float(np.sum((y_ref - loo_comp) ** 2))
+            ss_tot = float(np.sum((y_ref - y_ref.mean()) ** 2)) + 1e-9
+            self.loo_r2 = round(1.0 - ss_res / ss_tot, 4)
+        except Exception:
+            self.loo_r2 = round(0.5 * (self.gp_bz.loo_r2 + self.gp_px.loo_r2), 4)
+        return self
+
+    def predict_features(
+        self, x2: np.ndarray, x3: np.ndarray, xp: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        mu_bz, std_bz = self.gp_bz.predict_features(x2, x3, xp)
+        mu_px, std_px = self.gp_px.predict_features(x2, x3, xp)
+        b_pos = np.maximum(mu_bz, 0.0)
+        p_clip = np.clip(mu_px / self.px_scale, 0.0, 1.0)
+        gate = self.gate_floor + (1.0 - self.gate_floor) * p_clip
+        mu_comp = b_pos * gate
+        # First-order analytical composite uncertainty propagation (Delta method)
+        slope_px = np.where((mu_px >= 0.0) & (mu_px <= self.px_scale), (1.0 - self.gate_floor) / self.px_scale, 0.25 * (1.0 - self.gate_floor) / self.px_scale)
+        std_comp = np.sqrt(np.maximum((gate * std_bz) ** 2 + (np.maximum(b_pos, 0.15) * slope_px * std_px) ** 2, 1e-10))
+        return mu_comp, std_comp
+
+
 def select_batch_kriging_believer(
     cand_smiles: list[str],
     cand_x2: np.ndarray,
@@ -256,7 +338,7 @@ def select_batch_kriging_believer(
 
     chosen_idxs: list[int] = []
     chosen_x2: list[np.ndarray] = []
-    cur_var = (std / max(gp.y_std, 1e-8)) ** 2
+    init_std = np.maximum(std, 1e-8)
 
     assert gp.x2_tr is not None and gp.x3_tr is not None and gp.xp_tr is not None
     aug_x2 = gp.x2_tr
@@ -272,12 +354,18 @@ def select_batch_kriging_believer(
         cand_x2, cand_x3, cand_xp, aug_x2, aug_x3, aug_xp,
         w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
     )
+    try:
+        L_init = np.linalg.cholesky(K_aug)
+        v0 = np.linalg.solve(L_init, K_sc.T)
+        norm_var0 = np.maximum(gp.signal_var - np.sum(v0 * v0, axis=0), 1e-8)
+    except np.linalg.LinAlgError:
+        norm_var0 = np.full(n_c, max(gp.signal_var, 1e-6), dtype=np.float64)
+    cur_std = init_std.copy()
     # Precompute row sums of cand_x2 once for fast diversity check
     cand_s2 = cand_x2.sum(axis=1, dtype=np.float64)
 
     for b_i in range(min(batch_size, n_c)):
         beta = beta_schedule[b_i % len(beta_schedule)]
-        cur_std = gp.y_std * np.sqrt(np.maximum(cur_var, 1e-8))
         acq = np.maximum(mu + beta * cur_std, 0.0) * cand_mchem
 
         order = np.argsort(-acq)
@@ -333,7 +421,8 @@ def select_batch_kriging_believer(
             try:
                 L_aug = np.linalg.cholesky(K_aug)
                 v = np.linalg.solve(L_aug, K_sc.T)
-                cur_var = np.maximum(gp.signal_var - np.sum(v * v, axis=0), 1e-8)
+                norm_var = np.maximum(gp.signal_var - np.sum(v * v, axis=0), 1e-8)
+                cur_std = init_std * np.sqrt(np.clip(norm_var / norm_var0, 0.0, 1.0))
             except np.linalg.LinAlgError:
                 pass
 
@@ -577,17 +666,24 @@ def propose_gpbo_union_batch(
     use_brics: bool = False,
     brics_target: int = 260,
     n_global_min: int = 0,
+    composite_dual: bool = False,
 ) -> tuple[list[str], float, int]:
-    """v4.1/v4.6 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
+    """v4.1/v4.6/v4.9 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
     In every wave, the exact same Count-Tanimoto + PhysRBF GP compares novel Graph GA descendants,
     optional reaction-valid BRICS recombinations, and top-UCB unseen library scaffolds head-to-head
     via Kriging Believer. Setting `n_global_min > 0` (v4.6) reserves guaranteed global scaffold-hop
-    slots so dense local mutants cannot starve library exploration (curing Phase 6 36EN basin lock).
+    slots so dense local mutants cannot starve library exploration; setting `composite_dual=True` (v4.9)
+    decouples Boltz-2 and Protenix-Base into two exact GPs (`DualTanimotoGP`, Composite BO).
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
-    gp = TanimotoGP().fit(tr_smis, tr_y)
+    if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
+        tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
+        tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
+        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP().fit(tr_smis, tr_bz, tr_px, tr_y)
+    else:
+        gp = TanimotoGP().fit(tr_smis, tr_y)
 
     # 1) De novo Graph GA candidates
     cand_pool = _generate_ga_candidates(
@@ -699,17 +795,24 @@ def propose_brics_gpbo_batch(
     max_sa: float = 3.3,
     beta_in_gen: float = 1.25,
     n_global_min: int = 0,
+    composite_dual: bool = False,
 ) -> tuple[list[str], float, int]:
     """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
 
     Analogous to reaction-space synthesizable generators (SynFlowNet, SynFormer, f-RAG): every
     proposed candidate is either a whole commercially-available ZINC building block (`n_global_min`
     portfolio scaffold-hop slots in v4.7) or assembled strictly via Degen et al. BRICS synthetic
-    rules from elite and ZINC synthons, ranked by our exact Count-Tanimoto + PhysRBF GP.
+    rules from elite and ZINC synthons, ranked by our exact Count-Tanimoto + PhysRBF GP
+    (or decoupled `DualTanimotoGP` when `composite_dual=True` in v4.9).
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
-    gp = TanimotoGP().fit(tr_smis, tr_y)
+    if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
+        tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
+        tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
+        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP().fit(tr_smis, tr_bz, tr_px, tr_y)
+    else:
+        gp = TanimotoGP().fit(tr_smis, tr_y)
 
     ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
     cur_elites = [e["smi"] for e in ranked[: min(16, len(ranked))]]

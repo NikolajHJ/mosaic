@@ -55,6 +55,8 @@ P9_ARMS = [
     ("v47_boltz_msa", "boltz_msa_cons", True),
     ("v47_brics_msa", "boltz_msa_cons", False),
     ("v48_dual_msa", "boltz_pxbase_msa_cons", True),
+    ("v49_comp_dual", "boltz_pxbase_msa_cons", True),
+    ("v49_brics_dual", "boltz_pxbase_msa_cons", False),
 ]
 
 _G_LIB = None
@@ -77,19 +79,20 @@ def _select_confirm_candidates(evals: list[dict], k: int = 12) -> list[str]:
 
 
 def _propose_worker(task: tuple) -> tuple:
-    t, arm, omode, is_hybrid, wave, need_pkt_w1, evals, seen, seen_blind, delta = task
+    t, arm, omode, is_hybrid, wave, need_pkt_w1, evals, seen, seen_blind, delta, run_seed = task
     lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem = _G_LIB
     batch_size = 12
     # Identical RNG for pxbase_nomsa & pxbase_msa so oracle fidelity is the ONLY difference!
     seed_arm = "pxbase_shared" if omode.startswith("pxbase_") else arm
-    rng = random.Random(900001 * (wave + 1) + abs(hash(f"v47:{t}:{seed_arm}")) % 99991)
+    rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + abs(hash(f"v47:{t}:{seed_arm}")) % 99991)
     # Adaptive blind-first entry (only applicable to Boltz-2 arms; Protenix is always blind)
     is_bz = omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons")
     use_pkt = bool(is_bz and wave == 1 and need_pkt_w1)
+    use_comp = arm.startswith("v49_")
     n_gmin = 4 if len(evals) < 60 else 2
 
     if wave == 0:
-        batch = p3.select_clustered_zinc_init(lib_smis, lib_x2, batch_size=batch_size, n_anchors=4, seed=20261224)
+        batch = p3.select_clustered_zinc_init(lib_smis, lib_x2, batch_size=batch_size, n_anchors=4, seed=20261224 + int(run_seed) * 131)
         return (t, arm), batch, False, None
 
     if wave == 2 and is_bz and need_pkt_w1:
@@ -100,11 +103,13 @@ def _propose_worker(task: tuple) -> tuple:
             new_batch, loo_r2, _ = opt.propose_gpbo_union_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
                 seen, rem, rng, use_brics=True, brics_target=260, n_global_min=min(3, rem // 2),
+                composite_dual=use_comp,
             )
         else:
             new_batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
                 seen, rem, rng, n_global_min=min(3, rem // 2),
+                composite_dual=use_comp,
             )
         return (t, arm), cal_smis + new_batch, False, loo_r2
 
@@ -121,6 +126,8 @@ def _propose_worker(task: tuple) -> tuple:
         else:
             ec = dict(e)
             ec["fold_score"] = max(0.0, float(e["fold_score"]) - delta)
+            if ec.get("bz_fold_score") is not None:
+                ec["bz_fold_score"] = max(0.0, float(ec["bz_fold_score"]) - delta)
             ec["total_score"] = round(ec["fold_score"] * float(e["m_chem"]), 5)
             gp_evals.append(ec)
 
@@ -129,11 +136,13 @@ def _propose_worker(task: tuple) -> tuple:
         batch, loo_r2, _ = opt.propose_gpbo_union_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
             s_mask, batch_size, rng, use_brics=True, brics_target=260, n_global_min=n_gmin,
+            composite_dual=use_comp,
         )
     else:
         batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
             s_mask, batch_size, rng, n_global_min=n_gmin,
+            composite_dual=use_comp,
         )
     return (t, arm), batch, use_pkt, loo_r2
 
@@ -199,6 +208,7 @@ def run_v47_search(
     msa_dir: Path,
     targets: list[str] | None = None,
     arm_filter: set[str] | None = None,
+    run_seed: int = 0,
 ) -> None:
     """Run Phase 9 (v4.7): Waves 0..7 search (N=96) + Wave 8 2-seed elite confirmation (N=108)."""
     global _G_LIB
@@ -247,7 +257,7 @@ def run_v47_search(
             tasks.append((
                 t, arm, meta["omode"], meta["is_hybrid"], wave,
                 bool(st.get("need_pkt_w1", False)),
-                st["evaluated"], st["seen"], st["seen_blind"], float(st.get("pkt_shift_delta", 0.0)),
+                st["evaluated"], st["seen"], st["seen_blind"], float(st.get("pkt_shift_delta", 0.0)), run_seed,
             ))
 
         t_prop = time.monotonic()
@@ -525,6 +535,7 @@ def main() -> None:
     ap.add_argument("--msa-dir", type=Path, required=True)
     ap.add_argument("--targets", type=str, default=",".join(P9_TARGETS))
     ap.add_argument("--arms", type=str, default="")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
     t_list = [x.strip() for x in args.targets.split(",") if x.strip()]
@@ -534,7 +545,7 @@ def main() -> None:
         run_msa_crystal_diagnostic(args.p9_dir, args.shared_cache, args.fix_dirs, args.msa_dir)
         return
     if args.mode == "search_gpu":
-        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter)
+        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter, run_seed=args.seed)
         return
 
     assets = p4.load_assets(args.fix_dirs, t_list)

@@ -90,6 +90,8 @@ FORBIDDEN_SMARTS_STR = (
     "[#6;r5;!a]=[#6;!R]",                  # fulvene / exocyclic cyclopentadiene polyene (Michael/DA electrophile)
     "[#7;X2]=O",                           # C-nitroso / N-nitroso (mutagenic/reactive; allows nitro [N+](=O)[O-])
     "[CX3](=O)([OX2H1])[NX3]",             # free / N-acyl carbamic acid (spontaneously decarboxylates in water; allows carbamates/amides)
+    "[#6;r6;!a]=[#6;r6;!a]-[#7;r6;!a;H1]-[#6;r6;!a;H2]-[#6;r6;!a]=[#6;r6;!a]",  # unstable 1,2-dihydropyridine (0/10000 ZINC FPs)
+    "[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]",        # non-aromatic 1,3,5-cycloheptatriene polyene (0/10000 ZINC FPs)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 

@@ -179,7 +179,15 @@ def main():
         evaluated, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 6, random.Random(42), n_global_min=2,
     )
     assert len(brp_batch) == 6 and sum(1 for s in brp_batch if s in set(lib_smis)) >= 2, "BRICS n_global_min=2 failed"
-    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
+    # v4.9: 0-FP SMARTS (1,2-dihydropyridine & 1,3,5-cycloheptatriene) + Composite DualTanimotoGP
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(c1cc(C#N)ccc1Cl)N(C)C(=O)NCc1ccccc1OCC1=CCNC=C1")) == "", "1,2-DHP should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("Cc1[nH]c(=O)c(C#N)c(C(=O)N2CCc3cc(F)c(F)cc32)c1CC1=CC=CC(F)=CC1")) == "", "cycloheptatriene should be blocked"
+    dual_evals = [{**e, "bz_fold_score": e["fold_score"], "pxt_fold_score": min(0.65, 0.2 + 0.5 * e["fold_score"])} for e in evaluated]
+    db_batch, db_r2, _ = opt.propose_brics_gpbo_batch(
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42), n_generations=1, n_per_gen=40, n_global_min=1, composite_dual=True,
+    )
+    assert len(db_batch) == 4 and all(s not in eval_smis for s in db_batch), "v4.9 DualTanimotoGP BRICS batch failed"
+    print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), DualGP-BRICS (r2={db_r2:.3f}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace
     sample_pdbs = list(Path("/workspace/stage14/waves").glob("wave_001/boltz_out/boltz_results_*/predictions/*/*_model_0.pdb"))
