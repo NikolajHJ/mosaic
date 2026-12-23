@@ -335,7 +335,8 @@ class GenerativeSpace:
             Cf = 0.5 * (Cf + Cf.T)
             e, V = torch.linalg.eigh(Cf)
             e, V = e.flip(0), V.flip(1)
-            kf = min(k, n - nf - 1)
+            kf_rank = max(1, int((e > 1e-9 * e[0].clamp_min(1e-30)).sum().item()))
+            kf = min(k, n - nf - 1, kf_rank)
             ef = e[:kf].clamp_min(1e-12 * float(e[0].item()))
             proj = (R - m[None, :]) @ (root[:, None] * V[:, :kf] / ef.sqrt()[None, :])
             out.append(proj.pow(2).mean(0))
@@ -781,6 +782,70 @@ class KneeCCA:
         c = -0.5 * float(torch.log1p(-r.double() ** 2).sum().item())
         return (p * wt[None, :]) @ q.T - 0.5 * (p * p @ wu)[:, None] - 0.5 * (q * q @ wu)[None, :] + c
 
+    @staticmethod
+    def _kalman_step_matrix(Q: torch.Tensor, r: torch.Tensor, h: float, tau: float = 1.0) -> torch.Tensor:
+        """Exact conditional-Gaussian Kalman gain [m, ky] for prior variance h^2 around base s0 (carry.py step)."""
+        Qd = Q.double()
+        rd = r.double()
+        H = (h * h) * (rd[:, None] * (Qd.T @ Qd) * rd[None, :])
+        H.diagonal().add_((1.0 - rd * rd) / float(tau))
+        return ((h * h) * torch.linalg.solve(H, rd[:, None] * Qd.T)).float()
+
+    @torch.no_grad()
+    def fit_bank_softmax_temp(
+        self,
+        B_bank_sp: torch.Tensor,
+        grid: Sequence[float] = (0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0),
+        max_probe: int = 300,
+    ) -> dict:
+        """Calibrate full-bank softmax temperature v via 5-fold OOF raw-COATI MSE (zero test leakage)."""
+        if not getattr(self, "left_folds", None) or self.A is None or self.B is None:
+            self.bank_temp = min(float(self.temp), 0.2)
+            self.bank_keff = float("nan")
+            self.bank_oof_fve = float("nan")
+            return {"bank_temp": self.bank_temp, "bank_keff": self.bank_keff, "bank_oof_fve": self.bank_oof_fve}
+        dev = self.P.device
+        B_sp = B_bank_sp.to(dev, torch.float32)
+        # Exact variance weights of Y_space axes so MSE matches raw 256-d COATI geometry!
+        y_var = self.y_space.var.float().to(dev)
+        y_var = y_var / y_var.mean().clamp_min(1e-12)
+        err = np.zeros(len(grid), dtype=np.float64)
+        keff_lists = [[] for _ in grid]
+        den = 0.0
+        for f, (Pf, Qf, rf) in enumerate(self.left_folds):
+            idx = self.probe[f][:max_probe]
+            af = self.A[idx].to(dev, torch.float32)
+            bf = self.B[idx].to(dev, torch.float32)
+            den += float((((bf - self.mu_b.float().to(dev)) ** 2) * y_var[None, :]).sum().item())
+            m = max(1, int((rf > 1e-3).sum().item()))
+            Pf_f = Pf[:, :m].to(dev, torch.float32)
+            Qf_f = Qf[:, :m].to(dev, torch.float32)
+            rf_d = rf[:m].double().to(dev)
+            wt = (rf_d / (1.0 - rf_d * rf_d)).float()
+            wu = (rf_d * rf_d / (1.0 - rf_d * rf_d)).float()
+            p = af @ Pf_f
+            q = B_sp @ Qf_f
+            S = (p * wt[None, :]) @ q.T - 0.5 * (q * q @ wu)[None, :]
+            for bi in range(0, len(af), 64):
+                Sb = S[bi : bi + 64]
+                bfb = bf[bi : bi + 64]
+                d2 = torch.cdist(bfb, B_sp, p=2.0)
+                Sb = Sb.masked_fill(d2 < 1e-3, -1e9)
+                for gi, v in enumerate(grid):
+                    w = torch.softmax(float(v) * Sb, dim=1)
+                    s0 = w @ B_sp
+                    err[gi] += float((((s0 - bfb) ** 2) * y_var[None, :]).sum().item())
+                    keff_lists[gi].append((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).cpu())
+        best_i = int(np.argmin(err))
+        self.bank_temp = float(grid[best_i])
+        self.bank_keff = float(torch.cat(keff_lists[best_i]).median().item())
+        self.bank_oof_fve = float(1.0 - err[best_i] / max(den, 1e-12))
+        return {
+            "bank_temp": self.bank_temp,
+            "bank_keff": round(self.bank_keff, 1),
+            "bank_oof_fve": round(self.bank_oof_fve, 4),
+        }
+
     @torch.no_grad()
     def bank_kalman_coati(
         self,
@@ -791,28 +856,27 @@ class KneeCCA:
         temp_scale: float = 1.0,
         exclude_mask: Optional[torch.Tensor] = None,
         member_ranks: Optional[Sequence[int]] = None,
+        kalman_alpha: float = 1.0,
+        kalman_mode: str = "linear",
+        softmax_temp: Optional[float] = None,
     ) -> torch.Tensor:
-        """Exact Stored-State Kalman Update (decoder.md §4 & decoder_check.md §5 #1 winner!).
+        """Exact Stored-State Kalman Update (decoder.md §4, decoder_check.md §5, & carry.py).
 
-        Formula in Y_space:
-            y_out = s0 + T_mean(x) - E[T(a0) | s0]
-                  = s0 + ((x - mu_a) @ P * r - (s0 - mu_b) @ Q * r^2) @ S_y
-
-        base_mode:
-          - 'top16'       : unweighted mean of top-16 highest match-score real COATI bank states.
-          - 'div16'       : mean of top-16 PLUS individual Kalman updates anchored on distinct top-K bank
-                            states (prevents R2-R3 decode collapse when oof_prob > 0.99!).
-          - 'match_all'   : softmax(temp * score) over full 50k unpaired COATI bank.
-          - 'match_top64' : softmax(temp * score) over top-64 highest-scoring bank states (crisp + fast).
+        Supports:
+          - base_mode:
+              * 'top16'        : unweighted mean of top-16 highest match-score real COATI bank states.
+              * 'div16'        : mean of top-16 PLUS individual Kalman updates anchored on distinct top-K bank states.
+              * 'fullsoft'     : full-bank softmax over ALL 50k unpaired COATI bank states (carry.py `all v` / st_exec `posterior`).
+              * 'fullsoft_own' : exact KDE-blurred full-bank posterior with zero double-counting (carry.py `own h`).
+              * 'match_all'    : alias for full-bank softmax using self.temp * temp_scale.
+              * 'match_top64'  : softmax(temp * score) over top-64 highest-scoring bank states.
+          - kalman_alpha / kalman_mode:
+              * kalman_alpha == 0.0 -> pure bank average s0 (zero Kalman step).
+              * kalman_mode == 'linear' : s0 + alpha * ((u_x * r) - (v_s0 * r^2)) @ Sy
+              * kalman_mode == 'bayes'  : s0 + (u_x - r * v_s0) @ step(Q, r, h=alpha)  (carry.py exact Bayes gain)
         """
         dev = X_sp.device
         B_sp = B_bank_sp.to(dev, torch.float32)
-        S = self.match_scores(X_sp, B_sp)  # [B, M]
-        if exclude_mask is not None:
-            em = exclude_mask.to(dev, torch.bool)
-            if em.shape[0] == S.shape[1] and int((~em).sum().item()) >= max(top_k, 16):
-                S = S.masked_fill(em[None, :], -1e9)
-
         mu_a = self.mu_a.float().to(dev)
         mu_b = self.mu_b.float().to(dev)
         P = self.P.to(dev)
@@ -821,30 +885,89 @@ class KneeCCA:
         Sy = self.S_y.to(dev)
         u_x = (X_sp.float() - mu_a) @ P
 
+        if base_mode == "fullsoft_own":
+            # Exact carry.py `own h` KDE posterior (zero double-counting of x, uses link's own tau!)
+            h = float(np.clip(kalman_alpha, 0.0, 1.0))
+            tau = float(softmax_temp) if softmax_temp is not None else float(self.temp)
+            rd = r.double()
+            k_sh = math.sqrt(max(0.0, 1.0 - h * h))
+            denom = (1.0 - rd * rd) / max(tau, 1e-6) + (h * rd) ** 2
+            q_bank = (B_sp - mu_b) @ Q
+            if h < 1.0:
+                T = (u_x * (rd * k_sh / denom).float()[None, :]) @ q_bank.T - 0.5 * (q_bank * q_bank @ ((rd * k_sh) ** 2 / denom).float())[None, :]
+                if exclude_mask is not None:
+                    em = exclude_mask.to(dev, torch.bool)
+                    if em.shape[0] == T.shape[1] and int((~em).sum().item()) >= 16:
+                        T = T.masked_fill(em[None, :], -1e9)
+                w = torch.softmax(T, dim=1)
+                self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+                s0_c = k_sh * (w @ (B_sp - mu_b))
+                v_s0 = k_sh * (w @ q_bank)
+            else:
+                self.last_keff = float(len(B_sp))
+                s0_c = torch.zeros((len(u_x), B_sp.shape[1]), dtype=torch.float32, device=dev)
+                v_s0 = torch.zeros_like(u_x)
+            if h > 0.0:
+                K_h = self._kalman_step_matrix(Q, r, h, tau=tau).to(dev)
+                y_out = mu_b + s0_c + (u_x - r[None, :] * v_s0) @ K_h
+            else:
+                y_out = mu_b + s0_c
+            return self.y_space.unmap_single_view(y_out)
+
+        S = self.match_scores(X_sp, B_sp)  # [B, M]
+        if exclude_mask is not None:
+            em = exclude_mask.to(dev, torch.bool)
+            if em.shape[0] == S.shape[1] and int((~em).sum().item()) >= max(top_k, 16):
+                S = S.masked_fill(em[None, :], -1e9)
+
+        K_bayes = self._kalman_step_matrix(Q, r, float(kalman_alpha), tau=1.0).to(dev) if (kalman_mode == "bayes" and kalman_alpha > 0.0) else None
+
         def _kalman_from_s0(s0_t: torch.Tensor, ux_t: torch.Tensor) -> torch.Tensor:
+            if kalman_alpha <= 0.0:
+                return self.y_space.unmap_single_view(s0_t)
             v_s0 = (s0_t - mu_b) @ Q
-            y_out = s0_t + ((ux_t * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
+            if K_bayes is not None:
+                y_out = s0_t + (ux_t - r[None, :] * v_s0) @ K_bayes
+            else:
+                y_out = s0_t + float(kalman_alpha) * ((ux_t * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
             return self.y_space.unmap_single_view(y_out)
 
         if base_mode == "top16":
             idx = S.topk(min(top_k, len(B_sp)), dim=1).indices
+            self.last_keff = float(min(top_k, len(B_sp)))
             s0 = B_sp[idx].mean(dim=1)
             return _kalman_from_s0(s0, u_x)
         if base_mode == "div16":
             k_use = min(max(top_k, 16), len(B_sp))
             idx = S.topk(k_use, dim=1).indices  # [B, k_use]
+            self.last_keff = float(k_use)
             ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
             outs = [_kalman_from_s0(B_sp[idx].mean(dim=1), u_x)]
             for j in ranks:
                 outs.append(_kalman_from_s0(B_sp[idx[:, j]], u_x))
             return torch.cat(outs, dim=0)
+        if base_mode == "fullsoft":
+            if softmax_temp is not None:
+                v_use = float(softmax_temp)
+            elif getattr(self, "bank_temp", None) is not None:
+                v_use = float(self.bank_temp) * float(temp_scale)
+            else:
+                v_use = float(self.temp) * float(temp_scale)
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            s0 = w @ B_sp
+            return _kalman_from_s0(s0, u_x)
         if base_mode == "match_all":
-            w = torch.softmax((self.temp * temp_scale) * S, dim=1)
+            v_use = float(softmax_temp) if softmax_temp is not None else (float(self.temp) * float(temp_scale))
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = w @ B_sp
             return _kalman_from_s0(s0, u_x)
         if base_mode == "match_top64":
             vals, idx = S.topk(min(64, len(B_sp)), dim=1)
-            w = torch.softmax((self.temp * temp_scale) * vals, dim=1)
+            v_use = float(softmax_temp) if softmax_temp is not None else (float(self.temp) * float(temp_scale))
+            w = torch.softmax(v_use * vals, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = torch.einsum("bk,bkd->bd", w, B_sp[idx])
             return _kalman_from_s0(s0, u_x)
         raise ValueError(f"Unknown bank_kalman base_mode: {base_mode}")
@@ -1241,6 +1364,9 @@ class AddedPriorFusion:
         base_mode: str = "match_top64",
         exclude_mask: Optional[torch.Tensor] = None,
         member_ranks: Optional[Sequence[int]] = None,
+        kalman_alpha: float = 1.0,
+        kalman_mode: str = "linear",
+        softmax_temp: Optional[float] = None,
     ) -> torch.Tensor:
         dev = X_sp.device
         B_sp = B_bank_sp.to(dev, torch.float32)
@@ -1257,25 +1383,40 @@ class AddedPriorFusion:
         u_x = (X_sp.float() - self.mu_a.to(dev)) @ P
         Sy = self.S_y.to(dev)
         mu_b = self.mu_b.to(dev)
+        K_bayes = KneeCCA._kalman_step_matrix(Q, r, float(kalman_alpha), tau=1.0).to(dev) if (kalman_mode == "bayes" and kalman_alpha > 0.0) else None
 
         def _upd(s0_t: torch.Tensor) -> torch.Tensor:
+            if kalman_alpha <= 0.0:
+                return self.y_space.unmap_single_view(s0_t)
             v_s0 = (s0_t - mu_b) @ Q
-            y_out = s0_t + ((u_x * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
+            if K_bayes is not None:
+                y_out = s0_t + (u_x - r[None, :] * v_s0) @ K_bayes
+            else:
+                y_out = s0_t + float(kalman_alpha) * ((u_x * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
             return self.y_space.unmap_single_view(y_out)
 
         if base_mode == "top16":
             idx = S.topk(min(16, len(B_sp)), dim=1).indices
+            self.last_keff = float(min(16, len(B_sp)))
             return _upd(B_sp[idx].mean(dim=1))
         if base_mode == "div16":
             k_use = min(16, len(B_sp))
             idx = S.topk(k_use, dim=1).indices
+            self.last_keff = float(k_use)
             ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
             outs = [_upd(B_sp[idx].mean(dim=1))]
             for j in ranks:
                 outs.append(_upd(B_sp[idx[:, j]]))
             return torch.cat(outs, dim=0)
+        if base_mode in ("fullsoft", "match_all"):
+            v_use = float(softmax_temp) if softmax_temp is not None else min(float(self.temp), 0.2)
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            return _upd(w @ B_sp)
         vals, idx = S.topk(min(64, len(B_sp)), dim=1)
-        w = torch.softmax(self.temp * vals, dim=1)
+        v_use = float(softmax_temp) if softmax_temp is not None else float(self.temp)
+        w = torch.softmax(v_use * vals, dim=1)
+        self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
         return _upd(torch.einsum("bk,bkd->bd", w, B_sp[idx]))
 
 

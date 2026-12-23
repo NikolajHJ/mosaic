@@ -186,6 +186,10 @@ class UnifiedStitchModel:
         self.n_a = int(arm_cfg["n_anchors"])
         self.dim_mode = str(arm_cfg.get("dim_mode", "full_raw"))
         self.layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
+        self.kalman_alpha = float(arm_cfg.get("kalman_alpha", 1.0))
+        self.kalman_mode = str(arm_cfg.get("kalman_mode", "linear"))
+        self.softmax_temp = arm_cfg.get("softmax_temp", None)
+        self.mask_folded_bank = bool(arm_cfg.get("mask_folded_bank", True))
         self.meta: dict = {}
 
         Z_50k = bank["Z_50k"].float()
@@ -258,6 +262,7 @@ class UnifiedStitchModel:
                 y_exact_pop=True, allow_read_search=self.allow_read_search,
                 cv_metric=str(arm_cfg.get("cv_metric", "prob")),
             )
+            bk_info = self.kcca.fit_bank_softmax_temp(self.B_bank_sp)
             self.meta = {
                 "set": [str(x) for x in self.kcca.best_set],
                 "read_x": self.kcca.read_x,
@@ -266,6 +271,7 @@ class UnifiedStitchModel:
                 "w_norm2": round(self.kcca.operator_spectral_norm(self.gain_mode), 2),
                 "temp": self.kcca.temp,
                 "oof_prob": round(self.kcca.oof_prob, 4),
+                **bk_info,
             }
             return
 
@@ -329,7 +335,8 @@ class UnifiedStitchModel:
                 self.B_bank_seen_sp = self.Y_seen_sp.transform([(self.B_bank_sp.double() @ self.M_seen).float()], apply_fresh=False)
                 B_t_seen = self.Y_seen_sp.transform([(B_tr_sp.double() @ self.M_seen).float()], apply_fresh=False)
                 self.kcca_seen = KneeCCA(self.X_sp, self.Y_seen_sp, self.A_tr_sp, B_t_seen, y_exact_pop=False, allow_read_search=self.allow_read_search)
-                self.meta = {"n_helpers": len(helper_full_ccas), "view": self.view_mode, "set": [str(x) for x in self.kcca_seen.best_set], "read_x": self.kcca_seen.read_x, "n_dirs": len(self.kcca_seen.r)}
+                bk_info = self.kcca_seen.fit_bank_softmax_temp(self.B_bank_seen_sp)
+                self.meta = {"n_helpers": len(helper_full_ccas), "view": self.view_mode, "set": [str(x) for x in self.kcca_seen.best_set], "read_x": self.kcca_seen.read_x, "n_dirs": len(self.kcca_seen.r), **bk_info}
                 return
 
             # Shared s_lig Space across helpers (supports both 768-d single-layer and 2304-d ML3 L21+L42+L63!)
@@ -575,23 +582,50 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
 
-        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16"):
+        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_own"):
             X_q = self.u_to_xspace(U_opt)
             is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16")
+            is_fullsoft = dm in ("bank_kalman_fullsoft", "bank_kalman_own")
+            k_alpha = float(getattr(self, "kalman_alpha", 1.0))
+            k_mode = str(getattr(self, "kalman_mode", "linear"))
+            s_temp = getattr(self, "softmax_temp", None)
+            mask_folded = bool(getattr(self, "mask_folded_bank", True))
             excl_mask = None
-            if is_div and excl_smis and getattr(self, "bank_smiles", None):
+            if (is_div or (is_fullsoft and mask_folded)) and excl_smis and getattr(self, "bank_smiles", None):
                 excl_mask = torch.tensor([s in excl_smis for s in self.bank_smiles], dtype=torch.bool)
-            bm = "div16" if is_div else ("match_top64" if dm == "bank_kalman_match" else "top16")
+            if dm == "bank_kalman_fullsoft":
+                bm = "fullsoft"
+            elif dm == "bank_kalman_own":
+                bm = "fullsoft_own"
+            elif is_div:
+                bm = "div16"
+            elif dm == "bank_kalman_match":
+                bm = "match_top64"
+            else:
+                bm = "top16"
+            keff_val = None
             if self.bridge_type == "knee_cca":
-                Z_bk = self.kcca.bank_kalman_coati(X_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask).float()
+                Z_bk = self.kcca.bank_kalman_coati(
+                    X_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                ).float()
+                keff_val = getattr(self.kcca, "last_keff", None)
             elif self.bridge_type == "knee_ridge":
                 Z_bk = self.kridge.bank_kalman(X_q, self.Z_bank_raw, top_k=16, div_mode=is_div, exclude_mask=excl_mask).float()
             elif self.bridge_type == "hour11_seen":
-                B_bk_seen = self.kcca_seen.bank_kalman_coati(X_q, self.B_bank_seen_sp, base_mode=bm, exclude_mask=excl_mask).float()
+                B_bk_seen = self.kcca_seen.bank_kalman_coati(
+                    X_q, self.B_bank_seen_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                ).float()
+                keff_val = getattr(self.kcca_seen, "last_keff", None)
                 Z_bk = self.Y_space.unmap_single_view((B_bk_seen.double() @ self.M_seen_inv).float()).float()
             elif self.bridge_type == "added_prior":
                 A_sl = self._u_to_slig_space(U_opt)
-                Z_bk = self.added.bank_kalman_coati(A_sl, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask).float()
+                Z_bk = self.added.bank_kalman_coati(
+                    A_sl, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                ).float()
+                keff_val = getattr(self.added, "last_keff", None)
                 if self.add_full_res and self.kr_res is not None:
                     d_y = self.kr_res.predict(X_q, use_bw=False)
                     Vy_s = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
@@ -602,6 +636,9 @@ class UnifiedStitchModel:
                 Z_bk = self.predict_direct(U_opt)
             n_blk = max(1, Z_bk.shape[0] // dZ_chem_raw.shape[0])
             dZ_rep = dZ_chem_raw.repeat(n_blk, 1)
+            diag_info = {"rel_norm_bk": round(float(Z_bk[: U_opt.shape[0]].norm(dim=1).mean().item() / 7.392), 3)}
+            if keff_val is not None:
+                diag_info["keff"] = round(float(keff_val), 1)
             if dm == "hybrid_kalman_div16":
                 # Unified GP-screened proposal pool: global BankKalman_Div16 + lead-anchored local_delta_magpres
                 dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
@@ -615,12 +652,13 @@ class UnifiedStitchModel:
                 # Interleave global BankKalman & local delta so both halves get fair COATI decode slots!
                 b0 = U_opt.shape[0]
                 Z_props = torch.cat([Z_bk[:b0], Z_loc[:b0], Z_bk[b0 : 2 * b0], Z_loc[b0:], Z_bk[2 * b0 :], Z_bk[:b0] + 0.30 * dZ_chem_raw], dim=0)
-                return Z_props, {"rel_norm_bk": round(float(Z_bk[:b0].norm(dim=1).mean().item() / 7.392), 3), "hybrid": True}
+                diag_info["hybrid"] = True
+                return Z_props, diag_info
             if is_div:
                 Z_props = torch.cat([Z_bk, Z_bk + 0.30 * dZ_rep], dim=0)
             else:
                 Z_props = torch.cat([Z_bk, Z_bk + 0.25 * dZ_rep, Z_bk + 0.50 * dZ_rep], dim=0)
-            return Z_props, {"rel_norm_bk": round(float(Z_bk.norm(dim=1).mean().item() / 7.392), 3)}
+            return Z_props, diag_info
 
         if dm in ("multi_anc_k16", "multi_anc_w32", "multi_anc_w32_a125"):
             assert self.bridge_type == "knee_cca", "multi_anc_* uses KneeCCA canonical neighbor search"
