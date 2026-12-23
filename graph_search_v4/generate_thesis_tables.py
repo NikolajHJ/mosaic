@@ -105,6 +105,7 @@ def main() -> None:
         ("P7B", RES / "phase7b_v46/phase7_v46_brics_2seed_final.json"),
         ("P9", RES / "phase9_v47/phase9_v47_oracle_scaling_final.json"),
         ("P9B", RES / "phase9b_v48/phase9_v47_oracle_scaling_final.json"),
+        ("P10A", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
     ]
     d_ips, d_vinas, d_cnns, d_pbs = [], [], [], []
     for ptag, fp in w8_sources:
@@ -172,7 +173,34 @@ def main() -> None:
             )
     lines.append("")
 
-    # 4. Global Hygiene & Novelty Audit across ALL v4.6–v4.8 N108_2s outputs
+    # 4. Phase 10A (v4.9.1): Composite DualTanimotoGP + Veber Gate (36EN, 9O0Z)
+    p10a_fp = RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"
+    if p10a_fp.exists():
+        p10a = json.loads(p10a_fp.read_text())["evaluations"]
+        g10a = defaultdict(list)
+        for r in p10a:
+            g10a[(r["target"], r["arm"])].append(r)
+        lines.extend([
+            "## Table 4: Phase 10A (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (`2026-12-16` Post-Cutoff, Zero Templates)",
+            "",
+            "| Target | Arm (`N = 108`) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | `BZ_MSA ipSAE` (`AffP`) | `PX_MSA pktIP` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |",
+            "|---|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t in ["36en", "9o0z"]:
+            for arm in ["crystal", "v49_comp_dual_N108_2s", "v49_brics_dual_N108_2s"]:
+                rs = g10a.get((t, arm), [])
+                if not rs:
+                    continue
+                lines.append(
+                    f"| `{t}` | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} ({_fmt(_mean(rs, 'blind_aff_prob'))}, {_fmt(_mean(rs, 'blind_aff_val'), '+.2f')}, {_fmt(_mean(rs, 'pb_pass_rate'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}) | "
+                    f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'))}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                    f"{_fmt(_mean(rs, 'qed'), '.2f')} | {_fmt(_mean(rs, 'ertl_sa'), '.2f')} |"
+                )
+        lines.append("")
+
+    # 5. Global Hygiene & Novelty Audit across ALL v4.6–v4.9.1 N108_2s outputs
     all_n108 = []
     for _, fp in w8_sources:
         if fp.exists():
@@ -185,7 +213,7 @@ def main() -> None:
     qed_mean = _mean(all_n108, "qed")
     sa_mean = _mean(all_n108, "ertl_sa")
     lines.extend([
-        "## Table 4: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.8` Final Elites, `n = " + str(n_tot) + "`)",
+        "## Table 5: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.1` Final Elites, `n = " + str(n_tot) + "`)",
         "",
         f"- **Hard Discrete Validity:** `100.0%` (`{n_tot}/{n_tot}`)",
         f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `{clean_pct:.1f}%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)",
