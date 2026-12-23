@@ -190,6 +190,7 @@ class UnifiedStitchModel:
         Z_50k = bank["Z_50k"].float()
         strict_mask = bank["strict_clean"].bool()
         self.Z_bank_raw = Z_50k[strict_mask]
+        self.bank_smiles = [bank["smiles"][i] for i in range(len(bank["smiles"])) if bool(strict_mask[i])] if "smiles" in bank else []
         mu_coati = bank["mu_coati"].double()
         Sigma_coati = bank["Sigma_coati"].double()
         self.mu_coati = mu_coati
@@ -290,18 +291,26 @@ class UnifiedStitchModel:
             val_smis = {trunks["smiles"][p] for p in trunks["val_500_union_pos"] if ok[p]}
             excl = tgt_smis | val_smis
 
-            sl_chunks, b_chunks = [], []
+            use_ml3_h = self.view_mode == "multilayer"
+            sl_layer_lists = [[] for _ in (self.layers if use_ml3_h else [0])]
+            b_chunks = []
             helper_full_ccas = []
             for hname, trh, h_max in helper_trunks:
                 ok_h = trh["ok_mask"].numpy()
                 hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:h_max]
                 hbidx = [trh["bank_indices"][p] for p in hpos]
-                sl = trh["s_lig"][hpos].float()
-                sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
-                sl_chunks.append(sl)
+                if use_ml3_h and "layers" in trh:
+                    for j, li in enumerate(self.layers):
+                        sl = trh["layers"][li]["s_lig"][hpos].float()
+                        sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
+                        sl_layer_lists[j].append(sl)
+                else:
+                    sl = trh["s_lig"][hpos].float()
+                    sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
+                    sl_layer_lists[0].append(sl)
                 b_chunks.append(B_50k_sp[hbidx])
                 if self.bridge_type == "hour11_seen":
-                    vh = extract_trunk_views(trh, hpos[:2500], include_c_mean=True)
+                    vh = extract_ml3_views(trh, hpos[:2500], self.layers) if (use_ml3_h and "layers" in trh) else extract_trunk_views(trh, hpos[:2500], include_c_mean=True)
                     Xh = GenerativeSpace(vh, cap=min(1536, len(hpos[:2500]) - 1), view_scale_mode="per_block", compute_fresh=False, compute_even=False, device=dev)
                     helper_full_ccas.append(KneeCCA(Xh, self.Y_space, Xh.transform(vh, apply_fresh=False), B_50k_sp[hbidx[:2500]], y_exact_pop=True, allow_read_search=False))
 
@@ -319,23 +328,48 @@ class UnifiedStitchModel:
                 self.B_bank_seen_sp = self.Y_seen_sp.transform([(self.B_bank_sp.double() @ self.M_seen).float()], apply_fresh=False)
                 B_t_seen = self.Y_seen_sp.transform([(B_tr_sp.double() @ self.M_seen).float()], apply_fresh=False)
                 self.kcca_seen = KneeCCA(self.X_sp, self.Y_seen_sp, self.A_tr_sp, B_t_seen, y_exact_pop=False, allow_read_search=self.allow_read_search)
-                self.meta = {"n_helpers": len(helper_full_ccas), "set": [str(x) for x in self.kcca_seen.best_set], "read_x": self.kcca_seen.read_x, "n_dirs": len(self.kcca_seen.r)}
+                self.meta = {"n_helpers": len(helper_full_ccas), "view": self.view_mode, "set": [str(x) for x in self.kcca_seen.best_set], "read_x": self.kcca_seen.read_x, "n_dirs": len(self.kcca_seen.r)}
                 return
 
-            # Shared s_lig Space across helpers
-            Sl_prior = torch.cat(sl_chunks, dim=0).to(dev)
+            # Shared s_lig Space across helpers (supports both 768-d single-layer and 2304-d ML3 L21+L42+L63!)
+            h_sl_views = [torch.cat(lst, dim=0).to(dev) for lst in sl_layer_lists]
             B_prior = torch.cat(b_chunks, dim=0).to(dev)
-            self.Slig_space = GenerativeSpace([Sl_prior], cap=768, view_scale_mode="per_coord", compute_fresh=False, compute_even=False, device=dev)
-            A_sl_prior = self.Slig_space.transform([Sl_prior], apply_fresh=False)
+            tot_sl_d = sum(v.shape[1] for v in h_sl_views)
+            self.Slig_space = GenerativeSpace(
+                h_sl_views, cap=min(1536, tot_sl_d),
+                view_scale_mode=("per_block" if len(h_sl_views) > 1 else "per_coord"),
+                compute_fresh=False, compute_even=False, device=dev,
+            )
+            A_sl_prior = self.Slig_space.transform(h_sl_views, apply_fresh=False)
             self.prior_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_prior, B_prior, y_exact_pop=True, allow_read_search=False)
 
-            sl_tr = trunks["s_lig"][pos].float().to(dev)
-            self.mu_sl_t = sl_tr.mean(0, keepdim=True)
-            self.sc_sl_t = max(float((sl_tr - self.mu_sl_t).pow(2).sum(1).mean().sqrt()), 1e-6)
-            sl_tr_n = (sl_tr - self.mu_sl_t) / self.sc_sl_t
-            A_sl_tr = self.Slig_space.transform([sl_tr_n], apply_fresh=False)
-            self.sl_offset = self.X_sp.view_dims[0] + self.X_sp.view_dims[1]
-            self.sl_dim = self.X_sp.view_dims[2]
+            t_sl_views = []
+            self.sl_specs = []
+            if use_ml3_h:
+                for j, li in enumerate(self.layers):
+                    v_idx = 3 * j + 2
+                    off = int(sum(self.X_sp.view_dims[:v_idx]))
+                    dim = int(self.X_sp.view_dims[v_idx])
+                    sc_x = float(self.X_sp.size[v_idx])
+                    sl_tr = trunks["layers"][li]["s_lig"][pos].float().to(dev)
+                    mu_t = sl_tr.mean(0, keepdim=True)
+                    sc_t = max(float((sl_tr - mu_t).pow(2).sum(1).mean().sqrt()), 1e-6)
+                    t_sl_views.append((sl_tr - mu_t) / sc_t)
+                    self.sl_specs.append((off, dim, sc_x, mu_t, sc_t))
+            else:
+                off = int(self.X_sp.view_dims[0] + self.X_sp.view_dims[1])
+                dim = int(self.X_sp.view_dims[2])
+                sc_x = float(self.X_sp.size[2])
+                sl_tr = trunks["s_lig"][pos].float().to(dev)
+                mu_t = sl_tr.mean(0, keepdim=True)
+                sc_t = max(float((sl_tr - mu_t).pow(2).sum(1).mean().sqrt()), 1e-6)
+                t_sl_views.append((sl_tr - mu_t) / sc_t)
+                self.sl_specs.append((off, dim, sc_x, mu_t, sc_t))
+            A_sl_tr = self.Slig_space.transform(t_sl_views, apply_fresh=False)
+            self.sl_offset = self.sl_specs[0][0]
+            self.sl_dim = self.sl_specs[0][1]
+            self.mu_sl_t = self.sl_specs[0][3]
+            self.sc_sl_t = self.sl_specs[0][4]
 
             if self.bridge_type == "added_prior":
                 tgt_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp, y_exact_pop=True, allow_read_search=False)
@@ -395,7 +429,9 @@ class UnifiedStitchModel:
                 elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion)):
                     _mv(v)
         for k, v in list(vars(self).items()):
-            if k in ("Z_bank_raw", "B_bank_sp", "B_bank_seen_sp"):
+            if k == "sl_specs":
+                self.sl_specs = [(off, dim, sc_x, mu_t.to(cpu), sc_t) for (off, dim, sc_x, mu_t, sc_t) in v]
+            elif k in ("Z_bank_raw", "B_bank_sp", "B_bank_seen_sp"):
                 if torch.is_tensor(v):
                     setattr(self, k, v.to(cpu))
             elif torch.is_tensor(v):
@@ -423,7 +459,14 @@ class UnifiedStitchModel:
         return z
 
     def _u_to_slig_space(self, U_cat: torch.Tensor) -> torch.Tensor:
-        """Extract s_lig slice from U_cat, restore raw scale, normalize by target s_lig stats, map to Slig_space."""
+        """Extract single-layer or multi-layer s_lig slice(s) from U_cat and map to Slig_space."""
+        specs = getattr(self, "sl_specs", None)
+        if specs:
+            vs = []
+            for off, dim, sc_x, mu_t, sc_t in specs:
+                sl_raw = U_cat[:, off : off + dim] * float(sc_x)
+                vs.append((sl_raw - mu_t.to(U_cat.device)) / float(sc_t))
+            return self.Slig_space.transform(vs, apply_fresh=False)
         sl_raw = U_cat[:, self.sl_offset : self.sl_offset + self.sl_dim] * float(self.X_sp.size[2])
         sl_n = (sl_raw - self.mu_sl_t) / self.sc_sl_t
         return self.Slig_space.transform([sl_n], apply_fresh=False)
@@ -486,13 +529,21 @@ class UnifiedStitchModel:
             y0 = self.Y_space.unmap_single_view((b0_seen.double() @ self.M_seen_inv).float())
             return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
         if self.bridge_type == "added_prior":
-            # Exact linear action on the s_lig block inside U_cat -> COATI 256-d!
+            # Exact linear action on single- or multi-layer s_lig block(s) inside U_cat -> COATI 256-d!
             W_sl_y = self.added.P @ (self.added.r[:, None] * self.added.S_y)  # [kx_sl, ky]
             Vy_coati = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
-            W_sl_raw = (self.Slig_space.axes @ W_sl_y) @ Vy_coati.T  # [768, 256]
-            scale_sl = float(self.X_sp.size[2]) / float(self.sc_sl_t)
+            W_sl_cat = (self.Slig_space.axes @ W_sl_y) @ Vy_coati.T  # [tot_sl_d, 256]
             W_full = torch.zeros((self.X_sp.axes.shape[0], 256), dtype=torch.float32)
-            W_full[self.sl_offset : self.sl_offset + self.sl_dim, :] = scale_sl * W_sl_raw
+            specs = getattr(self, "sl_specs", None)
+            if specs:
+                cur = 0
+                for j, (off, dim, sc_x, _, sc_t) in enumerate(specs):
+                    sc_view = float(self.Slig_space.size[j])
+                    W_full[off : off + dim, :] = (float(sc_x) / (float(sc_t) * sc_view)) * W_sl_cat[cur : cur + dim, :]
+                    cur += dim
+            else:
+                scale_sl = float(self.X_sp.size[2]) / (float(self.sc_sl_t) * float(self.Slig_space.size[0]))
+                W_full[self.sl_offset : self.sl_offset + self.sl_dim, :] = scale_sl * W_sl_cat
             y0 = self.predict_direct(mx)
             return {"W": W_full.float(), "mx": mx.float(), "my": y0.float()}
         return None
@@ -505,6 +556,7 @@ class UnifiedStitchModel:
         Z_anc_r: torch.Tensor,
         dZ_chem_raw: torch.Tensor,
         z_step_scale: float,
+        excl_smis: Optional[set[str]] = None,
     ) -> tuple[torch.Tensor, dict]:
         """Generate target COATI latent proposals according to self.decode_mode."""
         dm = self.decode_mode
@@ -513,29 +565,37 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
 
-        if dm in ("bank_kalman_match", "bank_kalman_top16"):
+        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16"):
             X_q = self.u_to_xspace(U_opt)
+            is_div = dm == "bank_kalman_div16"
+            excl_mask = None
+            if is_div and excl_smis and getattr(self, "bank_smiles", None):
+                excl_mask = torch.tensor([s in excl_smis for s in self.bank_smiles], dtype=torch.bool)
+            bm = "div16" if is_div else ("match_top64" if dm == "bank_kalman_match" else "top16")
             if self.bridge_type == "knee_cca":
-                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
-                Z_bk = self.kcca.bank_kalman_coati(X_q, self.B_bank_sp, base_mode=bm).float()
+                Z_bk = self.kcca.bank_kalman_coati(X_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask).float()
             elif self.bridge_type == "knee_ridge":
-                Z_bk = self.kridge.bank_kalman(X_q, self.Z_bank_raw, top_k=16).float()
+                Z_bk = self.kridge.bank_kalman(X_q, self.Z_bank_raw, top_k=16, div_mode=is_div, exclude_mask=excl_mask).float()
             elif self.bridge_type == "hour11_seen":
-                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
-                B_bk_seen = self.kcca_seen.bank_kalman_coati(X_q, self.B_bank_seen_sp, base_mode=bm).float()
+                B_bk_seen = self.kcca_seen.bank_kalman_coati(X_q, self.B_bank_seen_sp, base_mode=bm, exclude_mask=excl_mask).float()
                 Z_bk = self.Y_space.unmap_single_view((B_bk_seen.double() @ self.M_seen_inv).float()).float()
             elif self.bridge_type == "added_prior":
                 A_sl = self._u_to_slig_space(U_opt)
-                bm = "match_top64" if dm == "bank_kalman_match" else "top16"
-                Z_bk = self.added.bank_kalman_coati(A_sl, self.B_bank_sp, base_mode=bm).float()
+                Z_bk = self.added.bank_kalman_coati(A_sl, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask).float()
                 if self.add_full_res and self.kr_res is not None:
-                    # Add target full-pocket residual cleanly on top of the Kalman-updated s_lig base!
                     d_y = self.kr_res.predict(X_q, use_bw=False)
                     Vy_s = (self.Y_space.V.double() * self.Y_space.var.sqrt()[None, :]).float() * float(self.Y_space.size[0])
-                    Z_bk = Z_bk + (d_y @ Vy_s.T)
+                    d_z = d_y @ Vy_s.T
+                    n_blk = max(1, Z_bk.shape[0] // d_z.shape[0])
+                    Z_bk = Z_bk + d_z.repeat(n_blk, 1)
             else:
                 Z_bk = self.predict_direct(U_opt)
-            Z_props = torch.cat([Z_bk, Z_bk + 0.25 * dZ_chem_raw, Z_bk + 0.50 * dZ_chem_raw], dim=0)
+            n_blk = max(1, Z_bk.shape[0] // dZ_chem_raw.shape[0])
+            dZ_rep = dZ_chem_raw.repeat(n_blk, 1)
+            if is_div:
+                Z_props = torch.cat([Z_bk, Z_bk + 0.30 * dZ_rep], dim=0)
+            else:
+                Z_props = torch.cat([Z_bk, Z_bk + 0.25 * dZ_rep, Z_bk + 0.50 * dZ_rep], dim=0)
             return Z_props, {"rel_norm_bk": round(float(Z_bk.norm(dim=1).mean().item() / 7.392), 3)}
 
         if dm in ("multi_anc_k16", "multi_anc_w32", "multi_anc_w32_a125"):
@@ -726,7 +786,7 @@ def run_v3_arm(
         U_opt = H_opt[:, :d_u_gp] * u_rms
         dZ_chem_raw = (H_opt[:, d_u_gp:] - H_anc.repeat(n_rep, 1)[:, d_u_gp:]) * (z_rms / gamma_z)
 
-        Z_props, step_diag = model.decode_targets(U_opt, U_anc_r, Z_anc_r, dZ_chem_raw, z_step_scale)
+        Z_props, step_diag = model.decode_targets(U_opt, U_anc_r, Z_anc_r, dZ_chem_raw, z_step_scale, excl_smis=excl_arm)
         # Clean non-truncating multi-noise COATI decode: runs each noise level cleanly with early-exit at target_n=40
         # so multi-snapshot Z_props (72 rows) NEVER truncate off sig_n=0.18/0.30 exploration!
         from v2_iter11_wide_anchor_active import coati_decode_batch, is_clean_drug
@@ -734,10 +794,13 @@ def run_v3_arm(
         Zb = Z_props * (rn.clamp(min=n_lo, max=n_hi) / rn)
         torch.manual_seed(1000 * rd + abs(hash(arm_label)) % 997)
         seen_d, cands, fps_d = set(), [], []
-        for inv_t, sched in [
+        dec_passes = [
             (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
             (1.4, [(0.22, 2), (0.38, 3)]),
-        ]:
+        ]
+        if model.decode_mode == "bank_kalman_div16":
+            dec_passes.append((1.2, [(0.42, 2)]))
+        for inv_t, sched in dec_passes:
             for sig_n, reps in sched:
                 if len(cands) >= 40:
                     break

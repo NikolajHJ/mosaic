@@ -115,6 +115,14 @@ def run_target_lopo(
         # Build strictly disjoint helper pools (L63 s_lig, ML3 s_lig, and ML3 full-pocket for Hour11!)
         sl63_h_list, slml3_h_lists, bh_list = [], [[] for _ in layers], []
         helper_ml3_ccas = []
+        min_h = 999999
+        for hname, trh in helpers:
+            ok_h = trh["ok_mask"].numpy()
+            hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:2500]
+            min_h = min(min_h, len(hpos))
+        if min_h < 64:
+            print(f"  [SKIP cross-pocket helpers at N={n_tgt}: only {min_h} disjoint helper anchors in 3k cache]", flush=True)
+            continue
         for hname, trh in helpers:
             ok_h = trh["ok_mask"].numpy()
             hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:2500]

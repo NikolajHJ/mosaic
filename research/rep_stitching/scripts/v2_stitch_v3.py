@@ -789,6 +789,8 @@ class KneeCCA:
         base_mode: str = "match_top64",
         top_k: int = 16,
         temp_scale: float = 1.0,
+        exclude_mask: Optional[torch.Tensor] = None,
+        member_ranks: Optional[Sequence[int]] = None,
     ) -> torch.Tensor:
         """Exact Stored-State Kalman Update (decoder.md §4 & decoder_check.md §5 #1 winner!).
 
@@ -798,24 +800,18 @@ class KneeCCA:
 
         base_mode:
           - 'top16'       : unweighted mean of top-16 highest match-score real COATI bank states.
+          - 'div16'       : mean of top-16 PLUS individual Kalman updates anchored on distinct top-K bank
+                            states (prevents R2-R3 decode collapse when oof_prob > 0.99!).
           - 'match_all'   : softmax(temp * score) over full 50k unpaired COATI bank.
           - 'match_top64' : softmax(temp * score) over top-64 highest-scoring bank states (crisp + fast).
         """
         dev = X_sp.device
         B_sp = B_bank_sp.to(dev, torch.float32)
         S = self.match_scores(X_sp, B_sp)  # [B, M]
-        if base_mode == "top16":
-            idx = S.topk(min(top_k, len(B_sp)), dim=1).indices
-            s0 = B_sp[idx].mean(dim=1)
-        elif base_mode == "match_all":
-            w = torch.softmax((self.temp * temp_scale) * S, dim=1)
-            s0 = w @ B_sp
-        elif base_mode == "match_top64":
-            vals, idx = S.topk(min(64, len(B_sp)), dim=1)
-            w = torch.softmax((self.temp * temp_scale) * vals, dim=1)
-            s0 = torch.einsum("bk,bkd->bd", w, B_sp[idx])
-        else:
-            raise ValueError(f"Unknown bank_kalman base_mode: {base_mode}")
+        if exclude_mask is not None:
+            em = exclude_mask.to(dev, torch.bool)
+            if em.shape[0] == S.shape[1] and int((~em).sum().item()) >= max(top_k, 16):
+                S = S.masked_fill(em[None, :], -1e9)
 
         mu_a = self.mu_a.float().to(dev)
         mu_b = self.mu_b.float().to(dev)
@@ -824,9 +820,34 @@ class KneeCCA:
         r = self.r.to(dev)
         Sy = self.S_y.to(dev)
         u_x = (X_sp.float() - mu_a) @ P
-        v_s0 = (s0 - mu_b) @ Q
-        y_out = s0 + ((u_x * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
-        return self.y_space.unmap_single_view(y_out)
+
+        def _kalman_from_s0(s0_t: torch.Tensor, ux_t: torch.Tensor) -> torch.Tensor:
+            v_s0 = (s0_t - mu_b) @ Q
+            y_out = s0_t + ((ux_t * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
+            return self.y_space.unmap_single_view(y_out)
+
+        if base_mode == "top16":
+            idx = S.topk(min(top_k, len(B_sp)), dim=1).indices
+            s0 = B_sp[idx].mean(dim=1)
+            return _kalman_from_s0(s0, u_x)
+        if base_mode == "div16":
+            k_use = min(max(top_k, 16), len(B_sp))
+            idx = S.topk(k_use, dim=1).indices  # [B, k_use]
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_kalman_from_s0(B_sp[idx].mean(dim=1), u_x)]
+            for j in ranks:
+                outs.append(_kalman_from_s0(B_sp[idx[:, j]], u_x))
+            return torch.cat(outs, dim=0)
+        if base_mode == "match_all":
+            w = torch.softmax((self.temp * temp_scale) * S, dim=1)
+            s0 = w @ B_sp
+            return _kalman_from_s0(s0, u_x)
+        if base_mode == "match_top64":
+            vals, idx = S.topk(min(64, len(B_sp)), dim=1)
+            w = torch.softmax((self.temp * temp_scale) * vals, dim=1)
+            s0 = torch.einsum("bk,bkd->bd", w, B_sp[idx])
+            return _kalman_from_s0(s0, u_x)
+        raise ValueError(f"Unknown bank_kalman base_mode: {base_mode}")
 
     @torch.no_grad()
     def multi_anchor_disp_coati(
@@ -1050,18 +1071,40 @@ class KneeRidgeBW:
         return float(torch.linalg.svdvals(W_primal)[0].item())
 
     @torch.no_grad()
-    def bank_kalman(self, X_sp: torch.Tensor, Z_bank_raw: torch.Tensor, top_k: int = 16) -> torch.Tensor:
+    def bank_kalman(
+        self,
+        X_sp: torch.Tensor,
+        Z_bank_raw: torch.Tensor,
+        top_k: int = 16,
+        div_mode: bool = False,
+        exclude_mask: Optional[torch.Tensor] = None,
+        member_ranks: Optional[Sequence[int]] = None,
+    ) -> torch.Tensor:
         """Ridge stored-state Kalman update (decoder.md §4): s0 + T_base(x) - E[T_base(a0) | s0]."""
         dev = X_sp.device
         Zb = Z_bank_raw.to(dev, torch.float32)
         mu_y = self.mu_y.float().to(dev)
+        W_rt = self.W_rt.to(dev)
         T_x = self.predict(X_sp, use_bw=False)  # [B, 256]
-        # Retrieve K=16 nearest real unpaired COATI states to T_x (in Euclidean/mahalanobis space)
         D = torch.cdist(T_x, Zb, p=2.0)
-        idx = D.topk(min(top_k, len(Zb)), dim=1, largest=False).indices
-        s0 = Zb[idx].mean(dim=1)
-        E_T_s0 = mu_y + (s0 - mu_y) @ self.W_rt.to(dev)
-        return s0 + T_x - E_T_s0
+        if exclude_mask is not None:
+            em = exclude_mask.to(dev, torch.bool)
+            if em.shape[0] == D.shape[1] and int((~em).sum().item()) >= max(top_k, 16):
+                D = D.masked_fill(em[None, :], 1e9)
+        k_use = min(max(top_k, 16), len(Zb))
+        idx = D.topk(k_use, dim=1, largest=False).indices
+
+        def _upd(s0_t: torch.Tensor) -> torch.Tensor:
+            return s0_t + T_x - (mu_y + (s0_t - mu_y) @ W_rt)
+
+        s0_mean = Zb[idx[:, : min(top_k, k_use)]].mean(dim=1)
+        if not div_mode:
+            return _upd(s0_mean)
+        ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+        outs = [_upd(s0_mean)]
+        for j in ranks:
+            outs.append(_upd(Zb[idx[:, j]]))
+        return torch.cat(outs, dim=0)
 
 
 # ---------------------------------------------------------------------------
@@ -1191,7 +1234,14 @@ class AddedPriorFusion:
         return self.y_space.unmap_single_view(self.predict_y_space(X_sp, mode=mode))
 
     @torch.no_grad()
-    def bank_kalman_coati(self, X_sp: torch.Tensor, B_bank_sp: torch.Tensor, base_mode: str = "match_top64") -> torch.Tensor:
+    def bank_kalman_coati(
+        self,
+        X_sp: torch.Tensor,
+        B_bank_sp: torch.Tensor,
+        base_mode: str = "match_top64",
+        exclude_mask: Optional[torch.Tensor] = None,
+        member_ranks: Optional[Sequence[int]] = None,
+    ) -> torch.Tensor:
         dev = X_sp.device
         B_sp = B_bank_sp.to(dev, torch.float32)
         P, Q, r = self.P.to(dev), self.Q.to(dev), self.r.to(dev)
@@ -1200,17 +1250,33 @@ class AddedPriorFusion:
         wt = r / (1.0 - r * r)
         wu = (r * r) / (1.0 - r * r)
         S = (p * wt[None, :]) @ q.T - 0.5 * (p * p @ wu)[:, None] - 0.5 * (q * q @ wu)[None, :]
+        if exclude_mask is not None:
+            em = exclude_mask.to(dev, torch.bool)
+            if em.shape[0] == S.shape[1] and int((~em).sum().item()) >= 16:
+                S = S.masked_fill(em[None, :], -1e9)
+        u_x = (X_sp.float() - self.mu_a.to(dev)) @ P
+        Sy = self.S_y.to(dev)
+        mu_b = self.mu_b.to(dev)
+
+        def _upd(s0_t: torch.Tensor) -> torch.Tensor:
+            v_s0 = (s0_t - mu_b) @ Q
+            y_out = s0_t + ((u_x * r[None, :]) - (v_s0 * (r * r)[None, :])) @ Sy
+            return self.y_space.unmap_single_view(y_out)
+
         if base_mode == "top16":
             idx = S.topk(min(16, len(B_sp)), dim=1).indices
-            s0 = B_sp[idx].mean(dim=1)
-        else:
-            vals, idx = S.topk(min(64, len(B_sp)), dim=1)
-            w = torch.softmax(self.temp * vals, dim=1)
-            s0 = torch.einsum("bk,bkd->bd", w, B_sp[idx])
-        u_x = (X_sp.float() - self.mu_a.to(dev)) @ P
-        v_s0 = (s0 - self.mu_b.to(dev)) @ Q
-        y_out = s0 + ((u_x * r[None, :]) - (v_s0 * (r * r)[None, :])) @ self.S_y.to(dev)
-        return self.y_space.unmap_single_view(y_out)
+            return _upd(B_sp[idx].mean(dim=1))
+        if base_mode == "div16":
+            k_use = min(16, len(B_sp))
+            idx = S.topk(k_use, dim=1).indices
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_upd(B_sp[idx].mean(dim=1))]
+            for j in ranks:
+                outs.append(_upd(B_sp[idx[:, j]]))
+            return torch.cat(outs, dim=0)
+        vals, idx = S.topk(min(64, len(B_sp)), dim=1)
+        w = torch.softmax(self.temp * vals, dim=1)
+        return _upd(torch.einsum("bk,bkd->bd", w, B_sp[idx]))
 
 
 @torch.no_grad()
