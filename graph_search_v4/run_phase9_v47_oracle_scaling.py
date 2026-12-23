@@ -48,12 +48,13 @@ import run_phase4_v43 as p4
 P9_TARGETS = ["21er", "9tht", "36en"]
 DIAG_TARGETS = ["21er", "9o0z", "9tht", "36en"]
 # (arm_name, oracle_mode, is_hybrid_union)
-# oracle_mode in {"pxbase_nomsa", "pxbase_msa", "boltz_msa_cons"}
+# oracle_mode in {"pxbase_nomsa", "pxbase_msa", "boltz_msa_cons", "boltz_pxbase_msa_cons"}
 P9_ARMS = [
     ("pxbase_nomsa", "pxbase_nomsa", True),
     ("pxbase_msa", "pxbase_msa", True),
     ("v47_boltz_msa", "boltz_msa_cons", True),
     ("v47_brics_msa", "boltz_msa_cons", False),
+    ("v48_dual_msa", "boltz_pxbase_msa_cons", True),
 ]
 
 _G_LIB = None
@@ -83,14 +84,15 @@ def _propose_worker(task: tuple) -> tuple:
     seed_arm = "pxbase_shared" if omode.startswith("pxbase_") else arm
     rng = random.Random(900001 * (wave + 1) + abs(hash(f"v47:{t}:{seed_arm}")) % 99991)
     # Adaptive blind-first entry (only applicable to Boltz-2 arms; Protenix is always blind)
-    use_pkt = bool(omode == "boltz_msa_cons" and wave == 1 and need_pkt_w1)
+    is_bz = omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons")
+    use_pkt = bool(is_bz and wave == 1 and need_pkt_w1)
     n_gmin = 4 if len(evals) < 60 else 2
 
     if wave == 0:
         batch = p3.select_clustered_zinc_init(lib_smis, lib_x2, batch_size=batch_size, n_anchors=4, seed=20261224)
         return (t, arm), batch, False, None
 
-    if wave == 2 and omode == "boltz_msa_cons" and need_pkt_w1:
+    if wave == 2 and is_bz and need_pkt_w1:
         elites = p2.select_top_k_diverse(evals, k=3, max_tan=0.65)
         cal_smis = [e["smi"] for e in elites]
         rem = batch_size - len(cal_smis)
@@ -261,6 +263,9 @@ def run_v47_search(
                     if omode == "boltz_msa_cons":
                         bz_items.append((t, smi, use_pkt, False))  # Template-free MSA!
                         pxt_items.append((pk, t, smi))
+                    elif omode == "boltz_pxbase_msa_cons":
+                        bz_items.append((t, smi, use_pkt, False))  # Template-free MSA!
+                        pxb_msa_items.append((pk, t, smi))         # Full Protenix-Base + MSA consensus!
                     elif omode == "pxbase_nomsa":
                         pxb_nomsa_items.append((pk, t, smi))
                     elif omode == "pxbase_msa":
@@ -301,12 +306,17 @@ def run_v47_search(
             deltas = []
             for smi in batch:
                 pk = f"{t}_{hashlib.sha256(smi.encode()).hexdigest()[:12]}"
-                if omode == "boltz_msa_cons":
+                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
                     bz = bz_res.get((t, smi, use_pkt, False), {"status": "failed", "fold_score": 0.0})
                     bz_fs = float(bz.get("fold_score", 0.0))
-                    pxd = pxt_res.get(pk, {"px_status": "failed"})
+                    pxd = (pxt_res if omode == "boltz_msa_cons" else pxb_msa_res).get(pk, {"px_status": "failed"})
                     pxt_fs = orc.compute_protenix_fold_score(pxd)
-                    fs = orc.compute_consensus_fold_score(bz_fs, pxt_fs)
+                    if omode == "boltz_pxbase_msa_cons":
+                        # True full-scale dual-model consensus (Boltz-2 MSA x Protenix-Base MSA, unscaled [0,1])
+                        px_gate = 0.35 + 0.65 * min(1.0, max(0.0, pxt_fs / 0.65))
+                        fs = round(float(bz_fs * px_gate), 5)
+                    else:
+                        fs = orc.compute_consensus_fold_score(bz_fs, pxt_fs)
                     tot, mc, prof = orc.compute_total_objective(fs, smi)
                     entry = {
                         "wave": wave, "used_pkt": use_pkt, "smi": smi,
@@ -338,7 +348,7 @@ def run_v47_search(
                     if smi in pkt_by_smi:
                         deltas.append(float(pkt_by_smi[smi]["fold_score"]) - fs)
 
-            if wave == 0 and omode == "boltz_msa_cons":
+            if wave == 0 and omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
                 w0_hits = sum(
                     1 for e in st["evaluated"]
                     if e["wave"] == 0 and e.get("in_pocket_atom_frac", 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
@@ -358,7 +368,7 @@ def run_v47_search(
                 "best_total": round(best["total_score"], 4), "top3_mean": round(top3_m, 4),
                 "gp_loo_r2": st["_last_loo_r2"],
             })
-            if omode == "boltz_msa_cons":
+            if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
                 print(
                     f"  [{t:5s} | {arm:14s} w{wave:02d}] N={len(st['evaluated']):3d} top3={top3_m:.3f} best={best['total_score']:.3f} "
                     f"(pktIP={best.get('pocket_ipsae')} AffP={best.get('aff_prob'):.3f} inPkt={best.get('in_pocket_atom_frac'):.2f} "
@@ -396,6 +406,9 @@ def run_v47_search(
                 if omode == "boltz_msa_cons":
                     bz_items.append((t, smi, False, False))
                     pxt_items.append((pk, t, smi))
+                elif omode == "boltz_pxbase_msa_cons":
+                    bz_items.append((t, smi, False, False))
+                    pxb_msa_items.append((pk, t, smi))
                 elif omode == "pxbase_nomsa":
                     pxb_nomsa_items.append((pk, t, smi))
                 elif omode == "pxbase_msa":
@@ -433,10 +446,15 @@ def run_v47_search(
             for smi in cands:
                 e1 = blind_by_smi.get(smi) or max((e for e in st["evaluated"] if e["smi"] == smi), key=lambda x: x["total_score"])
                 pk = f"{t}_{hashlib.sha256(smi.encode()).hexdigest()[:12]}"
-                if omode == "boltz_msa_cons":
+                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
                     bz2 = bz_res2.get((t, smi, False, False), {"status": "failed", "fold_score": 0.0})
-                    pxd2 = pxt_res2.get(pk, {"px_status": "failed"})
-                    fs2 = orc.compute_consensus_fold_score(float(bz2.get("fold_score", 0.0)), orc.compute_protenix_fold_score(pxd2))
+                    pxd2 = (pxt_res2 if omode == "boltz_msa_cons" else pxb_msa_res2).get(pk, {"px_status": "failed"})
+                    px2_fs = orc.compute_protenix_fold_score(pxd2)
+                    if omode == "boltz_pxbase_msa_cons":
+                        px_gate2 = 0.35 + 0.65 * min(1.0, max(0.0, px2_fs / 0.65))
+                        fs2 = round(float(float(bz2.get("fold_score", 0.0)) * px_gate2), 5)
+                    else:
+                        fs2 = orc.compute_consensus_fold_score(float(bz2.get("fold_score", 0.0)), px2_fs)
                 else:
                     pxd2 = (pxb_nomsa_res2 if omode == "pxbase_nomsa" else pxb_msa_res2).get(pk, {"px_status": "failed"})
                     fs2 = orc.compute_protenix_fold_score(pxd2)
