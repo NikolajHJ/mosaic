@@ -698,12 +698,14 @@ def propose_brics_gpbo_batch(
     max_atoms: int = 36,
     max_sa: float = 3.3,
     beta_in_gen: float = 1.25,
+    n_global_min: int = 0,
 ) -> tuple[list[str], float, int]:
     """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
 
     Analogous to reaction-space synthesizable generators (SynFlowNet, SynFormer, f-RAG): every
-    proposed candidate is assembled strictly via Degen et al. BRICS synthetic rules from elite
-    and ZINC building-block synthons, then ranked by our exact Count-Tanimoto + PhysRBF GP.
+    proposed candidate is either a whole commercially-available ZINC building block (`n_global_min`
+    portfolio scaffold-hop slots in v4.7) or assembled strictly via Degen et al. BRICS synthetic
+    rules from elite and ZINC synthons, ranked by our exact Count-Tanimoto + PhysRBF GP.
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
@@ -711,14 +713,15 @@ def propose_brics_gpbo_batch(
 
     ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
     cur_elites = [e["smi"] for e in ranked[: min(16, len(ranked))]]
-    # Also draw top-UCB unseen library scaffolds as diverse synthon donors
+    # Also draw top-UCB unseen library scaffolds as diverse synthon donors & optional portfolio hops
     avail = [i for i, s in enumerate(library_smiles) if s not in seen]
     partner_pool = list(library_smiles)
+    top_p = np.asarray([], dtype=np.int64)
     if avail:
         a_idx = np.asarray(avail, dtype=np.int64)
         l_mu, l_std = gp.predict_features(lib_x2[a_idx], lib_x3[a_idx], lib_xp[a_idx])
         l_opt = np.maximum(l_mu + 2.0 * l_std, 0.0) * lib_mchem[a_idx]
-        top_p = a_idx[np.argpartition(-l_opt, min(160, len(avail)) - 1)[: min(160, len(avail))]]
+        top_p = a_idx[np.argpartition(-l_opt, min(180, len(avail)) - 1)[: min(180, len(avail))]]
         partner_pool = [library_smiles[int(i)] for i in top_p]
 
     cand_pool: dict[str, float] = {}
@@ -751,16 +754,34 @@ def propose_brics_gpbo_batch(
     if not all_cands:
         return propose_molpal_batch(evaluated, library_smiles, lib_x2, lib_x3, lib_xp, lib_mchem, seen, batch_size, rng)[0], gp.loo_r2, 0
 
-    all_mchem = np.array([cand_pool[s] for s in all_cands], dtype=np.float64)
-    cx2, cx3, cxp = featurize_smiles_batch(all_cands)
+    global_picks: list[str] = []
+    if n_global_min > 0 and top_p.size > 0:
+        n_g = min(int(n_global_min), batch_size // 2, int(top_p.size))
+        if n_g > 0:
+            global_picks = select_batch_kriging_believer(
+                partner_pool, lib_x2[top_p], lib_x3[top_p], lib_xp[top_p], lib_mchem[top_p],
+                gp, n_g, max_tanimoto=0.60, beta_schedule=(1.25, 1.75, 2.25, 2.75),
+            )
+
+    rem_n = batch_size - len(global_picks)
+    if rem_n <= 0:
+        return global_picks[:batch_size], gp.loo_r2, len(all_cands)
+
+    gset = set(global_picks)
+    filt_cands = [s for s in all_cands if s not in gset]
+    if not filt_cands:
+        return global_picks[:batch_size], gp.loo_r2, len(all_cands)
+
+    all_mchem = np.array([cand_pool[s] for s in filt_cands], dtype=np.float64)
+    cx2, cx3, cxp = featurize_smiles_batch(filt_cands)
     mu, std = gp.predict_features(cx2, cx3, cxp)
     opt_acq = np.maximum(mu + 2.5 * std, 0.0) * all_mchem
-    top_k = min(360, len(all_cands))
+    top_k = min(360, len(filt_cands))
     top_idx = np.argpartition(-opt_acq, top_k - 1)[:top_k]
 
-    sub_smis = [all_cands[int(i)] for i in top_idx]
-    chosen = select_batch_kriging_believer(
+    sub_smis = [filt_cands[int(i)] for i in top_idx]
+    local_picks = select_batch_kriging_believer(
         sub_smis, cx2[top_idx], cx3[top_idx], cxp[top_idx], all_mchem[top_idx],
-        gp, batch_size, max_tanimoto=0.70,
+        gp, rem_n, max_tanimoto=0.70,
     )
-    return chosen, gp.loo_r2, len(all_cands)
+    return local_picks + global_picks, gp.loo_r2, len(all_cands)

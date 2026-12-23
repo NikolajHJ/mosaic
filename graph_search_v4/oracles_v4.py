@@ -118,14 +118,16 @@ def write_boltz_yaml(
     max_dist: float = 6.0,
     force_pocket: bool = False,
     template_pdb: str | Path | None = None,
+    msa_path: str | Path | None = None,
 ) -> None:
+    msa_val = str(Path(msa_path).resolve()) if (msa_path is not None and Path(msa_path).exists()) else "empty"
     lines = [
         "version: 1",
         "sequences:",
         "  - protein:",
         "      id: A",
         f"      sequence: {seq}",
-        "      msa: empty",
+        f"      msa: {msa_val}",
         "  - ligand:",
         "      id: B",
         f"      smiles: '{smi}'",
@@ -267,7 +269,12 @@ def compute_consensus_fold_score(bz_fold: float, px_tiny_fold: float) -> float:
 
 
 def compute_protenix_fold_score(px: dict) -> float:
-    """Clean bounded [0, ~1.0] Protenix folding-physics score for oracle-scaling ablations."""
+    """Clean bounded [0, ~1.0] Protenix folding-physics score for oracle-scaling & consensus.
+
+    v4.7: gates by 3D `px_in_pocket_frac` when available (preventing multi-pocket proteins like
+    cofactor-free KRas `36EN` from scoring high `px_pocket_ipsae` via shared P-loop residues while
+    sitting 20 A away in the empty GDP cavity).
+    """
     if px.get("px_status") != "ok":
         return 0.0
     iptm = float(px.get("px_iptm", 0.0))
@@ -275,8 +282,51 @@ def compute_protenix_fold_score(px: dict) -> float:
     p_ipsae = max(float(px.get("px_pocket_ipsae", 0.0)), 3.0 * float(px.get("px_ipsae_d0_2A", 0.0)))
     # Smooth pocket-contact gating so Protenix search targets the actual binding pocket
     pkt_gate = min(1.0, max(0.10, cont / 0.12))
+    in_pkt = px.get("px_in_pocket_frac")
+    if in_pkt is not None:
+        pkt_gate *= min(1.0, max(0.05, float(in_pkt) / 0.65))
     raw = 0.40 * min(1.0, iptm / 0.70) + 0.35 * min(1.0, cont / 0.30) + 0.25 * min(1.0, p_ipsae / 0.60)
     return round(float(pkt_gate * raw), 5)
+
+
+def _compute_px_in_pocket_frac(cif_path: Path, pocket_positions: list[int], cut: float = 5.0) -> float | None:
+    """Fraction of ligand heavy atoms within `cut` A of target pocket residue heavy atoms in a Protenix mmCIF."""
+    if not cif_path.exists() or not pocket_positions:
+        return None
+    try:
+        import gemmi
+        st = gemmi.read_structure(str(cif_path))
+        model = st[0]
+        pkt_set = set(int(p) for p in pocket_positions)
+        prot_chains = [c for c in model if len(c.get_polymer()) >= 20]
+        prot_name = prot_chains[0].name if prot_chains else "A"
+        p_pts, l_pts = [], []
+        for ch in model:
+            if ch.name == prot_name:
+                for idx, res in enumerate(ch.get_polymer(), 1):
+                    if idx in pkt_set:
+                        for a in res:
+                            if a.element.name != "H":
+                                p_pts.append([a.pos.x, a.pos.y, a.pos.z])
+            else:
+                for res in ch:
+                    for a in res:
+                        if a.element.name != "H":
+                            l_pts.append([a.pos.x, a.pos.y, a.pos.z])
+        if not l_pts:
+            for ch in model:
+                for res in ch.get_ligands():
+                    for a in res:
+                        if a.element.name != "H":
+                            l_pts.append([a.pos.x, a.pos.y, a.pos.z])
+        if not p_pts or not l_pts:
+            return 0.0
+        P = np.asarray(p_pts, dtype=np.float64)
+        L = np.asarray(l_pts, dtype=np.float64)
+        dmin = np.linalg.norm(L[:, None, :] - P[None, :, :], axis=2).min(axis=1)
+        return round(float(np.mean(dmin <= cut)), 4)
+    except Exception:
+        return None
 
 
 def compute_total_objective(fold_score: float, smi: str) -> tuple[float, float, dict]:
@@ -297,13 +347,14 @@ def score_boltz_mixed_batch(
     seed: int = 29,
     write_pae: bool = False,
     use_template: bool = False,
+    msa_dir: Path | None = None,
     struct_gate: bool = True,
     strict_ipsae_gate: bool = False,
     ipsae_ramp: float = 0.65,
 ) -> dict[tuple, dict]:
-    """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned, blind, and templated YAMLs!
+    """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned, blind, templated, and MSA YAMLs!
 
-    Boltz-2 reads `constraints: - pocket:` and `templates:` per YAML file, so combining modes into a single
+    Boltz-2 reads `constraints: - pocket:`, `templates:`, and `msa:` per YAML file, so combining modes into a single
     `boltz predict <yaml_dir>/` loads the 4.3 GB checkpoints ONCE instead of twice (~2 min saved/wave).
     Uses `--num_workers 0` so our deterministic ETKDG seed patch applies cleanly in-process.
     """
@@ -322,9 +373,16 @@ def score_boltz_mixed_batch(
         else:
             t, smi, use_pkt = raw_item
             item_tpl = use_template
+        msa_p = (msa_dir / f"{t}.a3m") if msa_dir is not None else None
+        has_msa = bool(msa_p is not None and msa_p.exists() and msa_p.stat().st_size > 100)
+        msa_prefix = "msa_" if has_msa else ""
         tpl_prefix = "tpl_" if item_tpl else ""
-        mode_tag = f"{tpl_prefix}pkt6_r{recycles}_s{steps}_sd{seed}" if use_pkt else f"{tpl_prefix}blind_r{recycles}_s{steps}_sd{seed}"
-        cid = f"{t}_{'t' if item_tpl else ''}{'p' if use_pkt else 'b'}_{hashlib.sha256(f'{mode_tag}:{t}:{smi}'.encode()).hexdigest()[:16]}"
+        mode_tag = (
+            f"{msa_prefix}{tpl_prefix}pkt6_r{recycles}_s{steps}_sd{seed}"
+            if use_pkt else
+            f"{msa_prefix}{tpl_prefix}blind_r{recycles}_s{steps}_sd{seed}"
+        )
+        cid = f"{t}_{'m' if has_msa else ''}{'t' if item_tpl else ''}{'p' if use_pkt else 'b'}_{hashlib.sha256(f'{mode_tag}:{t}:{smi}'.encode()).hexdigest()[:16]}"
         rp = cache_dir / cid / "result.json"
         if rp.exists():
             d = json.loads(rp.read_text())
@@ -342,6 +400,7 @@ def score_boltz_mixed_batch(
                 max_dist=6.0,
                 force_pocket=False,
                 template_pdb=a["pdb"] if item_tpl else None,
+                msa_path=msa_p if has_msa else None,
             )
             todo[cid] = (raw_item, t, smi, use_pkt, item_tpl)
 
@@ -556,6 +615,7 @@ def score_protenix_batch(
                 loss = -np.log(np.maximum(sub, 1e-8))
                 contact_prob = round(float(sub.max(axis=0).mean()), 4)
                 pocket_loss = round(float((loss.min(axis=1).mean() + loss.min()) / 2.0), 4)
+                in_pkt_f = _compute_px_in_pocket_frac(pdir / f"{px_nm}_sample_0.cif", pkt_pos, cut=5.0)
                 d = {
                     "px_status": "ok",
                     "px_iptm": round(float(summ.get("iptm", 0.0)), 4),
@@ -565,6 +625,7 @@ def score_protenix_batch(
                     "px_pocket_ipsae": px_p_ipsae,
                     "px_contact_prob": contact_prob,
                     "px_pocket_loss": pocket_loss,
+                    "px_in_pocket_frac": in_pkt_f,
                 }
                 d["fold_score"] = compute_protenix_fold_score(d)
                 results[key] = d
