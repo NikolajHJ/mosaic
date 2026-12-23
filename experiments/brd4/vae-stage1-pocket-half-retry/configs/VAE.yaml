@@ -1,0 +1,5 @@
+# Frozen VAE Stage 1 with a single half-step retry for finite uphill candidates.
+stage: stage1
+use_vae: true
+readout_every: 5
+retry_half_step: true

@@ -6480,3 +6480,391 @@ source containing its actual entry/driver pins. Existing diagnostic29796551 and
 capture29796552 remain PEND, with no cause established. New random Pro native
 29796780/callback29796781 remain PEND; no optimization long ID exists yet. No
 duplicate submission, cleanup, original-run restart or heartbeat unpause occurred.
+
+### 2026-11-26T15:01:17Z — BRD4 VAE single half-step retry — prepared locally
+
+The [new attempt](../experiments/brd4/vae-stage1-pocket-half-retry/runs/20261126T145756Z-vae-half-retry-01/README.md) stages
+three 100-update arms at LR 10, 1, and 0.1 from the previous sweep's sealed
+source. The full-step score determines whether to use the same gradient at
+half rate for one update. The new launcher requests 15 minutes per A100 arm.
+The patch applied to the pinned Git base and both patched Python files parsed.
+Both launcher scripts passed Bash syntax checks. No experiment executed or submitted.
+
+
+### 2026-11-26T15:02:51Z — BRD4 VAE single half-step retry — staged and handed off
+
+The [attempt](../experiments/brd4/vae-stage1-pocket-half-retry/runs/20261126T145756Z-vae-half-retry-01/README.md) uses an authenticated copy of the fixed-rate sweep
+release. Both patched Python files parsed, the launcher passed Bash syntax
+checks, and all three arm settings matched the parent except for the output
+paths. The VAE preset adds the retry flag. The archived source and manifest
+hashes are in the run record. No experiment executed or submitted.
+
+### 2026-11-26T15:05:55Z — BRD4 VAE single half-step retry — submitted and handed off
+
+DTU HPC accepted array 30393303 into gpua100. The first snapshot showed all
+three arms pending. See the [run record](../experiments/brd4/vae-stage1-pocket-half-retry/runs/20261126T145756Z-vae-half-retry-01/README.md) for the
+submission command and evidence. Starts and outcomes were unobserved.
+
+### 2026-11-27T08:34:26Z — BRD4 fixed-rate VAE viewer — run selection corrected
+
+Added a displayed-run picker to the existing Mosaic template. It keeps the
+selected update when that update exists in the destination run. Run names use
+the library labels and the bulk-action checkboxes have distinct labels.
+Updated the viewer in `results/visualizations/20261127T082022Z-vae-fixed-rate-viewer-01/library/`. The prior assets and checksum
+manifest are in its sibling `viewer-before-run-switch/`. The four trajectory
+payloads were byte-verified against the published manifest. Browser checks
+showed a distinct loss for each of the four runs at update 100 and a different
+loss curve when switching. No experiment executed.
+
+### 2026-12-02T13:13:16Z — VAE encoder slot allocation — completed
+
+Job 30547201 completed the 500 encoder evaluations. All ten identical repeats
+matched exactly and all 480 changed layouts differed. The panel includes five
+expected valence-invalid fixtures. See the [run record](../experiments/vae/encoder-slot-allocation/runs/20261202T131054Z-vae-slot-01/README.md).
+
+### 2026-12-03 — PoseBusters binder scoring — prepared
+
+Verified all 100 PDB and SDF pairs in the author archive and sealed the scorer.
+See the [run record](../experiments/binders/posebusters-scoring/runs/20261203T122113Z-posebusters-known-binders-01/README.md).
+No experiment ran during preparation.
+
+### 2026-12-03T12:26:32Z — PoseBusters binder scoring — submitted
+
+DTU HPC accepted job 30568387 in gpua100. The first snapshot showed the job
+pending. The command and output paths are in the [run record](../experiments/binders/posebusters-scoring/runs/20261203T122113Z-posebusters-known-binders-01/README.md).
+
+### 2026-12-03 — PoseBusters binder scoring — scheduling replacement
+
+Canceled pending A100 job 30568387 after host slot and affinity limits.
+Job 30568579 replaces it in gpul40s with four CPUs. See the
+[replacement run record](../experiments/binders/posebusters-scoring/runs/20261203T123341Z-posebusters-known-binders-02/README.md).
+
+### 2026-12-03T13:32:58Z — VAE paired edit permutations — completed
+
+One interactive CPU execution in allocation 736229.hnode41 completed
+with exit code 0 and saved 150 primary encoder vectors. The three result
+files were copied locally. See the [run record](../experiments/vae/encoder-edit-permutations/runs/20261203T133040Z-vae-edit-pairs-01/README.md).
+
+### 2026-12-04 — PoseBusters docked-only scoring — prepared and submitted
+
+Retained 55 successfully docked pairs and adopted 23 complete Protenix receipts.
+No scoring ran during preparation. LSF accepted Protenix array 30583289
+for 32 missing pairs, Boltz array 30583290 for 55 pairs and collector 30583292.
+See the [run record](../experiments/binders/posebusters-scoring/runs/20261204T120229Z-posebusters-docked-scores-05/README.md).
+
+### 2026-12-09T11:58:07Z — DBMol VAE shells outside the typical radius — completed and handed off
+
+The [attempt](../experiments/vae/outside-prior/runs/20261209T115424Z-vae-outside-prior-01/README.md) completed 30 decodes on an allocated DTU HPC CPU
+and saved a single verified results JSON. The 2, 5 and 10 standard
+deviation shells contained 7, 1 and 0 RDKit-valid decodes out of 10 each.
+
+### 2026-12-09T12:04:10Z — DBMol VAE shell extension — completed and handed off
+
+The [attempt](../experiments/vae/outside-prior/runs/20261209T120222Z-vae-outside-prior-02/README.md) decoded 140 new samples on allocated DTU HPC CPU
+resources. The combined JSON contains 170 entries, including the original
+30 rows field-for-field. The requested 0.25, 0.5, 1, 2 and 3 standard-deviation
+shells each contain 30 samples.
+
+### 2026-12-09T12:24:07Z — saved VAE latent sampling — completed and handed off
+
+The [collector](../experiments/vae/saved-latent-sampling/runs/20261209T122209Z-vae-saved-rms-01/README.md) saved 50 random observations across ten runs
+and 52 Stage 1 checkpoint observations. The JSON copied locally matched
+the HPC checksum. No model or optimization ran.
+
+### 2026-12-09 — VAE optimized endpoint distance from the prior
+
+Prepared the [endpoint analysis](../experiments/vae/saved-latent-sampling/runs/20261209T150800Z-vae-endpoint-prior-01/README.md) for all 47 complete trajectories. It uses saved checkpoint latents and the frozen encoder. No optimization ran during preparation.
+
+The analysis started at 2026-12-09T15:09:24Z on the existing DTU HPC CPU allocation and completed at 2026-12-09T15:10:13Z. No new job was submitted. All 30 missing best-state vectors were encoded, and the 94-row CSV and summary were copied to the workspace with matching hashes. See the run record for evidence.
+### 2026-12-11T10:32:52Z — PoseBusters experimental controls — completed
+
+CPU search job 30726327 finished at DTU HPC. Verified 55 original rows,
+13 original complexes with pocket-supported controls and 500 distinct new
+targets with binder co-crystals. The result manifests were copied to the
+workspace. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211-bindingdb-controls-03/README.md). No scoring experiment ran.
+
+### 2026-12-11 — Grouped binding-control scoring — prepared and submitted
+
+Selected 351 distinct proteins with one positive and ten negatives each.
+Pilot selection and preparation jobs 30727365 and 30727369 started in
+allocated DTU HPC jobs. Both pilot targets produced Vina scores.
+GPU pilot arrays 30727371 and 30727372 and gate 30727377 were accepted.
+Full arrays 30727386, 30727389 and 30727390 and collector 30727391
+wait on the corresponding dependencies. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Grouped binding-control figures — completed
+
+Verified the collector's 3,861 assignments and plotted the available
+scores in the 351-protein panel. CPU render job 30794064 completed and both
+PNGs were copied to the workspace. No scoring experiment reran for the report.
+
+
+### 2026-12-16 — Grouped binding-control Vina plot scale — completed
+
+CPU render job 30794096 completed at 09:50:31 Copenhagen time. Both PNGs
+were copied to the workspace under `figures/vina-to-zero/`. The Vina display
+ends at 0 kcal/mol, leaving seven above-zero scores outside the displayed range.
+No scoring experiment was rerun. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder rank figure — prepared
+
+Prepared a CPU render of the existing grouped scores, with one rank per
+protein and metric. No scoring experiment ran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder rank figure — completed
+
+CPU render job 30794626 completed at 10:13:51 Copenhagen time. The PNG
+shows seven rank distributions with 159–324 proteins per metric. It was
+copied to the workspace and visually checked. No scoring experiment reran.
+See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder rank histograms — prepared
+
+Prepared a CPU render of the saved ranks as histograms with a uniform
+reference line. No scoring experiment ran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder rank histograms — completed
+
+CPU render job 30794754 completed at 10:19:57 Copenhagen time. The PNG
+shows seven histograms with a 9.1% uniform reference line. It was copied
+to the workspace and visually checked. No scoring experiment reran.
+See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder score gaps — prepared
+
+Prepared a CPU render of the median and strongest-control score gaps from
+available grouped scores. No scoring experiment ran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Within-protein binder score gaps — completed
+
+CPU render job 30795034 completed at 10:31:53 Copenhagen time. The PNG
+with fourteen histograms was copied to the workspace. No scoring
+experiment reran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Binder ensemble rank histograms — prepared
+
+Prepared a CPU render of four weighted rank ensembles from the saved Boltz
+and Vina scores. No scoring experiment ran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-16 — Binder ensemble rank histograms — completed
+
+CPU render job 30795227 completed at 10:45:49 Copenhagen time. The PNG
+compares four weighted ensembles on 112 proteins and 1,093 scored controls.
+It was copied to the workspace and visually checked. No scoring experiment
+reran. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-17 — Grouped panel Protenix-Base rescoring — prepared
+
+Identified the pinned Base checkpoint and an authorized /work3 staging path.
+Prepared to select ligand assignments with saved finite Vina and both Boltz
+scores. No experiment ran. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-17 — Grouped panel Protenix-Base rescoring — pilot submitted
+
+Checkpoint staging job 30817116 verified both Base files in /work3 at
+15:17:24 Copenhagen time. Selected 1,215 eligible assignments across 113
+proteins and submitted A100 pilot 30817730. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-17 — Grouped panel Protenix-Base rescoring — production submitted
+
+Production array 30817771 and collector 30817772 were accepted. Production
+waits on the three-input A100 pilot. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-17 — Protenix-Base work3 cache — verified
+
+Confirmed the normal Mosaic loader can open the pinned work3 checkpoint
+with Hugging Face offline. Loader job 30817775 finished at 15:55:28. The
+A100 pilot was waiting for a GPU slot at handoff. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-22 — Protenix-Base scoring outcome and figure — partial
+
+Collector 30817772 contains two complete Base assignments of the 1,215
+selected. Pilot 30817730 failed with a GPU memory allocation error on the
+largest input. Prepared the explicitly labeled partial Base matrix. No
+model was rerun. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-22 — Partial Base pairwise matrix — rendered
+
+CPU render job 30959783 completed at 09:35:25 Copenhagen time and the
+explicitly labeled partial matrix was copied to the workspace. See the
+[run record](../experiments/binders/protenix-base-rescoring/runs/20261217T141512Z-protenix-base-rescoring-01/README.md).
+
+### 2026-12-22 — Protenix-Base 80 GB ten-protein retry — prepared
+
+Prepared a ten-target subset spanning prepared protein lengths and an
+80 GB A100 request. No model evaluation ran during preparation.
+See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261222T083853Z-base-80gb-ten-proteins-01/README.md).
+
+### 2026-12-22 — Protenix-Base 80 GB ten-protein retry — submitted
+
+Submitted A100-80GB array 30959947 for 110 assignments across ten matched
+proteins, and collector 30959948. All GPU elements were pending at handoff.
+See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261222T083853Z-base-80gb-ten-proteins-01/README.md).
+
+### 2026-12-23 — Protenix-Base 80 GB ten-protein retry — completed
+
+Collector 30959948 completed at 22:05:10 Copenhagen time on 22 December.
+All 110 assignments have all four Base scores. Prepared full-panel and
+matched ten-protein pairwise renders. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261222T083853Z-base-80gb-ten-proteins-01/README.md).
+
+### 2026-12-23 — Base and retry pairwise matrices — rendered
+
+CPU render job 31055688 completed at 10:38:39 Copenhagen time. Both PNGs
+were copied to the workspace. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261222T083853Z-base-80gb-ten-proteins-01/README.md).
+
+### 2026-12-23 — Protenix-Base triangle chunk benchmark — prepared
+
+Prepared three 40 GB A100 arms with chunks of 16, 32 and 64 for the 11
+assignments of Q04609. Reuse 80 GB scores as reference. No model evaluation
+ran during preparation. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261223T094912Z-base-triangle-chunks-01/README.md).
+
+### 2026-12-23 — Protenix-Base triangle chunk benchmark — submitted
+
+Submitted array 31056200 and collector 31056203. All three 40 GB GPU arms
+were pending at handoff. See the [run record](../experiments/binders/protenix-base-rescoring/runs/20261223T094912Z-base-triangle-chunks-01/README.md).
+
+### 2026-12-23 — Experimental affinity comparison — prepared
+
+Prepared a CPU render of exact BindingDB assays versus saved Boltz and Vina
+scores. No model was rerun. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-23 — Experimental affinity comparison — rendered
+
+CPU render job 31057024 completed. The output shows 150 Boltz/assay and
+40 Vina/Kd-derived energy pairs. Both PNG and TSV were copied to the
+workspace. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-23 — Exact affinity binder label — prepared
+
+Verified that all exact-assay rows are positive binders. Prepared a title
+update. No model was rerun. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-23 — Exact affinity binder label — rendered
+
+CPU render job 31057191 completed. The labeled PNG was copied to the
+workspace. See the [run record](../experiments/binders/posebusters-scoring/runs/20261211T105435Z-grouped-binding-controls-01/README.md).
+
+### 2026-12-23 — ChEMBL35 novel control search — prepared
+
+Prepared to inspect public benchmark supplement 18669539 and count strong
+and weak measured protein–ligand pairs with chemical novelty. No model
+evaluation ran. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T104433Z-chembl35-controls-01/README.md).
+
+### 2026-12-23 — ChEMBL35 novel control search — completed
+
+Selected 1,560 strong and 561 weak measurements on 128 matched proteins
+with maximum ChEMBL34 ligand similarity and per-target Tanimoto at most 0.70.
+The CPU analysis completed on an allocated interactive node after LSF
+submission stalled. Candidate tables and summaries were copied locally.
+No model evaluation ran. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T104433Z-chembl35-controls-01/README.md).
+
+### 2026-12-23 — ChEMBL35 control threshold sweep — prepared
+
+Prepared a nine-condition count-only sweep of novelty and weak-affinity
+thresholds. No model evaluation ran. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T111914Z-chembl35-threshold-sweep-01/README.md).
+
+### 2026-12-23 — ChEMBL35 control threshold sweep — completed
+
+All nine conditions finished on an allocated interactive node. Counts
+range from 128 to 229 matched proteins. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T111914Z-chembl35-threshold-sweep-01/README.md).
+
+### 2026-12-23 — ChEMBL35 screening-negative overlap — prepared
+
+Prepared an accession-matched PubChem screening search for the 128 prior
+matched proteins. No model evaluation ran. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T113128Z-chembl35-screening-overlap-01/README.md).
+
+### 2026-12-23 — ChEMBL35 screening-negative overlap — completed
+
+PubChem returned 40 candidate screens for 24 matched proteins with at least
+1,000 inactive CIDs each. Two named benchmark overlaps add BRD4 and IDH1.
+No model evaluation ran. See the [run record](../experiments/binders/chembl35-controls/runs/20261223T113128Z-chembl35-screening-overlap-01/README.md).
+
+### 2026-12-23 — Protenix Base triangle chunk benchmark — partial outcome
+
+31056200[1] ran 11:24:37–12:24:53 CET. Chunk 16 completed all 11 pairs at
+8650 MiB sampled peak with all 44 scores within 0.000021 of the reference.
+Chunk 32 started at 15:24:41 CET. Chunk 64 and the collector were pending
+at handoff. No new experiment ran during the [interim comparison](../experiments/binders/protenix-base-rescoring/runs/20261223T094912Z-base-triangle-chunks-01/README.md).
+
+### 2026-12-23 — Protein MSA scoring — prepared
+
+Updated the [panel and grouped control](../experiments/binders/posebusters-scoring/README.md)
+and [Base rescoring](../experiments/binders/protenix-base-rescoring/README.md)
+drivers to use cached, unpaired ColabFold protein alignments by default.
+Shared sequence-keyed A3M files supply Protenix and Boltz; default depth is
+512 unique rows per sequence. Existing query-only results remain historical
+evidence. The chunk-size comparison explicitly retains its reference protocol.
+No experiment ran and no jobs were submitted.
+
+### 2026-12-23 — Base triangle chunk benchmark — completed comparison
+
+Read the saved HPC summary for chunks 16, 32 and 64. Each completed all
+11 assignments successfully with 8650 MiB peak sampled GPU memory. Elapsed
+times were 3612.67, 3327.41 and 3329.68 seconds respectively. All maximum
+contact differences were below 4.3e-8 and PAE differences below 2.9e-5 Å.
+See the [completed comparison](../experiments/binders/protenix-base-rescoring/runs/20261223T094912Z-base-triangle-chunks-01/README.md).
+No additional model execution ran.
+
+### 2026-12-23 — BRD4–JQ1 protein token padding prepared
+
+Prepared a single Protenix-Base comparison of 0, 1, 5 and 50 masked protein
+positions with fixed JQ1. No experiment ran at preparation.
+See the [run record](../experiments/brd4/protenix-base-protein-padding/runs/20261223T161812Z-brd4-protein-padding-01/README.md).
+
+### 2026-12-23 — BRD4–JQ1 protein token padding submitted
+
+Job 31070651 submitted at 16:20:52 UTC on gpua100 was pending at the
+16:21 UTC handoff. No scores observed. [Attempt and evidence](../experiments/brd4/protenix-base-protein-padding/runs/20261223T161812Z-brd4-protein-padding-01/README.md).
+
+### 2026-12-23 — BRD4–JQ1 protein padding completed
+
+Job 31070651 started 16:25:53 UTC and completed successfully 16:44:55 UTC.
+All four conditions produced scores. Maximum changes in mean contact and
+PAE were 1.64e-7 and 2.48e-5 Å respectively. The score table was copied
+locally and verified. No new experiment ran during review.
+[Results and evidence](../experiments/brd4/protenix-base-protein-padding/runs/20261223T161812Z-brd4-protein-padding-01/README.md).
+
+### 2026-12-23 — BRD4–JQ1 ligand padding prepared
+
+Prepared a fresh unpadded control and 1, 5 and 20 masked ligand slots with
+matched diffusion noise for real atoms. No experiment ran at preparation.
+See the [ligand run record](../experiments/brd4/protenix-base-protein-padding/runs/20261223T171803Z-brd4-ligand-padding-01/README.md).
+
+### 2026-12-23 — BRD4–JQ1 ligand padding submitted
+
+LSF job 31072366 submitted at 17:19:40 UTC to gpua100 remained pending at
+17:19:49 UTC. No scores observed at handoff.
+[Ligand comparison and evidence](../experiments/brd4/protenix-base-protein-padding/runs/20261223T171803Z-brd4-ligand-padding-01/README.md).
+
+### 2026-12-23 — ChEMBL35 padded paired scoring — prepared
+
+Prepared the 0.8 Tanimoto and 10 µM weak threshold panel, one strong and
+one weak ligand per protein, with reference crystal pockets. Use cached
+protein MSAs, chunk 32, masked atom and token padding, a fixed-shape Base
+JIT per size-sorted worker, Boltz-2 and Vina. Staged the source snapshot
+and checked Python syntax. No model evaluation ran during preparation.
+[Run record](../experiments/binders/chembl35-padded-scoring/runs/20261223T175308Z-chembl35-padded-scoring-01/README.md).
+
+### 2026-12-23 — ChEMBL35 padded paired scoring — selected and submitted
+
+Selection completed on HPC with 146 targets and 292 assignments. Submitted
+preparation array 31073546, plan 31073547, Base array 31073549, Boltz array
+31073550, and collector 31073551. First four preparation elements started
+at 17:56 UTC. GPU jobs are dependent on preparation and planning; no model
+scores have been observed. See the [run record](../experiments/binders/chembl35-padded-scoring/runs/20261223T175308Z-chembl35-padded-scoring-01/README.md).
+
+### 2026-12-23 — ChEMBL35 padded paired scoring — five-split revision prepared
+
+User requested five splits. The new attempt reuses preparation job 31073546
+and the selected pairs, with five size-sorted Base and Boltz workers and
+separate output receipts. No new model evaluation ran during preparation.
+[Run record](../experiments/binders/chembl35-padded-scoring/runs/20261223T180134Z-chembl35-padded-scoring-02/README.md).
+
+### 2026-12-23 — ChEMBL35 padded paired scoring — five-split revision submitted
+
+Submitted plan 31073722, five-element Base 31073724, five-element Boltz
+31073726 and collector 31073727. At 18:03 UTC requested cancellation of the
+superseded plan 31073547, Base 31073549, Boltz 31073550 and collector
+31073551. The inherited preparation array 31073546 remained active.
+LSF confirmed all superseded jobs exited and all replacement jobs were pending.
+[Run record](../experiments/binders/chembl35-padded-scoring/runs/20261223T180134Z-chembl35-padded-scoring-02/README.md).

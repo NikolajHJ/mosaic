@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Ibuprofen",
+    "group": "known",
+    "smiles": "CC(C)CC1=CC=C(C=C1)C(C)C(=O)O",
+    "pubchem_cid": 3672
+  },
+  {
+    "name": "Naproxen",
+    "group": "known",
+    "smiles": "COc1ccc2cc(C(C)C(=O)O)ccc2c1",
+    "pubchem_cid": 156391
+  },
+  {
+    "name": "Doxylamine",
+    "group": "known",
+    "smiles": "CC(C1=CC=CC=C1)(C2=CC=CC=N2)OCCN(C)C",
+    "pubchem_cid": 3162
+  },
+  {
+    "name": "Indomethacin",
+    "group": "known",
+    "smiles": "CC1=C(C2=C(N1C(=O)C3=CC=C(C=C3)Cl)C=CC(=C2)OC)CC(=O)O",
+    "pubchem_cid": 3715
+  },
+  {
+    "name": "Fenofibrate",
+    "group": "known",
+    "smiles": "CC(C)OC(=O)C(C)(C)OC1=CC=C(C=C1)C(=O)C2=CC=C(C=C2)Cl",
+    "pubchem_cid": 3339
+  },
+  {
+    "name": "Designed 1",
+    "group": "designed",
+    "smiles": "FC(F)(F)(F)CCCCCCCCCC",
+    "pubchem_cid": null
+  },
+  {
+    "name": "Designed 2",
+    "group": "designed",
+    "smiles": "CN(C)(C)C1CCC(CC1)Oc1ccc(F)cc1",
+    "pubchem_cid": null
+  },
+  {
+    "name": "Designed 3",
+    "group": "designed",
+    "smiles": "CO(C)c1ccc(CCNC(=O)C2CC2)cc1",
+    "pubchem_cid": null
+  },
+  {
+    "name": "Designed 4",
+    "group": "designed",
+    "smiles": "CC(C)(C)(C)c1ccc(C(=O)NCC2CCCCC2)cc1",
+    "pubchem_cid": null
+  },
+  {
+    "name": "Designed 5",
+    "group": "designed",
+    "smiles": "CN(C)(C)Cc1cc(Cl)cc(OC(=O)NC2CCCCC2)c1F",
+    "pubchem_cid": null
+  }
+]

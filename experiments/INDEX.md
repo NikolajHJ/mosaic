@@ -37,3 +37,14 @@ Shared tools: [releases](../scripts/releases/README.md), [evidence](../scripts/e
 ## New Protenix random-initialization chemistry study, 23 October 2026
 
 - [brd4-jq1/protenix-random-chem](brd4-jq1/protenix-random-chem/README.md): one new guarded LR0.3/Dirichlet1 seed17/delayed0.001-to100 run, independent of all saved studies.
+
+## BRD4 Stage 1 VAE
+
+- [brd4/vae-stage1-pocket-half-retry](brd4/vae-stage1-pocket-half-retry/README.md): Compare learning rates 10, 1, and 0.1 with one half-step retry.
+
+## Known binders
+
+- [binders/posebusters-scoring](binders/posebusters-scoring/README.md) scores 100 crystal complexes with Vina, Protenix-Tiny and Boltz-2.
+- [binders/protenix-base-rescoring](binders/protenix-base-rescoring/README.md) adds Protenix-Base readouts for grouped assignments with saved Vina and Boltz scores.
+- [brd4/protenix-base-protein-padding](brd4/protenix-base-protein-padding/README.md) tests whether masking extra protein tokens preserves BRD4–JQ1 scores.
+- [binders/chembl35-padded-scoring](binders/chembl35-padded-scoring/README.md) scores ChEMBL35 strong/weak pairs using fixed-shape, chunked Base with MSA, Boltz and Vina.

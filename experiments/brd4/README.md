@@ -13,5 +13,8 @@ Scientific family index. Each study retains its own question, protocol, configur
 - [BRD4 frozen Boltz-2 affinity optimization](boltz-affinity-10000/README.md): Optimize the frozen detached-context Boltz-2 affinity branch with its separate raw native gradients, contact/affinity interpretation and independent arms.
 - [BRD4 Boltz gradient diagnostics](boltz-gradient-diagnostic/README.md): Investigate failed raw-gradient/finite-difference behavior without promoting a diagnostic or changing the historical native acceptance result.
 - [BRD4 25-slot three-model comparison](three-model-25/README.md): Compare Protenix, Boltz-2 and Boltz-2 plus chemistry from the same declared 25-slot initialization, with independent native readiness and long-run outcomes.
+- [BRD4 VAE single half-step retry](vae-stage1-pocket-half-retry/README.md): Compare three latent learning rates with one half-rate retry on an uphill full step.
+
+- [BRD4–JQ1 protein padding](protenix-base-protein-padding/README.md) compares native and masked Protenix-Base scores.
 
 See the [global experiment index](../INDEX.md) and [agent logbook](../../docs/experiment_ledger.md).
