@@ -1,7 +1,8 @@
 """Unified Automated Cross-Phase Verification & Master Benchmark Summary (`graph_search_v4`).
 
-Reads every finalized 3-oracle JSON across Phases 1..7 directly from `results/` and emits
-consistent top-3 diverse arm summaries so zero numbers are ever manually transcribed or cherry-picked.
+Reads every finalized 3-oracle JSON across Phases 1..8 (including Phase 8 MSA-folded Protenix Base
+3D cross-validation and 6x6 selectivity) directly from `results/` and emits consistent top-3
+diverse arm summaries so zero numbers are ever manually transcribed or cherry-picked.
 """
 from __future__ import annotations
 
@@ -23,6 +24,9 @@ PHASE_FILES = [
     ("Phase 7A (v4.6)", ROOT / "phase7_v46" / "phase7_v46_brics_2seed_final.json"),
     ("Phase 7B (v4.6)", ROOT / "phase7b_v46" / "phase7_v46_brics_2seed_final.json"),
 ]
+PHASE8_MSA = ROOT / "phase8_msa_sel" / "phase8_msa_protenix_3d_audit.json"
+PHASE8_SEL = ROOT / "phase8_msa_sel" / "phase8_selectivity_6x6_v46.json"
+PHASE9_V47 = ROOT / "phase9_v47" / "phase9_v47_oracle_scaling_final.json"
 
 
 def _extract_rows(data: dict) -> list[dict]:
@@ -80,6 +84,38 @@ def main() -> None:
                 f"{phase:18s} {arm:28s} {bud:4d} {m['ipsae']:6.3f} {m['affP']:6.3f} {m['affV']:+6.2f} "
                 f"{m['pxC']:6.3f} {m['vina']:+6.2f} {m['cnn']:6.3f} {m['qed']:5.2f} {m['sa']:5.2f} {m['pb']:5.2f}"
             )
+
+    if PHASE8_MSA.exists():
+        p8 = json.loads(PHASE8_MSA.read_text())
+        g8: dict[tuple[str, str], list[dict]] = defaultdict(list)
+        for r in p8.get("records", []):
+            g8[(str(r["target"]).lower(), str(r["arm"]))].append(r)
+        print("\n==================== PHASE 8: MSA-FOLDED PROTENIX BASE v1.0.0 + 3D CONVERGENCE ====================")
+        print(f"{'Target':9s} {'Arm':18s} {'pLDDT':>6s} {'ipTM':>6s} {'px_pktIP':>8s} {'pxC':>6s} {'pxInPkt':>7s} {'pktLigC':>8s} {'pktJacc':>7s}")
+        for t in ["brd4", "4zzn", "2p15full", "3zmefull", "21er", "9o0z", "9tht", "36en"]:
+            for a in sorted([a for (tt, a) in g8 if tt == t], key=lambda x: (x != "crystal", x)):
+                rs = g8[(t, a)]
+                print(
+                    f"{t:9s} {a:18s} {_mean(rs, ('px_plddt',)):6.1f} {_mean(rs, ('px_iptm',)):6.3f} "
+                    f"{_mean(rs, ('px_pocket_ipsae',)):8.3f} {_mean(rs, ('px_contact_prob',)):6.3f} "
+                    f"{_mean(rs, ('px_in_pocket_frac',)):7.2f} {_mean(rs, ('pkt_aligned_lig_cent_A',)):7.2f}A "
+                    f"{_mean(rs, ('bz_vs_pxmsa_pkt_jacc',)):7.2f}"
+                )
+
+    if PHASE8_SEL.exists():
+        sel = json.loads(PHASE8_SEL.read_text())
+        print("\n==================== PHASE 8: 6x6 CROSS-TARGET SELECTIVITY ====================")
+        for para, pmap in sel.get("paradigms", {}).items():
+            d_ips = []
+            for src_t, info in pmap.items():
+                sc = info["scores"]
+                on_ip = sc[src_t]["ipsae"]
+                off_ip = statistics.mean(v["ipsae"] for k, v in sc.items() if k != src_t)
+                on_ap = sc[src_t]["aff_prob"]
+                off_ap = statistics.mean(v["aff_prob"] for k, v in sc.items() if k != src_t)
+                d_ips.append(on_ip - off_ip)
+                print(f"  {para:12s} | {src_t:8s}: on_ipSAE={on_ip:.3f} dIpSAE={on_ip-off_ip:+.3f} | on_AffP={on_ap:.3f} dAffP={on_ap-off_ap:+.3f}")
+            print(f"  -> {para} mean dIpSAE = {statistics.mean(d_ips):+.3f} ({sum(1 for x in d_ips if x > 0)}/{len(d_ips)} positive)")
 
 
 if __name__ == "__main__":
