@@ -92,6 +92,8 @@ FORBIDDEN_SMARTS_STR = (
     "[CX3](=O)([OX2H1])[NX3]",             # free / N-acyl carbamic acid (spontaneously decarboxylates in water; allows carbamates/amides)
     "[#6;r6;!a]=[#6;r6;!a]-[#7;r6;!a;H1]-[#6;r6;!a;H2]-[#6;r6;!a]=[#6;r6;!a]",  # unstable 1,2-dihydropyridine (0/10000 ZINC FPs)
     "[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]",        # non-aromatic 1,3,5-cycloheptatriene polyene (0/10000 ZINC FPs)
+    "[#16;X4](=[#8])=[#16]",               # thiosulfone S(=O)(=S) mutation artifact (0/10000 ZINC, 0/10 crystals)
+    "[#16;X3](=[#8])[#7]",                 # unstable S(IV) sulfinamide / sulfinyl-urea from sulfonamide =O deletion (1/10000 ZINC, 0/10 crystals; allows sulfonamides S(=O)(=O)N and sulfoxides C-S(=O)-C)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 
