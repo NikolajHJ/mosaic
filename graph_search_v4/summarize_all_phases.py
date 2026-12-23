@@ -23,10 +23,13 @@ PHASE_FILES = [
     ("Phase 6 (v4.5)", ROOT / "phase6_v45" / "phase6_v45_postcutoff_final.json"),
     ("Phase 7A (v4.6)", ROOT / "phase7_v46" / "phase7_v46_brics_2seed_final.json"),
     ("Phase 7B (v4.6)", ROOT / "phase7b_v46" / "phase7_v46_brics_2seed_final.json"),
+    ("Phase 9 (v4.7)", ROOT / "phase9_v47" / "phase9_v47_oracle_scaling_final.json"),
+    ("Phase 9B (v4.8)", ROOT / "phase9b_v48" / "phase9_v47_oracle_scaling_final.json"),
+    ("Phase 10A (v4.9)", ROOT / "phase10a_v49" / "phase9_v47_oracle_scaling_final.json"),
+    ("Phase 10B (v4.9)", ROOT / "phase10b_v49" / "phase9_v47_oracle_scaling_final.json"),
 ]
 PHASE8_MSA = ROOT / "phase8_msa_sel" / "phase8_msa_protenix_3d_audit.json"
 PHASE8_SEL = ROOT / "phase8_msa_sel" / "phase8_selectivity_6x6_v46.json"
-PHASE9_V47 = ROOT / "phase9_v47" / "phase9_v47_oracle_scaling_final.json"
 
 
 def _extract_rows(data: dict) -> list[dict]:
@@ -66,12 +69,12 @@ def main() -> None:
                 "affP": _mean(sub, ("blind_aff_prob", "aff_prob")),
                 "affV": _mean(sub, ("blind_aff_val", "aff_val")),
                 "inPkt": _mean(sub, ("blind_in_pkt_frac", "in_pkt")),
-                "pxC": _mean(sub, ("px_contact_prob", "px_c")),
+                "pxC": _mean(sub, ("px_contact_prob", "px_msa_contact_prob", "px_c")),
                 "vina": _mean(sub, ("vina_2s_mean", "gnina_vina")),
                 "cnn": _mean(sub, ("cnn_score_2s", "gnina_cnn")),
                 "qed": _mean(sub, ("qed",)),
                 "sa": _mean(sub, ("ertl_sa", "sa")),
-                "pb": _mean(sub, ("blind_pb_pass_rate", "pb_pass")),
+                "pb": _mean(sub, ("blind_pb_pass_rate", "pb_pass_rate", "pb_pass")),
                 "n": len(sub),
             }
             by_target[t].append((phase, a, bud, metrics))

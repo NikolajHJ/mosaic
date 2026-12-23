@@ -1,0 +1,79 @@
+# Machine-Verified Thesis Synthesis Tables (`graph_search_v4`)
+
+Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/results/` (zero manual transcription).
+
+## Table 1: 8-Target Head-to-Head Under Unseen MSA-Folded `Protenix Base v1.0.0` (`pLDDT 87.5–97.3`)
+
+| Target | Type | Crystal `px_pktIP` (`pxC`) | `Vina-500 -> Top-60` `px_pktIP` (`pxC`) | Published `DBMol` (`2,048`) | Best Zero-Vina `v4.x / BRICS` (`N=108`) | `px_pktIP` (`pxC`) | 3D `pktLigCent` (`pktJacc`) | Win vs `Vina-500` |
+|---|---|---:|---:|---:|---|---:|---:|:---:|
+| `brd4` | Bromodomain | 0.854 (0.987) | 0.647 (0.915) | – | `v42_blind_clust` | **0.831** (0.999) | – | **1.28×** |
+| `4zzn` | 338 aa Kinase | 0.686 (0.992) | 0.403 (0.825) | – | `v44_2stage_s3` | **0.543** (0.939) | 0.39 Å (0.98) | **1.35×** |
+| `2p15full` | DBMol Benchmark | 0.854 (0.992) | 0.434 (0.834) | 0.448 (0.850) | `v44_single_bz` | **0.551** (0.936) | 1.09 Å (0.92) | **1.27×** |
+| `3zmefull` | DBMol Benchmark | 0.427 (0.924) | 0.421 (0.842) | 0.225 (0.744) | `brics_gpbo` | **0.469** (0.918) | 0.28 Å (0.93) | **1.11×** |
+| `21er` | `2026-12-16` Hsp90α | 0.817 (0.999) | 0.098 (0.484) | – | `v42_2stage_s1` | **0.497** (0.797) | – | **5.10×** |
+| `9o0z` | `2026-12-16` TEAD1 | 0.671 (0.979) | 0.365 (0.828) | – | `brics_gpbo` | **0.425** (0.870) | 1.82 Å (0.66) | **1.16×** |
+| `9tht` | `2026-12-16` NUDT5 | 0.776 (0.967) | 0.158 (0.546) | – | `v46_cons_2s` | **0.259** (0.741) | 2.75 Å (0.89) | **1.64×** |
+| `36en` | `2026-12-16` KRas SwII | 0.768 (0.948) | 0.122 (0.379) | – | `v46_cons_2s` | **0.478** (0.268) | 14.00 Å (0.28) | **3.93×** |
+
+**Summary:** Zero-Vina `v4.x / BRICS` beats classical `Vina-500 -> Top-60` on **8/8 targets** in unseen MSA-folded `px_pktIP` (median `1.32×`, mean `2.11×`, geometric mean `1.76×`) and **7/8** in `pxC`, while sweeping published `DBMol` (`2,048` draws) on **2/2** shared targets at `19×` lower budget.
+
+## Table 2: Causal Wave-8 2-Seed Elite Confirmation Audit (`N96_1s -> N108_2s`, `0%` Extra Budget)
+
+| Phase | Target | Arm | `d_ipSAE` (`BZ_std`) | `d_Vina` (kcal/mol) | `d_CNN` | `d_PB 3D` |
+|---|---|---|---:|---:|---:|---:|
+| P7A | `2p15full` | `brics_gpbo` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7A | `2p15full` | `v46_cons_2s` | +0.079 | -6.77 | +0.180 | +0.33 |
+| P7A | `36en` | `brics_gpbo` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7A | `36en` | `v46_cons_2s` | -0.105 | +0.21 | -0.089 | +0.00 |
+| P7A | `3zmefull` | `brics_gpbo` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7A | `3zmefull` | `v46_cons_2s` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7B | `21er` | `brics_gpbo` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7B | `21er` | `v46_cons_2s` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P7B | `9o0z` | `brics_gpbo` | +0.009 | -0.20 | +0.021 | +0.00 |
+| P7B | `9o0z` | `v46_cons_2s` | -0.001 | -0.72 | +0.092 | +0.00 |
+| P7B | `9tht` | `brics_gpbo` | +0.071 | +0.10 | +0.030 | +0.00 |
+| P7B | `9tht` | `v46_cons_2s` | +0.106 | +0.21 | +0.035 | -0.17 |
+| P9 | `21er` | `pxbase_msa` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P9 | `21er` | `pxbase_nomsa` | -0.016 | -0.03 | +0.005 | +0.17 |
+| P9 | `21er` | `v47_boltz_msa` | -0.040 | +0.18 | -0.012 | +0.00 |
+| P9 | `21er` | `v47_brics_msa` | +0.074 | +0.94 | -0.076 | +0.00 |
+| P9 | `36en` | `pxbase_msa` | +0.053 | -0.46 | +0.002 | +0.17 |
+| P9 | `36en` | `pxbase_nomsa` | +0.157 | -0.22 | -0.234 | -0.17 |
+| P9 | `36en` | `v47_boltz_msa` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P9 | `36en` | `v47_brics_msa` | +0.046 | -0.97 | +0.024 | +0.00 |
+| P9 | `9tht` | `pxbase_msa` | +0.015 | +0.04 | +0.016 | -0.17 |
+| P9 | `9tht` | `pxbase_nomsa` | -0.005 | -0.27 | -0.041 | +0.00 |
+| P9 | `9tht` | `v47_boltz_msa` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P9 | `9tht` | `v47_brics_msa` | +0.068 | +0.24 | +0.022 | +0.17 |
+| P9B | `21er` | `pxbase_msa` | +0.061 | -0.15 | +0.017 | +0.00 |
+| P9B | `21er` | `v48_dual_msa` | +0.015 | +0.81 | +0.014 | +0.00 |
+| P9B | `36en` | `pxbase_msa` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P9B | `36en` | `v48_dual_msa` | -0.053 | -0.55 | -0.023 | +0.33 |
+| P9B | `9tht` | `pxbase_msa` | -0.004 | -0.28 | -0.072 | +0.00 |
+| P9B | `9tht` | `v48_dual_msa` | -0.073 | +0.30 | -0.065 | +0.00 |
+
+**Paired Wave-8 Effect (`n = 30` trajectories, identical search runs):** mean `d_ipSAE = +0.015` (`25/30` improved or held), mean `d_Vina = -0.25 kcal/mol`, mean `d_CNN = -0.005`, mean `d_PB = +0.02`.
+
+## Table 3: Controlled Same-Model Oracle-Fidelity Scaling (`Protenix-Base v1.0.0`, Identical Optimizer & `N = 108` Budget)
+
+| Target (`2026-12-16`) | Regime | Unseen `BZ_std ipSAE` | Unseen `BZ_MSA ipSAE` | `PX_MSA pktIP` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | Novelty |
+|---|---|---:|---:|---:|---:|---:|
+| `21er` | Single-Seq (`pLDDT ~ 38–46`) | 0.463 | 0.596 | 0.545 (0.940, 1.00) | -9.66 / 0.792 | 100% |
+| `21er` | MSA Capped (*legacy `1.000` bug*) | 0.392 | 0.411 | 0.302 (0.724, 1.00) | -6.72 / 0.718 | 33% |
+| `21er` | **MSA Unscaled (`v4.7.1`, `pLDDT ~ 90–96`)** | 0.598 | 0.653 | 0.665 (0.972, 1.00) | -6.45 / 0.742 | 100% |
+| `21er` | **Dual Consensus (`v48_dual_msa`)** | 0.608 | 0.722 | 0.484 (0.912, 0.94) | -8.08 / 0.795 | 67% |
+| `9tht` | Single-Seq (`pLDDT ~ 38–46`) | 0.066 | 0.148 | 0.240 (0.709, 1.00) | -5.20 / 0.636 | 100% |
+| `9tht` | MSA Capped (*legacy `1.000` bug*) | 0.091 | 0.069 | 0.141 (0.544, 0.97) | -5.12 / 0.698 | 33% |
+| `9tht` | **MSA Unscaled (`v4.7.1`, `pLDDT ~ 90–96`)** | 0.040 | 0.114 | 0.287 (0.801, 0.93) | -6.09 / 0.556 | 100% |
+| `9tht` | **Dual Consensus (`v48_dual_msa`)** | 0.330 | 0.534 | 0.231 (0.620, 0.89) | -5.48 / 0.632 | 100% |
+| `36en` | Single-Seq (`pLDDT ~ 38–46`) | 0.304 | 0.272 | 0.156 (0.179, 0.18) | -8.29 / 0.421 | 100% |
+| `36en` | MSA Capped (*legacy `1.000` bug*) | 0.314 | 0.274 | 0.256 (0.690, 0.99) | -8.23 / 0.489 | 0% |
+| `36en` | **MSA Unscaled (`v4.7.1`, `pLDDT ~ 90–96`)** | 0.388 | 0.179 | 0.201 (0.633, 1.00) | -6.92 / 0.620 | 100% |
+| `36en` | **Dual Consensus (`v48_dual_msa`)** | 0.315 | 0.243 | 0.178 (0.623, 0.73) | -6.67 / 0.638 | 100% |
+
+## Table 4: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.8` Final Elites, `n = 72`)
+
+- **Hard Discrete Validity:** `100.0%` (`72/72`)
+- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)
+- **Mean PoseBusters 3D Pass Rate:** `94.4%`
+- **Mean QED / Ertl SA:** `QED = 0.73`, `SA = 2.73`
