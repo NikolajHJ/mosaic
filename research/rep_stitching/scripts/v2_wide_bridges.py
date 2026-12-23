@@ -661,8 +661,8 @@ def fit_bridge(
             {"kind": "linear", "mx": mx.cpu(), "my": my.cpu(), "W": W.cpu()},
         )
 
-    # 6) Fine_Alone & Fine_Blend (Pairwise-difference bridge on nearest anchor pairs, wide_gap_anchors.md §1)
-    if op_name in ("Fine_Alone", "Fine_Blend"):
+    # 6) Fine_Alone, Fine_Alone_BW & Fine_Blend (Pairwise-difference bridge on nearest anchor pairs, wide_gap_anchors.md §1)
+    if op_name in ("Fine_Alone", "Fine_Alone_BW", "Fine_Blend"):
         # Global base (CovMatch_BW_wsrc) for Fine_Blend + source whitening coordinates for neighbor mining
         g_rule = float(d) / float(d + n)
         sol_base = _tune_wsrc_gamma_and_alpha(svd, Yc, sorted(set([0.05, 0.15, 0.35, 0.60, 0.85, 1.0, round(g_rule, 4)])))
@@ -747,8 +747,18 @@ def fit_bridge(
         if op_name == "Fine_Alone":
             W_tot = W_fine_primal
             w_blend = 1.0
+        elif op_name == "Fine_Alone_BW":
+            # Out-of-fold Bures-Wasserstein spread matching of Fine_Alone onto 50k unpaired Sigma_COATI!
+            Y_ho_f = A_raw[ho_mask] @ best_fine["W_r"]
+            Y_ho_fc = Y_ho_f - Y_ho_f.mean(0, keepdim=True)
+            C_hat = (Y_ho_fc.T @ Y_ho_fc) / max(len(Y_ho_fc) - 1, 1)
+            reg_src = min(0.35, float(d_y) / float(d_y + len(Y_ho_fc)))
+            T_bw = _bw_transport_matrix(C_hat, C_tgt, reg_src=reg_src, reg_tgt=1e-4)
+            T_eff = 0.15 * torch.eye(d_y, dtype=torch.float64, device=dev) + 0.85 * T_bw
+            W_tot = W_fine_primal @ T_eff
+            w_blend = 1.0
         else:
-            # Tune blend between global CovMatch_BW_wsrc (or wsrc) and W_fine on held-out local diffs!
+            # Tune blend between global wsrc and W_fine on held-out local diffs, then OOF BW match!
             W_glob_r = svd.V.T @ sol_base["W_lin"]  # [r, d_y]
             pred_g = dX_ho @ W_glob_r
             pred_f = dX_ho @ best_fine["W_r"]
@@ -761,12 +771,12 @@ def fit_bridge(
             )[1]
             w_blend = float(best_w)
             W_comb = (1.0 - w_blend) * sol_base["W_lin"] + w_blend * W_fine_primal
-            # Restore output spread cleanly via Bures-Wasserstein using 50k unpaired Sigma_COATI
-            Y_hat_tr = (svd.U * svd.s[None, :]) @ (svd.V.T @ W_comb)
-            C_hat = (Y_hat_tr.T @ Y_hat_tr) / max(n - 1, 1)
-            reg_src = min(0.35, float(d_y) / float(d_y + n))
+            Y_ho_c = A_raw[ho_mask] @ ((1.0 - w_blend) * W_glob_r + w_blend * best_fine["W_r"])
+            Y_ho_c = Y_ho_c - Y_ho_c.mean(0, keepdim=True)
+            C_hat = (Y_ho_c.T @ Y_ho_c) / max(len(Y_ho_c) - 1, 1)
+            reg_src = min(0.35, float(d_y) / float(d_y + len(Y_ho_c)))
             T_bw = _bw_transport_matrix(C_hat, C_tgt, reg_src=reg_src, reg_tgt=1e-4)
-            T_eff = 0.20 * torch.eye(d_y, dtype=torch.float64, device=dev) + 0.80 * T_bw
+            T_eff = 0.15 * torch.eye(d_y, dtype=torch.float64, device=dev) + 0.85 * T_bw
             W_tot = W_comb @ T_eff
 
         W = W_tot.float()
