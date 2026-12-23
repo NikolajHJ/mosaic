@@ -584,10 +584,10 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
 
-        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_own"):
+        if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own"):
             X_q = self.u_to_xspace(U_opt)
-            is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16")
-            is_fullsoft = dm in ("bank_kalman_fullsoft", "bank_kalman_own")
+            is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft_div")
+            is_fullsoft = dm in ("bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own")
             k_alpha = float(getattr(self, "kalman_alpha", 1.0))
             k_mode = str(getattr(self, "kalman_mode", "linear"))
             s_temp = getattr(self, "softmax_temp", None)
@@ -597,6 +597,8 @@ class UnifiedStitchModel:
                 excl_mask = torch.tensor([s in excl_smis for s in self.bank_smiles], dtype=torch.bool)
             if dm == "bank_kalman_fullsoft":
                 bm = "fullsoft"
+            elif dm == "bank_kalman_fullsoft_div":
+                bm = "fullsoft_div"
             elif dm == "bank_kalman_own":
                 bm = "fullsoft_own"
             elif is_div:

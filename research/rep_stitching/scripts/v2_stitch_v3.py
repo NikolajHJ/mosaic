@@ -955,6 +955,23 @@ class KneeCCA:
             self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = w @ B_sp
             return _kalman_from_s0(s0, u_x)
+        if base_mode == "fullsoft_div":
+            if softmax_temp is not None:
+                v_use = float(softmax_temp)
+            elif getattr(self, "bank_temp", None) is not None:
+                v_use = float(self.bank_temp) * float(temp_scale)
+            else:
+                v_use = float(self.temp) * float(temp_scale)
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            s0 = w @ B_sp
+            k_use = min(max(top_k, 16), len(B_sp))
+            idx = S.topk(k_use, dim=1).indices
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_kalman_from_s0(s0, u_x)]
+            for j in ranks:
+                outs.append(_kalman_from_s0(B_sp[idx[:, j]], u_x))
+            return torch.cat(outs, dim=0)
         if base_mode == "match_all":
             v_use = float(softmax_temp) if softmax_temp is not None else (float(self.temp) * float(temp_scale))
             w = torch.softmax(v_use * S, dim=1)
