@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--output-json", required=True)
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 43, 44])
     ap.add_argument("--batch-size", type=int, default=6)
+    ap.add_argument("--msa-dir", default="", help="Optional directory containing <target>.a3m files; empty = single-sequence mode")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -81,12 +82,18 @@ def main():
         for tgt in targets:
             seq = get_pocket_json(tgt)["protein_sequence"]
             exp_c = exp_crystal_contacts(tgt, cutoff=4.0)
+            msa_val = "empty"
+            if args.msa_dir:
+                cand_msa = Path(args.msa_dir) / f"{tgt}.a3m"
+                if cand_msa.exists() and cand_msa.stat().st_size > 100:
+                    msa_val = str(cand_msa.resolve())
+            print(f"[Target {tgt.upper()}] msa={msa_val}", flush=True)
             uniq_smis = sorted({r["smiles"] for r in rows if r["target"].lower() == tgt})
             for seed in args.seeds:
                 todo = [s for s in uniq_smis if (tgt, s, seed) not in scache]
                 if not todo:
                     continue
-                print(f"\n=== [3-Seed Boltz-2 {tgt.upper()} seed={seed}] todo={len(todo)}/{len(uniq_smis)} ===", flush=True)
+                print(f"\n=== [3-Seed Boltz-2 {tgt.upper()} seed={seed} msa={'ON' if msa_val != 'empty' else 'OFF'}] todo={len(todo)}/{len(uniq_smis)} ===", flush=True)
                 for b_idx in range(0, len(todo), args.batch_size):
                     chunk = todo[b_idx : b_idx + args.batch_size]
                     bdir = work_root / f"{tgt}_s{seed}_b{b_idx}"
@@ -98,7 +105,7 @@ def main():
                         cid2s[cid] = smi
                         y = (
                             "version: 1\nsequences:\n"
-                            f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: empty\n"
+                            f"  - protein:\n      id: A\n      sequence: {seq}\n      msa: {msa_val}\n"
                             f"  - ligand:\n      id: B\n      smiles: '{smi}'\n"
                             "properties:\n  - affinity:\n      binder: B\n"
                         )
