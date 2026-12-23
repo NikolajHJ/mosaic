@@ -1,0 +1,378 @@
+[
+  {
+    "arm": "I22_21ER_N1000_ML3_HybridKalmanDiv16_R11",
+    "config": {
+      "arm_name": "I22_21ER_N1000_ML3_HybridKalmanDiv16_R11",
+      "n_anchors": 1000,
+      "bridge_type": "knee_cca",
+      "gain_mode": "mean",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "decode_mode": "hybrid_kalman_div16",
+      "gp_opt": "exact_span_multi",
+      "apply_fresh": true,
+      "allow_read_search": true,
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.84,
+        0.804,
+        0.804,
+        0.804,
+        0.804
+      ],
+      "w_norm2": 5.39,
+      "temp": 1.0,
+      "oof_prob": 0.9509
+    },
+    "elapsed_s": 727.5,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.832,
+      "mean_ipsae": 0.694,
+      "mean_affp": 0.506,
+      "mean_affv": -0.971,
+      "mean_qed": 0.524,
+      "mean_sa": 3.23,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.4,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.997,
+        "best_J": -2.135,
+        "mean_ipsae": 0.361,
+        "mean_affp": 0.352,
+        "mean_affv": -0.171,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.114,
+        "hybrid": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.535,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.142,
+        "best_J": -1.655,
+        "mean_ipsae": 0.459,
+        "mean_affp": 0.472,
+        "mean_affv": -0.662,
+        "pass3d": 90.0,
+        "rel_norm_bk": 1.219,
+        "hybrid": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.631,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.528,
+        "best_J": -1.667,
+        "mean_ipsae": 0.474,
+        "mean_affp": 0.543,
+        "mean_affv": -0.758,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.343,
+        "hybrid": true
+      }
+    ]
+  },
+  {
+    "arm": "I22_21ER_N1000_ML3_BankKalmanDiv16_R11",
+    "config": {
+      "arm_name": "I22_21ER_N1000_ML3_BankKalmanDiv16_R11",
+      "n_anchors": 1000,
+      "bridge_type": "knee_cca",
+      "gain_mode": "mean",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "decode_mode": "bank_kalman_div16",
+      "gp_opt": "exact_span_multi",
+      "apply_fresh": true,
+      "allow_read_search": true,
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.84,
+        0.804,
+        0.804,
+        0.804,
+        0.804
+      ],
+      "w_norm2": 5.39,
+      "temp": 1.0,
+      "oof_prob": 0.9509
+    },
+    "elapsed_s": 943.0,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.702,
+      "mean_ipsae": 0.708,
+      "mean_affp": 0.6,
+      "mean_affv": -0.906,
+      "mean_qed": 0.521,
+      "mean_sa": 3.29,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.4,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.966,
+        "best_J": -1.846,
+        "mean_ipsae": 0.545,
+        "mean_affp": 0.442,
+        "mean_affv": -0.198,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.228
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.775,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.797,
+        "best_J": -1.335,
+        "mean_ipsae": 0.538,
+        "mean_affp": 0.528,
+        "mean_affv": -0.262,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.38
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.825,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.532,
+        "best_J": -1.631,
+        "mean_ipsae": 0.517,
+        "mean_affp": 0.489,
+        "mean_affv": -0.775,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.364
+      }
+    ]
+  },
+  {
+    "arm": "I22_21ER_N1000_SingleL42_BankKalmanDiv16_R11",
+    "config": {
+      "arm_name": "I22_21ER_N1000_SingleL42_BankKalmanDiv16_R11",
+      "n_anchors": 1000,
+      "bridge_type": "knee_cca",
+      "gain_mode": "mean",
+      "view_mode": "multilayer",
+      "layers": [
+        42
+      ],
+      "decode_mode": "bank_kalman_div16",
+      "gp_opt": "exact_span_multi",
+      "apply_fresh": true,
+      "allow_read_search": true,
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.84,
+        0.806,
+        0.806,
+        0.806,
+        0.806
+      ],
+      "w_norm2": 9.81,
+      "temp": 1.0,
+      "oof_prob": 0.965
+    },
+    "elapsed_s": 784.2,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.695,
+      "mean_ipsae": 0.644,
+      "mean_affp": 0.678,
+      "mean_affv": -1.04,
+      "mean_qed": 0.52,
+      "mean_sa": 3.49,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.426,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.804,
+        "best_J": -2.21,
+        "mean_ipsae": 0.389,
+        "mean_affp": 0.384,
+        "mean_affv": -0.081,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.208
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.591,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.341,
+        "best_J": -1.447,
+        "mean_ipsae": 0.603,
+        "mean_affp": 0.567,
+        "mean_affv": -0.499,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.33
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.797,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.78,
+        "best_J": -1.403,
+        "mean_ipsae": 0.474,
+        "mean_affp": 0.566,
+        "mean_affv": -0.49,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.349
+      }
+    ]
+  },
+  {
+    "arm": "I22_21ER_N3000_ML3_HybridKalmanDiv16_R11",
+    "config": {
+      "arm_name": "I22_21ER_N3000_ML3_HybridKalmanDiv16_R11",
+      "n_anchors": 3000,
+      "bridge_type": "knee_cca",
+      "gain_mode": "mean",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "decode_mode": "hybrid_kalman_div16",
+      "gp_opt": "exact_span_multi",
+      "apply_fresh": true,
+      "allow_read_search": true,
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.923,
+        0.921,
+        0.908,
+        0.897,
+        0.897
+      ],
+      "w_norm2": 9.65,
+      "temp": 0.5,
+      "oof_prob": 0.9973
+    },
+    "elapsed_s": 682.3,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.843,
+      "mean_ipsae": 0.665,
+      "mean_affp": 0.583,
+      "mean_affv": -0.842,
+      "mean_qed": 0.55,
+      "mean_sa": 3.39,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.4,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.508,
+        "best_J": -1.992,
+        "mean_ipsae": 0.448,
+        "mean_affp": 0.365,
+        "mean_affv": -0.337,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.263,
+        "hybrid": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.636,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.65,
+        "best_J": -1.871,
+        "mean_ipsae": 0.561,
+        "mean_affp": 0.473,
+        "mean_affv": -0.397,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.499,
+        "hybrid": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.768,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.127,
+        "best_J": -1.539,
+        "mean_ipsae": 0.483,
+        "mean_affp": 0.541,
+        "mean_affv": -0.57,
+        "pass3d": 80.0,
+        "rel_norm_bk": 1.427,
+        "hybrid": true
+      }
+    ]
+  }
+]
