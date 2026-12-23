@@ -1,0 +1,461 @@
+{
+  "targets": {
+    "21er": {
+      "ref_smiles": "Nc1nc(Cl)c2ncn(Cc3ccc4c(c3)OCO4)c2n1",
+      "seq_len": 209,
+      "modes": {
+        "nomsa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 98.58,
+              "ipsae": 0.8761,
+              "iptm": 0.9935,
+              "aff_prob": 0.8512,
+              "aff_val": -0.4384,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.306,
+              "pkt_ca_rmsd": 0.182,
+              "lig_cen_err": 0.077
+            },
+            "43": {
+              "ok": true,
+              "sec": 100.35,
+              "ipsae": 0.8801,
+              "iptm": 0.9937,
+              "aff_prob": 0.8547,
+              "aff_val": -0.4141,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.29,
+              "pkt_ca_rmsd": 0.175,
+              "lig_cen_err": 0.065
+            },
+            "44": {
+              "ok": true,
+              "sec": 99.53,
+              "ipsae": 0.8839,
+              "iptm": 0.994,
+              "aff_prob": 0.8562,
+              "aff_val": -0.4713,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.308,
+              "pkt_ca_rmsd": 0.186,
+              "lig_cen_err": 0.063
+            }
+          },
+          "ipsae_mean": 0.88,
+          "iptm_mean": 0.9937,
+          "aff_prob_mean": 0.854,
+          "aff_val_mean": -0.4413,
+          "pkt_jacc_exp_mean": 1.0,
+          "prot_ca_rmsd_mean": 0.3013,
+          "pkt_ca_rmsd_mean": 0.181,
+          "lig_cen_err_mean": 0.0683,
+          "sec_mean": 99.4867,
+          "geom_pass_pct": 100.0
+        },
+        "msa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 99.56,
+              "ipsae": 0.8886,
+              "iptm": 0.9942,
+              "aff_prob": 0.9041,
+              "aff_val": -0.624,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.251,
+              "pkt_ca_rmsd": 0.155,
+              "lig_cen_err": 0.087
+            },
+            "43": {
+              "ok": true,
+              "sec": 100.48,
+              "ipsae": 0.8825,
+              "iptm": 0.9938,
+              "aff_prob": 0.9032,
+              "aff_val": -0.5715,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.232,
+              "pkt_ca_rmsd": 0.147,
+              "lig_cen_err": 0.072
+            },
+            "44": {
+              "ok": true,
+              "sec": 100.66,
+              "ipsae": 0.8939,
+              "iptm": 0.9946,
+              "aff_prob": 0.9071,
+              "aff_val": -0.6306,
+              "geom_pass": true,
+              "pkt_jacc_exp": 1.0,
+              "prot_ca_rmsd": 0.249,
+              "pkt_ca_rmsd": 0.159,
+              "lig_cen_err": 0.077
+            }
+          },
+          "ipsae_mean": 0.8883,
+          "iptm_mean": 0.9942,
+          "aff_prob_mean": 0.9048,
+          "aff_val_mean": -0.6087,
+          "pkt_jacc_exp_mean": 1.0,
+          "prot_ca_rmsd_mean": 0.244,
+          "pkt_ca_rmsd_mean": 0.1537,
+          "lig_cen_err_mean": 0.0787,
+          "sec_mean": 100.2333,
+          "geom_pass_pct": 100.0
+        }
+      }
+    },
+    "2p15": {
+      "ref_smiles": "C[C@]12CC[C@@H]3c4ccc(O)cc4CC[C@H]3[C@@H]1CC[C@@]2(O)/C=C/c1ccccc1C(F)(F)F",
+      "seq_len": 242,
+      "modes": {
+        "nomsa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 102.54,
+              "ipsae": 0.7469,
+              "iptm": 0.9719,
+              "aff_prob": 0.5989,
+              "aff_val": -0.8282,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7619,
+              "prot_ca_rmsd": 4.314,
+              "pkt_ca_rmsd": 0.419,
+              "lig_cen_err": 0.306
+            },
+            "43": {
+              "ok": true,
+              "sec": 102.83,
+              "ipsae": 0.5625,
+              "iptm": 0.9185,
+              "aff_prob": 0.6128,
+              "aff_val": -0.8646,
+              "geom_pass": false,
+              "pkt_jacc_exp": 0.6818,
+              "prot_ca_rmsd": 4.364,
+              "pkt_ca_rmsd": 0.697,
+              "lig_cen_err": 1.198
+            },
+            "44": {
+              "ok": true,
+              "sec": 105.01,
+              "ipsae": 0.7627,
+              "iptm": 0.9738,
+              "aff_prob": 0.6028,
+              "aff_val": -0.8414,
+              "geom_pass": false,
+              "pkt_jacc_exp": 0.7619,
+              "prot_ca_rmsd": 4.412,
+              "pkt_ca_rmsd": 0.531,
+              "lig_cen_err": 0.527
+            }
+          },
+          "ipsae_mean": 0.6907,
+          "iptm_mean": 0.9547,
+          "aff_prob_mean": 0.6048,
+          "aff_val_mean": -0.8447,
+          "pkt_jacc_exp_mean": 0.7352,
+          "prot_ca_rmsd_mean": 4.3633,
+          "pkt_ca_rmsd_mean": 0.549,
+          "lig_cen_err_mean": 0.677,
+          "sec_mean": 103.46,
+          "geom_pass_pct": 33.3
+        },
+        "msa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 105.52,
+              "ipsae": 0.8754,
+              "iptm": 0.9885,
+              "aff_prob": 0.9651,
+              "aff_val": -2.7117,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.8571,
+              "prot_ca_rmsd": 0.846,
+              "pkt_ca_rmsd": 0.279,
+              "lig_cen_err": 0.134
+            },
+            "43": {
+              "ok": true,
+              "sec": 106.32,
+              "ipsae": 0.8791,
+              "iptm": 0.9889,
+              "aff_prob": 0.9655,
+              "aff_val": -2.6886,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.8182,
+              "prot_ca_rmsd": 0.89,
+              "pkt_ca_rmsd": 0.308,
+              "lig_cen_err": 0.11
+            },
+            "44": {
+              "ok": true,
+              "sec": 105.19,
+              "ipsae": 0.8801,
+              "iptm": 0.989,
+              "aff_prob": 0.9658,
+              "aff_val": -2.6971,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.8571,
+              "prot_ca_rmsd": 0.846,
+              "pkt_ca_rmsd": 0.277,
+              "lig_cen_err": 0.113
+            }
+          },
+          "ipsae_mean": 0.8782,
+          "iptm_mean": 0.9888,
+          "aff_prob_mean": 0.9655,
+          "aff_val_mean": -2.6991,
+          "pkt_jacc_exp_mean": 0.8441,
+          "prot_ca_rmsd_mean": 0.8607,
+          "pkt_ca_rmsd_mean": 0.288,
+          "lig_cen_err_mean": 0.119,
+          "sec_mean": 105.6767,
+          "geom_pass_pct": 100.0
+        }
+      }
+    },
+    "4zzn": {
+      "ref_smiles": "CNC(=O)c1ccccc1Nc1cc(NC2CCOCC2)ncc1Cl",
+      "seq_len": 338,
+      "modes": {
+        "nomsa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 113.88,
+              "ipsae": 0.7244,
+              "iptm": 0.9873,
+              "aff_prob": 0.7905,
+              "aff_val": -1.3845,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7368,
+              "prot_ca_rmsd": 1.052,
+              "pkt_ca_rmsd": 0.962,
+              "lig_cen_err": 0.441
+            },
+            "43": {
+              "ok": true,
+              "sec": 113.21,
+              "ipsae": 0.7356,
+              "iptm": 0.9879,
+              "aff_prob": 0.7808,
+              "aff_val": -1.3318,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.6842,
+              "prot_ca_rmsd": 0.978,
+              "pkt_ca_rmsd": 0.956,
+              "lig_cen_err": 0.436
+            },
+            "44": {
+              "ok": true,
+              "sec": 114.14,
+              "ipsae": 0.7228,
+              "iptm": 0.987,
+              "aff_prob": 0.7894,
+              "aff_val": -1.3867,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7368,
+              "prot_ca_rmsd": 0.953,
+              "pkt_ca_rmsd": 1.179,
+              "lig_cen_err": 0.504
+            }
+          },
+          "ipsae_mean": 0.7276,
+          "iptm_mean": 0.9874,
+          "aff_prob_mean": 0.7869,
+          "aff_val_mean": -1.3677,
+          "pkt_jacc_exp_mean": 0.7193,
+          "prot_ca_rmsd_mean": 0.9943,
+          "pkt_ca_rmsd_mean": 1.0323,
+          "lig_cen_err_mean": 0.4603,
+          "sec_mean": 113.7433,
+          "geom_pass_pct": 100.0
+        },
+        "msa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 115.7,
+              "ipsae": 0.7322,
+              "iptm": 0.9875,
+              "aff_prob": 0.7023,
+              "aff_val": -1.0333,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7,
+              "prot_ca_rmsd": 1.005,
+              "pkt_ca_rmsd": 0.821,
+              "lig_cen_err": 0.387
+            },
+            "43": {
+              "ok": true,
+              "sec": 115.82,
+              "ipsae": 0.692,
+              "iptm": 0.9848,
+              "aff_prob": 0.7026,
+              "aff_val": -1.0114,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.6842,
+              "prot_ca_rmsd": 0.981,
+              "pkt_ca_rmsd": 0.609,
+              "lig_cen_err": 0.361
+            },
+            "44": {
+              "ok": true,
+              "sec": 115.25,
+              "ipsae": 0.6997,
+              "iptm": 0.9852,
+              "aff_prob": 0.701,
+              "aff_val": -1.0553,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.6667,
+              "prot_ca_rmsd": 1.675,
+              "pkt_ca_rmsd": 1.164,
+              "lig_cen_err": 0.501
+            }
+          },
+          "ipsae_mean": 0.708,
+          "iptm_mean": 0.9858,
+          "aff_prob_mean": 0.702,
+          "aff_val_mean": -1.0333,
+          "pkt_jacc_exp_mean": 0.6836,
+          "prot_ca_rmsd_mean": 1.2203,
+          "pkt_ca_rmsd_mean": 0.8647,
+          "lig_cen_err_mean": 0.4163,
+          "sec_mean": 115.59,
+          "geom_pass_pct": 100.0
+        }
+      }
+    },
+    "36en": {
+      "ref_smiles": "Cc1cc(N)nc(-c2cc3nc(OC[C@@H]4CCCN4C)nc(N(C)C)c3cc2Cl)c1C(F)(F)F",
+      "seq_len": 170,
+      "modes": {
+        "nomsa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 97.24,
+              "ipsae": 0.7736,
+              "iptm": 0.9666,
+              "aff_prob": 0.4542,
+              "aff_val": -0.7579,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.8235,
+              "prot_ca_rmsd": 1.036,
+              "pkt_ca_rmsd": 0.702,
+              "lig_cen_err": 0.396
+            },
+            "43": {
+              "ok": true,
+              "sec": 96.71,
+              "ipsae": 0.7718,
+              "iptm": 0.9661,
+              "aff_prob": 0.4493,
+              "aff_val": -0.6922,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.8125,
+              "prot_ca_rmsd": 0.961,
+              "pkt_ca_rmsd": 0.566,
+              "lig_cen_err": 0.308
+            },
+            "44": {
+              "ok": true,
+              "sec": 97.95,
+              "ipsae": 0.7616,
+              "iptm": 0.9642,
+              "aff_prob": 0.4347,
+              "aff_val": -0.7553,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7368,
+              "prot_ca_rmsd": 0.769,
+              "pkt_ca_rmsd": 1.373,
+              "lig_cen_err": 0.344
+            }
+          },
+          "ipsae_mean": 0.769,
+          "iptm_mean": 0.9656,
+          "aff_prob_mean": 0.4461,
+          "aff_val_mean": -0.7351,
+          "pkt_jacc_exp_mean": 0.7909,
+          "prot_ca_rmsd_mean": 0.922,
+          "pkt_ca_rmsd_mean": 0.8803,
+          "lig_cen_err_mean": 0.3493,
+          "sec_mean": 97.3,
+          "geom_pass_pct": 100.0
+        },
+        "msa": {
+          "n_ok": 3,
+          "per_seed": {
+            "42": {
+              "ok": true,
+              "sec": 98.06,
+              "ipsae": 0.8177,
+              "iptm": 0.9738,
+              "aff_prob": 0.833,
+              "aff_val": -1.5269,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7222,
+              "prot_ca_rmsd": 0.542,
+              "pkt_ca_rmsd": 0.541,
+              "lig_cen_err": 0.297
+            },
+            "43": {
+              "ok": true,
+              "sec": 97.55,
+              "ipsae": 0.8326,
+              "iptm": 0.976,
+              "aff_prob": 0.8311,
+              "aff_val": -1.5124,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7222,
+              "prot_ca_rmsd": 0.556,
+              "pkt_ca_rmsd": 0.455,
+              "lig_cen_err": 0.247
+            },
+            "44": {
+              "ok": true,
+              "sec": 97.38,
+              "ipsae": 0.8221,
+              "iptm": 0.9742,
+              "aff_prob": 0.8302,
+              "aff_val": -1.5146,
+              "geom_pass": true,
+              "pkt_jacc_exp": 0.7222,
+              "prot_ca_rmsd": 0.562,
+              "pkt_ca_rmsd": 0.522,
+              "lig_cen_err": 0.286
+            }
+          },
+          "ipsae_mean": 0.8241,
+          "iptm_mean": 0.9747,
+          "aff_prob_mean": 0.8314,
+          "aff_val_mean": -1.518,
+          "pkt_jacc_exp_mean": 0.7222,
+          "prot_ca_rmsd_mean": 0.5533,
+          "pkt_ca_rmsd_mean": 0.506,
+          "lig_cen_err_mean": 0.2767,
+          "sec_mean": 97.6633,
+          "geom_pass_pct": 100.0
+        }
+      }
+    }
+  },
+  "elapsed_s": 2503.1
+}
