@@ -210,7 +210,17 @@ def extract_one_chunk(
     # Preserve exact input order within chunk
     ordered_smis = list(id2s.values())
     ok_mask = torch.tensor([s in z_pl_map for s in ordered_smis], dtype=torch.bool)
-    first_ok = next(s for s in ordered_smis if s in z_pl_map)
+    first_ok = next((s for s in ordered_smis if s in z_pl_map), None)
+    if first_ok is None:
+        return {
+            "chunk_id": meta["chunk_id"],
+            "smiles": ordered_smis,
+            "ok_mask": ok_mask,
+            "z_pl": torch.zeros((len(ordered_smis), 0), dtype=torch.float16),
+            "s_pkt": torch.zeros((len(ordered_smis), 0), dtype=torch.float16),
+            "s_lig": torch.zeros((len(ordered_smis), 0), dtype=torch.float16),
+            "c_mean": torch.zeros((len(ordered_smis),), dtype=torch.float32),
+        }
     d_zpl = z_pl_map[first_ok].numel()
     d_sp = s_pkt_map[first_ok].numel()
     d_sl = s_lig_map[first_ok].numel()

@@ -248,9 +248,11 @@ def optimize_gp_starts(
     med_step = float(torch.median(d2[d2 > 0]).item()) if (d2 > 0).any() else 1.0
     max_move = max_radius * med_step
     X = X0.clone().requires_grad_(True)
-    if opt_mode == "exact_span":
+    if opt_mode in ("exact_span", "exact_span_multi"):
         step_size = (max_move / max(steps, 1)) * 1.8
-        for _ in range(steps):
+        snaps = []
+        snap_steps = {max(1, int(steps * 0.25)), max(2, int(steps * 0.55)), steps} if opt_mode == "exact_span_multi" else set()
+        for st in range(1, steps + 1):
             mu, sd = gp.predict(X)
             obj = (mu + kappa * sd).sum()
             grad = torch.autograd.grad(obj, X)[0]
@@ -260,7 +262,9 @@ def optimize_gp_starts(
                 delta = X - X0
                 dn = delta.norm(dim=1, keepdim=True).clamp_min(1e-8)
                 X.copy_(X0 + delta * (dn.clamp(max=max_move) / dn))
-        return X.detach()
+                if st in snap_steps:
+                    snaps.append(X.detach().clone())
+        return torch.cat(snaps, dim=0) if snaps else X.detach()
 
     opt = torch.optim.Adam([X], lr=lr * max(med_step / max(math.sqrt(X.shape[1]), 1.0), 1e-3))
     for _ in range(steps):
@@ -351,7 +355,10 @@ def decode_clean_pool(
     seed: int = 0,
     clamp_norms: bool = True,
 ) -> list[dict]:
-    if clamp_norms:
+    if clamp_norms == "soft":
+        rn = Z_hat.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        Zb = Z_hat * (rn.clamp(min=0.90 * n_lo, max=1.08 * n_hi) / rn)
+    elif clamp_norms:
         rn = Z_hat.norm(dim=1, keepdim=True).clamp_min(1e-6)
         Zb = Z_hat * (rn.clamp(min=n_lo, max=n_hi) / rn)
     else:
@@ -677,6 +684,8 @@ def run_active_arm(
     step_mode = str(arm_cfg.get("step_mode", "unit_clipped"))
     gp_opt = str(arm_cfg.get("gp_opt", "adam"))
     gp_space = str(arm_cfg.get("gp_space", "full"))  # 'full' or 'bridge_subspace' (low-dim GP lifted to full 20k!)
+    diverse_starts = bool(arm_cfg.get("diverse_starts", False))
+    max_radius = float(arm_cfg.get("max_radius", 2.2))
     use_unpaired = bool(arm_cfg.get("use_unpaired_sigma", True))
     arm_label = arm_cfg["arm_name"]
 
@@ -694,11 +703,72 @@ def run_active_arm(
     bname = f"bridge_{target}_{selector}_N{n_a}_{dim_mode}_{op_name}_u{int(use_unpaired)}.pt"
     bdir_alt = work_dir.parent / "bridges"
     bridge_cache_p = (bdir_alt / bname) if (bdir_alt / bname).exists() else (work_dir / bname)
-    if bridge_cache_p.exists():
+    if bridge_cache_p.exists() and not arm_cfg.get("transfer_src_pt"):
         saved = torch.load(bridge_cache_p, map_location="cpu", weights_only=False)
         tfm = saved["tfm"]
         bridge = rebuild_bridge_from_state(saved["bridge_state"], device=torch.device("cpu"))
         bridge_meta = saved["bridge_meta"]
+    elif arm_cfg.get("transfer_src_pt"):
+        # Direction D: Cross-Pocket Transfer-Residual Bridge T_0(s_lig; src 8k disjoint) + Delta_T(U_full; tgt N)!
+        # Folds EXACTLY into one linear operator W_total [D_full, 256] compatible with DirectGlobal & exact_span_multi!
+        from v2_wide_bridges import _bw_transport_matrix, _solve_wsrc_loo_given_gamma, ClosedFormBridge
+        trunks_src = torch.load(Path(arm_cfg["transfer_src_pt"]), map_location="cpu", weights_only=False)
+        ok_s = trunks_src["ok_mask"].numpy()
+        ok_t = trunks["ok_mask"].numpy()
+        # Strictly molecule-disjoint: source prior uses rand_10k[2000:10000], target uses rand_10k[:n_a]!
+        rand_shared = [p for p in trunks["rand_10k_union_pos"] if ok_s[p] and ok_t[p]]
+        src_pos = rand_shared[2000:10000]
+        pos = rand_shared[:n_a]
+        bidx_s = [trunks_src["bank_indices"][p] for p in src_pos]
+        bidx = [bank_idx[p] for p in pos]
+        # Fit source s_lig (768-d) prior T_0
+        Sl_s = trunks_src["s_lig"][src_pos].float()
+        mu_s0 = Sl_s.mean(0, keepdim=True)
+        s_s0 = max(float((Sl_s - mu_s0).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+        U_s0 = (Sl_s - mu_s0) / s_s0
+        Y_s0 = Z_50k[bidx_s]
+        br_s0 = fit_bridge("wsrc_tuned", U_s0, Y_s0, mu_coati=mu_coati, Sigma_coati=Sigma_coati)
+        W_0 = br_s0.state["W"].double()  # [768, 256]
+        # Fit target full_raw transform & residual Delta_T on target N anchors
+        tfm = fit_pocket_feature_transform(
+            trunks["z_pl"][pos], trunks["s_pkt"][pos], trunks["s_lig"][pos], trunks["c_mean"][pos],
+            dim_mode="full_raw", device=torch.device("cpu"),
+        )
+        U_tr = tfm.transform_blocks(trunks["z_pl"][pos], trunks["s_pkt"][pos], trunks["s_lig"][pos], trunks["c_mean"][pos])
+        Y_tr = Z_50k[bidx]
+        svd = compute_anchor_svd(U_tr)
+        Yc = Y_tr.double() - Y_tr.double().mean(0, keepdim=True)
+        my_t = Y_tr.double().mean(0, keepdim=True)
+        # Centered prior prediction on target anchors (exact linear action on U_tr[:, -769:-1]!)
+        W_0_in_u = (tfm.s_sl / s_s0) * W_0  # [768, 256]
+        Pc_t = (U_tr[:, -769:-1].double() - svd.mu_x[:, -769:-1]) @ W_0_in_u
+        best_wp = None
+        for wp in (0.25, 0.50, 0.75, 0.90, 1.0):
+            sol_r = _solve_wsrc_loo_given_gamma(svd, Yc - wp * Pc_t, gamma=1.0)
+            mse = float(((Yc - (wp * Pc_t + sol_r["loo_pred_c"])) ** 2).sum().item())
+            if best_wp is None or mse < best_wp["mse"]:
+                best_wp = {"mse": mse, "wp": wp, "sol": sol_r}
+        wp, sol_r = best_wp["wp"], best_wp["sol"]
+        W_tot = sol_r["W_lin"].clone()
+        W_tot[-769:-1, :] += wp * W_0_in_u
+        if op_name.endswith("_BW"):
+            Y_oof = wp * Pc_t + sol_r["loo_pred_c"]
+            C_oof = ((Y_oof - Y_oof.mean(0)).T @ (Y_oof - Y_oof.mean(0))) / max(n_a - 1, 1)
+            C_tgt = Sigma_coati.double() if use_unpaired else ((Yc.T @ Yc) / max(n_a - 1, 1))
+            T_bw = _bw_transport_matrix(C_oof, C_tgt, reg_src=min(0.35, 256.0 / (256.0 + n_a)), reg_tgt=1e-4)
+            cm_blend = 0.65 if n_a <= 64 else 0.85
+            T_eff = (1.0 - cm_blend) * torch.eye(256, dtype=torch.float64) + cm_blend * T_bw
+            W_tot = W_tot @ T_eff
+        W_f = W_tot.float()
+        mx_f = svd.mu_x.float()
+        my_f = my_t.float()
+        bridge = ClosedFormBridge(
+            op_name,
+            lambda Uq, _W=W_f, _mx=mx_f, _my=my_f: _my.to(Uq.device) + (Uq.float() - _mx.to(Uq.device)) @ _W.to(Uq.device),
+            {"transfer_src": str(arm_cfg["transfer_src_pt"]), "wp": wp, "n_src": len(src_pos), "n_tgt": n_a},
+            {"kind": "linear", "mx": mx_f.cpu(), "my": my_f.cpu(), "W": W_f.cpu()},
+        )
+        bridge_meta = bridge.meta
     else:
         pos = select_anchor_positions(trunks, selector, n_a)
         bidx = [bank_idx[p] for p in pos]
@@ -757,13 +827,36 @@ def run_active_arm(
             H_f = torch.cat([U_f / u_rms, (Z_f / z_rms) * gamma_z], dim=1)
         gp_H = SimpleRBFGP(H_f, y_f)
 
-        # Select top-8 diverse folded anchors by J
+        # Select top-8 folded anchors by J (optionally scaffold-diverse Tanimoto <= 0.65 to prevent single-scaffold lock-in!)
         order = torch.argsort(y_f, descending=True).tolist()
-        anc_idx = order[: min(8, len(order))]
+        if diverse_starts:
+            anc_idx, anc_fps = [], []
+            for ii in order:
+                m_i = Chem.MolFromSmiles(valid_f[ii]["smiles"])
+                fp_i = mfg.GetFingerprint(m_i) if m_i is not None else None
+                if fp_i is not None and any(DataStructs.TanimotoSimilarity(fp_i, pf) > 0.65 for pf in anc_fps):
+                    continue
+                anc_idx.append(ii)
+                if fp_i is not None:
+                    anc_fps.append(fp_i)
+                if len(anc_idx) >= 8:
+                    break
+            for ii in order:
+                if len(anc_idx) >= min(8, len(order)):
+                    break
+                if ii not in anc_idx:
+                    anc_idx.append(ii)
+        else:
+            anc_idx = order[: min(8, len(order))]
         H_anc = H_f[anc_idx]
         U_anc = U_f[anc_idx]
         Z_anc = Z_f[anc_idx]
-        H_opt = optimize_gp_starts(gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=2.2, opt_mode=gp_opt)
+        H_opt = optimize_gp_starts(gp_H, H_anc, steps=80, lr=0.06, kappa=0.35, max_radius=max_radius, opt_mode=gp_opt)
+        n_rep = max(1, H_opt.shape[0] // H_anc.shape[0])
+        H_anc_r = H_anc.repeat(n_rep, 1)
+        U_anc_r = U_anc.repeat(n_rep, 1)
+        Z_anc_r = Z_anc.repeat(n_rep, 1)
+        anc_idx_r = anc_idx * n_rep
         d_u_gp = H_f.shape[1] - Z_f.shape[1]
         if gp_space == "bridge_subspace":
             # Lift optimal displacement in centered bridge-subspace back to full 20.6k U_opt cleanly!
@@ -774,18 +867,18 @@ def run_active_arm(
             tr_gp = max(float(G_gp.diagonal().mean().item()), 1e-6)
             w_d = torch.linalg.solve(
                 G_gp + 1e-2 * tr_gp * torch.eye(len(U_gp_f), dtype=torch.float32),
-                U_gp_ctr @ (U_gp_opt - U_gp_f[anc_idx]).T,
+                U_gp_ctr @ (U_gp_opt - U_gp_f[anc_idx_r]).T,
             ).T
-            U_opt = U_anc + w_d @ U_f_ctr
+            U_opt = U_anc_r + w_d @ U_f_ctr
         else:
             U_opt = H_opt[:, :d_u_gp] * u_rms
-        dZ_chem_raw = (H_opt[:, d_u_gp:] - H_anc[:, d_u_gp:]) * (z_rms / gamma_z)
+        dZ_chem_raw = (H_opt[:, d_u_gp:] - H_anc_r[:, d_u_gp:]) * (z_rms / gamma_z)
 
         # Generate proposals according to anchor_mode x step_mode!
         if anchor_mode == "direct_global":
             # Direction C: NO Z_anc local-delta anchoring — jump straight to T(U_opt)!
             Z_glob = bridge(U_opt).float()
-            if step_mode == "native_unclipped":
+            if step_mode in ("native_unclipped", "soft_native"):
                 # Decode direct global predictions plus slight chem-tangent nudges
                 Z_props = torch.cat([Z_glob, Z_glob + 0.25 * dZ_chem_raw, Z_glob + 0.50 * dZ_chem_raw], dim=0)
             else:
@@ -802,11 +895,11 @@ def run_active_arm(
             step_diag = {"rel_norm_grel": round(float(Z_props.norm(dim=1).mean().item() / max(bank["norm_stats"]["mean"], 1e-6)), 3)}
 
         else:  # local_delta
-            dZ_fold_raw = (bridge(U_opt) - bridge(U_anc)).float()
+            dZ_fold_raw = (bridge(U_opt) - bridge(U_anc_r)).float()
             beta_chem = 0.50
             if step_mode == "unit_clipped":
                 dZ_step = F.normalize(F.normalize(dZ_fold_raw, dim=1) + beta_chem * F.normalize(dZ_chem_raw, dim=1), dim=1)
-                Z_props = torch.cat([Z_anc + (a * z_step_scale) * dZ_step for a in (0.45, 0.85, 1.30)], dim=0)
+                Z_props = torch.cat([Z_anc_r + (a * z_step_scale) * dZ_step for a in (0.45, 0.85, 1.30)], dim=0)
             elif step_mode == "mag_pres":
                 rms_f = dZ_fold_raw.norm(dim=1).mean().clamp_min(1e-6)
                 rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
@@ -814,11 +907,11 @@ def run_active_arm(
                 dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
                 vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
                 dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
-                Z_props = torch.cat([Z_anc + (a * z_step_scale) * dZ_step for a in (0.45, 0.85, 1.30)], dim=0)
-            elif step_mode == "native_unclipped":
+                Z_props = torch.cat([Z_anc_r + (a * z_step_scale) * dZ_step for a in (0.45, 0.85, 1.30)], dim=0)
+            elif step_mode in ("native_unclipped", "soft_native"):
                 # True native displacement magnitude directly from the bridge!
                 dZ_comb = dZ_fold_raw + 0.35 * dZ_chem_raw
-                Z_props = torch.cat([Z_anc + a * dZ_comb for a in (0.50, 1.00, 1.50)], dim=0)
+                Z_props = torch.cat([Z_anc_r + a * dZ_comb for a in (0.50, 1.00, 1.50)], dim=0)
             else:
                 raise ValueError(f"Unknown step_mode: {step_mode}")
             step_diag = {
@@ -827,7 +920,7 @@ def run_active_arm(
             }
 
         # Decode clean novel medchem pool on CPU + also allow native chem exploration (like JointTangentAPTS)
-        clamp_dec = (step_mode != "native_unclipped")
+        clamp_dec = "soft" if step_mode == "soft_native" else (step_mode != "native_unclipped")
         cands = decode_clean_pool(
             enc, tok, Z_props, n_lo, n_hi, z_std, excl_arm, pcat, bcat, mfg,
             device="cpu", target_n=40, seed=1000 * rd + abs(hash(arm_label)) % 997,

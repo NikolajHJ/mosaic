@@ -293,7 +293,7 @@ def _bw_transport_matrix(
 # Exact LOO Solvers for PlainRidge & wsrc (Whitened-Source Ridge)
 # ---------------------------------------------------------------------------
 
-ALPHA_GRID = [10.0 ** (-3.5 + 0.5 * i) for i in range(14)]  # 3e-4 .. 1e+3
+ALPHA_GRID = [10.0 ** (-3.5 + 0.5 * i) for i in range(16)]  # 3e-4 .. 1e+4
 
 
 @torch.no_grad()
@@ -311,15 +311,20 @@ def _solve_wsrc_loo_given_gamma(
     tr_scale = float(s_tilde2.sum().item()) / float(n)
     UtY = svd.U.T @ Yc  # [r, d_y]
     U2 = svd.U * svd.U  # [n, r]
+    # Exact orthogonal leverage residual: 1 - 1/n - sum_k U_ik^2 (== 0 when r = n-1, > 0 when n > d).
+    # Computing 1 - h_total directly via (1 - filt) = a / (s_tilde2 + a) avoids both the missing 1/n intercept
+    # leverage bug AND catastrophic cancellation as alpha -> 0 when n <= d!
+    base_orth = (1.0 - (1.0 / float(n)) - U2.sum(1)).clamp_min(0.0)
     tot_var = float((Yc * Yc).sum().item())
 
     best = None
     for a_rel in alpha_grid:
         a = a_rel * tr_scale
         filt = s_tilde2 / (s_tilde2 + a)  # [r]
+        one_minus_filt = a / (s_tilde2 + a)  # [r]
         Yhat = svd.U @ (filt[:, None] * UtY)
-        h = (U2 @ filt).clamp(max=1.0 - 1e-6)  # exact hat matrix diagonal
-        loo_err = (Yc - Yhat) / (1.0 - h)[:, None]
+        one_minus_h = (base_orth + (U2 @ one_minus_filt)).clamp_min(1e-10)
+        loo_err = (Yc - Yhat) / one_minus_h[:, None]
         mse = float((loo_err * loo_err).sum().item())
         if best is None or mse < best["mse"]:
             best = {
@@ -337,6 +342,49 @@ def _solve_wsrc_loo_given_gamma(
     W_lin = svd.V @ coef  # [d, d_y]
     best["W_lin"] = W_lin
     return best
+
+
+@torch.no_grad()
+def _tune_wsrc_gamma_and_alpha(
+    svd: AnchorSVD,
+    Yc: torch.Tensor,
+    gamma_grid: list[float],
+    alpha_grid: list[float] = ALPHA_GRID,
+):
+    """Leak-free gamma selection via 20% held-out split (prevents Sigma_X leverage leakage when n <= d), then full refit."""
+    n, d = svd.n, svd.d
+    dev = Yc.device
+    if n >= 3 * d:
+        # When n >> d, Sigma_X is tightly estimated so exact analytical LOO across gamma has negligible leakage.
+        return min((_solve_wsrc_loo_given_gamma(svd, Yc, gamma=g, alpha_grid=alpha_grid) for g in gamma_grid), key=lambda s: s["mse"])
+    rng = np.random.default_rng(20261222)
+    perm = rng.permutation(n)
+    n_ho = min(max(4, min(500, n // 5)), max(1, n - 4))
+    ho_idx = torch.from_numpy(perm[:n_ho]).to(dev)
+    fi_idx = torch.from_numpy(perm[n_ho:]).to(dev)
+    A_all = svd.U * svd.s[None, :]  # exact r-dim centered coordinates [n, r]
+    A_fi = A_all[fi_idx]
+    A_ho = A_all[ho_idx]
+    A_ho_c = A_ho - A_fi.mean(0, keepdim=True)
+    Y_fi_mu = Yc[fi_idx].mean(0, keepdim=True)
+    Y_fi_c = Yc[fi_idx] - Y_fi_mu
+    Y_ho_c = Yc[ho_idx] - Y_fi_mu
+    svd_fi = compute_anchor_svd(A_fi)
+    # Use full original ambient dimension d for consistent lam_bar scaling!
+    svd_fi = AnchorSVD(
+        mu_x=svd_fi.mu_x, U=svd_fi.U, s=svd_fi.s, V=svd_fi.V,
+        n=svd_fi.n, d=d, lam=svd_fi.lam, lam_bar=float(svd_fi.lam.sum().item()) / float(d),
+    )
+    best_g = gamma_grid[0]
+    best_ho_mse = float("inf")
+    for g in gamma_grid:
+        s_g = _solve_wsrc_loo_given_gamma(svd_fi, Y_fi_c, gamma=g, alpha_grid=alpha_grid)
+        Yhat_ho = A_ho_c @ s_g["W_lin"]
+        ho_mse = float(((Y_ho_c - Yhat_ho) ** 2).sum().item())
+        if ho_mse < best_ho_mse:
+            best_ho_mse = ho_mse
+            best_g = g
+    return _solve_wsrc_loo_given_gamma(svd, Yc, gamma=best_g, alpha_grid=alpha_grid)
 
 
 # ---------------------------------------------------------------------------
@@ -440,15 +488,11 @@ def fit_bridge(
             {"kind": "linear", "mx": mx.cpu(), "my": my.cpu(), "W": W.cpu()},
         )
 
-    # 3) wsrc_tuned (LOO-tuned whitening shrinkage gamma + Ridge alpha)
+    # 3) wsrc_tuned (held-out tuned whitening shrinkage gamma + exact LOO Ridge alpha)
     if op_name == "wsrc_tuned":
         g_rule = float(d) / float(d + n)
-        gamma_grid = sorted(set([0.02, 0.05, 0.10, 0.20, 0.35, 0.50, 0.70, 0.85, round(g_rule, 4)]))
-        best = None
-        for g in gamma_grid:
-            s_g = _solve_wsrc_loo_given_gamma(svd, Yc, gamma=g)
-            if best is None or s_g["mse"] < best["mse"]:
-                best = s_g
+        gamma_grid = sorted(set([0.05, 0.15, 0.30, 0.50, 0.70, 0.85, 0.95, 1.0, round(g_rule, 4)]))
+        best = _tune_wsrc_gamma_and_alpha(svd, Yc, gamma_grid)
         W = best["W_lin"].float()
         mx = svd.mu_x.float()
         my = mu_y.float()
@@ -477,8 +521,8 @@ def fit_bridge(
             cm_blend = 0.85
         else:
             g_rule = float(d) / float(d + n)
-            gamma_grid = sorted(set([0.05, 0.15, 0.30, 0.50, 0.75, round(g_rule, 4)]))
-            sol = min((_solve_wsrc_loo_given_gamma(svd, Yc, gamma=g) for g in gamma_grid), key=lambda s: s["mse"])
+            gamma_grid = sorted(set([0.05, 0.15, 0.30, 0.50, 0.75, 0.90, 1.0, round(g_rule, 4)]))
+            sol = _tune_wsrc_gamma_and_alpha(svd, Yc, gamma_grid)
             cm_blend = 1.0 if op_name == "CovMatch_BW_wsrc_full" else 0.85
 
         # CRITICAL UPGRADE: measure predicted covariance from exact LOO out-of-fold predictions!
@@ -526,7 +570,7 @@ def fit_bridge(
         # (exact standing_t2i.md / t2i_unshrunk.py rule; consensus/CCA needs stronger whitening than d/(d+n)!)
         rng = np.random.default_rng(20261222)
         perm = rng.permutation(n)
-        n_ho = max(32, min(500, n // 5))
+        n_ho = min(max(4, min(500, n // 5)), max(1, n - 4))
         ho_idx = torch.from_numpy(perm[:n_ho]).to(dev)
         fi_idx = torch.from_numpy(perm[n_ho:]).to(dev)
 
@@ -542,18 +586,19 @@ def fit_bridge(
 
         # Eigen-decompose A_fi_c once for fast gamma_x sweep
         svd_fi = compute_anchor_svd(A_fi)
-        # Note: pass full d for proper shrinkage scaling!
-        lam_bar_fi = float((svd_fi.lam.sum().item())) / float(d)
+        # Scale-consistent Tikhonov CCA whitener: ell = lam + tau * lam_bar_r >= lam ALWAYS!
+        # Guarantees 0 <= lam / ell <= 1 -> 0 <= rho_k <= 1 even when n << d (e.g. N=256, d=20609).
+        lam_bar_fi = float(svd_fi.lam.sum().item()) / float(min(len(fi_idx), d))
         g_rule = float(d) / float(d + n)
-        # Stronger whitening grid as noted by Oscar (including >= d/(d+n) up to 0.95!)
-        gamma_grid = sorted(set([0.10, 0.25, 0.45, 0.65, 0.80, 0.90, 0.95, round(g_rule, 4)]))
+        gamma_grid = sorted(set([0.05, 0.15, 0.30, 0.50, 0.70, 0.85, 0.92, min(0.95, round(g_rule, 4))]))
         k_grid = [k for k in (32, 64, 96, 128, 160, 192, 224, 256) if k <= min(svd_fi.U.shape[1], d_y)]
         if not k_grid:
             k_grid = [min(svd_fi.U.shape[1], d_y)]
 
         best = None
         for gx in gamma_grid:
-            ell_f = ((1.0 - gx) * svd_fi.lam + gx * lam_bar_fi).clamp_min(1e-12 * max(lam_bar_fi, 1e-12))
+            tau = gx / max(1.0 - gx, 1e-4)
+            ell_f = (svd_fi.lam + tau * lam_bar_fi).clamp_min(1e-12 * max(lam_bar_fi, 1e-12))
             s_tf = svd_fi.s / ell_f.sqrt()
             Xw_f = svd_fi.U * s_tf[None, :]  # in svd_fi.V basis: (A_fi_c @ V_f) * ell_f^-1/2
             M = (Xw_f.T @ Y_fi) / float(len(fi_idx))  # [r_f, d_y]
@@ -582,7 +627,9 @@ def fit_bridge(
 
         # Refit final CCA on ALL n anchors at the chosen (gamma_x, k)
         gx_best, k_best = best["gamma_x"], best["k"]
-        ell = ((1.0 - gx_best) * svd.lam + gx_best * svd.lam_bar).clamp_min(1e-12 * max(svd.lam_bar, 1e-12))
+        lam_bar_r = float(svd.lam.sum().item()) / float(min(n, d))
+        tau_best = gx_best / max(1.0 - gx_best, 1e-4)
+        ell = (svd.lam + tau_best * lam_bar_r).clamp_min(1e-12 * max(lam_bar_r, 1e-12))
         s_t = svd.s / ell.sqrt()
         Xw = svd.U * s_t[None, :]
         M_full = (Xw.T @ Yw) / float(n)
@@ -618,10 +665,7 @@ def fit_bridge(
     if op_name in ("Fine_Alone", "Fine_Blend"):
         # Global base (CovMatch_BW_wsrc) for Fine_Blend + source whitening coordinates for neighbor mining
         g_rule = float(d) / float(d + n)
-        sol_base = min(
-            (_solve_wsrc_loo_given_gamma(svd, Yc, gamma=g) for g in sorted(set([0.05, 0.15, 0.35, 0.60, round(g_rule, 4)]))),
-            key=lambda s: s["mse"],
-        )
+        sol_base = _tune_wsrc_gamma_and_alpha(svd, Yc, sorted(set([0.05, 0.15, 0.35, 0.60, 0.85, 1.0, round(g_rule, 4)])))
         gx_nn = sol_base["gamma"]
         ell_nn = ((1.0 - gx_nn) * svd.lam + gx_nn * svd.lam_bar).clamp_min(1e-12 * max(svd.lam_bar, 1e-12))
         # Anchors in whitened r-dim coordinates (exact norm/angles of W_x X_c!)
@@ -748,10 +792,7 @@ def fit_bridge(
     # 7) LIRP_LocalResidual (Global wsrc/CovMatch + local K-NN inverse relative residual c' E_N)
     if op_name in ("LIRP_LocalResidual", "LIRP_CovMatch"):
         g_rule = float(d) / float(d + n)
-        sol_base = min(
-            (_solve_wsrc_loo_given_gamma(svd, Yc, gamma=g) for g in sorted(set([0.05, 0.15, 0.35, 0.60, round(g_rule, 4)]))),
-            key=lambda s: s["mse"],
-        )
+        sol_base = _tune_wsrc_gamma_and_alpha(svd, Yc, sorted(set([0.05, 0.15, 0.35, 0.60, 0.85, 1.0, round(g_rule, 4)])))
         gx = sol_base["gamma"]
         ell = ((1.0 - gx) * svd.lam + gx * svd.lam_bar).clamp_min(1e-12 * max(svd.lam_bar, 1e-12))
 
