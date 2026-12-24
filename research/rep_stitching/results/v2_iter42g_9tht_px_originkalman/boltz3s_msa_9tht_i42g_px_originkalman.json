@@ -1,0 +1,512 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "summary": {
+    "9tht": {
+      "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo": {
+        "n": 5,
+        "ipsae_3s": 0.2585,
+        "ipsae_seed_sd": 0.046,
+        "aff_prob_3s": 0.2502,
+        "aff_val_3s": 0.0635,
+        "pkt_jacc_3s": 0.1379,
+        "geom_pass_3s_pct": 93.3
+      },
+      "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal": {
+        "n": 5,
+        "ipsae_3s": 0.4061,
+        "ipsae_seed_sd": 0.0877,
+        "aff_prob_3s": 0.2102,
+        "aff_val_3s": 0.3408,
+        "pkt_jacc_3s": 0.411,
+        "geom_pass_3s_pct": 100.0
+      }
+    }
+  },
+  "rows": [
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+      "rank": 1,
+      "smiles": "Cc1ccc(Cl)cc1NC(=O)C(C)N(C)C(=O)c1ccncc1C(N)=O",
+      "J_px": 4.212949999999999,
+      "active_px_ipsae": 0.5854,
+      "active_px_plddt": 0.8559,
+      "qed": 0.837,
+      "sa": 2.74,
+      "mw": 374.8,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.2588,
+          "iptm": 0.8993,
+          "aff_prob": 0.262,
+          "aff_val": 0.0922,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.2924,
+          "iptm": 0.8914,
+          "aff_prob": 0.2682,
+          "aff_val": 0.161,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4019,
+          "iptm": 0.9407,
+          "aff_prob": 0.2756,
+          "aff_val": 0.1894,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3177,
+      "ipsae_3s_sd": 0.0748,
+      "aff_prob_3s_mean": 0.2686,
+      "aff_val_3s_mean": 0.1475,
+      "pkt_jacc_3s_mean": 0.0,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+      "rank": 2,
+      "smiles": "Cc1ccc(Cl)cc1NC(=O)C(C)NC(=O)c1ccncc1N(C)c1cccc(C(N)=O)c1",
+      "J_px": 4.0361,
+      "active_px_ipsae": 0.5301,
+      "active_px_plddt": 0.8366,
+      "qed": 0.492,
+      "sa": 2.86,
+      "mw": 465.9,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.284,
+          "iptm": 0.8709,
+          "aff_prob": 0.253,
+          "aff_val": -0.179,
+          "geom_pass": false,
+          "pkt_jacc_exp": 0.2857
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3419,
+          "iptm": 0.891,
+          "aff_prob": 0.2499,
+          "aff_val": -0.0826,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5714
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.3622,
+          "iptm": 0.899,
+          "aff_prob": 0.2398,
+          "aff_val": -0.145,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3294,
+      "ipsae_3s_sd": 0.0406,
+      "aff_prob_3s_mean": 0.2476,
+      "aff_val_3s_mean": -0.1355,
+      "pkt_jacc_3s_mean": 0.4524,
+      "geom_pass_3s_pct": 66.7
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+      "rank": 3,
+      "smiles": "Cc1cc(NC(=O)CN(C)C(=O)C(C)NCc2ccccc2)c(C(N)=O)cc1Cl",
+      "J_px": 3.98405,
+      "active_px_ipsae": 0.6404,
+      "active_px_plddt": 0.8311,
+      "qed": 0.614,
+      "sa": 2.67,
+      "mw": 416.9,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.4014,
+          "iptm": 0.8706,
+          "aff_prob": 0.2236,
+          "aff_val": 0.2046,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.2143
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3525,
+          "iptm": 0.8755,
+          "aff_prob": 0.2364,
+          "aff_val": 0.1162,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.3537,
+          "iptm": 0.8707,
+          "aff_prob": 0.2311,
+          "aff_val": 0.0631,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3692,
+      "ipsae_3s_sd": 0.0279,
+      "aff_prob_3s_mean": 0.2304,
+      "aff_val_3s_mean": 0.128,
+      "pkt_jacc_3s_mean": 0.0714,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+      "rank": 4,
+      "smiles": "Cc1cc(NC(=O)CN(C)C(Cc2ccccc2)C(N)=O)c(C(N)=O)cc1Cl",
+      "J_px": 3.76025,
+      "active_px_ipsae": 0.5188,
+      "active_px_plddt": 0.8467,
+      "qed": 0.622,
+      "sa": 2.75,
+      "mw": 402.9,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.038,
+          "iptm": 0.7196,
+          "aff_prob": 0.3224,
+          "aff_val": -0.0083,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.0374,
+          "iptm": 0.7099,
+          "aff_prob": 0.3748,
+          "aff_val": 0.222,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.0338,
+          "iptm": 0.7071,
+          "aff_prob": 0.361,
+          "aff_val": -0.0415,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.0364,
+      "ipsae_3s_sd": 0.0023,
+      "aff_prob_3s_mean": 0.3527,
+      "aff_val_3s_mean": 0.0574,
+      "pkt_jacc_3s_mean": 0.0,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+      "rank": 5,
+      "smiles": "Cc1ccc(Cl)cc1NC(=O)C(C)NC(=O)C(C)n1ccc(-c2ccccc2)c1C#N",
+      "J_px": 3.71035,
+      "active_px_ipsae": 0.4172,
+      "active_px_plddt": 0.7979,
+      "qed": 0.589,
+      "sa": 3.15,
+      "mw": 434.9,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.207,
+          "iptm": 0.8512,
+          "aff_prob": 0.1398,
+          "aff_val": 0.2212,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.1333
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3358,
+          "iptm": 0.8949,
+          "aff_prob": 0.1573,
+          "aff_val": 0.0676,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.1765
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.1771,
+          "iptm": 0.8295,
+          "aff_prob": 0.1575,
+          "aff_val": 0.0713,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.1875
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.24,
+      "ipsae_3s_sd": 0.0843,
+      "aff_prob_3s_mean": 0.1515,
+      "aff_val_3s_mean": 0.12,
+      "pkt_jacc_3s_mean": 0.1658,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal",
+      "rank": 1,
+      "smiles": "CC(Oc1cccnc1N)C(=O)NCC(=O)N1CCC(=O)N(C)CC1c1ccccc1Cl",
+      "J_px": 4.84565,
+      "active_px_ipsae": 0.6245,
+      "active_px_plddt": 0.8871,
+      "qed": 0.678,
+      "sa": 3.33,
+      "mw": 459.9,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.3904,
+          "iptm": 0.8949,
+          "aff_prob": 0.2038,
+          "aff_val": 0.2032,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.4004,
+          "iptm": 0.9027,
+          "aff_prob": 0.1837,
+          "aff_val": 0.205,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6154
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.2493,
+          "iptm": 0.8287,
+          "aff_prob": 0.1705,
+          "aff_val": 0.2497,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3467,
+      "ipsae_3s_sd": 0.0845,
+      "aff_prob_3s_mean": 0.186,
+      "aff_val_3s_mean": 0.2193,
+      "pkt_jacc_3s_mean": 0.4051,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal",
+      "rank": 2,
+      "smiles": "CC(Oc1cccnc1N)C(=O)NCC(=O)N1CCc2ccccc2CC1C(F)(F)F",
+      "J_px": 4.5496,
+      "active_px_ipsae": 0.544,
+      "active_px_plddt": 0.864,
+      "qed": 0.748,
+      "sa": 3.35,
+      "mw": 436.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.5308,
+          "iptm": 0.9447,
+          "aff_prob": 0.2983,
+          "aff_val": -0.4959,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.8333
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.2971,
+          "iptm": 0.8319,
+          "aff_prob": 0.3151,
+          "aff_val": -0.6747,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.5817,
+          "iptm": 0.954,
+          "aff_prob": 0.3076,
+          "aff_val": -0.5568,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5714
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.4699,
+      "ipsae_3s_sd": 0.1518,
+      "aff_prob_3s_mean": 0.307,
+      "aff_val_3s_mean": -0.5758,
+      "pkt_jacc_3s_mean": 0.4682,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal",
+      "rank": 3,
+      "smiles": "CC(C(=O)Nc1ccc(F)cc1Cl)N(CC(=O)N1CCCCC1C(=O)N(C)C)c1ccccc1",
+      "J_px": 3.8344500000000004,
+      "active_px_ipsae": 0.4524,
+      "active_px_plddt": 0.7901,
+      "qed": 0.643,
+      "sa": 3.21,
+      "mw": 489.0,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.2694,
+          "iptm": 0.8522,
+          "aff_prob": 0.166,
+          "aff_val": 0.5037,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.2667
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3708,
+          "iptm": 0.8874,
+          "aff_prob": 0.1474,
+          "aff_val": 0.5064,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.3571
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4366,
+          "iptm": 0.9009,
+          "aff_prob": 0.133,
+          "aff_val": 0.5007,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.375
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3589,
+      "ipsae_3s_sd": 0.0842,
+      "aff_prob_3s_mean": 0.1488,
+      "aff_val_3s_mean": 0.5036,
+      "pkt_jacc_3s_mean": 0.3329,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal",
+      "rank": 4,
+      "smiles": "Cc1cc(Cl)ccc1C(C)NC(=O)CNC(=O)C1CC(=O)N(C)CCC1c1ccccc1",
+      "J_px": 3.6529,
+      "active_px_ipsae": 0.3667,
+      "active_px_plddt": 0.7866,
+      "qed": 0.698,
+      "sa": 3.34,
+      "mw": 456.0,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.5895,
+          "iptm": 0.9466,
+          "aff_prob": 0.2093,
+          "aff_val": 0.5557,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.75
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.565,
+          "iptm": 0.9402,
+          "aff_prob": 0.2288,
+          "aff_val": 0.7746,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6667
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4224,
+          "iptm": 0.9182,
+          "aff_prob": 0.2086,
+          "aff_val": 0.6485,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5455
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.5256,
+      "ipsae_3s_sd": 0.0902,
+      "aff_prob_3s_mean": 0.2156,
+      "aff_val_3s_mean": 0.6596,
+      "pkt_jacc_3s_mean": 0.6541,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "9THT",
+      "arm": "I42G_9THT_PX_02_ZeroCut_Prob_CenteredCG_Cal",
+      "rank": 5,
+      "smiles": "CC(Oc1cccnc1N)C(=O)NCC(=O)N1CCCN(C)CC1C(=O)c1ccccc1",
+      "J_px": 3.46635,
+      "active_px_ipsae": 0.4717,
+      "active_px_plddt": 0.8003,
+      "qed": 0.617,
+      "sa": 3.24,
+      "mw": 439.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.3017,
+          "iptm": 0.8183,
+          "aff_prob": 0.2095,
+          "aff_val": 0.8635,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.2
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3299,
+          "iptm": 0.8534,
+          "aff_prob": 0.1799,
+          "aff_val": 0.8448,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.3571,
+          "iptm": 0.8444,
+          "aff_prob": 0.1908,
+          "aff_val": 0.9833,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.3846
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3296,
+      "ipsae_3s_sd": 0.0277,
+      "aff_prob_3s_mean": 0.1934,
+      "aff_val_3s_mean": 0.8972,
+      "pkt_jacc_3s_mean": 0.1949,
+      "geom_pass_3s_pct": 100.0
+    }
+  ],
+  "elapsed_s": 549.8
+}
