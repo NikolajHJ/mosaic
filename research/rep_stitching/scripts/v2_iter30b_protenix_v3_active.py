@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -87,15 +88,23 @@ def run_arm_px_v3(
     gp_opt = str(arm_cfg.get("gp_opt", "multi_start"))
     max_radius = float(arm_cfg.get("max_radius", 1.8))
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
+    use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
     view_mode = str(arm_cfg.get("view_mode", "single"))
     px_layers = [int(x) for x in arm_cfg.get("layers", [15, 31, 47])] if view_mode == "multilayer" else None
     tcache_pt = trunk_cache_pt.with_name(trunk_cache_pt.stem + "_ml3.pt") if px_layers else trunk_cache_pt
 
+    def _px_J(rc: dict) -> float:
+        ips_obj = float(rc.get("px3d_pkt_ipsae", rc["px3d_ipsae"])) if use_pkt_ipsae else float(rc["px3d_ipsae"])
+        j_v = px_objective(ips_obj, rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
+        if use_pkt_occ:
+            occ = float(rc.get("px3d_pkt_occ", 0.0))
+            j_v += 1.50 * math.log(max(0.05, min(1.0, occ / 0.50)))
+        return float(j_v)
+
     folded = []
     for r in cold_rows:
         rc = dict(r)
-        ips_obj = float(rc.get("px3d_pkt_ipsae", rc["px3d_ipsae"])) if use_pkt_ipsae else float(rc["px3d_ipsae"])
-        rc["J"] = px_objective(ips_obj, rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
+        rc["J"] = _px_J(rc)
         rc["round"] = 0
         folded.append(rc)
 
@@ -221,20 +230,20 @@ def run_arm_px_v3(
             if len(chosen) >= per_round:
                 break
 
-        new_rows = fold_batch_protenix_3d(target, chosen, fold_cache_path, fold_cache, work_dir, n_cycle=2, n_step=25, seed=17 + rd)
-        rd_ips, rd_pl, rd_cl, rd_J = [], [], [], []
+        new_rows = fold_batch_protenix_3d(target, chosen, fold_cache_path, fold_cache, work_dir, n_cycle=2, n_step=25, seed=17 + rd, require_pkt_occ=use_pkt_occ)
+        rd_ips, rd_pl, rd_cl, rd_J, rd_occ = [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
             if not r.get("ok"):
                 continue
             rc = dict(r)
-            ips_obj = float(rc.get("px3d_pkt_ipsae", rc["px3d_ipsae"])) if use_pkt_ipsae else float(rc["px3d_ipsae"])
-            rc["J"] = px_objective(ips_obj, rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
+            rc["J"] = _px_J(rc)
             rc["round"] = rd
             folded.append(rc)
             rd_ips.append(rc["px3d_ipsae"])
             rd_pl.append(rc["px3d_lig_plddt"])
             rd_cl.append(1.0 - float(rc["px3d_has_clash"]))
+            rd_occ.append(float(rc.get("px3d_pkt_occ", 1.0)))
             rd_J.append(rc["J"])
 
         rlog = {
@@ -243,13 +252,15 @@ def run_arm_px_v3(
             "best_J": round(float(np.max(rd_J)), 3) if rd_J else -9.0,
             "mean_px_ipsae": round(float(np.mean(rd_ips)), 3) if rd_ips else 0.0,
             "mean_px_plddt": round(float(np.mean(rd_pl)), 3) if rd_pl else 0.0,
+            "mean_px_occ": round(float(np.mean(rd_occ)), 3) if rd_occ else 0.0,
             "clash_free_pct": round(100.0 * float(np.mean(rd_cl)), 1) if rd_cl else 0.0,
             "step_diag": step_diag,
         }
         round_logs.append(rlog)
+        occ_s = f" occ={rlog['mean_px_occ']:.2f}" if use_pkt_occ else ""
         print(
             f"[PX-V3 {target.upper()} {arm_label} R{rd}] gpH={rlog['gpH_loo_r']:+.2f} dec={len(c_ok):2d} | "
-            f"J={rlog['mean_J']:+.3f} (best {rlog['best_J']:+.3f}) px_ipSAE={rlog['mean_px_ipsae']:.3f} "
+            f"J={rlog['mean_J']:+.3f} (best {rlog['best_J']:+.3f}) px_ipSAE={rlog['mean_px_ipsae']:.3f}{occ_s} "
             f"pLDDT={rlog['mean_px_plddt']:.3f} CF={rlog['clash_free_pct']:.0f}% {step_diag}",
             flush=True,
         )
@@ -317,7 +328,8 @@ def main():
     fold_cache_path = out_dir / f"px_fold_cache_{args.target.lower()}.json"
     fold_cache = json.loads(fold_cache_path.read_text()) if fold_cache_path.exists() else {}
     print(f"[PX-V3] Folding {len(cold_smis)} shared cold seeds strictly with Protenix Base (cached={len(fold_cache)})", flush=True)
-    cold_rows = [r for r in fold_batch_protenix_3d(args.target, cold_smis, fold_cache_path, fold_cache, work_dir, n_cycle=2, n_step=25, seed=17) if r.get("ok")]
+    any_occ = any(bool(a.get("use_pkt_occ", False)) for a in arms)
+    cold_rows = [r for r in fold_batch_protenix_3d(args.target, cold_smis, fold_cache_path, fold_cache, work_dir, n_cycle=2, n_step=25, seed=17, require_pkt_occ=any_occ) if r.get("ok")]
     print(f"[PX-V3] Ready: {len(cold_rows)} valid cold seeds | running {len(arms)} arms", flush=True)
 
     enc, tok, embed_fn = load_coati(device="cpu")
