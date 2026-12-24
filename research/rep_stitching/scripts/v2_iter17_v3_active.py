@@ -200,6 +200,7 @@ class UnifiedStitchModel:
         self.y_damping = str(arm_cfg.get("y_damping", "exact"))
         self.y_var_keep = arm_cfg.get("y_var_keep", None)
         self.use_full_bank = bool(arm_cfg.get("use_full_bank", False))
+        self.bank_max_n = arm_cfg.get("bank_max_n", None)
         self.interleave_props = bool(arm_cfg.get("interleave_props", False))
         self.meta: dict = {}
 
@@ -212,6 +213,11 @@ class UnifiedStitchModel:
             strict_mask = bank["strict_clean"].bool()
             self.Z_bank_raw = Z_50k[strict_mask]
             self.bank_smiles = [bank["smiles"][i] for i in range(len(bank["smiles"])) if bool(strict_mask[i])] if "smiles" in bank else []
+        if self.bank_max_n is not None and int(self.bank_max_n) > 0 and int(self.bank_max_n) < len(self.Z_bank_raw):
+            bn = int(self.bank_max_n)
+            self.Z_bank_raw = self.Z_bank_raw[:bn]
+            if self.bank_smiles:
+                self.bank_smiles = self.bank_smiles[:bn]
         mu_coati = bank["mu_coati"].double()
         Sigma_coati = bank["Sigma_coati"].double()
         self.mu_coati = mu_coati
@@ -952,6 +958,25 @@ class UnifiedStitchModel:
                 "rel_norm_lk060": round(float(Z_lk2.norm(dim=1).mean().item() / r0_shell), 3),
                 "rel_norm_lk090": round(float(Z_lk3.norm(dim=1).mean().item() / r0_shell), 3),
                 "bank_free": True,
+            }
+
+        if dm == "flow_kalman":
+            # Exploratory folding-agnostic unpaired Rectified Flow prior guided analytically by KneeCCA Bayes-Kalman
+            assert self.bridge_type == "knee_cca", "flow_kalman requires knee_cca"
+            if getattr(self, "_flow_prior", None) is None:
+                from v2_unpaired_coati_flow import UnpairedCOATIFlow
+                fckpt = Path(self.cfg["flow_ckpt"])
+                self._flow_prior = UnpairedCOATIFlow(torch.load(fckpt, map_location="cpu", weights_only=False), device="cpu")
+            X_q = self.u_to_xspace(U_opt)
+            Z_f1 = self._flow_prior.sample_kalman_guided(self.kcca, X_q, n_steps=24, guide_scale=0.65).float()
+            Z_f2 = self._flow_prior.sample_kalman_guided(self.kcca, X_q, n_steps=24, guide_scale=0.90).float()
+            Z_f3 = self._flow_prior.sample_kalman_guided(self.kcca, X_q, n_steps=24, guide_scale=1.15).float()
+            Z_f4 = Z_f2 + 0.30 * dZ_chem_raw
+            Z_props = _combine_blocks([Z_f1, Z_f2, Z_f3, Z_f4])
+            return Z_props, {
+                "rel_norm_fl090": round(float(Z_f2.norm(dim=1).mean().item() / r0_shell), 3),
+                "bank_free": True,
+                "unpaired_flow": True,
             }
 
         if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own"):
