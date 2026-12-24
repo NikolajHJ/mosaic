@@ -59,8 +59,16 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | P10B | `2p15full` | `v49_comp_dual` | -0.046 | -0.12 | -0.035 | +0.00 |
 | P10B | `3zmefull` | `v49_brics_dual` | -0.035 | -0.49 | +0.010 | +0.00 |
 | P10B | `3zmefull` | `v49_comp_dual` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P11S1 | `36en` | `v49_brics_dual` | +0.039 | -0.20 | +0.030 | +0.00 |
+| P11S1 | `36en` | `v49_comp_dual` | +0.016 | -0.21 | +0.022 | +0.17 |
+| P11S1 | `9o0z` | `v49_brics_dual` | -0.010 | -0.05 | -0.043 | +0.00 |
+| P11S1 | `9o0z` | `v49_comp_dual` | -0.020 | -0.56 | +0.003 | +0.00 |
+| P11S2 | `36en` | `v49_brics_dual` | -0.023 | -0.42 | -0.004 | +0.00 |
+| P11S2 | `36en` | `v49_comp_dual` | +0.120 | +0.13 | +0.068 | -0.17 |
+| P11S2 | `9o0z` | `v49_brics_dual` | -0.004 | -0.04 | -0.041 | +0.00 |
+| P11S2 | `9o0z` | `v49_comp_dual` | +0.004 | +0.43 | +0.079 | +0.00 |
 
-**Paired Wave-8 Effect (`n = 38` trajectories, identical search runs):** mean `d_ipSAE = +0.011` (`29/38` improved or held), mean `d_Vina = -0.18 kcal/mol`, mean `d_CNN = -0.008`, mean `d_PB = +0.02`.
+**Paired Wave-8 Effect (`n = 46` trajectories, identical search runs):** mean `d_ipSAE = +0.011` (`34/46` improved or held), mean `d_Vina = -0.17 kcal/mol`, mean `d_CNN = -0.004`, mean `d_PB = +0.01`.
 
 ## Table 3: Controlled Same-Model Oracle-Fidelity Scaling (`Protenix-Base v1.0.0`, Identical Optimizer & `N = 108` Budget)
 
@@ -96,9 +104,20 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `3zmefull` | `v49_comp_dual_N108_2s` | 0.303 (0.480, +0.50, 1.00) | 0.655 (0.626) | 0.469 (0.943, 1.00) | -5.91 / 0.851 | 0.78 | 3.40 |
 | `3zmefull` | `v49_brics_dual_N108_2s` | 0.252 (0.365, +0.94, 1.00) | 0.574 (0.598) | 0.438 (0.923, 0.96) | -6.95 / 0.864 | 0.76 | 2.71 |
 
-## Table 5: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.1` Final Elites, `n = 96`)
+## Table 5: 3-Seed Statistical Reproducibility (`Seeds 0, 1, 2`, `mean ± std`, Zero Templates, Zero Vina)
 
-- **Hard Discrete Validity:** `100.0%` (`96/96`)
+| Target (`2026-12-16`) | Arm (`N = 108`) | `BZ_std ipSAE` | `BZ_MSA ipSAE` | `BZ_MSA AffP` | `PX_MSA pktIP` | Unseen `Vina` | Unseen `CNN` | `SA` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `9o0z` | `crystal` (2026 ref) | 0.586 | 0.545 | 0.488 | 0.640 | -12.60 | 0.823 | 2.64 |
+| `9o0z` | `v49_comp_dual_N108_2s` (`3` seeds) | 0.564 ± 0.160 | **0.603 ± 0.160** | 0.605 ± 0.159 | 0.413 ± 0.123 | -9.31 ± +0.35 | 0.805 ± 0.084 | 2.84 ± 0.31 |
+| `9o0z` | `v49_brics_dual_N108_2s` (`3` seeds) | 0.609 ± 0.093 | **0.695 ± 0.041** | 0.656 ± 0.165 | 0.509 ± 0.025 | -9.66 ± +1.16 | 0.785 ± 0.089 | 2.35 ± 0.20 |
+| `36en` | `crystal` (2026 ref) | 0.788 | 0.831 | 0.819 | 0.755 | -12.13 | 0.921 | 3.67 |
+| `36en` | `v49_comp_dual_N108_2s` (`3` seeds) | 0.474 ± 0.055 | **0.449 ± 0.144** | 0.314 ± 0.068 | 0.167 ± 0.012 | -8.60 ± +1.53 | 0.579 ± 0.112 | 3.05 ± 0.17 |
+| `36en` | `v49_brics_dual_N108_2s` (`3` seeds) | 0.284 ± 0.047 | **0.309 ± 0.040** | 0.237 ± 0.048 | 0.169 ± 0.040 | -8.04 ± +1.59 | 0.533 ± 0.200 | 2.69 ± 0.11 |
+
+## Table 6: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = 120`)
+
+- **Hard Discrete Validity:** `100.0%` (`120/120`)
 - **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)
-- **Mean PoseBusters 3D Pass Rate:** `95.8%`
-- **Mean QED / Ertl SA:** `QED = 0.74`, `SA = 2.73`
+- **Mean PoseBusters 3D Pass Rate:** `95.0%`
+- **Mean QED / Ertl SA:** `QED = 0.74`, `SA = 2.74`

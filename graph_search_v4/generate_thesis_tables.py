@@ -107,6 +107,8 @@ def main() -> None:
         ("P9B", RES / "phase9b_v48/phase9_v47_oracle_scaling_final.json"),
         ("P10A", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
         ("P10B", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
+        ("P11S1", RES / "phase11a_s1_v492/phase9_v47_oracle_scaling_final.json"),
+        ("P11S2", RES / "phase11a_s2_v492/phase9_v47_oracle_scaling_final.json"),
     ]
     d_ips, d_vinas, d_cnns, d_pbs = [], [], [], []
     for ptag, fp in w8_sources:
@@ -207,7 +209,56 @@ def main() -> None:
                 )
         lines.append("")
 
-    # 5. Global Hygiene & Novelty Audit across ALL v4.6–v4.9.1 N108_2s outputs
+    # 5. 3-Seed Statistical Reproducibility (Seeds 0, 1, 2 on 2026-12-16 Post-Cutoff 36EN & 9O0Z)
+    seed_fps = [
+        RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json",
+        RES / "phase11a_s1_v492/phase9_v47_oracle_scaling_final.json",
+        RES / "phase11a_s2_v492/phase9_v47_oracle_scaling_final.json",
+    ]
+    if all(fp.exists() for fp in seed_fps):
+        per_seed = []
+        for fp in seed_fps:
+            g = defaultdict(list)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                g[(r["target"], r["arm"])].append(r)
+            per_seed.append(g)
+
+        def _ms(vals: list[float], fmt: str = ".3f") -> str:
+            vals = [v for v in vals if not math.isnan(v)]
+            if not vals:
+                return "–"
+            mu = statistics.mean(vals)
+            sd = statistics.stdev(vals) if len(vals) >= 2 else 0.0
+            return f"{mu:{fmt}} ± {sd:{fmt}}"
+
+        lines.extend([
+            "## Table 5: 3-Seed Statistical Reproducibility (`Seeds 0, 1, 2`, `mean ± std`, Zero Templates, Zero Vina)",
+            "",
+            "| Target (`2026-12-16`) | Arm (`N = 108`) | `BZ_std ipSAE` | `BZ_MSA ipSAE` | `BZ_MSA AffP` | `PX_MSA pktIP` | Unseen `Vina` | Unseen `CNN` | `SA` |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t in ["9o0z", "36en"]:
+            cr = per_seed[0][(t, "crystal")]
+            lines.append(
+                f"| `{t}` | `crystal` (2026 ref) | {_fmt(_mean(cr, 'blind_ipsae'))} | {_fmt(_mean(cr, 'msa_bz_ipsae'))} | "
+                f"{_fmt(_mean(cr, 'msa_bz_aff_prob'))} | {_fmt(_mean(cr, 'px_msa_pkt_ipsae'))} | "
+                f"{_fmt(_mean(cr, 'vina_2s_mean'), '+.2f')} | {_fmt(_mean(cr, 'cnn_score_2s'))} | {_fmt(_mean(cr, 'ertl_sa'), '.2f')} |"
+            )
+            for arm in ["v49_comp_dual_N108_2s", "v49_brics_dual_N108_2s"]:
+                s_bz = [_mean(g[(t, arm)], "blind_ipsae") for g in per_seed]
+                s_bm = [_mean(g[(t, arm)], "msa_bz_ipsae") for g in per_seed]
+                s_ap = [_mean(g[(t, arm)], "msa_bz_aff_prob") for g in per_seed]
+                s_px = [_mean(g[(t, arm)], "px_msa_pkt_ipsae") for g in per_seed]
+                s_vn = [_mean(g[(t, arm)], "vina_2s_mean") for g in per_seed]
+                s_cn = [_mean(g[(t, arm)], "cnn_score_2s") for g in per_seed]
+                s_sa = [_mean(g[(t, arm)], "ertl_sa") for g in per_seed]
+                lines.append(
+                    f"| `{t}` | `{arm}` (`3` seeds) | {_ms(s_bz)} | **{_ms(s_bm)}** | {_ms(s_ap)} | "
+                    f"{_ms(s_px)} | {_ms(s_vn, '+.2f')} | {_ms(s_cn)} | {_ms(s_sa, '.2f')} |"
+                )
+        lines.append("")
+
+    # 6. Global Hygiene & Novelty Audit across ALL v4.6–v4.9.2 N108_2s outputs
     all_n108 = []
     for _, fp in w8_sources:
         if fp.exists():
@@ -220,7 +271,7 @@ def main() -> None:
     qed_mean = _mean(all_n108, "qed")
     sa_mean = _mean(all_n108, "ertl_sa")
     lines.extend([
-        "## Table 5: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.1` Final Elites, `n = " + str(n_tot) + "`)",
+        "## Table 6: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
         "",
         f"- **Hard Discrete Validity:** `100.0%` (`{n_tot}/{n_tot}`)",
         f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `{clean_pct:.1f}%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)",
