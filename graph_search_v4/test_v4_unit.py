@@ -208,6 +208,20 @@ def main():
         n_generations=2, offspring_per_gen=20, use_brics=True, brics_target=30, n_global_min=2, composite_dual=True, gate_floor=0.15,
     )
     assert len(u410_batch) == 6 and len(set(u410_batch)) == 6, "v4.10 preselected KB conditioning failed"
+    # v4.11: Phase 12A 0-FP SMARTS (cyclopentadiene + gem-haloalcohol) + Pareto parent breeding + LOO-adaptive DualGP
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CCOc1cc(NC(=O)CSc2nnc(C3=C(F)C=CC3)s2)no1")) == "", "cyclopentadiene should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CCN(C(=O)NCc1ccncc1)C(c1ccccc1)C(O)(F)F")) == "", "gem-haloalcohol should be blocked"
+    u411_batch, _, _ = opt.propose_gpbo_union_batch(
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 6, random.Random(42),
+        n_generations=2, offspring_per_gen=20, use_brics=True, brics_target=30, n_global_min=2,
+        composite_dual=True, adaptive_dual=True, pareto_parents=True, gate_floor=0.15,
+    )
+    b411_batch, _, _ = opt.propose_brics_gpbo_batch(
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42),
+        n_generations=1, n_per_gen=30, n_global_min=1,
+        composite_dual=True, adaptive_dual=True, pareto_parents=True, gate_floor=0.15,
+    )
+    assert len(u411_batch) == 6 and len(b411_batch) == 4, "v4.11 Pareto + LOO-adaptive batches failed"
     print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), DualGP-BRICS (r2={db_r2:.3f}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace

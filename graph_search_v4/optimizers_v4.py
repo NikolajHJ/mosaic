@@ -574,10 +574,54 @@ def propose_graph_ga_batch(
 # Optimizer 3 & 4: Gray-Box GP-BO + GraphGA (Pure De Novo & Union-Library)
 # ---------------------------------------------------------------------------
 
+def _pareto_parent_sets(evaluated: list[dict], k_each: int = 5) -> tuple[list[str], list[str], list[str]]:
+    """Return (top_fused, top_bz, top_px) parent lists to prevent single-oracle parent-pool starvation."""
+    top_fused = [e["smi"] for e in sorted(evaluated, key=lambda e: e["total_score"], reverse=True)[:k_each]]
+    has_dual = all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated)
+    if not has_dual:
+        return top_fused, [], []
+    top_bz = [
+        e["smi"] for e in sorted(
+            evaluated, key=lambda e: float(e["bz_fold_score"]) * float(e.get("m_chem", 1.0)), reverse=True
+        )[:k_each]
+    ]
+    top_px = [
+        e["smi"] for e in sorted(
+            evaluated, key=lambda e: float(e["pxt_fold_score"]) * float(e.get("m_chem", 1.0)), reverse=True
+        )[:k_each]
+    ]
+    return top_fused, top_bz, top_px
+
+
+def _fit_gp_surrogate(
+    evaluated: list[dict],
+    *,
+    composite_dual: bool = False,
+    adaptive_dual: bool = False,
+    gate_floor: float = 0.35,
+) -> TanimotoGP | DualTanimotoGP:
+    """Fit `TanimotoGP` or exact MC `DualTanimotoGP`, with optional LOO-based adaptive cold-start fallback (v4.11)."""
+    tr_smis = [e["smi"] for e in evaluated]
+    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
+    has_dual = all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated)
+    if not (composite_dual and has_dual):
+        return TanimotoGP().fit(tr_smis, tr_y)
+    tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
+    tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
+    gp_dual = DualTanimotoGP(gate_floor=gate_floor).fit(tr_smis, tr_bz, tr_px, tr_y)
+    if not adaptive_dual:
+        return gp_dual
+    gp_single = TanimotoGP().fit(tr_smis, tr_y)
+    # Only activate factorized DualGP once Protenix has >=3 real pocket hits AND DualGP matches/beats 1-GP LOO-R^2
+    if int(np.sum(tr_px >= 0.15)) >= 3 and gp_dual.loo_r2 >= gp_single.loo_r2 - 0.02:
+        return gp_dual
+    return gp_single
+
+
 def _generate_ga_candidates(
     evaluated: list[dict],
     seen: set[str],
-    gp: TanimotoGP,
+    gp: TanimotoGP | DualTanimotoGP,
     rng: random.Random,
     *,
     n_generations: int = 8,
@@ -585,10 +629,17 @@ def _generate_ga_candidates(
     offspring_per_gen: int = 90,
     max_atoms: int = 36,
     beta_in_ga: float = 1.25,
+    pareto_parents: bool = False,
 ) -> dict[str, float]:
     ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
-    pop_smis = [e["smi"] for e in ranked[: min(pop_size // 2, len(ranked))]]
-    rest = [e["smi"] for e in ranked[len(pop_smis):]]
+    if pareto_parents:
+        top_f, top_bz, top_px = _pareto_parent_sets(evaluated, k_each=6)
+        pop_smis = list(dict.fromkeys(top_f + top_px + top_bz + [e["smi"] for e in ranked[: min(pop_size // 2, len(ranked))]]))[:pop_size]
+    else:
+        top_f, top_bz, top_px = [e["smi"] for e in ranked[:6]], [], []
+        pop_smis = [e["smi"] for e in ranked[: min(pop_size // 2, len(ranked))]]
+    pop_set = set(pop_smis)
+    rest = [e["smi"] for e in ranked if e["smi"] not in pop_set]
     if rest:
         rng.shuffle(rest)
         pop_smis.extend(rest[: max(0, pop_size - len(pop_smis))])
@@ -602,13 +653,26 @@ def _generate_ga_candidates(
             if mc >= 0.30:
                 cand_pool[smi] = mc
 
-    # 1) Dense local neighborhood around top-6 real hits (exploits local SAR)
-    top_elites = [e["smi"] for e in ranked[: min(6, len(ranked))]]
+    # 1) Dense local neighborhood around top real hits (v4.11: Pareto union of fused + Protenix + Boltz-2 champions!)
+    if pareto_parents and top_bz and top_px:
+        top_elites = list(dict.fromkeys(top_f[:4] + top_px[:3] + top_bz[:3]))[:8]
+    else:
+        top_elites = [e["smi"] for e in ranked[: min(6, len(ranked))]]
     for parent in top_elites:
-        for _ in range(35):
+        for _ in range(30):
             _register(cv4.mutate_mol(parent, rng, max_atoms=max_atoms, require_clean=True, n_steps=1, max_sa=4.1))
-        for _ in range(20):
+        for _ in range(18):
             _register(cv4.mutate_mol(parent, rng, max_atoms=max_atoms, require_clean=True, n_steps=2, max_sa=4.1))
+    # v4.11: Explicit cross-oracle breeding (crossover top Boltz-2 pocket fits with top Protenix pocket fits!)
+    if pareto_parents and top_bz and top_px:
+        for _ in range(36):
+            p1, p2 = rng.choice(top_bz[:4]), rng.choice(top_px[:4])
+            if p1 != p2:
+                xc = cv4.crossover_mols(p1, p2, rng, max_atoms=max_atoms, require_clean=True, max_sa=4.1)
+                if xc:
+                    _register(xc)
+                    if rng.random() < 0.40:
+                        _register(cv4.mutate_mol(xc, rng, max_atoms=max_atoms, require_clean=True, n_steps=1, max_sa=4.1))
 
     # 2) Multi-generation in-silico Graph GA maximizing Gray-Box GP-UCB
     cur_pop = list(dict.fromkeys(pop_smis))
@@ -711,35 +775,36 @@ def propose_gpbo_union_batch(
     brics_target: int = 260,
     n_global_min: int = 0,
     composite_dual: bool = False,
+    adaptive_dual: bool = False,
+    pareto_parents: bool = False,
     gate_floor: float = 0.35,
 ) -> tuple[list[str], float, int]:
-    """v4.1/v4.6/v4.9/v4.10 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
+    """v4.1/v4.6/v4.9/v4.10/v4.11 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
     In every wave, the exact same Count-Tanimoto + PhysRBF GP compares novel Graph GA descendants,
     optional reaction-valid BRICS recombinations, and top-UCB unseen library scaffolds head-to-head
     via Kriging Believer. Setting `n_global_min > 0` (v4.6) reserves guaranteed global scaffold-hop
     slots conditioned directly into the local Kriging Believer step (v4.10 fix); setting
-    `composite_dual=True` (v4.9/v4.10) uses exact MC `DualTanimotoGP`.
+    `composite_dual=True` uses exact MC `DualTanimotoGP`, with optional LOO-based cold-start
+    fallback (`adaptive_dual=True`) and multi-oracle Pareto parent breeding (`pareto_parents=True`) in v4.11.
     """
-    tr_smis = [e["smi"] for e in evaluated]
-    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
-    if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
-        tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
-        tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
-        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP(gate_floor=gate_floor).fit(tr_smis, tr_bz, tr_px, tr_y)
-    else:
-        gp = TanimotoGP().fit(tr_smis, tr_y)
+    gp = _fit_gp_surrogate(evaluated, composite_dual=composite_dual, adaptive_dual=adaptive_dual, gate_floor=gate_floor)
 
     # 1) De novo Graph GA candidates
     cand_pool = _generate_ga_candidates(
         evaluated, seen, gp, rng,
         n_generations=n_generations, pop_size=pop_size,
         offspring_per_gen=offspring_per_gen, max_atoms=max_atoms, beta_in_ga=beta_in_ga,
+        pareto_parents=pareto_parents,
     )
-    # Optional v4.6 reaction-valid BRICS recombinations of elites + top library scaffolds
+    # Optional v4.6/v4.11 reaction-valid BRICS recombinations of Pareto elites + top library scaffolds
     if use_brics:
-        ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
-        elite_smis = [e["smi"] for e in ranked[: min(14, len(ranked))]]
+        if pareto_parents:
+            tf, tb, tp = _pareto_parent_sets(evaluated, k_each=6)
+            elite_smis = list(dict.fromkeys(tf + tp + tb))[:16]
+        else:
+            ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+            elite_smis = [e["smi"] for e in ranked[: min(14, len(ranked))]]
         brics_cands = cv4.brics_recombine_pool(
             elite_smis, library_smiles, rng,
             n_target=brics_target, max_atoms=max_atoms, max_sa=3.4,
@@ -843,6 +908,8 @@ def propose_brics_gpbo_batch(
     beta_in_gen: float = 1.25,
     n_global_min: int = 0,
     composite_dual: bool = False,
+    adaptive_dual: bool = False,
+    pareto_parents: bool = False,
     gate_floor: float = 0.35,
 ) -> tuple[list[str], float, int]:
     """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
@@ -851,19 +918,16 @@ def propose_brics_gpbo_batch(
     proposed candidate is either a whole commercially-available ZINC building block (`n_global_min`
     portfolio scaffold-hop slots conditioned into Kriging Believer in v4.10) or assembled strictly
     via Degen et al. BRICS synthetic rules from elite and ZINC synthons, ranked by exact
-    Count-Tanimoto + PhysRBF GP or exact MC `DualTanimotoGP`.
+    Count-Tanimoto + PhysRBF GP or LOO-adaptive exact MC `DualTanimotoGP` (v4.11).
     """
-    tr_smis = [e["smi"] for e in evaluated]
-    tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
-    if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
-        tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
-        tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
-        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP(gate_floor=gate_floor).fit(tr_smis, tr_bz, tr_px, tr_y)
-    else:
-        gp = TanimotoGP().fit(tr_smis, tr_y)
+    gp = _fit_gp_surrogate(evaluated, composite_dual=composite_dual, adaptive_dual=adaptive_dual, gate_floor=gate_floor)
 
-    ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
-    cur_elites = [e["smi"] for e in ranked[: min(16, len(ranked))]]
+    if pareto_parents:
+        tf, tb, tp = _pareto_parent_sets(evaluated, k_each=6)
+        cur_elites = list(dict.fromkeys(tf + tp + tb))[:18]
+    else:
+        ranked = sorted(evaluated, key=lambda e: e["total_score"], reverse=True)
+        cur_elites = [e["smi"] for e in ranked[: min(16, len(ranked))]]
     # Also draw top-UCB unseen library scaffolds as diverse synthon donors & optional portfolio hops
     avail = [i for i, s in enumerate(library_smiles) if s not in seen]
     partner_pool = list(library_smiles)

@@ -100,6 +100,8 @@ FORBIDDEN_SMARTS_STR = (
     "[#6;!R]=[#6;!R]-[#6]#[#7]",           # acyclic reactive Michael acrylonitrile (0/10000 ZINC, 0/8 crystals)
     "C1=CCC=CC1",                          # unstable non-aromatic 1,4-cyclohexadiene (0/10000 ZINC, 0/8 crystals)
     "C1=CC=CCC1",                          # unstable non-aromatic 1,3-cyclohexadiene (0/10000 ZINC, 0/8 crystals)
+    "C1=CC=CC1",                           # reactive Diels-Alder cyclopentadiene (0/10000 ZINC, 0/8 crystals; caught 21ER P12A dE=36.3)
+    "[CX4]([OX2H1])[F,Cl,Br,I]",           # unstable gem-haloalcohol hydrate (0/10000 ZINC, 0/8 crystals; caught 9THT P12A C(O)(F)F)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 
