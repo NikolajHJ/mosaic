@@ -1,0 +1,697 @@
+[
+  {
+    "arm": "I43A_21ER_RawMSE_CenteredCG_Cal_N64",
+    "config": {
+      "arm_name": "I43A_21ER_RawMSE_CenteredCG_Cal_N64",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 64,
+      "decode_mode": "centered_cond_gauss",
+      "cg_betas": [
+        0.0,
+        0.35,
+        0.7
+      ],
+      "gain_mode": "gain2",
+      "gp_opt": "exact_span_multi",
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "rounds": 3,
+      "y_damping": "pop_knee",
+      "y_least": 1e-12,
+      "cv_metric": "raw_mse",
+      "use_full_bank": true,
+      "cov_noise": true,
+      "interleave_props": true
+    },
+    "bridge_meta": {
+      "set": [
+        "inf",
+        "0.3",
+        "inf",
+        "300.0"
+      ],
+      "read_x": 1,
+      "cv_metric": "raw_mse",
+      "y_damping": "pop_knee",
+      "y_dims": 256,
+      "bank_n": 50000,
+      "n_dirs": 44,
+      "top5_r": [
+        0.794,
+        0.745,
+        0.508,
+        0.508,
+        0.508
+      ],
+      "w_norm2": 3.23,
+      "temp": 1.4,
+      "oof_prob": 0.744,
+      "oof_mse": 0.8505,
+      "bank_temp": 1.5,
+      "bank_keff": 286.3,
+      "bank_oof_fve": 0.0217
+    },
+    "elapsed_s": 1299.4,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.897,
+      "mean_ipsae": 0.718,
+      "mean_affp": 0.512,
+      "mean_affv": -0.608,
+      "mean_qed": 0.466,
+      "mean_sa": 2.91,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.467,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.655,
+        "best_J": -1.215,
+        "mean_ipsae": 0.541,
+        "mean_pkt_ipsae": 0.526,
+        "mean_pkt_occ": 0.749,
+        "mean_affp": 0.486,
+        "mean_affv": -0.414,
+        "pass3d": 100.0,
+        "raw_cg_rel": 1.386,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.717,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.129,
+        "best_J": -2.401,
+        "mean_ipsae": 0.504,
+        "mean_pkt_ipsae": 0.491,
+        "mean_pkt_occ": 0.71,
+        "mean_affp": 0.452,
+        "mean_affv": 0.052,
+        "pass3d": 100.0,
+        "raw_cg_rel": 1.569,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.739,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.659,
+        "best_J": -1.819,
+        "mean_ipsae": 0.423,
+        "mean_pkt_ipsae": 0.417,
+        "mean_pkt_occ": 0.721,
+        "mean_affp": 0.441,
+        "mean_affv": -0.16,
+        "pass3d": 80.0,
+        "raw_cg_rel": 1.537,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      }
+    ]
+  },
+  {
+    "arm": "I43A_21ER_RawMSE_CenteredCG_Cal_N256",
+    "config": {
+      "arm_name": "I43A_21ER_RawMSE_CenteredCG_Cal_N256",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 256,
+      "decode_mode": "centered_cond_gauss",
+      "cg_betas": [
+        0.0,
+        0.35,
+        0.7
+      ],
+      "gain_mode": "gain2",
+      "gp_opt": "exact_span_multi",
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "rounds": 3,
+      "y_damping": "pop_knee",
+      "y_least": 1e-12,
+      "cv_metric": "raw_mse",
+      "use_full_bank": true,
+      "cov_noise": true,
+      "interleave_props": true
+    },
+    "bridge_meta": {
+      "set": [
+        "100.0",
+        "0.3",
+        "inf",
+        "300.0"
+      ],
+      "read_x": 1,
+      "cv_metric": "raw_mse",
+      "y_damping": "pop_knee",
+      "y_dims": 256,
+      "bank_n": 50000,
+      "n_dirs": 161,
+      "top5_r": [
+        0.864,
+        0.826,
+        0.826,
+        0.796,
+        0.796
+      ],
+      "w_norm2": 7.32,
+      "temp": 1.0,
+      "oof_prob": 0.9279,
+      "oof_mse": 0.6935,
+      "bank_temp": 1.0,
+      "bank_keff": 25.6,
+      "bank_oof_fve": 0.0986
+    },
+    "elapsed_s": 1167.4,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.543,
+      "mean_ipsae": 0.757,
+      "mean_affp": 0.621,
+      "mean_affv": -0.791,
+      "mean_qed": 0.512,
+      "mean_sa": 3.1,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.468,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.32,
+        "best_J": -1.429,
+        "mean_ipsae": 0.447,
+        "mean_pkt_ipsae": 0.414,
+        "mean_pkt_occ": 0.732,
+        "mean_affp": 0.485,
+        "mean_affv": -0.21,
+        "pass3d": 90.0,
+        "raw_cg_rel": 2.398,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.661,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.553,
+        "best_J": -1.741,
+        "mean_ipsae": 0.571,
+        "mean_pkt_ipsae": 0.523,
+        "mean_pkt_occ": 0.719,
+        "mean_affp": 0.547,
+        "mean_affv": -0.317,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.508,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.754,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.368,
+        "best_J": -1.408,
+        "mean_ipsae": 0.574,
+        "mean_pkt_ipsae": 0.558,
+        "mean_pkt_occ": 0.676,
+        "mean_affp": 0.571,
+        "mean_affv": -0.381,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.561,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      }
+    ]
+  },
+  {
+    "arm": "I43A_21ER_RawMSE_CenteredCG_Cal_N1000",
+    "config": {
+      "arm_name": "I43A_21ER_RawMSE_CenteredCG_Cal_N1000",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 1000,
+      "decode_mode": "centered_cond_gauss",
+      "cg_betas": [
+        0.0,
+        0.35,
+        0.7
+      ],
+      "gain_mode": "gain2",
+      "gp_opt": "exact_span_multi",
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "rounds": 3,
+      "y_damping": "pop_knee",
+      "y_least": 1e-12,
+      "cv_metric": "raw_mse",
+      "use_full_bank": true,
+      "cov_noise": true,
+      "interleave_props": true
+    },
+    "bridge_meta": {
+      "set": [
+        "30.0",
+        "0.3",
+        "inf",
+        "300.0"
+      ],
+      "read_x": 1,
+      "cv_metric": "raw_mse",
+      "y_damping": "pop_knee",
+      "y_dims": 256,
+      "bank_n": 50000,
+      "n_dirs": 255,
+      "top5_r": [
+        0.92,
+        0.909,
+        0.909,
+        0.909,
+        0.89
+      ],
+      "w_norm2": 15.92,
+      "temp": 1.0,
+      "oof_prob": 0.9951,
+      "oof_mse": 0.513,
+      "bank_temp": 0.5,
+      "bank_keff": 6.9,
+      "bank_oof_fve": 0.3568
+    },
+    "elapsed_s": 1192.1,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.536,
+      "mean_ipsae": 0.742,
+      "mean_affp": 0.587,
+      "mean_affv": -0.789,
+      "mean_qed": 0.572,
+      "mean_sa": 2.73,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.468,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.733,
+        "best_J": -1.156,
+        "mean_ipsae": 0.535,
+        "mean_pkt_ipsae": 0.505,
+        "mean_pkt_occ": 0.741,
+        "mean_affp": 0.531,
+        "mean_affv": -0.345,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.667,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.688,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.526,
+        "best_J": -1.579,
+        "mean_ipsae": 0.61,
+        "mean_pkt_ipsae": 0.605,
+        "mean_pkt_occ": 0.698,
+        "mean_affp": 0.496,
+        "mean_affv": -0.298,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.886,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.745,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.236,
+        "best_J": -1.741,
+        "mean_ipsae": 0.534,
+        "mean_pkt_ipsae": 0.527,
+        "mean_pkt_occ": 0.712,
+        "mean_affp": 0.466,
+        "mean_affv": -0.044,
+        "pass3d": 80.0,
+        "raw_cg_rel": 2.936,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      }
+    ]
+  },
+  {
+    "arm": "I43A_21ER_RawMSE_CenteredCG_Cal_N3000",
+    "config": {
+      "arm_name": "I43A_21ER_RawMSE_CenteredCG_Cal_N3000",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 3000,
+      "decode_mode": "centered_cond_gauss",
+      "cg_betas": [
+        0.0,
+        0.35,
+        0.7
+      ],
+      "gain_mode": "gain2",
+      "gp_opt": "exact_span_multi",
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "rounds": 3,
+      "y_damping": "pop_knee",
+      "y_least": 1e-12,
+      "cv_metric": "raw_mse",
+      "use_full_bank": true,
+      "cov_noise": true,
+      "interleave_props": true
+    },
+    "bridge_meta": {
+      "set": [
+        "100.0",
+        "0.3",
+        "inf",
+        "3.0"
+      ],
+      "read_x": 1,
+      "cv_metric": "raw_mse",
+      "y_damping": "pop_knee",
+      "y_dims": 256,
+      "bank_n": 50000,
+      "n_dirs": 254,
+      "top5_r": [
+        0.959,
+        0.942,
+        0.942,
+        0.941,
+        0.931
+      ],
+      "w_norm2": 22.65,
+      "temp": 1.0,
+      "oof_prob": 0.9998,
+      "oof_mse": 0.4168,
+      "bank_temp": 0.3,
+      "bank_keff": 2.4,
+      "bank_oof_fve": 0.4651
+    },
+    "elapsed_s": 1196.1,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.478,
+      "mean_ipsae": 0.799,
+      "mean_affp": 0.642,
+      "mean_affv": -0.6,
+      "mean_qed": 0.533,
+      "mean_sa": 3.17,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.468,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.683,
+        "best_J": -1.585,
+        "mean_ipsae": 0.664,
+        "mean_pkt_ipsae": 0.653,
+        "mean_pkt_occ": 0.771,
+        "mean_affp": 0.483,
+        "mean_affv": -0.098,
+        "pass3d": 90.0,
+        "raw_cg_rel": 2.73,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.714,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.49,
+        "best_J": -1.114,
+        "mean_ipsae": 0.641,
+        "mean_pkt_ipsae": 0.605,
+        "mean_pkt_occ": 0.819,
+        "mean_affp": 0.546,
+        "mean_affv": -0.213,
+        "pass3d": 100.0,
+        "raw_cg_rel": 1.923,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.776,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.624,
+        "best_J": -1.788,
+        "mean_ipsae": 0.665,
+        "mean_pkt_ipsae": 0.644,
+        "mean_pkt_occ": 0.786,
+        "mean_affp": 0.517,
+        "mean_affv": -0.205,
+        "pass3d": 90.0,
+        "raw_cg_rel": 2.904,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      }
+    ]
+  },
+  {
+    "arm": "I43A_21ER_RawMSE_CenteredCG_Cal_N10000",
+    "config": {
+      "arm_name": "I43A_21ER_RawMSE_CenteredCG_Cal_N10000",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 10000,
+      "decode_mode": "centered_cond_gauss",
+      "cg_betas": [
+        0.0,
+        0.35,
+        0.7
+      ],
+      "gain_mode": "gain2",
+      "gp_opt": "exact_span_multi",
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "rounds": 3,
+      "y_damping": "pop_knee",
+      "y_least": 1e-12,
+      "cv_metric": "raw_mse",
+      "use_full_bank": true,
+      "cov_noise": true,
+      "interleave_props": true
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "0.3",
+        "0.3",
+        "0.3"
+      ],
+      "read_x": 1,
+      "cv_metric": "raw_mse",
+      "y_damping": "pop_knee",
+      "y_dims": 256,
+      "bank_n": 50000,
+      "n_dirs": 252,
+      "top5_r": [
+        0.962,
+        0.96,
+        0.96,
+        0.955,
+        0.954
+      ],
+      "w_norm2": 28.38,
+      "temp": 0.3,
+      "oof_prob": 0.9998,
+      "oof_mse": 0.3631,
+      "bank_temp": 0.15,
+      "bank_keff": 2.9,
+      "bank_oof_fve": 0.5281
+    },
+    "elapsed_s": 1225.8,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.639,
+      "mean_ipsae": 0.751,
+      "mean_affp": 0.589,
+      "mean_affv": -0.665,
+      "mean_qed": 0.456,
+      "mean_sa": 2.87,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.468,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.554,
+        "best_J": -2.034,
+        "mean_ipsae": 0.482,
+        "mean_pkt_ipsae": 0.477,
+        "mean_pkt_occ": 0.727,
+        "mean_affp": 0.419,
+        "mean_affv": -0.231,
+        "pass3d": 70.0,
+        "raw_cg_rel": 2.799,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.538,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.369,
+        "best_J": -1.547,
+        "mean_ipsae": 0.634,
+        "mean_pkt_ipsae": 0.613,
+        "mean_pkt_occ": 0.768,
+        "mean_affp": 0.55,
+        "mean_affv": -0.227,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.87,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.708,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.874,
+        "best_J": -1.255,
+        "mean_ipsae": 0.594,
+        "mean_pkt_ipsae": 0.58,
+        "mean_pkt_occ": 0.797,
+        "mean_affp": 0.511,
+        "mean_affv": 0.025,
+        "pass3d": 100.0,
+        "raw_cg_rel": 2.948,
+        "cg_betas": [
+          0.0,
+          0.35,
+          0.7
+        ],
+        "centered_cg": true,
+        "bank_free": true
+      }
+    ]
+  }
+]
