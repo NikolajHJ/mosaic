@@ -120,16 +120,61 @@ def sig(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-max(-20.0, min(20.0, float(x)))))
 
 
-def balanced_objective(ipsae: float, affp: float, affv: float, qed: float, sa: float, g3: bool, c_aff: float = 0.3) -> float:
+def balanced_objective(
+    ipsae: float,
+    affp: float,
+    affv: float,
+    qed: float,
+    sa: float,
+    g3: bool,
+    c_aff: float = 0.3,
+    pkt_occ: Optional[float] = None,
+) -> float:
     p_ip = max(0.05, min(0.995, float(ipsae)))
     p_ap = max(0.05, min(0.995, float(affp)))
     p_av = max(0.02, min(0.995, sig((-float(affv) - c_aff) / 0.55)))
     p_q = max(0.15, min(0.995, float(qed)))
     p_sa = max(0.10, min(0.995, sig((3.65 - float(sa)) / 0.55)))
     val = 1.45 * math.log(p_ip) + 1.00 * math.log(p_ap) + 1.25 * math.log(p_av) + 0.35 * math.log(p_q) + 0.35 * math.log(p_sa)
+    if pkt_occ is not None:
+        val += 0.90 * math.log(max(0.05, min(1.0, float(pkt_occ) / 0.50)))
     if not g3:
         val -= 1.8
     return float(val)
+
+
+def compute_pkt_occ_pdb(pdb_path: Path, pocket_idx: Sequence[int], cutoff: float = 4.5) -> float:
+    """Fraction of 3D heavy-atom ligand-protein contacts (<= cutoff A) landing inside pocket.json residues (zero crystal leakage)."""
+    pkt_set = set(int(i) for i in pocket_idx)
+    if not pkt_set:
+        return 1.0
+    res_order: dict[tuple[str, str, str], int] = {}
+    prot_pts, prot_res, lig_pts = [], [], []
+    for line in pdb_path.read_text().splitlines():
+        if line.startswith("ATOM"):
+            el = (line[76:78].strip() or line[12:16].strip()[0]).upper()
+            if el == "H":
+                continue
+            rkey = (line[21:22], line[22:26], line[26:27])
+            if rkey not in res_order:
+                res_order[rkey] = len(res_order)
+            prot_pts.append((float(line[30:38]), float(line[38:46]), float(line[46:54])))
+            prot_res.append(res_order[rkey])
+        elif line.startswith("HETATM"):
+            el = (line[76:78].strip() or line[12:16].strip()[0]).upper()
+            if el == "H":
+                continue
+            lig_pts.append((float(line[30:38]), float(line[38:46]), float(line[46:54])))
+    if not prot_pts or not lig_pts:
+        return 0.0
+    P = np.asarray(prot_pts, dtype=np.float32)
+    L = np.asarray(lig_pts, dtype=np.float32)
+    d2 = ((P[:, None, :] - L[None, :, :]) ** 2).sum(axis=-1)
+    hit_mask = d2.min(axis=1) <= (cutoff * cutoff)
+    hit_res = {prot_res[i] for i in np.nonzero(hit_mask)[0].tolist()}
+    if not hit_res:
+        return 0.0
+    return round(float(len(hit_res & pkt_set)) / float(len(hit_res)), 4)
 
 
 def check_3d_pass(pdb_path: Path) -> bool:
@@ -472,10 +517,13 @@ def fold_batch_boltz2_blind(
     msa_path: Optional[str] = None,
     pocket_idx: Optional[Sequence[int]] = None,
     require_pkt_ipsae: bool = False,
+    require_pkt_occ: bool = False,
 ) -> list[dict]:
     todo = [
         s for s in smis
-        if s not in fold_cache or (require_pkt_ipsae and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_ipsae" not in fold_cache[s])
+        if s not in fold_cache
+        or (require_pkt_ipsae and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_ipsae" not in fold_cache[s])
+        or (require_pkt_occ and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_occ" not in fold_cache[s])
     ]
     if todo:
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
@@ -519,7 +567,7 @@ def fold_batch_boltz2_blind(
                 fold_cache[s] = {
                     "ok": True, "smiles": s,
                     "ipsae": compute_ipsae(pae_p, len(seq)),
-                    **({"pkt_ipsae": compute_ipsae(pae_p, len(seq), pocket_idx=pocket_idx)} if pocket_idx is not None else {}),
+                    **({"pkt_ipsae": compute_ipsae(pae_p, len(seq), pocket_idx=pocket_idx), "pkt_occ": compute_pkt_occ_pdb(pdb_p, pocket_idx)} if pocket_idx is not None else {}),
                     "iptm": round(float(cf.get("iptm", 0.0)), 4),
                     "aff_prob": round(float(af.get("affinity_probability_binary", 0.0)), 4),
                     "aff_val": round(float(af.get("affinity_pred_value", 0.0)), 4),
@@ -665,7 +713,7 @@ def run_diag_grid(args):
 # Mode 2: Active Closed-Loop Pocket-Space Binder Design (Exclusive-Process Safe!)
 # ---------------------------------------------------------------------------
 
-def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None, pocket_idx: Optional[Sequence[int]] = None, require_pkt_ipsae: bool = False) -> tuple[list[dict], set[str]]:
+def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None, pocket_idx: Optional[Sequence[int]] = None, require_pkt_ipsae: bool = False, require_pkt_occ: bool = False) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
     pj = json.loads((fdir / "pocket.json").read_text())
@@ -701,7 +749,7 @@ def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_c
     else:
         raise FileNotFoundError(f"No pilot1_molecules.json at {p1} and no --cold-seeds-json given")
 
-    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae)
+    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae, require_pkt_occ=require_pkt_occ)
     return [r for r in res if r.get("ok")], excl
 
 

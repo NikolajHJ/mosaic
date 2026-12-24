@@ -120,8 +120,13 @@ def fold_batch_protenix_3d(
     n_cycle: int = 2,
     n_step: int = 25,
     seed: int = 17,
+    require_pkt_occ: bool = False,
 ) -> list[dict]:
-    todo = [s for s in smis if s not in fold_cache]
+    todo = [
+        s for s in smis
+        if s not in fold_cache
+        or (require_pkt_occ and fold_cache[s].get("ok") and ("px3d_pkt_occ" not in fold_cache[s] or "px3d_pkt_ipsae" not in fold_cache[s]))
+    ]
     if todo:
         tmp_panel = work_dir / f"pxfold_in_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         tmp_out = work_dir / f"pxfold_out_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
@@ -152,6 +157,7 @@ def fold_batch_protenix_3d(
                 "ok": ok,
                 "px3d_ipsae": ips,
                 "px3d_pkt_ipsae": float(r.get("px3d_pkt_ipsae", ips) or 0.0),
+                "px3d_pkt_occ": float(r.get("px3d_pkt_occ", 1.0) if r.get("px3d_pkt_occ") is not None else 1.0),
                 "px3d_lig_plddt": plddt,
                 "px3d_has_clash": clash,
                 "px3d_iptm": float(r.get("px3d_iptm", 0.0) or 0.0),

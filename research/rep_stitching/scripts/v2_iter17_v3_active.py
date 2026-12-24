@@ -960,6 +960,8 @@ def run_v3_arm(
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
+    use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
+    use_dual_active = bool(arm_cfg.get("use_dual_active", False))
     gp_opt = str(arm_cfg.get("gp_opt", "exact_span_multi"))
     diverse_starts = bool(arm_cfg.get("diverse_starts", True))
     max_radius = float(arm_cfg.get("max_radius", 2.0))
@@ -1000,11 +1002,40 @@ def run_v3_arm(
     z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
 
     c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85))
+    px_fold_cache_p = work_dir.parent / f"px_fold_cache_{target.lower()}.json"
+    px_fold_cache = json.loads(px_fold_cache_p.read_text()) if (use_dual_active and px_fold_cache_p.exists()) else {}
+
+    def _px_score_map(smis_q: list[str], seed_q: int = 17) -> dict:
+        if not use_dual_active or not smis_q:
+            return {}
+        from v2_iter15_protenix_wide_active import fold_batch_protenix_3d
+        rows_px = fold_batch_protenix_3d(target, smis_q, px_fold_cache_p, px_fold_cache, work_dir, n_cycle=2, n_step=25, seed=seed_q, require_pkt_occ=use_pkt_occ)
+        return {r["smiles"]: r for r in rows_px if r.get("ok")}
+
+    def _score_row_J(rc: dict, px_r: Optional[dict] = None) -> float:
+        ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
+        occ_arg = float(rc.get("pkt_occ", 1.0)) if use_pkt_occ else None
+        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff, pkt_occ=occ_arg)
+        if use_dual_active:
+            if px_r is None:
+                j_val -= 2.5
+            else:
+                px_ip = float(px_r.get("px3d_pkt_ipsae", px_r.get("px3d_ipsae", 0.0))) if use_pkt_ipsae else float(px_r.get("px3d_ipsae", 0.0))
+                j_val += 1.45 * math.log(max(0.05, min(0.995, px_ip)))
+                if use_pkt_occ:
+                    px_occ = float(px_r.get("px3d_pkt_occ", 0.0))
+                    j_val += 0.60 * math.log(max(0.05, min(1.0, px_occ / 0.50)))
+                if int(px_r.get("px3d_has_clash", 0)):
+                    j_val -= 1.8
+                rc["px_active_ipsae"] = round(float(px_r.get("px3d_ipsae", 0.0)), 4)
+                rc["px_active_pkt_occ"] = round(float(px_r.get("px3d_pkt_occ", 0.0)), 4)
+        return float(j_val)
+
+    cold_px_map = _px_score_map([r["smiles"] for r in cold_rows], seed_q=17)
     folded = []
     for r in cold_rows:
         rc = dict(r)
-        ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
-        rc["J"] = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+        rc["J"] = _score_row_J(rc, cold_px_map.get(rc["smiles"]))
         rc["round"] = 0
         folded.append(rc)
 
@@ -1167,20 +1198,21 @@ def run_v3_arm(
 
         new_rows = fold_batch_boltz2_blind(
             seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25,
-            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
+            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae, require_pkt_occ=use_pkt_occ,
         )
-        rd_ips, rd_pips, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], [], []
+        rd_px_map = _px_score_map(chosen, seed_q=17 + rd)
+        rd_ips, rd_pips, rd_occ, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
             if not r.get("ok"):
                 continue
             rc = dict(r)
-            ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
-            rc["J"] = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff)
+            rc["J"] = _score_row_J(rc, rd_px_map.get(rc["smiles"]))
             rc["round"] = rd
             folded.append(rc)
             rd_ips.append(rc["ipsae"])
             rd_pips.append(float(rc.get("pkt_ipsae", rc["ipsae"])))
+            rd_occ.append(float(rc.get("pkt_occ", 1.0)))
             rd_ap.append(rc["aff_prob"])
             rd_av.append(rc["aff_val"])
             rd_g3.append(float(rc["g3"]))
@@ -1192,6 +1224,7 @@ def run_v3_arm(
             "best_J": round(float(np.max(rd_J)), 3) if rd_J else -9.0,
             "mean_ipsae": round(float(np.mean(rd_ips)), 3) if rd_ips else 0.0,
             "mean_pkt_ipsae": round(float(np.mean(rd_pips)), 3) if rd_pips else 0.0,
+            "mean_pkt_occ": round(float(np.mean(rd_occ)), 3) if rd_occ else 0.0,
             "mean_affp": round(float(np.mean(rd_ap)), 3) if rd_ap else 0.0,
             "mean_affv": round(float(np.mean(rd_av)), 3) if rd_av else 0.0,
             "pass3d": round(100.0 * float(np.mean(rd_g3)), 1) if rd_g3 else 0.0,
@@ -1199,9 +1232,10 @@ def run_v3_arm(
         }
         round_logs.append(rlog)
         pips_s = f" pktSAE={rlog['mean_pkt_ipsae']:.3f}" if use_pkt_ipsae else ""
+        occ_s = f" occ={rlog['mean_pkt_occ']:.2f}" if use_pkt_occ else ""
         print(
             f"[{target.upper()} {arm_label:36s} R{rd}] gpH={rlog['gpH_loo_r']:+.2f} dec={rlog['n_dec']:2d} | "
-            f"J={rlog['mean_J']:.3f} (best {rlog['best_J']:.3f}) ipSAE={rlog['mean_ipsae']:.3f}{pips_s} "
+            f"J={rlog['mean_J']:.3f} (best {rlog['best_J']:.3f}) ipSAE={rlog['mean_ipsae']:.3f}{pips_s}{occ_s} "
             f"AffP={rlog['mean_affp']:.3f} AffV={rlog['mean_affv']:.3f} 3D={rlog['pass3d']:.0f}% {step_diag}",
             flush=True,
         )
@@ -1314,10 +1348,11 @@ def main():
     ml3_trunk_cache_pt = out_dir / f"active_trunks_{args.target}_{args.trunk_mode}_ml3{msa_suf}.pt"
 
     any_pkt = any(bool(c.get("use_pkt_ipsae", False)) for c in arm_specs)
+    any_occ = any(bool(c.get("use_pkt_occ", False)) for c in arm_specs)
     cold_rows, excl_base = load_cold_seeds(
         args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
         extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
-        pocket_idx=p_idx, require_pkt_ipsae=any_pkt,
+        pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
     )
     fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
     print(f"[STITCH-V3 ACTIVE] target={args.target} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)

@@ -327,6 +327,8 @@ def main():
                                 else:
                                     hit_toks = set()
                                 pkt_jacc = round(len(hit_toks & exp_c) / max(len(hit_toks | exp_c), 1), 4)
+                                pkt_1b = {int(p) + 1 for p in pidx.tolist()}
+                                pkt_occ = round(len(hit_toks & pkt_1b) / max(len(hit_toks), 1), 4)
 
                                 # Legacy distogram contact prob for side-by-side transparency
                                 cp = fd["contact_probs"].detach().float()
@@ -346,6 +348,7 @@ def main():
                                     "px3d_ranking_score": rscore,
                                     "px3d_has_clash": has_clash,
                                     "px3d_pkt_jacc_exp": pkt_jacc,
+                                    "px3d_pkt_occ": pkt_occ,
                                     "px3d_n_contacts": len(hit_toks),
                                     "px_contact_3drun": px_c,
                                 }
