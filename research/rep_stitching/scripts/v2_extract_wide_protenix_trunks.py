@@ -118,8 +118,9 @@ def extract_smiles_batch(
     smis: list[str],
     n_cycle: int = 1,
     seed: int = 17,
+    layers: list[int] | None = None,
 ) -> dict[str, dict]:
-    """Return {smi: {'z_pl': f16, 's_pkt': f16, 's_lig': f16, 'c_mean': float}} for valid molecules."""
+    """Return {smi: {'z_pl': f16, 's_pkt': f16, 's_lig': f16, 'c_mean': float, ['layers': ...]}} for valid molecules."""
     n_protein = len(seq)
     bin_params = sample_confidence.get_bin_params(config.loss.distogram)
     pchain = {"sequence": seq, "count": 1}
@@ -138,6 +139,34 @@ def extract_smiles_batch(
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
         json.dump(entries, tf)
         json_path = tf.name
+
+    def _pack_sz(s_t: torch.Tensor, z_t: torch.Tensor, lig_idx: torch.Tensor) -> dict:
+        s_f = s_t.detach().float().squeeze(0) if s_t.dim() == 3 else s_t.detach().float()
+        z_f = z_t.detach().float().squeeze(0) if z_t.dim() == 4 else z_t.detach().float()
+        z_sub = z_f[pidx][:, lig_idx]
+        z_pl_vec = torch.cat(
+            [z_sub.mean(1).reshape(-1), z_sub.max(1).values.reshape(-1)], dim=0
+        ).half().cpu()
+        s_pkt_vec = s_f[pidx].reshape(-1).half().cpu()
+        s_lig_t = s_f[lig_idx]
+        s_lig_vec = torch.cat([s_lig_t.mean(0), s_lig_t.max(0).values], dim=0).half().cpu()
+        return {"z_pl": z_pl_vec, "s_pkt": s_pkt_vec, "s_lig": s_lig_vec}
+
+    layer_list = sorted({int(x) for x in (layers or [])})
+    cur_state = {"lig_idx": None, "cap": {}}
+    hooks = []
+    if layer_list:
+        blocks = model.pairformer_stack.blocks
+        for li in layer_list:
+            def _make_hook(l_idx: int):
+                def _hook(_mod, _inp, output):
+                    lidx = cur_state["lig_idx"]
+                    if lidx is None:
+                        return
+                    s_out, z_out = output
+                    cur_state["cap"][l_idx] = _pack_sz(s_out, z_out, lidx)
+                return _hook
+            hooks.append(blocks[li].register_forward_hook(_make_hook(li)))
 
     out = {}
     t0 = time.time()
@@ -158,37 +187,27 @@ def extract_smiles_batch(
                     n_tok = int(feat["residue_index"].shape[-1])
                     if n_tok <= n_protein:
                         continue
+                    lig_idx = torch.arange(n_protein, n_tok, device=device)
+                    cur_state["lig_idx"] = lig_idx
+                    cur_state["cap"] = {}
                     with torch.amp.autocast("cuda", dtype=dtype):
                         _, s, z = model.get_pairformer_output(
                             input_feature_dict=feat, N_cycle=n_cycle, inplace_safe=True
                         )
                         dist_logits = model.distogram_head(z)
                         p_cont = sample_confidence.compute_contact_prob(dist_logits.float(), **bin_params)
-                    lig_idx = torch.arange(n_protein, n_tok, device=device)
-                    s_f = s.float().squeeze(0) if s.dim() == 3 else s.float()
-                    z_f = z.float().squeeze(0) if z.dim() == 4 else z.float()
+                    cur_state["lig_idx"] = None
                     p_f = p_cont.float().squeeze(0) if p_cont.dim() == 3 else p_cont.float()
-
-                    # Exact schema parity with Boltz-2 wide trunks:
-                    # z_pl: [P, L, 128] -> cat(mean_L, max_L) -> [P * 256]
-                    # s_pkt: [P, 384] -> [P * 384]
-                    # s_lig: [L, 384] -> cat(mean_L, max_L) -> [768]
-                    # c_mean: mean_L(max_P(p_cont))
                     c_mean = float(p_f[pidx][:, lig_idx].max(0).values.mean().item())
-                    z_sub = z_f[pidx][:, lig_idx]
-                    z_pl_vec = torch.cat(
-                        [z_sub.mean(1).reshape(-1), z_sub.max(1).values.reshape(-1)], dim=0
-                    ).half().cpu()
-                    s_pkt_vec = s_f[pidx].reshape(-1).half().cpu()
-                    s_lig_t = s_f[lig_idx]
-                    s_lig_vec = torch.cat([s_lig_t.mean(0), s_lig_t.max(0).values], dim=0).half().cpu()
-                    out[smi] = {
-                        "z_pl": z_pl_vec,
-                        "s_pkt": s_pkt_vec,
-                        "s_lig": s_lig_vec,
-                        "c_mean": c_mean,
-                    }
+                    rec = _pack_sz(s, z, lig_idx)
+                    rec["c_mean"] = c_mean
+                    if layer_list:
+                        if not all(li in cur_state["cap"] for li in layer_list):
+                            continue
+                        rec["layers"] = dict(cur_state["cap"])
+                    out[smi] = rec
                 except Exception as e:
+                    cur_state["lig_idx"] = None
                     if i < 5:
                         print(f"  [PXWide {i}] ERR: {str(e)[:120]}", flush=True)
                 if (i + 1) % 50 == 0 or (i + 1) == len(smis):
@@ -198,6 +217,8 @@ def extract_smiles_batch(
                         flush=True,
                     )
     finally:
+        for h in hooks:
+            h.remove()
         if os.path.exists(json_path):
             os.remove(json_path)
     return out
@@ -210,6 +231,7 @@ def main():
     ap.add_argument("--target", required=True)
     ap.add_argument("--n-cycle", type=int, default=1)
     ap.add_argument("--seed", type=int, default=17)
+    ap.add_argument("--layers", nargs="*", type=int, default=[], help="Optional Pairformer block indices for multi-layer extraction (e.g. 15 31 47)")
     ap.add_argument("--msa-dir", default=os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
     # extract-wide args
     ap.add_argument("--smiles-json", default="")
@@ -222,6 +244,7 @@ def main():
     args = ap.parse_args()
 
     CURRENT_SEED = args.seed
+    layer_list = sorted({int(x) for x in args.layers})
     pkt = get_pocket_json(args.target)
     seq = pkt["protein_sequence"]
     ppos = sorted({int(r["sequence_position"]) for r in pkt["residues"]})
@@ -232,7 +255,7 @@ def main():
     pidx = torch.tensor([p - 1 for p in ppos], dtype=torch.long, device=device)
     print(
         f"[PXWide] target={args.target.upper()} ({len(seq)}aa, P={len(ppos)}) "
-        f"N_cycle={args.n_cycle} MSA={msa_p.name if use_msa else 'NONE'} on {torch.cuda.get_device_name(0)}",
+        f"N_cycle={args.n_cycle} layers={layer_list or 'last'} MSA={msa_p.name if use_msa else 'NONE'} on {torch.cuda.get_device_name(0)}",
         flush=True,
     )
 
@@ -242,7 +265,7 @@ def main():
         cache = torch.load(cp, map_location="cpu", weights_only=False) if cp.exists() else {}
         todo = [s for s in smis if s not in cache]
         if todo:
-            got = extract_smiles_batch(model, config, device, dtype, seq, pidx, msa_p if use_msa else None, todo, n_cycle=args.n_cycle, seed=args.seed)
+            got = extract_smiles_batch(model, config, device, dtype, seq, pidx, msa_p if use_msa else None, todo, n_cycle=args.n_cycle, seed=args.seed, layers=layer_list)
             cache.update(got)
             cp.parent.mkdir(parents=True, exist_ok=True)
             tmp = cp.with_suffix(".pt.tmp")
@@ -272,12 +295,13 @@ def main():
     sub_rand_pos = [u2new[u] for u in train_union]
     sub_val_pos = [u2new[u] for u in val_pos_all]
 
+    ml_suf = f"_ml{len(layer_list)}" if layer_list else ""
     out_dir = Path(args.out_dir)
-    chunks_dir = out_dir / f"chunks_{args.target.lower()}_protenix_base"
+    chunks_dir = out_dir / f"chunks_{args.target.lower()}_protenix_base{ml_suf}"
     chunks_dir.mkdir(parents=True, exist_ok=True)
     n_tot = len(sub_smis)
     n_chunks = (n_tot + args.chunk_size - 1) // args.chunk_size
-    print(f"[PXWide extract-wide] total={n_tot} (train={len(sub_rand_pos)} + val={len(sub_val_pos)}) chunks={n_chunks}", flush=True)
+    print(f"[PXWide extract-wide] total={n_tot} (train={len(sub_rand_pos)} + val={len(sub_val_pos)}) chunks={n_chunks} layers={layer_list or 'last'}", flush=True)
 
     for cid in range(n_chunks):
         cp = chunks_dir / f"chunk_{cid:03d}.pt"
@@ -286,7 +310,7 @@ def main():
             continue
         lo, hi = cid * args.chunk_size, min(n_tot, (cid + 1) * args.chunk_size)
         ch_smis = sub_smis[lo:hi]
-        got = extract_smiles_batch(model, config, device, dtype, seq, pidx, msa_p if use_msa else None, ch_smis, n_cycle=args.n_cycle, seed=args.seed)
+        got = extract_smiles_batch(model, config, device, dtype, seq, pidx, msa_p if use_msa else None, ch_smis, n_cycle=args.n_cycle, seed=args.seed, layers=layer_list)
         ok_mask = torch.tensor([s in got for s in ch_smis], dtype=torch.bool)
         first_ok = next((s for s in ch_smis if s in got), None)
         assert first_ok is not None, f"Chunk {cid} produced 0 valid molecules!"
@@ -297,13 +321,28 @@ def main():
         Sp = torch.zeros((len(ch_smis), d_sp), dtype=torch.float16)
         Sl = torch.zeros((len(ch_smis), d_sl), dtype=torch.float16)
         Cm = torch.zeros((len(ch_smis),), dtype=torch.float32)
+        lay_pack = {
+            li: {
+                "z_pl": torch.zeros((len(ch_smis), d_zpl), dtype=torch.float16),
+                "s_pkt": torch.zeros((len(ch_smis), d_sp), dtype=torch.float16),
+                "s_lig": torch.zeros((len(ch_smis), d_sl), dtype=torch.float16),
+            }
+            for li in layer_list
+        }
         for j, s in enumerate(ch_smis):
             if s in got:
                 Zpl[j] = got[s]["z_pl"]
                 Sp[j] = got[s]["s_pkt"]
                 Sl[j] = got[s]["s_lig"]
                 Cm[j] = got[s]["c_mean"]
+                for li in layer_list:
+                    lay_pack[li]["z_pl"][j] = got[s]["layers"][li]["z_pl"]
+                    lay_pack[li]["s_pkt"][j] = got[s]["layers"][li]["s_pkt"]
+                    lay_pack[li]["s_lig"][j] = got[s]["layers"][li]["s_lig"]
         res = {"chunk_id": cid, "smiles": ch_smis, "ok_mask": ok_mask, "z_pl": Zpl, "s_pkt": Sp, "s_lig": Sl, "c_mean": Cm}
+        if layer_list:
+            res["layers"] = lay_pack
+            res["layer_indices"] = layer_list
         tmp = cp.with_suffix(".pt.tmp")
         torch.save(res, tmp)
         tmp.rename(cp)
@@ -311,6 +350,7 @@ def main():
 
     # Merge into exact wide_trunks schema
     Zpl_l, Sp_l, Sl_l, Cm_l, ok_l, smi_l = [], [], [], [], [], []
+    lay_lists = {li: {"z_pl": [], "s_pkt": [], "s_lig": []} for li in layer_list}
     for cid in range(n_chunks):
         d = torch.load(chunks_dir / f"chunk_{cid:03d}.pt", map_location="cpu", weights_only=False)
         Zpl_l.append(d["z_pl"])
@@ -319,9 +359,13 @@ def main():
         Cm_l.append(d["c_mean"])
         ok_l.append(d["ok_mask"])
         smi_l.extend(d["smiles"])
+        for li in layer_list:
+            lay_lists[li]["z_pl"].append(d["layers"][li]["z_pl"])
+            lay_lists[li]["s_pkt"].append(d["layers"][li]["s_pkt"])
+            lay_lists[li]["s_lig"].append(d["layers"][li]["s_lig"])
     merged = {
         "target": args.target.lower(),
-        "trunk_mode": "protenix_base",
+        "trunk_mode": f"protenix_base{ml_suf}",
         "pocket_pos": ppos,
         "smiles": smi_l,
         "ok_mask": torch.cat(ok_l, dim=0),
@@ -335,14 +379,20 @@ def main():
         "abscos_1k_union_pos": [],
         "kmeans_256_union_pos": [],
     }
-    out_p = out_dir / f"wide_trunks_{args.target.lower()}_protenix_base.pt"
+    if layer_list:
+        merged["layer_indices"] = layer_list
+        merged["layers"] = {
+            li: {k: torch.cat(lay_lists[li][k], dim=0) for k in ("z_pl", "s_pkt", "s_lig")}
+            for li in layer_list
+        }
+    out_p = out_dir / f"wide_trunks_{args.target.lower()}_protenix_base{ml_suf}.pt"
     tmp_m = out_p.with_suffix(".pt.tmp")
     torch.save(merged, tmp_m)
     tmp_m.rename(out_p)
     d_tot = merged["z_pl"].shape[1] + merged["s_pkt"].shape[1] + merged["s_lig"].shape[1]
     print(
         f"MERGED {out_p} ({out_p.stat().st_size / 1e6:.1f} MB) | "
-        f"{int(merged['ok_mask'].sum())}/{len(smi_l)} ok | D_raw={d_tot} in {time.time()-t0:.1f}s",
+        f"{int(merged['ok_mask'].sum())}/{len(smi_l)} ok | layers={layer_list or 'last'} D_per_layer={d_tot} in {time.time()-t0:.1f}s",
         flush=True,
     )
 
