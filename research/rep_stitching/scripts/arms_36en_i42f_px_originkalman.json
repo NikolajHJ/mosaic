@@ -1,0 +1,42 @@
+[
+  {
+    "arm_name": "I42F_36EN_PX_01_ZeroCut_Prob_OriginKalmanGeo",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [15, 31, 47],
+    "n_anchors": 256,
+    "decode_mode": "origin_kalman_geodesic",
+    "kalman_h": 0.60,
+    "gain_mode": "gain2",
+    "gp_opt": "exact_span_multi",
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "diverse_top5": true,
+    "y_damping": "pop_knee",
+    "y_least": 1e-12,
+    "cv_metric": "prob",
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  },
+  {
+    "arm_name": "I42F_36EN_PX_02_ZeroCut_Prob_CenteredKalmanGeo",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [15, 31, 47],
+    "n_anchors": 256,
+    "decode_mode": "kalman_geodesic",
+    "kalman_h": 0.60,
+    "gain_mode": "gain2",
+    "gp_opt": "exact_span_multi",
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "diverse_top5": true,
+    "y_damping": "pop_knee",
+    "y_least": 1e-12,
+    "cv_metric": "prob",
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  }
+]
