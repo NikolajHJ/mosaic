@@ -42,6 +42,7 @@ from v2_iter15_protenix_wide_active import (
 )
 from v2_iter17_v3_active import (
     UnifiedStitchModel,
+    extract_ml3_single_views,
     extract_single_dict_views,
 )
 from mypc_gpu_oracle_worker import atomic_write
@@ -86,6 +87,9 @@ def run_arm_px_v3(
     gp_opt = str(arm_cfg.get("gp_opt", "multi_start"))
     max_radius = float(arm_cfg.get("max_radius", 1.8))
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
+    view_mode = str(arm_cfg.get("view_mode", "single"))
+    px_layers = [int(x) for x in arm_cfg.get("layers", [15, 31, 47])] if view_mode == "multilayer" else None
+    tcache_pt = trunk_cache_pt.with_name(trunk_cache_pt.stem + "_ml3.pt") if px_layers else trunk_cache_pt
 
     folded = []
     for r in cold_rows:
@@ -95,7 +99,7 @@ def run_arm_px_v3(
         rc["round"] = 0
         folded.append(rc)
 
-    tcache = extract_px_trunks_subprocess(target, [r["smiles"] for r in folded], trunk_cache_pt, work_dir, n_cycle=1)
+    tcache = extract_px_trunks_subprocess(target, [r["smiles"] for r in folded], tcache_pt, work_dir, n_cycle=1, layers=px_layers)
     excl_arm = set(trunks["smiles"]) | {r["smiles"] for r in folded}
     round_logs = []
 
@@ -104,7 +108,7 @@ def run_arm_px_v3(
         for i, s in enumerate(smis):
             if s not in tc:
                 continue
-            vs = extract_single_dict_views(tc[s], include_c_mean=True)
+            vs = extract_ml3_single_views(tc[s], px_layers) if px_layers else extract_single_dict_views(tc[s], include_c_mean=True)
             us.append(model.views_to_u(vs))
             ok_i.append(i)
         return (torch.cat(us, dim=0) if us else torch.zeros((0, 1))), ok_i
@@ -194,7 +198,7 @@ def run_arm_px_v3(
             continue
 
         cand_smis = [c["smiles"] for c in cands]
-        tcache = extract_px_trunks_subprocess(target, cand_smis, trunk_cache_pt, work_dir, n_cycle=1)
+        tcache = extract_px_trunks_subprocess(target, cand_smis, tcache_pt, work_dir, n_cycle=1, layers=px_layers)
         U_c, ok_cu = _rows_to_u(cand_smis, tcache)
         c_ok = [cands[i] for i in ok_cu]
         Z_c, ok_cz = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in c_ok], device="cpu")
