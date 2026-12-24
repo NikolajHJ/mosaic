@@ -182,9 +182,10 @@ def main():
     # v4.9: 0-FP SMARTS (1,2-dihydropyridine & 1,3,5-cycloheptatriene) + Composite DualTanimotoGP
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(c1cc(C#N)ccc1Cl)N(C)C(=O)NCc1ccccc1OCC1=CCNC=C1")) == "", "1,2-DHP should be blocked"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("Cc1[nH]c(=O)c(C#N)c(C(=O)N2CCc3cc(F)c(F)cc32)c1CC1=CC=CC(F)=CC1")) == "", "cycloheptatriene should be blocked"
-    # v4.9.2: thiosulfone & sulfinamide guards (0-1/10000 ZINC FPs; allow real sulfonamides & sulfoxides)
+    # v4.9.2/v4.9.3: thiosulfone, sulfinamide & sulfurane guards (0-1/10000 ZINC FPs; allow real sulfonamides & sulfoxides)
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(C)Cc1cccc(S(=O)(=S)NC(C#N)c2ccc(Cl)cc2)c1")) == "", "thiosulfone should be blocked"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("O=S(Nc1ccccc1)c1cc(-c2ccccc2)ccn1")) == "", "sulfinamide should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CS(=O)c1ccc(C(=O)OCCS(C)(C)C(F)F)cc1")) == "", "tetravalent sulfurane should be blocked"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CCCCc1cccc(S(=O)(=O)NC(C#N)c2ccc(Cl)cc2)c1")) != "", "sulfonamide must be allowed"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CS(=O)c1ccc(Cl)cc1")) != "", "sulfoxide must be allowed"
     dual_evals = [{**e, "bz_fold_score": e["fold_score"], "pxt_fold_score": min(0.65, 0.2 + 0.5 * e["fold_score"])} for e in evaluated]

@@ -94,6 +94,7 @@ FORBIDDEN_SMARTS_STR = (
     "[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]-[#6;r7;!a]=[#6;r7;!a]",        # non-aromatic 1,3,5-cycloheptatriene polyene (0/10000 ZINC FPs)
     "[#16;X4](=[#8])=[#16]",               # thiosulfone S(=O)(=S) mutation artifact (0/10000 ZINC, 0/10 crystals)
     "[#16;X3](=[#8])[#7]",                 # unstable S(IV) sulfinamide / sulfinyl-urea from sulfonamide =O deletion (1/10000 ZINC, 0/10 crystals; allows sulfonamides S(=O)(=O)N and sulfoxides C-S(=O)-C)
+    "[#16;X4;!$([#16]=[#8,#16])]",         # neutral tetravalent sulfurane R4S without =O (0/10000 ZINC, 0/10 crystals)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 
