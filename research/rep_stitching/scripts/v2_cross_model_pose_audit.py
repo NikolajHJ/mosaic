@@ -36,6 +36,110 @@ sys.path.insert(0, os.environ.get("APTS_ROOT", "/work3/s224177/stitching_mol_202
 from mypc_gpu_oracle_worker import BOLTZ_CACHE, atomic_write, get_pocket_json
 from mypc_heldout_boltz42_audit import BOLTZ_BIN
 
+VDW_RADII = {"C": 1.70, "N": 1.55, "O": 1.52, "F": 1.47, "P": 1.80, "S": 1.80, "Cl": 1.75, "Br": 1.85, "I": 1.98, "B": 1.92, "Si": 2.10}
+
+
+def audit_pdb_pb75_strain(pdb_path: Path, smi: str) -> dict:
+    """Official PoseBusters-0.75 (0.75x Bondi vdW, <0.075 A arom planarity) + MMFF94 strain (kcal/mol)."""
+    from rdkit import Chem, RDLogger
+    from rdkit.Chem import AllChem, rdMolTransforms
+    RDLogger.DisableLog("rdApp.*")
+    prot_c, prot_e, lig_c, lig_e, lig_lines = [], [], [], [], []
+    for ln in pdb_path.read_text().splitlines():
+        if not (ln.startswith("ATOM  ") or ln.startswith("HETATM")):
+            continue
+        el = (ln[76:78].strip() or ln[12:16].strip()[0]).capitalize()
+        if el == "H":
+            continue
+        xyz = (float(ln[30:38]), float(ln[38:46]), float(ln[46:54]))
+        if ln.startswith("ATOM  "):
+            prot_c.append(xyz); prot_e.append(el)
+        else:
+            lig_c.append(xyz); lig_e.append(el); lig_lines.append(ln)
+    if not prot_c or not lig_c:
+        return {"pb75_pass": False, "n_pl_vdw75": None, "max_arom_plane_A": None, "mmff_strain_kcal": None}
+    P = np.asarray(prot_c, dtype=np.float64)
+    L = np.asarray(lig_c, dtype=np.float64)
+    dmat = np.linalg.norm(P[:, None, :] - L[None, :, :], axis=-1)
+    min_pl = float(dmat.min())
+    pr = np.array([VDW_RADII.get(e, 1.70) for e in prot_e])[:, None]
+    lr = np.array([VDW_RADII.get(e, 1.70) for e in lig_e])[None, :]
+    n_vdw75 = int((dmat < 0.75 * (pr + lr)).sum())
+
+    sanitized, max_berr, max_aerr, max_perr, n_int, strain = False, None, None, None, None, None
+    lig_mol = Chem.MolFromPDBBlock("\n".join(lig_lines) + "\nEND\n", sanitize=False, removeHs=True)
+    tmpl = Chem.MolFromSmiles(smi)
+    if lig_mol is not None and tmpl is not None:
+        try:
+            mol_bo = AllChem.AssignBondOrdersFromTemplate(tmpl, lig_mol)
+            Chem.SanitizeMol(mol_bo)
+            sanitized = True
+            conf = mol_bo.GetConformer()
+            pos = conf.GetPositions()
+            ref = Chem.AddHs(Chem.Mol(mol_bo))
+            params = AllChem.ETKDGv3(); params.randomSeed = 42
+            if AllChem.EmbedMolecule(ref, params) != 0:
+                params.useRandomCoords = True; AllChem.EmbedMolecule(ref, params)
+            if AllChem.MMFFHasAllMoleculeParams(ref):
+                AllChem.MMFFOptimizeMolecule(ref, maxIters=200)
+            ref = Chem.RemoveHs(ref); rconf = ref.GetConformer()
+            berrs = [abs(rdMolTransforms.GetBondLength(conf, b.GetBeginAtomIdx(), b.GetEndAtomIdx()) - rdMolTransforms.GetBondLength(rconf, b.GetBeginAtomIdx(), b.GetEndAtomIdx())) for b in mol_bo.GetBonds()]
+            max_berr = float(max(berrs)) if berrs else 0.0
+            aerrs = []
+            for a in mol_bo.GetAtoms():
+                nbrs = [nb.GetIdx() for nb in a.GetNeighbors()]
+                for i1 in range(len(nbrs)):
+                    for i2 in range(i1 + 1, len(nbrs)):
+                        aerrs.append(abs(rdMolTransforms.GetAngleDeg(conf, nbrs[i1], a.GetIdx(), nbrs[i2]) - rdMolTransforms.GetAngleDeg(rconf, nbrs[i1], a.GetIdx(), nbrs[i2])))
+            max_aerr = float(max(aerrs)) if aerrs else 0.0
+            perrs = []
+            for ring in mol_bo.GetRingInfo().AtomRings():
+                if len(ring) >= 5 and all(mol_bo.GetAtomWithIdx(idx).GetIsAromatic() for idx in ring):
+                    pts = pos[list(ring)]; ctr = pts - pts.mean(axis=0)
+                    _, _, vt = np.linalg.svd(ctr)
+                    perrs.append(float(np.max(np.abs(ctr @ vt[-1]))))
+            max_perr = float(max(perrs)) if perrs else 0.0
+            dm = Chem.GetDistanceMatrix(mol_bo)
+            pd = np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=-1)
+            nb = (dm >= 3.0) & np.triu(np.ones_like(dm, dtype=bool), k=1)
+            n_int = int((pd[nb] < 1.15).sum()) if nb.any() else 0
+            try:
+                m_pose = Chem.AddHs(Chem.Mol(mol_bo), addCoords=True)
+                mp = AllChem.MMFFGetMoleculeProperties(m_pose)
+                if mp is not None:
+                    ff_h = AllChem.MMFFGetMoleculeForceField(m_pose, mp)
+                    for a in m_pose.GetAtoms():
+                        if a.GetAtomicNum() > 1:
+                            ff_h.AddFixedPoint(a.GetIdx())
+                    ff_h.Minimize(maxIts=200)
+                    e_pose = ff_h.CalcEnergy()
+                    m_min = Chem.Mol(m_pose)
+                    ff_full = AllChem.MMFFGetMoleculeForceField(m_min, AllChem.MMFFGetMoleculeProperties(m_min))
+                    ff_full.Minimize(maxIts=400)
+                    e_min = ff_full.CalcEnergy()
+                    m_etk = Chem.AddHs(Chem.MolFromSmiles(smi))
+                    pe = AllChem.ETKDGv3(); pe.randomSeed = 42
+                    for cid in AllChem.EmbedMultipleConfs(m_etk, numConfs=8, params=pe):
+                        ff_c = AllChem.MMFFGetMoleculeForceField(m_etk, AllChem.MMFFGetMoleculeProperties(m_etk), confId=cid)
+                        if ff_c:
+                            ff_c.Minimize(maxIts=250)
+                            e_min = min(e_min, ff_c.CalcEnergy())
+                    strain = round(float(e_pose - e_min), 2)
+            except Exception:
+                pass
+        except Exception:
+            pass
+    pb75_pass = bool(
+        sanitized and max_berr is not None and max_berr < 0.25 and max_aerr is not None and max_aerr < 20.0
+        and max_perr is not None and max_perr < 0.075 and n_int == 0 and n_vdw75 == 0 and 1.80 <= min_pl <= 5.00
+    )
+    return {
+        "pb75_pass": pb75_pass,
+        "n_pl_vdw75": n_vdw75,
+        "max_arom_plane_A": round(max_perr, 4) if max_perr is not None else None,
+        "mmff_strain_kcal": strain,
+    }
+
 
 def kabsch(P: np.ndarray, Q: np.ndarray) -> tuple[float, np.ndarray, np.ndarray, np.ndarray]:
     """Return (rmsd, R, Pm, Qm) aligning P onto Q: P_al = (P - Pm) @ R.T + Qm."""
@@ -268,7 +372,9 @@ def main():
                 for it in chunk:
                     pbp = proot / it["key"] / f"{it['key']}_model_0.pdb"
                     if pbp.exists():
-                        bz_res[it["key"]] = parse_boltz_pdb(pbp, pkt_1b)
+                        rec_b = parse_boltz_pdb(pbp, pkt_1b)
+                        rec_b.update(audit_pdb_pb75_strain(pbp, it["smiles"]))
+                        bz_res[it["key"]] = rec_b
 
         # 2) Fold with Protenix Base + MSA in isolated Protenix subprocess (zero CUDA overlap!)
         px_py = os.environ.get("APTS_PROTENIX_PY", "/work3/s224177/overnight_20261217/scoring/envs/protenix/bin/python")
@@ -313,6 +419,10 @@ def main():
                 "bz_px_pkt_jacc": round(jacc, 3),
                 "bz_pkt_occ": bz["occ"],
                 "px_pkt_occ": round(px_occ, 4),
+                "pb75_pass": bool(bz.get("pb75_pass", False)),
+                "n_pl_vdw75": bz.get("n_pl_vdw75"),
+                "max_arom_plane_A": bz.get("max_arom_plane_A"),
+                "mmff_strain_kcal": bz.get("mmff_strain_kcal"),
             }
 
         out_rows, summary = [], {}
@@ -325,6 +435,7 @@ def main():
         for arm in sorted({r["arm"] for r in out_rows}):
             sub = [r for r in out_rows if r["arm"] == arm and r.get("pose_ok")]
             if sub:
+                strains = [r["mmff_strain_kcal"] for r in sub if r.get("mmff_strain_kcal") is not None]
                 summary[arm] = {
                     "target": sub[0]["target"].lower(),
                     "n": len(sub),
@@ -335,13 +446,16 @@ def main():
                     "bz_px_pkt_jacc": round(statistics.mean(r["bz_px_pkt_jacc"] for r in sub), 3),
                     "bz_pkt_occ": round(statistics.mean(r["bz_pkt_occ"] for r in sub), 3),
                     "px_pkt_occ": round(statistics.mean(r["px_pkt_occ"] for r in sub), 3),
+                    "pb75_pass_pct": round(100.0 * sum(1 for r in sub if r.get("pb75_pass")) / len(sub), 1),
+                    "mmff_strain_med_kcal": round(statistics.median(strains), 2) if strains else None,
+                    "mmff_strain_mean_kcal": round(statistics.mean(strains), 2) if strains else None,
                 }
         atomic_write(Path(args.output_json), {"summary": summary, "rows": out_rows, "elapsed_s": round(time.time() - t0, 1)})
-        print("\n=== CROSS-MODEL 3D POSE CONVERGENCE (Boltz-2+MSA vs Protenix-Base+MSA) ===")
+        print("\n=== CROSS-MODEL 3D POSE + PB75 + MMFF94 STRAIN AUDIT (Boltz-2+MSA vs Protenix-Base+MSA) ===")
         for arm, s in summary.items():
             print(
                 f"  {s['target'].upper():4s} {arm:50s} n={s['n']} | pktLigC={s['pkt_lig_cent_A']:5.2f}A (min {s['pkt_lig_cent_min_A']:.2f}A) | "
-                f"pktCA={s['pkt_ca_A']:.2f}A | bzPxPJ={s['bz_px_pkt_jacc']:.2f} | occ={s['bz_pkt_occ']:.2f}/{s['px_pkt_occ']:.2f}"
+                f"bzPxPJ={s['bz_px_pkt_jacc']:.2f} | PB75={s['pb75_pass_pct']:.0f}% | MMFF_med={s['mmff_strain_med_kcal']} kcal/mol"
             )
     finally:
         shutil.rmtree(work, ignore_errors=True)

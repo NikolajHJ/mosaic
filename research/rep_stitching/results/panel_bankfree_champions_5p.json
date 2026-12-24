@@ -1,0 +1,202 @@
+[
+  {
+    "target": "21ER",
+    "arm": "I40B_21ER_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "Cn1cc(N)c(Cn2c(=O)c3cc(F)ccc3n2CCC(=O)OC(C)(C)C)c1"
+  },
+  {
+    "target": "21ER",
+    "arm": "I40B_21ER_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "NC(=O)c1nc(C(=O)N2CCc3ccccc3C2)nn1Cc1ccc(F)cc1"
+  },
+  {
+    "target": "21ER",
+    "arm": "I40B_21ER_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CN(C)C(=O)c1cc2ncn(-c3ccc(F)cc3)c2n(CC(N)=O)c1=O"
+  },
+  {
+    "target": "21ER",
+    "arm": "I40B_21ER_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CN(C)C(=O)Cn1cc(C(=O)N2CCc3cc(F)ccc32)c(=O)nc1N"
+  },
+  {
+    "target": "21ER",
+    "arm": "I40B_21ER_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CN(C)C(=O)Cc1nc(-c2ccc(F)cc2)n2c1C(=O)NCC2"
+  },
+  {
+    "target": "2P15",
+    "arm": "I42A_2P15_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CC(C)(C)c1cnnc(CCN2C(=O)NCCc3cc(C(C)(C)C)ncc32)c1"
+  },
+  {
+    "target": "2P15",
+    "arm": "I42A_2P15_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CC(C)COc1ncc2ccccc2c1N1CC(C(C)(C)C)CCC1N"
+  },
+  {
+    "target": "2P15",
+    "arm": "I42A_2P15_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CC(C)COc1ncc2ccccc2c1C(=O)N1CCC(C#N)(CN)C1"
+  },
+  {
+    "target": "2P15",
+    "arm": "I42A_2P15_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CN1Cc2cnc(C(C)(C)C)nc2CN(c2cccc3c(CC(N)=O)nccc23)C1=O"
+  },
+  {
+    "target": "2P15",
+    "arm": "I42A_2P15_PX_01_PopKneeY_ZeroCut_CenteredCG",
+    "smiles": "CC(C)CCc1ncc(C(=O)N2c3ccccc3C(CCO)C2(C)C)o1"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_02_PopKneeY_LocalGeodesic",
+    "smiles": "O=C(Nc1ccc2c(c1)C(=O)NCC2)c1ccc(F)cc1Br"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_02_PopKneeY_LocalGeodesic",
+    "smiles": "CNC(=O)c1cc(Nc2ncc(N3CCNCC3)c3ccsc3c2=O)ccc1F"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_02_PopKneeY_LocalGeodesic",
+    "smiles": "COc1cc(Nc2ncc(C(=O)Nc3cc(Cl)ccc3OC)c3scnc23)ccn1"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_02_PopKneeY_LocalGeodesic",
+    "smiles": "COC(=O)N1CCC(c2nc(Nc3cc(Cl)ccc3OC)nc3scc(C(=O)O)c23)CC1"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1c(NC(=O)c2ccc(NC(=O)c3ccc[nH]3)cc2)sc2c1CCCCC2"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_03_PopKneeY_CondGauss",
+    "smiles": "NC(=O)c1nc(-c2cc(=O)sc3ccc(Nc4ccc(Br)cc4)nc23)cs1"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_03_PopKneeY_CondGauss",
+    "smiles": "COc1cc(-c2nc(Nc3ccc(C(=O)CCN)cc3)c3c(c2C(N)=O)CCC3)ccc1Cl"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_03_PopKneeY_CondGauss",
+    "smiles": "COc1ncc(CCNc2cc3c(N4CCC(=O)NC4)csc3cn2)cc1F"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_03_PopKneeY_CondGauss",
+    "smiles": "COc1cc(C=Cn2ncc3sc(Nc4ccc(C(N)=O)c(Cl)c4)cc32)ccc1F"
+  },
+  {
+    "target": "4zzn",
+    "arm": "I39B_4ZZN_03_PopKneeY_CondGauss",
+    "smiles": "O=C(O)c1cc(F)cc(-c2nc3ccc(CNc4csc(Cl)c4)cc3c(=O)[nH]2)c1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_03_PopKneeY_CondGauss",
+    "smiles": "CC(C)(C)c1ccc(C(On2c(-c3cccc(C#N)c3)cc(=O)c3ccccc32)C(N)=O)c(O)c1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_03_PopKneeY_CondGauss",
+    "smiles": "Cn1cc(C(C)(C)C(=O)NC2CC(C#N)(c3ccc(C(=O)O)c(C(C)(C)C)c3)C2)c(=N)[nH]c1=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_03_PopKneeY_CondGauss",
+    "smiles": "COC(=O)CC(NC(=O)c1c(N)[nH]c2ccc(C(C)(C)C)cc2c1=O)C(C)(C)C"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_03_PopKneeY_CondGauss",
+    "smiles": "Cn1c2c(c(C(N)=O)c1C(C)(C)C)NC(N)=C(C#N)C2c1cccc(NC(=O)CCCN)c1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_03_PopKneeY_CondGauss",
+    "smiles": "CC(C)(NC(=O)C1CC(C(C)(C)C)C1)c1cc(C(N)=O)c2[nH]c(=O)c(C#N)c(C#N)c2n1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_09_PopKneeY_LocalGeodesic",
+    "smiles": "N#CC1=C(N)OC2=C(C(=O)C(c3cccnc3)=C2)C1Nc1ncnc2ccc(-c3ccccc3)cc12"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_09_PopKneeY_LocalGeodesic",
+    "smiles": "N#CC1=C(N)Oc2[nH]c(N)c(-c3cccnc3)c(=O)c2C1c1ccnc(-c2ccccc2)c1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_09_PopKneeY_LocalGeodesic",
+    "smiles": "N#CC1=C(c2ccccc2)CC2=C(C1=O)C(c1ccnc(-c3ccccc3)c1)C(C#N)=C(N)O2"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_09_PopKneeY_LocalGeodesic",
+    "smiles": "N#CC1=C(N)OC2=C(C(=O)C(c3cccnc3)=C2)C1c1ncnc(-c2ccccc2)c1N"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_09_PopKneeY_LocalGeodesic",
+    "smiles": "N#CC1=C(N)OC2=C(C(=O)C(c3cccnc3)=C2)C1c1ccnc(-c2ccccc2)c1"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_10_PopKneeY_ZeroCut_KalmanGeo",
+    "smiles": "CC(=O)C1=Cc2cc(C(=O)NC(Cc3ccccc3)C(=O)NCC(C)(C)C)c(=O)[nH]c2S1(=O)=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_10_PopKneeY_ZeroCut_KalmanGeo",
+    "smiles": "CC(C)(C)CNC(=O)C(Cc1ccccc1)NC(=O)c1cc2c(s1)C(N)=C(C#N)S2(=O)=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_10_PopKneeY_ZeroCut_KalmanGeo",
+    "smiles": "CC(C)(C)CNC(=O)C(Cc1ccccc1)NC(=O)c1cc2c([nH]1)C(=O)C(N)=C(S(C)(=O)=O)C2"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_10_PopKneeY_ZeroCut_KalmanGeo",
+    "smiles": "CC(C)CC(NC(=O)c1cc2c(-c3ccccc3)c(=O)[nH]nc2s1)C(=O)NCC(C)(C)C"
+  },
+  {
+    "target": "9tht",
+    "arm": "I38BC_10_PopKneeY_ZeroCut_KalmanGeo",
+    "smiles": "CC(C)(C)CNC(=O)C(Cc1ccccc1)NC(=O)c1cc2c([nH]1)S(=O)(=O)C(N)=C(C#N)C2=O"
+  },
+  {
+    "target": "3zme",
+    "arm": "I39A_3ZME_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1cc(-c2ccc(Nc3ccccc3)cc2)sc1NCN1CCCCCC1"
+  },
+  {
+    "target": "3zme",
+    "arm": "I39A_3ZME_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1ccc(Nc2ccc(-c3cc(CN4CCCCCC4)cc(C(N)=O)c3)s2)cc1"
+  },
+  {
+    "target": "3zme",
+    "arm": "I39A_3ZME_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1cc(CN2CCCCCC2)cc(-c2ccc(NCCn3ccccc3=O)s2)c1"
+  },
+  {
+    "target": "3zme",
+    "arm": "I39A_3ZME_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1c(NC(=O)c2ccc(Cn3ccc(C(=O)O)c3)cc2)sc2c1CCCCC2"
+  },
+  {
+    "target": "3zme",
+    "arm": "I39A_3ZME_02_PopKneeY_LocalGeodesic",
+    "smiles": "NC(=O)c1c(NC(=O)c2ccc(Cn3ccc(=O)cc3)cc2)sc2c1CCCCC2O"
+  }
+]
