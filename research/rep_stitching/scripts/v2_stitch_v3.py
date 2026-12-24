@@ -588,6 +588,8 @@ class KneeCCA:
         self.r = res["r"].float()  # [m] 5-fold OOF monotone-pooled correlations!
         self.temp = float(res["temp"])
         self.oof_prob = float(res["prob"])
+        self.oof_loss = float(res["loss"])
+        self.oof_cond_nll = float(res["cond_nll"])
         self.oof_mse = float(res["mse"])
         self.left_folds = res["left"]  # list of (P_f, Q_f, r_f) for OOF diagnostics / AddedPriorFusion!
         self.own_moments = res["own"]
@@ -779,6 +781,27 @@ class KneeCCA:
         best_j = int(np.argmax([float(v.mean().item()) for v in each_probs]))
         best_i = int(np.argmin([float(v.mean().item()) for v in each_losses]))
         mse_all = torch.cat(mse_chunks)
+        # Exact continuous 5-fold OOF Conditional-Gaussian NLL (never saturates at N=10,000+, zero discrete temp!)
+        eye_y = torch.eye(self.ky, dtype=DTYPE64, device=self.A.device)
+        nll_chunks = []
+        for f, (Pf, Qf, rf) in enumerate(left):
+            idx = self.probe[f]
+            af, bf = self.A[idx], self.B[idx]
+            mf = max(1, int((rf > 1e-3).sum().item()))
+            rk = rf[:mf]
+            Pf_m, Qf_m = Pf[:, :mf], Qf[:, :mf]
+            inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+            Ny_f = (Qf_m * (rk * rk * inv1mr2)[None, :]) @ Qf_m.T
+            Ny_f = 0.5 * (Ny_f + Ny_f.T)
+            P_f = eye_y + Ny_f + 1e-6 * eye_y
+            Lf = torch.linalg.cholesky(P_f)
+            logdet_f = 2.0 * Lf.diagonal().log().sum()
+            Ef = (((af - self.mu_a) @ Pf_m) * (rk * inv1mr2)[None, :]) @ Qf_m.T
+            bhat_f = torch.cholesky_solve(Ef.T, Lf).T
+            res_f = (bf - self.mu_b) - bhat_f
+            quad_f = (res_f @ Lf).pow(2).sum(dim=1)
+            nll_chunks.append(0.5 * (quad_f - logdet_f))
+        nll_all = torch.cat(nll_chunks)
         r_full, sa_full, sb_full = self._strengths(tot)
         return {
             "left": left,
@@ -789,6 +812,10 @@ class KneeCCA:
             "temp": TEMP_GRID[best_i],
             "prob": float(each_probs[best_j].mean().item()),
             "each_neg_prob": -each_probs[best_j],
+            "loss": float(each_losses[best_i].mean().item()),
+            "each_loss": each_losses[best_i],
+            "cond_nll": float(nll_all.mean().item()),
+            "each_cond_nll": nll_all,
             "mse": float(mse_all.mean().item()),
             "each_mse": mse_all,
         }
@@ -798,6 +825,10 @@ class KneeCCA:
             r = self._eval_setting(s)
             if self.cv_metric in ("mse", "raw_mse"):
                 self._memo[s] = (r["mse"], r["each_mse"])
+            elif self.cv_metric == "loss":
+                self._memo[s] = (r["loss"], r["each_loss"])
+            elif self.cv_metric == "cond_nll":
+                self._memo[s] = (r["cond_nll"], r["each_cond_nll"])
             else:
                 self._memo[s] = (-r["prob"], r["each_neg_prob"])
         return self._memo[s]
@@ -2097,6 +2128,408 @@ class StackedKneeCCA:
                 outs.append(_kalman_from_s0(B_sp[idx[:, j]]))
             return torch.cat(outs, dim=0)
         raise ValueError(f"Unknown StackedKneeCCA base_mode: {base_mode}")
+
+
+# ---------------------------------------------------------------------------
+# 6. PlaceAdapter (fin_one.py Point 96: One-Sided James-Stein Domain Alignment)
+# ---------------------------------------------------------------------------
+
+class PlaceAdapter:
+    """One-sided James-Stein mean and spread alignment along a prior link's active directions.
+
+    Adapted from stitch_general/code/fin_one.py `Place`: given pooled helper embeddings `X_old`
+    and new target-pocket embeddings `X_new` in the shared space (e.g., `Slig_space`), shifts
+    the mean and rescales the per-direction spread along orthonormal basis `W` using exact
+    James-Stein shrinkage toward identity (`e=1` for mean, `e=2` for log-variance).
+    """
+
+    @torch.no_grad()
+    def __init__(self, W_dirs: torch.Tensor, X_old: torch.Tensor, X_new: torch.Tensor):
+        dev = X_new.device
+        # Orthonormalize W_dirs via thin QR so W^T W = I_m cleanly
+        Q_w, _ = torch.linalg.qr(W_dirs.to(dev, DTYPE64), mode="reduced")
+        old_p = X_old.to(dev, DTYPE64) @ Q_w
+        new_p = X_new.to(dev, DTYPE64) @ Q_w
+        n = float(max(len(new_p), 2))
+        old_mu = old_p.mean(0)
+        old_sd = old_p.std(0).clamp_min(1e-6)
+        old_var = old_p.var(0).clamp_min(1e-12)
+        new_var = new_p.var(0).clamp_min(1e-12)
+        m = (new_p.mean(0) - old_mu) / old_sd
+        v = (new_var / old_var).log()
+        m_js = m * max(0.0, 1.0 - 1.0 / max(n * float(m.square().mean().item()), 1e-12))
+        v_js = v * max(0.0, 1.0 - 2.0 / max(n * float(v.square().mean().item()), 1e-12))
+        self.W = Q_w.float()
+        self.shift = (m_js * old_sd).float()
+        self.gain_delta = ((-0.5 * v_js).exp() - 1.0).float()
+        self.meta = {
+            "place_dirs": int(Q_w.shape[1]),
+            "place_m_rms": round(float(m_js.square().mean().sqrt().item()), 4),
+            "place_v_rms": round(float(v_js.square().mean().sqrt().item()), 4),
+        }
+
+    @torch.no_grad()
+    def __call__(self, X: torch.Tensor) -> torch.Tensor:
+        dev = X.device
+        W = self.W.to(dev)
+        sh = self.shift.to(dev)[None, :]
+        gd = self.gain_delta.to(dev)[None, :]
+        p = X.float() @ W - sh
+        return X.float() + (p * gd - sh) @ W.T
+
+    def to(self, device: torch.device) -> "PlaceAdapter":
+        self.W = self.W.to(device)
+        self.shift = self.shift.to(device)
+        self.gain_delta = self.gain_delta.to(device)
+        return self
+
+
+# ---------------------------------------------------------------------------
+# 7. MultiRidgeCCA (fin_one.py Point 105 -> Exact Continuous Conditional-NLL Mixture)
+# ---------------------------------------------------------------------------
+
+class MultiRidgeCCA:
+    """Zero-search convex multi-ridge Gaussian link mixture (fin_one.py Point 105) for generative decoding.
+
+    Replaces greedy coordinate walk over a single (tx, cx, ty, cy) tuple (which can stall on saddles
+    and saturates under discrete oof_prob at N >= 3,000) with ONE convex L-BFGS precision mixture:
+      1. Computes closed-form variance-damped canonical links across a fixed grid of (cx, cy) ridges
+         and both source metrics (raw covariance read=0 + equal-variance correlation read=1 when n < 10*kx),
+         with exact 5-fold OOF monotone-shrunk correlations r_k.
+      2. Optimizes nonnegative weights a_k >= 0 minimizing exact 5-fold OOF continuous Conditional-Gaussian NLL:
+           L(a) = (1/2) * mean_f [ -logdet(I + sum_k a_k N_{y,k}^{(f)}) + (1/n_f) ||(B_f - Yhat_f(a)) L_f(a)||_F^2 ]
+         which is 100% bank-free, zero-temperature, never saturates at N = 10,000+, and directly calibrates
+         posterior precision (M, N_y) for exact Bayes-Kalman generative decoding:
+           y_out = s0 + (I + h^2 N_y)^{-1} h^2 ( (x - mu_a) M - (s0 - mu_b) N_y ).
+    """
+
+    MIX_CX = (0.01, 0.1, 1.0, 10.0, 100.0)
+    MIX_CY = (0.1, 1.0, 10.0, 100.0)
+
+    @torch.no_grad()
+    def __init__(
+        self,
+        x_space: GenerativeSpace,
+        y_space: GenerativeSpace,
+        A_tr: torch.Tensor,
+        B_tr: torch.Tensor,
+        y_damping: str = "pop_knee",
+        allow_read_search: bool = True,
+        seed: int = 3,
+        l1_reg: float = 1e-4,
+        cx_grid: Optional[Sequence[float]] = None,
+        cy_grid: Optional[Sequence[float]] = None,
+    ):
+        dev = A_tr.device
+        self.x_space = x_space
+        self.y_space = y_space
+        self.y_damping = y_damping
+        A = A_tr.to(dev, DTYPE64)
+        B = B_tr.to(dev, DTYPE64)
+        n, kx = A.shape
+        ky = B.shape[1]
+        self.n = n
+        self.kx = kx
+        self.ky = ky
+        self.mu_a = A.mean(0, keepdim=True)
+        self.mu_b = B.mean(0, keepdim=True)
+
+        fold = torch.from_numpy(np.random.default_rng(seed).permutation(n) % FOLDS).to(dev)
+        sums = []
+        for f in range(FOLDS):
+            m = fold == f
+            af, bf = A[m], B[m]
+            nf = float(af.shape[0])
+            sums.append((nf, af.sum(0), bf.sum(0), af.T @ af, bf.T @ bf, af.T @ bf))
+
+        def _cov(fids):
+            nt = sum(sums[f][0] for f in fids)
+            sa = sum(sums[f][1] for f in fids) / nt
+            sb = sum(sums[f][2] for f in fids) / nt
+            aa = sum(sums[f][3] for f in fids) / nt - sa[:, None] * sa[None, :]
+            bb = sum(sums[f][4] for f in fids) / nt - sb[:, None] * sb[None, :]
+            ab = sum(sums[f][5] for f in fids) / nt - sa[:, None] * sb[None, :]
+            return aa, bb, ab
+
+        W_fold = torch.tensor([sums[f][0] for f in range(FOLDS)], dtype=DTYPE64, device=dev)
+        W_fold /= W_fold.sum()
+        C_tr = [_cov([h for h in range(FOLDS) if h != f]) for f in range(FOLDS)] + [_cov(range(FOLDS))]
+        C_va = [_cov([f]) for f in range(FOLDS)]
+
+        gen = torch.Generator().manual_seed(7)
+        probe = []
+        for f in range(FOLDS):
+            idx = torch.nonzero(fold == f).squeeze(1)
+            if len(idx) > 1024:
+                idx = idx[torch.randperm(len(idx), generator=gen)[:1024].to(dev)]
+            probe.append(idx)
+
+        reads_to_try = list(range(len(x_space.reads))) if (allow_read_search and len(x_space.reads) > 1 and n < 10 * kx) else [0]
+        cxs = tuple(float(c) for c in (cx_grid if cx_grid is not None else self.MIX_CX))
+        cys = tuple(float(c) for c in (cy_grid if cy_grid is not None else (self.MIX_CY if y_damping == "pop_knee" else (0.0,))))
+
+        # Precompute per-(fold, read_x) principal span of variance-weighted X once (fast!)
+        span_cache: dict[tuple[int, int], tuple[torch.Tensor, torch.Tensor]] = {}
+        for f in range(FOLDS + 1):
+            Cxx = C_tr[f][0]
+            idx_tr = torch.nonzero(fold != f).squeeze(1) if f < FOLDS else None
+            n_sub = len(idx_tr) if idx_tr is not None else n
+            for r_idx in reads_to_try:
+                var, R = x_space.reads[r_idx]
+                k_vec = _knee(var.to(dev, DTYPE64), INF, n)
+                if n_sub >= 0.7 * len(k_vec):
+                    Ct = Cxx if R is None else (R.to(dev, DTYPE64).T @ Cxx @ R.to(dev, DTYPE64))
+                    M_mat = k_vec[:, None] * Ct * k_vec[None, :]
+                    M_mat = 0.5 * (M_mat + M_mat.T)
+                    e, V = torch.linalg.eigh(M_mat)
+                    keep = e > 1e-9 * e[-1].clamp_min(1e-30)
+                    G = k_vec[:, None] * V[:, keep]
+                else:
+                    X_sub = A if idx_tr is None else A[idx_tr]
+                    Z = (X_sub - X_sub.mean(0, keepdim=True)) / math.sqrt(float(len(X_sub)))
+                    Z = (Z if R is None else Z @ R.to(dev, DTYPE64)) * k_vec[None, :]
+                    G_row = 0.5 * (Z @ Z.T + (Z @ Z.T).T)
+                    e, U = torch.linalg.eigh(G_row)
+                    keep = e > 1e-9 * e[-1].clamp_min(1e-30)
+                    G = k_vec[:, None] * (Z.T @ (U[:, keep] / e[keep].sqrt()[None, :]))
+                G_out = G if R is None else (R.to(dev, DTYPE64) @ G)
+                span_cache[(f, r_idx)] = (G_out, e[keep])
+
+        # Precompute Y-side diagonal pop_knee weights
+        var_y = y_space.reads[0][0].to(dev, DTYPE64)
+        ky_knee = _knee(var_y, INF, n)
+        ey_knee = ky_knee * ky_knee
+        ey_mean = float(ey_knee.mean().item())
+        gy_map: dict[float, torch.Tensor] = {}
+        for cy in cys:
+            if y_damping == "exact":
+                gy_map[cy] = torch.ones(ky, dtype=DTYPE64, device=dev)
+            else:
+                gy_map[cy] = ky_knee * (ey_knee + cy * ey_mean).clamp_min(1e-30).rsqrt()
+
+        # Precompute G_span^T @ Cxy once per (f, r_idx) -> each (cx, cy) SVD is just a tiny ky x ky eigh!
+        proj_xy_cache: dict[tuple[int, int], torch.Tensor] = {}
+        for (f, r_idx), (G_out, _) in span_cache.items():
+            proj_xy_cache[(f, r_idx)] = G_out.T @ C_tr[f][2]  # [rx, ky]
+
+        def _dirs(f: int, r_idx: int, cx: float, cy: float):
+            G_out, e_x = span_cache[(f, r_idx)]
+            tr_x = float(e_x.sum().item()) / float(kx)
+            gx = (e_x + cx * tr_x).clamp_min(1e-30).rsqrt()
+            gy = gy_map[cy]
+            K = gx[:, None] * proj_xy_cache[(f, r_idx)] * gy[None, :]  # [rx, ky]
+            Gt = 0.5 * (K.T @ K + (K.T @ K).T)  # [ky, ky] (256 x 256!)
+            ev, V = torch.linalg.eigh(Gt)
+            keep = ev > 1e-7 * ev[-1].clamp_min(1e-30)
+            ev = ev[keep].flip(0)
+            V = V[:, keep].flip(1)
+            s = ev.clamp_min(1e-30).sqrt()
+            U = (K @ V) / s[None, :]
+            P = G_out @ (gx[:, None] * U)
+            Q = gy[:, None] * V
+            P = P / P.norm(dim=0, keepdim=True).clamp_min(1e-12)
+            Q = Q / Q.norm(dim=0, keepdim=True).clamp_min(1e-12)
+            return P, Q
+
+        # Build all candidate (r_idx, cx, cy) links with exact 5-fold OOF natural params (E_{f,k}, Ny_{f,k})
+        specs = [(r_idx, cx, cy) for r_idx in reads_to_try for cx in cxs for cy in cys]
+        n_cand = len(specs)
+        # Store per-fold [n_cand, ky, ky] Ny and [n_cand, n_f, ky] E_obs in float64
+        fold_B = [(B[probe[f]] - self.mu_b) for f in range(FOLDS)]
+        fold_A = [(A[probe[f]] - self.mu_a) for f in range(FOLDS)]
+        fold_Ny = [[] for _ in range(FOLDS)]
+        fold_E = [[] for _ in range(FOLDS)]
+        cand_tot_own = []
+
+        for r_idx, cx, cy in specs:
+            dirs_f = [_dirs(f, r_idx, cx, cy) for f in range(FOLDS)]
+            m_min = min(P.shape[1] for P, _ in dirs_f)
+            dirs_f = [(P[:, :m_min], Q[:, :m_min]) for P, Q in dirs_f]
+            own = []
+            for f, ((P, Q), (Cxx, Cyy, Cxy)) in enumerate(zip(dirs_f, C_va)):
+                own.append(
+                    W_fold[f]
+                    * torch.stack([
+                        ((Cxx @ P) * P).sum(0),
+                        ((Cyy @ Q) * Q).sum(0),
+                        ((Cxy @ Q) * P).sum(0),
+                    ])
+                )
+            tot = sum(own)
+            cand_tot_own.append(tot)
+            for f, (P, Q) in enumerate(dirs_f):
+                v_f = (tot - own[f]) / (1.0 - W_fold[f])
+                rf = _pool_decreasing(v_f[2] / (v_f[0].clamp_min(0.0) * v_f[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, 0.98)
+                mk = max(1, int((rf > 1e-3).sum().item()))
+                rk = rf[:mk]
+                Pf, Qf = P[:, :mk], Q[:, :mk]
+                inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+                Ny_fk = (Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T
+                Ny_fk = 0.5 * (Ny_fk + Ny_fk.T)
+                E_fk = ((fold_A[f] @ Pf) * (rk * inv1mr2)[None, :]) @ Qf.T
+                fold_Ny[f].append(Ny_fk)
+                fold_E[f].append(E_fk)
+
+        Ny_stack = [torch.stack(fold_Ny[f], dim=0) for f in range(FOLDS)]  # [K, ky, ky]
+        E_stack = [torch.stack(fold_E[f], dim=0) for f in range(FOLDS)]    # [K, n_f, ky]
+        eye_y = torch.eye(ky, dtype=DTYPE64, device=dev)
+
+        # Solve ONE convex L-BFGS problem for nonnegative mixture weights a_k = exp(v_k) >= 0!
+        v_param = torch.full((n_cand,), math.log(1.0 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
+        opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=60, line_search_fn="strong_wolfe")
+
+        def _nll_loss(a_vec: torch.Tensor) -> torch.Tensor:
+            tot_loss = torch.zeros((), dtype=DTYPE64, device=dev)
+            for f in range(FOLDS):
+                Ny_f = torch.einsum("k,kij->ij", a_vec, Ny_stack[f])
+                P_f = eye_y + 0.5 * (Ny_f + Ny_f.T) + 1e-6 * eye_y
+                L_f = torch.linalg.cholesky(P_f)
+                logdet_f = 2.0 * L_f.diagonal().log().sum()
+                E_f = torch.einsum("k,knd->nd", a_vec, E_stack[f])
+                Yhat_f = torch.cholesky_solve(E_f.T, L_f).T
+                res_f = fold_B[f] - Yhat_f
+                quad_f = (res_f @ L_f).pow(2).sum(dim=1).mean()
+                tot_loss = tot_loss + 0.5 * (quad_f - logdet_f)
+            return tot_loss / float(FOLDS) + float(l1_reg) * a_vec.sum()
+
+        def _closure():
+            opt.zero_grad()
+            a_vec = v_param.clamp(-20.0, 4.0).exp()
+            loss = _nll_loss(a_vec)
+            loss.backward()
+            return loss.detach()
+
+        with torch.enable_grad():
+            opt.step(_closure)
+
+        a_opt = v_param.detach().clamp(-20.0, 4.0).exp()
+        a_max = float(a_opt.max().item())
+        keep_idx = [k for k in range(n_cand) if float(a_opt[k].item()) > 1e-3 * max(a_max, 1e-12)]
+        if not keep_idx:
+            keep_idx = [int(a_opt.argmax().item())]
+
+        # Compute exact OOF NLL & OOF MSE under kept weights, and build final full-data (M, N_y)
+        a_kept_full = torch.zeros_like(a_opt)
+        for k in keep_idx:
+            a_kept_full[k] = a_opt[k]
+        oof_nll_val = float(_nll_loss(a_kept_full).item())
+        sse_oof, n_oof = 0.0, 0
+        E_res_list = []
+        for f in range(FOLDS):
+            Ny_f = torch.einsum("k,kij->ij", a_kept_full, Ny_stack[f])
+            P_f = eye_y + 0.5 * (Ny_f + Ny_f.T) + 1e-6 * eye_y
+            L_f = torch.linalg.cholesky(P_f)
+            E_f = torch.einsum("k,knd->nd", a_kept_full, E_stack[f])
+            Yhat_f = torch.cholesky_solve(E_f.T, L_f).T
+            res_f = fold_B[f] - Yhat_f
+            sse_oof += float(res_f.pow(2).sum().item())
+            n_oof += int(res_f.shape[0])
+            E_res_list.append(res_f)
+        self.oof_cond_nll = oof_nll_val
+        self.oof_mse = sse_oof / float(max(n_oof * ky, 1))
+        self.oof_prob = float("nan")
+        self.temp = 1.0
+
+        # OOF residual covariance factor L_res_y for CenteredCondGauss compatibility
+        E_all = torch.cat(E_res_list, dim=0)
+        E_all_c = E_all - E_all.mean(0, keepdim=True)
+        C_res = 0.5 * ((E_all_c.T @ E_all_c) / float(max(len(E_all_c) - 1, 1)))
+        C_res = C_res + C_res.T
+        reg_r = min(0.25, float(ky) / float(ky + n))
+        C_res_s = (1.0 - reg_r) * C_res + reg_r * torch.diag(C_res.diagonal().clamp_min(1e-6))
+        er, Vr = torch.linalg.eigh(0.5 * (C_res_s + C_res_s.T))
+        self.L_res_y = ((Vr * er.clamp_min(0.0).sqrt()[None, :]) @ Vr.T).float()
+
+        # Combine surviving full-data closed forms into ONE exact Gaussian link (M [kx, ky], N_y [ky, ky])
+        M_tot = torch.zeros((kx, ky), dtype=DTYPE64, device=dev)
+        Ny_tot = torch.zeros((ky, ky), dtype=DTYPE64, device=dev)
+        active_weights = []
+        for k in keep_idx:
+            ak = float(a_opt[k].item())
+            r_idx, cx, cy = specs[k]
+            P_full, Q_full = _dirs(FOLDS, r_idx, cx, cy)
+            tot = cand_tot_own[k]
+            r_full = _pool_decreasing(tot[2] / (tot[0].clamp_min(0.0) * tot[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, 0.98)
+            mk = min(P_full.shape[1], max(1, int((r_full > 1e-3).sum().item())))
+            rk = r_full[:mk]
+            Pf, Qf = P_full[:, :mk], Q_full[:, :mk]
+            inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+            M_tot += ak * ((Pf * (rk * inv1mr2)[None, :]) @ Qf.T)
+            Ny_tot += ak * ((Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T)
+            active_weights.append({"r": int(r_idx), "cx": cx, "cy": cy, "a": round(ak, 4), "r1": round(float(rk[0].item()), 3)})
+
+        Ny_tot = 0.5 * (Ny_tot + Ny_tot.T)
+        self.M = M_tot.float()        # [kx, ky]
+        self.N_y = Ny_tot.float()     # [ky, ky] symmetric PSD
+        self.active_weights = sorted(active_weights, key=lambda x: -x["a"])
+        self.a_sum = float(sum(x["a"] for x in active_weights))
+        # Precompute exact posterior linear map W_mean = M @ (I + N_y)^{-1}
+        P_post = eye_y + Ny_tot + 1e-6 * eye_y
+        self.W_mean = torch.linalg.solve(P_post, M_tot.T).T.float()  # [kx, ky]
+
+    @torch.no_grad()
+    def linear_map_in_space(self, mode: str = "mean") -> torch.Tensor:
+        if mode == "mean":
+            return self.W_mean
+        # Un-shrunk gain2 equivalent: boost precision scale by 1.6x (smoothly lifts high-SNR directions toward 1)
+        dev = self.N_y.device
+        eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
+        scale = 1.6 if mode == "gain2" else 1.0
+        P_s = eye_y + scale * self.N_y.double() + 1e-6 * eye_y
+        return torch.linalg.solve(P_s, (scale * self.M.double()).T).T.float()
+
+    @torch.no_grad()
+    def predict_y_space(self, X_sp: torch.Tensor, mode: str = "mean") -> torch.Tensor:
+        dev = X_sp.device
+        W = self.linear_map_in_space(mode).to(dev)
+        return self.mu_b.float().to(dev) + (X_sp.float() - self.mu_a.float().to(dev)) @ W
+
+    @torch.no_grad()
+    def predict_coati(self, X_sp: torch.Tensor, mode: str = "mean") -> torch.Tensor:
+        return self.y_space.unmap_single_view(self.predict_y_space(X_sp, mode=mode))
+
+    @torch.no_grad()
+    def cond_gauss_coati(self, X_sp: torch.Tensor, beta: float = 0.85) -> torch.Tensor:
+        dev = X_sp.device
+        y_mean = self.predict_y_space(X_sp, mode="mean")
+        L = self.L_res_y.to(dev)
+        return self.y_space.unmap_single_view(y_mean + float(beta) * (torch.randn_like(y_mean) @ L))
+
+    @torch.no_grad()
+    def lead_kalman_coati(self, X_sp: torch.Tensor, Z_anc_raw: torch.Tensor, h: float = 0.60) -> torch.Tensor:
+        """Exact closed-form multi-ridge Bayes-Kalman update anchored on folded lead Z_anc_raw (zero bank!)."""
+        dev = X_sp.device
+        mu_a = self.mu_a.float().to(dev)
+        mu_b = self.mu_b.float().to(dev)
+        M = self.M.double().to(dev)
+        Ny = self.N_y.double().to(dev)
+        s0 = self.y_space.transform([Z_anc_raw.to(self.y_space.axes.device)], apply_fresh=False).to(dev, DTYPE64)
+        h2 = float(h) * float(h)
+        eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
+        P_h = eye_y + h2 * Ny + 1e-6 * eye_y
+        rhs = h2 * (((X_sp.double() - mu_a.double()) @ M) - ((s0 - mu_b.double()) @ Ny))
+        dy = torch.linalg.solve(P_h, rhs.T).T
+        return self.y_space.unmap_single_view((s0 + dy).float())
+
+    @torch.no_grad()
+    def diff_kalman_coati(self, X_opt_sp: torch.Tensor, X_anc_sp: torch.Tensor, h: float = 0.60) -> torch.Tensor:
+        dev = X_opt_sp.device
+        M = self.M.double().to(dev)
+        Ny = self.N_y.double().to(dev)
+        h2 = float(h) * float(h)
+        eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
+        P_h = eye_y + h2 * Ny + 1e-6 * eye_y
+        rhs = h2 * ((X_opt_sp.double() - X_anc_sp.double()) @ M)
+        dy_sp = torch.linalg.solve(P_h, rhs.T).T.float()
+        V_s = (self.y_space.V.double() * self.y_space.var.sqrt()[None, :]).float().to(dev)
+        return (dy_sp @ V_s.T) * float(self.y_space.size[0])
+
+    @torch.no_grad()
+    def operator_spectral_norm(self, mode: str = "mean") -> float:
+        W_xy = self.linear_map_in_space(mode).double()
+        Ax = self.x_space.axes.double().to(W_xy.device)
+        Vy_s = (self.y_space.V.double() * self.y_space.var.sqrt()[None, :]).to(W_xy.device) * float(self.y_space.size[0])
+        return float(torch.linalg.svdvals(Ax @ W_xy @ Vy_s.T)[0].item())
 
 
 # ---------------------------------------------------------------------------
