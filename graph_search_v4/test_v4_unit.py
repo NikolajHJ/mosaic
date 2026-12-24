@@ -188,11 +188,26 @@ def main():
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CS(=O)c1ccc(C(=O)OCCS(C)(C)C(F)F)cc1")) == "", "tetravalent sulfurane should be blocked"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CCCCc1cccc(S(=O)(=O)NC(C#N)c2ccc(Cl)cc2)c1")) != "", "sulfonamide must be allowed"
     assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CS(=O)c1ccc(Cl)cc1")) != "", "sulfoxide must be allowed"
-    dual_evals = [{**e, "bz_fold_score": e["fold_score"], "pxt_fold_score": min(0.65, 0.2 + 0.5 * e["fold_score"])} for e in evaluated]
+    # v4.10: reactive Michael acceptors, non-aromatic cyclohexadienes, exact MC DualGP & preselected KB conditioning
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("O=S(=O)(C=Cc1ccccc1Cl)N1CCCc2ccccc21")) == "", "vinyl sulfonamide should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC1=CC(CCOC(=O)c2ccccc2)=CCC1")) == "", "1,4-cyclohexadiene should be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("O=C(C=Cc1ccccc1)c1ccccc1")) == "", "acyclic Michael enone should be blocked"
+    assert cv4.medchem_multiplier("CCCCCCCCCc1ccc(CCCCCCC)cc1") < 0.70, "high LogP must be meaningfully penalized"
+    dual_evals = []
+    for e in evaluated:
+        px_v = min(0.65, 0.2 + 0.5 * e["fold_score"])
+        fs_v = e["fold_score"] * (0.15 + 0.85 * min(1.0, px_v / 0.65))
+        dual_evals.append({**e, "bz_fold_score": e["fold_score"], "pxt_fold_score": px_v, "fold_score": fs_v, "total_score": fs_v * e["m_chem"]})
     db_batch, db_r2, _ = opt.propose_brics_gpbo_batch(
-        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42), n_generations=1, n_per_gen=40, n_global_min=1, composite_dual=True,
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42), n_generations=1, n_per_gen=40, n_global_min=1, composite_dual=True, gate_floor=0.15,
     )
-    assert len(db_batch) == 4 and all(s not in eval_smis for s in db_batch), "v4.9 DualTanimotoGP BRICS batch failed"
+    assert len(db_batch) == 4 and len(set(db_batch)) == 4 and all(s not in eval_smis for s in db_batch), "v4.10 MC DualTanimotoGP BRICS batch failed"
+    assert db_r2 > 0.0, f"v4.10 MC DualTanimotoGP LOO_R2 should be positive on synthetic data, got {db_r2}"
+    u410_batch, _, _ = opt.propose_gpbo_union_batch(
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 6, random.Random(42),
+        n_generations=2, offspring_per_gen=20, use_brics=True, brics_target=30, n_global_min=2, composite_dual=True, gate_floor=0.15,
+    )
+    assert len(u410_batch) == 6 and len(set(u410_batch)) == 6, "v4.10 preselected KB conditioning failed"
     print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), DualGP-BRICS (r2={db_r2:.3f}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace

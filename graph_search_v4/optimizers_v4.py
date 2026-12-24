@@ -306,15 +306,25 @@ class DualTanimotoGP:
     def predict_features(
         self, x2: np.ndarray, x3: np.ndarray, xp: np.ndarray
     ) -> tuple[np.ndarray, np.ndarray]:
+        """Exact deterministic Monte Carlo composite posterior mean & std (Astudillo & Frazier, ICML 2019).
+
+        Eliminates first-order Taylor / delta-method bias near `mu_bz ~ 0` and clipping boundaries by
+        evaluating `max(B, 0) * (gate_floor + (1 - gate_floor) * clip(P / px_scale, 0, 1))` over a
+        fixed antithetic normal sample grid `(Z1, Z2)` (`K = 128`, ~0.5 ms vectorized).
+        """
         mu_bz, std_bz = self.gp_bz.predict_features(x2, x3, xp)
         mu_px, std_px = self.gp_px.predict_features(x2, x3, xp)
-        b_pos = np.maximum(mu_bz, 0.0)
-        p_clip = np.clip(mu_px / self.px_scale, 0.0, 1.0)
-        gate = self.gate_floor + (1.0 - self.gate_floor) * p_clip
-        mu_comp = b_pos * gate
-        # First-order analytical composite uncertainty propagation (Delta method)
-        slope_px = np.where((mu_px >= 0.0) & (mu_px <= self.px_scale), (1.0 - self.gate_floor) / self.px_scale, 0.25 * (1.0 - self.gate_floor) / self.px_scale)
-        std_comp = np.sqrt(np.maximum((gate * std_bz) ** 2 + (np.maximum(b_pos, 0.15) * slope_px * std_px) ** 2, 1e-10))
+        if not hasattr(self, "_mc_z1"):
+            rng_mc = np.random.default_rng(20261224)
+            z1_h = rng_mc.standard_normal(64)
+            z2_h = rng_mc.standard_normal(64)
+            self._mc_z1 = np.concatenate([z1_h, -z1_h])[None, :]
+            self._mc_z2 = np.concatenate([z2_h, -z2_h])[None, :]
+        b_samp = np.maximum(mu_bz[:, None] + std_bz[:, None] * self._mc_z1, 0.0)
+        p_samp = np.clip((mu_px[:, None] + std_px[:, None] * self._mc_z2) / self.px_scale, 0.0, 1.0)
+        f_samp = b_samp * (self.gate_floor + (1.0 - self.gate_floor) * p_samp)
+        mu_comp = f_samp.mean(axis=1)
+        std_comp = np.maximum(f_samp.std(axis=1), 1e-6)
         return mu_comp, std_comp
 
 
@@ -324,43 +334,77 @@ def select_batch_kriging_believer(
     cand_x3: np.ndarray,
     cand_xp: np.ndarray,
     cand_mchem: np.ndarray,
-    gp: TanimotoGP,
+    gp: TanimotoGP | DualTanimotoGP,
     batch_size: int,
     *,
     max_tanimoto: float = 0.72,
     beta_schedule: tuple[float, ...] = (0.25, 0.75, 1.25, 1.75, 2.50),
+    preselected_feats: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None,
 ) -> list[str]:
-    """Select diverse high-UCB batch using exact Kriging Believer variance fantasy updates."""
+    """Select diverse high-UCB batch using exact Kriging Believer variance fantasy updates.
+
+    v4.10 fix: accepts `preselected_feats = (px2, px3, pxp)` (e.g., portfolio `global_picks`)
+    so subsequent `local_picks` condition BOTH the Kriging Believer covariance matrix `K_aug`
+    AND the Tanimoto diversity filter on already-picked batch members (preventing near-duplicates).
+    """
     if not cand_smiles:
         return []
     n_c = len(cand_smiles)
     mu, std = gp.predict_features(cand_x2, cand_x3, cand_xp)
 
     chosen_idxs: list[int] = []
-    chosen_x2: list[np.ndarray] = []
+    chosen_x2: list[tuple[np.ndarray, float]] = []
     init_std = np.maximum(std, 1e-8)
 
     assert gp.x2_tr is not None and gp.x3_tr is not None and gp.xp_tr is not None
     aug_x2 = gp.x2_tr
     aug_x3 = gp.x3_tr
     aug_xp = gp.xp_tr
-    K_aug = gp.signal_var * tanimoto_kernel_matrix(
+    # Precompute initial candidate-to-training variance BEFORE preselected conditioning
+    K_base_tr = gp.signal_var * tanimoto_kernel_matrix(
         aug_x2, aug_x3, aug_xp, aug_x2, aug_x3, aug_xp,
         w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
     )
-    K_aug[np.diag_indices_from(K_aug)] += gp.noise_var + 1e-6
-    # Precompute candidate-to-training kernel ONCE and append 1 column per Kriging Believer pick!
-    K_sc = gp.signal_var * tanimoto_kernel_matrix(
+    K_base_tr[np.diag_indices_from(K_base_tr)] += gp.noise_var + 1e-6
+    K_sc_base = gp.signal_var * tanimoto_kernel_matrix(
         cand_x2, cand_x3, cand_xp, aug_x2, aug_x3, aug_xp,
         w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
     )
     try:
-        L_init = np.linalg.cholesky(K_aug)
-        v0 = np.linalg.solve(L_init, K_sc.T)
+        L_init = np.linalg.cholesky(K_base_tr)
+        v0 = np.linalg.solve(L_init, K_sc_base.T)
         norm_var0 = np.maximum(gp.signal_var - np.sum(v0 * v0, axis=0), 1e-8)
     except np.linalg.LinAlgError:
         norm_var0 = np.full(n_c, max(gp.signal_var, 1e-6), dtype=np.float64)
-    cur_std = init_std.copy()
+
+    # Condition on any preselected batch members (e.g., global portfolio hops!)
+    if preselected_feats is not None and len(preselected_feats[0]) > 0:
+        px2, px3, pxp = preselected_feats
+        aug_x2 = np.vstack([aug_x2, px2])
+        aug_x3 = np.vstack([aug_x3, px3])
+        aug_xp = np.vstack([aug_xp, pxp])
+        for row_v in px2:
+            chosen_x2.append((row_v, float(row_v.sum(dtype=np.float64))))
+        K_aug = gp.signal_var * tanimoto_kernel_matrix(
+            aug_x2, aug_x3, aug_xp, aug_x2, aug_x3, aug_xp,
+            w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
+        )
+        K_aug[np.diag_indices_from(K_aug)] += gp.noise_var + 1e-6
+        K_sc = gp.signal_var * tanimoto_kernel_matrix(
+            cand_x2, cand_x3, cand_xp, aug_x2, aug_x3, aug_xp,
+            w2=gp.w2, w_phys=gp.w_phys, phys_ls=gp.phys_ls,
+        )
+        try:
+            L_pre = np.linalg.cholesky(K_aug)
+            v_pre = np.linalg.solve(L_pre, K_sc.T)
+            norm_var_pre = np.maximum(gp.signal_var - np.sum(v_pre * v_pre, axis=0), 1e-8)
+            cur_std = init_std * np.sqrt(np.clip(norm_var_pre / norm_var0, 0.0, 1.0))
+        except np.linalg.LinAlgError:
+            cur_std = init_std.copy()
+    else:
+        K_aug = K_base_tr
+        K_sc = K_sc_base
+        cur_std = init_std.copy()
     # Precompute row sums of cand_x2 once for fast diversity check
     cand_s2 = cand_x2.sum(axis=1, dtype=np.float64)
 
@@ -667,21 +711,22 @@ def propose_gpbo_union_batch(
     brics_target: int = 260,
     n_global_min: int = 0,
     composite_dual: bool = False,
+    gate_floor: float = 0.35,
 ) -> tuple[list[str], float, int]:
-    """v4.1/v4.6/v4.9 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
+    """v4.1/v4.6/v4.9/v4.10 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
     In every wave, the exact same Count-Tanimoto + PhysRBF GP compares novel Graph GA descendants,
     optional reaction-valid BRICS recombinations, and top-UCB unseen library scaffolds head-to-head
     via Kriging Believer. Setting `n_global_min > 0` (v4.6) reserves guaranteed global scaffold-hop
-    slots so dense local mutants cannot starve library exploration; setting `composite_dual=True` (v4.9)
-    decouples Boltz-2 and Protenix-Base into two exact GPs (`DualTanimotoGP`, Composite BO).
+    slots conditioned directly into the local Kriging Believer step (v4.10 fix); setting
+    `composite_dual=True` (v4.9/v4.10) uses exact MC `DualTanimotoGP`.
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
     if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
         tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
         tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
-        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP().fit(tr_smis, tr_bz, tr_px, tr_y)
+        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP(gate_floor=gate_floor).fit(tr_smis, tr_bz, tr_px, tr_y)
     else:
         gp = TanimotoGP().fit(tr_smis, tr_y)
 
@@ -756,13 +801,15 @@ def propose_gpbo_union_batch(
 
     if global_picks:
         gset = set(global_picks)
+        g_idx = [i for i, s in enumerate(union_smis) if s in gset]
+        pre_feats = (ux2[g_idx], ux3[g_idx], uxp[g_idx]) if g_idx else None
         keep = [i for i, s in enumerate(union_smis) if s not in gset]
         if keep:
             k_arr = np.asarray(keep, dtype=np.int64)
             u_smis = [union_smis[i] for i in keep]
             local_picks = select_batch_kriging_believer(
                 u_smis, ux2[k_arr], ux3[k_arr], uxp[k_arr], umc[k_arr],
-                gp, rem_n, max_tanimoto=0.70,
+                gp, rem_n, max_tanimoto=0.70, preselected_feats=pre_feats,
             )
         else:
             local_picks = []
@@ -796,21 +843,22 @@ def propose_brics_gpbo_batch(
     beta_in_gen: float = 1.25,
     n_global_min: int = 0,
     composite_dual: bool = False,
+    gate_floor: float = 0.35,
 ) -> tuple[list[str], float, int]:
     """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
 
     Analogous to reaction-space synthesizable generators (SynFlowNet, SynFormer, f-RAG): every
     proposed candidate is either a whole commercially-available ZINC building block (`n_global_min`
-    portfolio scaffold-hop slots in v4.7) or assembled strictly via Degen et al. BRICS synthetic
-    rules from elite and ZINC synthons, ranked by our exact Count-Tanimoto + PhysRBF GP
-    (or decoupled `DualTanimotoGP` when `composite_dual=True` in v4.9).
+    portfolio scaffold-hop slots conditioned into Kriging Believer in v4.10) or assembled strictly
+    via Degen et al. BRICS synthetic rules from elite and ZINC synthons, ranked by exact
+    Count-Tanimoto + PhysRBF GP or exact MC `DualTanimotoGP`.
     """
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([e["fold_score"] for e in evaluated], dtype=np.float64)
     if composite_dual and all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated):
         tr_bz = np.array([float(e["bz_fold_score"]) for e in evaluated], dtype=np.float64)
         tr_px = np.array([float(e["pxt_fold_score"]) for e in evaluated], dtype=np.float64)
-        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP().fit(tr_smis, tr_bz, tr_px, tr_y)
+        gp: TanimotoGP | DualTanimotoGP = DualTanimotoGP(gate_floor=gate_floor).fit(tr_smis, tr_bz, tr_px, tr_y)
     else:
         gp = TanimotoGP().fit(tr_smis, tr_y)
 
@@ -883,8 +931,14 @@ def propose_brics_gpbo_batch(
     top_idx = np.argpartition(-opt_acq, top_k - 1)[:top_k]
 
     sub_smis = [filt_cands[int(i)] for i in top_idx]
+    pre_feats = None
+    if global_picks and top_p.size > 0:
+        gp_map = {s: idx for s, idx in zip(partner_pool, top_p)}
+        g_li = [int(gp_map[s]) for s in global_picks if s in gp_map]
+        if g_li:
+            pre_feats = (lib_x2[g_li], lib_x3[g_li], lib_xp[g_li])
     local_picks = select_batch_kriging_believer(
         sub_smis, cx2[top_idx], cx3[top_idx], cxp[top_idx], all_mchem[top_idx],
-        gp, rem_n, max_tanimoto=0.70,
+        gp, rem_n, max_tanimoto=0.70, preselected_feats=pre_feats,
     )
     return local_picks + global_picks, gp.loo_r2, len(all_cands)

@@ -57,6 +57,12 @@ P9_ARMS = [
     ("v48_dual_msa", "boltz_pxbase_msa_cons", True),
     ("v49_comp_dual", "boltz_pxbase_msa_cons", True),
     ("v49_brics_dual", "boltz_pxbase_msa_cons", False),
+    # v4.10: 100% compute-matched, oracle-matched ablation & baseline suite (gate_floor=0.15, exact MC DualGP, fixed KB)
+    ("molpal_dual_v410", "boltz_pxbase_msa_v410", False),
+    ("ga_dual_v410", "boltz_pxbase_msa_v410", False),
+    ("v410_1gp_dual", "boltz_pxbase_msa_v410", True),
+    ("v410_comp_dual", "boltz_pxbase_msa_v410", True),
+    ("v410_brics_dual", "boltz_pxbase_msa_v410", False),
 ]
 
 _G_LIB = None
@@ -82,13 +88,18 @@ def _propose_worker(task: tuple) -> tuple:
     t, arm, omode, is_hybrid, wave, need_pkt_w1, evals, seen, seen_blind, delta, run_seed = task
     lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem = _G_LIB
     batch_size = 12
-    # Identical RNG for pxbase_nomsa & pxbase_msa so oracle fidelity is the ONLY difference!
+    # Identical RNG for pxbase_nomsa & pxbase_msa; deterministic SHA-256 seed for v4.10 arms
     seed_arm = "pxbase_shared" if omode.startswith("pxbase_") else arm
-    rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + abs(hash(f"v47:{t}:{seed_arm}")) % 99991)
+    if omode == "boltz_pxbase_msa_v410":
+        arm_hash = int(hashlib.sha256(f"v410:{t}:{seed_arm}".encode()).hexdigest()[:8], 16) % 99991
+    else:
+        arm_hash = abs(hash(f"v47:{t}:{seed_arm}")) % 99991
+    rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + arm_hash)
     # Adaptive blind-first entry (only applicable to Boltz-2 arms; Protenix is always blind)
-    is_bz = omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons")
+    is_bz = omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410")
     use_pkt = bool(is_bz and wave == 1 and need_pkt_w1)
-    use_comp = arm.startswith("v49_")
+    use_comp = arm.startswith("v49_") or arm in ("v410_comp_dual", "v410_brics_dual")
+    g_floor = 0.15 if omode == "boltz_pxbase_msa_v410" else 0.35
     n_gmin = 4 if len(evals) < 60 else 2
 
     if wave == 0:
@@ -99,17 +110,21 @@ def _propose_worker(task: tuple) -> tuple:
         elites = p2.select_top_k_diverse(evals, k=3, max_tan=0.65)
         cal_smis = [e["smi"] for e in elites]
         rem = batch_size - len(cal_smis)
-        if is_hybrid:
+        if arm == "molpal_dual_v410":
+            new_batch, loo_r2 = opt.propose_molpal_batch(evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem, seen, rem, rng)
+        elif arm == "ga_dual_v410":
+            new_batch, loo_r2 = opt.propose_graph_ga_batch(evals, seen, rem, rng), None
+        elif is_hybrid:
             new_batch, loo_r2, _ = opt.propose_gpbo_union_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
                 seen, rem, rng, use_brics=True, brics_target=260, n_global_min=min(3, rem // 2),
-                composite_dual=use_comp,
+                composite_dual=use_comp, gate_floor=g_floor,
             )
         else:
             new_batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
                 seen, rem, rng, n_global_min=min(3, rem // 2),
-                composite_dual=use_comp,
+                composite_dual=use_comp, gate_floor=g_floor,
             )
         return (t, arm), cal_smis + new_batch, False, loo_r2
 
@@ -132,17 +147,21 @@ def _propose_worker(task: tuple) -> tuple:
             gp_evals.append(ec)
 
     s_mask = seen_blind if not use_pkt else seen
-    if is_hybrid:
+    if arm == "molpal_dual_v410":
+        batch, loo_r2 = opt.propose_molpal_batch(gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem, s_mask, batch_size, rng)
+    elif arm == "ga_dual_v410":
+        batch, loo_r2 = opt.propose_graph_ga_batch(gp_evals, s_mask, batch_size, rng), None
+    elif is_hybrid:
         batch, loo_r2, _ = opt.propose_gpbo_union_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
             s_mask, batch_size, rng, use_brics=True, brics_target=260, n_global_min=n_gmin,
-            composite_dual=use_comp,
+            composite_dual=use_comp, gate_floor=g_floor,
         )
     else:
         batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
             s_mask, batch_size, rng, n_global_min=n_gmin,
-            composite_dual=use_comp,
+            composite_dual=use_comp, gate_floor=g_floor,
         )
     return (t, arm), batch, use_pkt, loo_r2
 
@@ -209,8 +228,9 @@ def run_v47_search(
     targets: list[str] | None = None,
     arm_filter: set[str] | None = None,
     run_seed: int = 0,
+    no_w8_confirm: bool = False,
 ) -> None:
-    """Run Phase 9 (v4.7): Waves 0..7 search (N=96) + Wave 8 2-seed elite confirmation (N=108)."""
+    """Run Phase 9-12 search: Waves 0..7 (N=96) + Wave 8 (either 2-seed elite confirmation OR 9th active search wave when `no_w8_confirm=True`, N=108)."""
     global _G_LIB
     p9_dir.mkdir(exist_ok=True, parents=True)
     t_list = targets if targets else P9_TARGETS
@@ -244,11 +264,12 @@ def run_v47_search(
     pxb_msa_cache = shared_cache / "protenix_base_search_msa_cache"
     batch_size = 12
 
-    for wave in range(0, 8):
+    n_search_waves = 9 if no_w8_confirm else 8
+    for wave in range(0, n_search_waves):
         if all(any(w["wave"] == wave for w in st["wave_stats"]) for st in runs.values()):
             continue
         tw = time.monotonic()
-        print(f"\n================ [v4.7] WAVE {wave}/8 (search N={(wave+1)*batch_size}) ================", flush=True)
+        print(f"\n================ [v4.7] WAVE {wave}/{n_search_waves - 1} (search N={(wave+1)*batch_size}) ================", flush=True)
         tasks = []
         for (t, arm), st in runs.items():
             if any(w["wave"] == wave for w in st["wave_stats"]):
@@ -273,7 +294,7 @@ def run_v47_search(
                     if omode == "boltz_msa_cons":
                         bz_items.append((t, smi, use_pkt, False))  # Template-free MSA!
                         pxt_items.append((pk, t, smi))
-                    elif omode == "boltz_pxbase_msa_cons":
+                    elif omode in ("boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                         bz_items.append((t, smi, use_pkt, False))  # Template-free MSA!
                         pxb_msa_items.append((pk, t, smi))         # Full Protenix-Base + MSA consensus!
                     elif omode == "pxbase_nomsa":
@@ -316,14 +337,14 @@ def run_v47_search(
             deltas = []
             for smi in batch:
                 pk = f"{t}_{hashlib.sha256(smi.encode()).hexdigest()[:12]}"
-                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
+                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                     bz = bz_res.get((t, smi, use_pkt, False), {"status": "failed", "fold_score": 0.0})
                     bz_fs = float(bz.get("fold_score", 0.0))
                     pxd = (pxt_res if omode == "boltz_msa_cons" else pxb_msa_res).get(pk, {"px_status": "failed"})
                     pxt_fs = orc.compute_protenix_fold_score(pxd)
-                    if omode == "boltz_pxbase_msa_cons":
-                        # True full-scale dual-model consensus (Boltz-2 MSA x Protenix-Base MSA, unscaled [0,1])
-                        px_gate = 0.35 + 0.65 * min(1.0, max(0.0, pxt_fs / 0.65))
+                    if omode in ("boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
+                        gf = 0.15 if omode == "boltz_pxbase_msa_v410" else 0.35
+                        px_gate = gf + (1.0 - gf) * min(1.0, max(0.0, pxt_fs / 0.65))
                         fs = round(float(bz_fs * px_gate), 5)
                     else:
                         fs = orc.compute_consensus_fold_score(bz_fs, pxt_fs)
@@ -358,7 +379,7 @@ def run_v47_search(
                     if smi in pkt_by_smi:
                         deltas.append(float(pkt_by_smi[smi]["fold_score"]) - fs)
 
-            if wave == 0 and omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
+            if wave == 0 and omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                 w0_hits = sum(
                     1 for e in st["evaluated"]
                     if e["wave"] == 0 and e.get("in_pocket_atom_frac", 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
@@ -378,7 +399,7 @@ def run_v47_search(
                 "best_total": round(best["total_score"], 4), "top3_mean": round(top3_m, 4),
                 "gp_loo_r2": st["_last_loo_r2"],
             })
-            if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
+            if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                 print(
                     f"  [{t:5s} | {arm:14s} w{wave:02d}] N={len(st['evaluated']):3d} top3={top3_m:.3f} best={best['total_score']:.3f} "
                     f"(pktIP={best.get('pocket_ipsae')} AffP={best.get('aff_prob'):.3f} inPkt={best.get('in_pocket_atom_frac'):.2f} "
@@ -399,8 +420,8 @@ def run_v47_search(
         tmp.replace(prog_path)
         print(f"  [v4.7 WAVE {wave:02d} DONE in {time.monotonic()-tw:.0f}s]", flush=True)
 
-    # Wave 8: 2-Seed Elite Confirmation (N = 96 -> 108)
-    if not all(len(st.get("confirmed_w8", [])) > 0 for st in runs.values()):
+    # Wave 8: 2-Seed Elite Confirmation (N = 96 -> 108), skipped when Wave 8 was used as an active search wave
+    if (not no_w8_confirm) and (not all(len(st.get("confirmed_w8", [])) > 0 for st in runs.values())):
         tw = time.monotonic()
         print("\n================ [v4.7] WAVE 8/8 (2-SEED ELITE CONFIRMATION, N=96->108) ================", flush=True)
         confirm_map = {}
@@ -416,7 +437,7 @@ def run_v47_search(
                 if omode == "boltz_msa_cons":
                     bz_items.append((t, smi, False, False))
                     pxt_items.append((pk, t, smi))
-                elif omode == "boltz_pxbase_msa_cons":
+                elif omode in ("boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                     bz_items.append((t, smi, False, False))
                     pxb_msa_items.append((pk, t, smi))
                 elif omode == "pxbase_nomsa":
@@ -456,12 +477,13 @@ def run_v47_search(
             for smi in cands:
                 e1 = blind_by_smi.get(smi) or max((e for e in st["evaluated"] if e["smi"] == smi), key=lambda x: x["total_score"])
                 pk = f"{t}_{hashlib.sha256(smi.encode()).hexdigest()[:12]}"
-                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons"):
+                if omode in ("boltz_msa_cons", "boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
                     bz2 = bz_res2.get((t, smi, False, False), {"status": "failed", "fold_score": 0.0})
                     pxd2 = (pxt_res2 if omode == "boltz_msa_cons" else pxb_msa_res2).get(pk, {"px_status": "failed"})
                     px2_fs = orc.compute_protenix_fold_score(pxd2)
-                    if omode == "boltz_pxbase_msa_cons":
-                        px_gate2 = 0.35 + 0.65 * min(1.0, max(0.0, px2_fs / 0.65))
+                    if omode in ("boltz_pxbase_msa_cons", "boltz_pxbase_msa_v410"):
+                        gf = 0.15 if omode == "boltz_pxbase_msa_v410" else 0.35
+                        px_gate2 = gf + (1.0 - gf) * min(1.0, max(0.0, px2_fs / 0.65))
                         fs2 = round(float(float(bz2.get("fold_score", 0.0)) * px_gate2), 5)
                     else:
                         fs2 = orc.compute_consensus_fold_score(float(bz2.get("fold_score", 0.0)), px2_fs)
@@ -522,6 +544,11 @@ def build_p9_eval_items(
             if conf:
                 for rk, ent in enumerate(p2.select_top_k_diverse(conf, k=3, max_tan=0.65), 1):
                     items.append({"key": f"{t}_{arm}_N108_2s_top{rk}", "target": t, "arm": f"{arm}_N108_2s", "budget": 108, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
+            elif any(e["wave"] >= 8 for e in ev):
+                blind_all = [e for e in ev if not e.get("used_pkt", False)]
+                pool_all = blind_all if blind_all else ev
+                for rk, ent in enumerate(p2.select_top_k_diverse(pool_all, k=3, max_tan=0.65), 1):
+                    items.append({"key": f"{t}_{arm}_N108_1s_top{rk}", "target": t, "arm": f"{arm}_N108_1s", "budget": 108, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
     return items
 
 
@@ -536,6 +563,7 @@ def main() -> None:
     ap.add_argument("--targets", type=str, default=",".join(P9_TARGETS))
     ap.add_argument("--arms", type=str, default="")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--no-w8-confirm", action="store_true", help="Use Wave 8 as a 9th active search wave (N=108) instead of 2-seed confirmation")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
     t_list = [x.strip() for x in args.targets.split(",") if x.strip()]
@@ -545,12 +573,13 @@ def main() -> None:
         run_msa_crystal_diagnostic(args.p9_dir, args.shared_cache, args.fix_dirs, args.msa_dir)
         return
     if args.mode == "search_gpu":
-        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter, run_seed=args.seed)
+        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter, run_seed=args.seed, no_w8_confirm=args.no_w8_confirm)
         return
 
     assets = p4.load_assets(args.fix_dirs, t_list)
     items = build_p9_eval_items(args.p9_dir, assets, targets=t_list, arm_filter=arm_filter)
-    ho_bz = args.shared_cache / "heldout_blind_hf_cache"
+    use_v410_eval = bool(arm_filter and all(("v410" in a) for a in arm_filter))
+    ho_bz = args.shared_cache / ("heldout_blind_hf_cache_v410" if use_v410_eval else "heldout_blind_hf_cache")
     ho_px_msa = args.shared_cache / "heldout_protenix_base_msa_v47_cache"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
 
@@ -563,9 +592,8 @@ def main() -> None:
                 bz_std, assets, ho_bz, args.p9_dir / "heldout_bz_std", f"p9_std_s{sd}",
                 recycles=3, steps=50, seed=sd, write_pae=True,
             )
-        # 2) Template-free MSA 2-seed blind HF Boltz-2 on final N108_2s + crystals
-        final_items = [it for it in items if it["arm"] == "crystal" or it["arm"].endswith("_N108_2s")]
-        bz_msa = list(dict.fromkeys((it["target"], it["smi"], False, False) for it in final_items))
+        # 2) Template-free MSA 2-seed blind HF Boltz-2 on ALL items (N96_1s, N108_2s/1s, and crystals!)
+        bz_msa = list(dict.fromkeys((it["target"], it["smi"], False, False) for it in items))
         print(f"[P9 EVAL BOLTZ-MSA] 2-seed template-free MSA HF Boltz-2 on {len(bz_msa)} unique items...", flush=True)
         for sd in (42, 101):
             orc.score_boltz_mixed_batch(
@@ -615,12 +643,14 @@ def main() -> None:
                         vals.append(d)
             if not vals:
                 return {}
+            strains = [float(v["mmff_strain_kcal"]) for v in vals if v.get("mmff_strain_kcal") is not None]
             return {
                 "ipsae": round(statistics.mean(v["pocket_ipsae"] for v in vals if v.get("pocket_ipsae") is not None), 4),
                 "aff_prob": round(statistics.mean(v["aff_prob"] for v in vals), 4),
                 "aff_val": round(statistics.mean(v["aff_val"] for v in vals), 3),
                 "in_pkt": round(statistics.mean(v["in_pocket_atom_frac"] for v in vals), 3),
                 "pb": round(statistics.mean(1.0 if v.get("geom_pb_pass") else 0.0 for v in vals), 2),
+                "strain": round(statistics.mean(strains), 2) if strains else None,
             }
 
         evals = []
@@ -642,13 +672,14 @@ def main() -> None:
                 "pb_pass_rate": b_std.get("pb"),
                 "msa_bz_ipsae": b_msa.get("ipsae"), "msa_bz_aff_prob": b_msa.get("aff_prob"),
                 "msa_bz_aff_val": b_msa.get("aff_val"), "msa_bz_in_pkt": b_msa.get("in_pkt"),
-                "msa_bz_pb": b_msa.get("pb"),
+                "msa_bz_pb": b_msa.get("pb"), "msa_bz_mmff_strain": b_msa.get("strain"),
                 "px_msa_plddt": px.get("px_plddt"), "px_msa_iptm": px.get("px_iptm"),
                 "px_msa_pkt_ipsae": px.get("px_pocket_ipsae"), "px_msa_contact_prob": px.get("px_contact_prob"),
                 "px_msa_in_pkt": px.get("px_in_pocket_frac"),
                 "vina_2s_mean": gn.get("vina_2s_mean"), "cnn_score_2s": gn.get("cnn_score_2s"),
                 "qed": prof.get("qed"), "ertl_sa": prof.get("ertl_sa"),
-                "pains_alerts": prof.get("pains_alerts"), "brenk_alerts": prof.get("brenk_alerts"),
+                "logp": prof.get("logp"), "unspec_chiral": prof.get("unspec_chiral"),
+                "pains_alerts": prof.get("pains_n"), "brenk_alerts": prof.get("brenk_n"),
             }
             evals.append(rec)
 
@@ -657,7 +688,7 @@ def main() -> None:
         print(f"\nSaved {len(evals)} Phase 9 evaluations -> {out_p}")
         for t in t_list:
             print(f"\n=== PHASE 9 (v4.7) SUMMARY: {t.upper()} ===")
-            arm_order = ["crystal"] + [f"{a}_{suf}" for a, _, _ in P9_ARMS for suf in ("N96_1s", "N108_2s")]
+            arm_order = ["crystal"] + [f"{a}_{suf}" for a, _, _ in P9_ARMS for suf in ("N96_1s", "N108_2s", "N108_1s")]
             for a in arm_order:
                 rs = [r for r in evals if r["target"] == t and r["arm"] == a]
                 if not rs:

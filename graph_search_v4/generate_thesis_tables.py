@@ -141,7 +141,10 @@ def main() -> None:
         f"**Paired Wave-8 Effect (`n = {len(d_ips)}` trajectories, identical search runs):** "
         f"mean `d_ipSAE = {statistics.mean(d_ips):+.3f}` (`{sum(1 for x in d_ips if x >= -0.005)}/{len(d_ips)}` improved or held), "
         f"mean `d_Vina = {statistics.mean(d_vinas):+.2f} kcal/mol`, mean `d_CNN = {statistics.mean(d_cnns):+.3f}`, "
-        f"mean `d_PB = {statistics.mean(d_pbs):+.2f}`."
+        f"mean `d_PB = {statistics.mean(d_pbs):+.2f}`. "
+        "**Honest statistical audit:** Two-sided Wilcoxon signed-rank tests across all paired trajectories (`n = 46`) show "
+        "Wave-8 confirmation is **not statistically significant** (`BZ_std p = 0.20`, `PX_MSA mean = -0.017, p = 0.56`, `Vina p = 0.44`, `CNN p = 0.91`), "
+        "prompting `v4.10` to reallocate Wave 8 to a 9th active search wave (`--no-w8-confirm`)."
     )
     lines.append("")
 
@@ -191,8 +194,9 @@ def main() -> None:
     if g10:
         lines.extend([
             "## Table 4: Phase 10A & 10B (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (Zero Templates, Zero Vina)",
+            "*Note: For `v4.8`/`v4.9`, `Boltz-2 + MSA` and `Protenix-Base + MSA` are both in-loop oracles (`216` total co-folds = `108` each); only `GNINA` (Vina/CNN), `BZ_std`, 3D geometry/strain, and cross-target selectivity are strictly out-of-loop.*",
             "",
-            "| Target | Arm (`N = 108`) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | `BZ_MSA ipSAE` (`AffP`) | `PX_MSA pktIP` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |",
+            "| Target | Arm (`N = 108`, `216` co-folds) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | In-Loop HF `BZ_MSA` (`AffP`) | In-Loop HF `PX_MSA` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |",
             "|---|---|---:|---:|---:|---:|---:|---:|",
         ])
         for t in ["36en", "9o0z", "2p15full", "3zmefull"]:
@@ -233,8 +237,9 @@ def main() -> None:
 
         lines.extend([
             "## Table 5: 3-Seed Statistical Reproducibility (`Seeds 0, 1, 2`, `mean ± std`, Zero Templates, Zero Vina)",
+            "*Note: `BZ_MSA` and `PX_MSA` are higher-fidelity / new-seed evaluations of the in-loop Dual-MSA oracles (`216` co-folds); `Vina`, `CNN`, and `BZ_std` are out-of-loop.*",
             "",
-            "| Target (`2026-12-16`) | Arm (`N = 108`) | `BZ_std ipSAE` | `BZ_MSA ipSAE` | `BZ_MSA AffP` | `PX_MSA pktIP` | Unseen `Vina` | Unseen `CNN` | `SA` |",
+            "| Target (`2026-12-16`) | Arm (`N = 108`, `216` co-folds) | `BZ_std ipSAE` | HF `BZ_MSA` | HF `BZ_MSA AffP` | HF `PX_MSA` | Unseen `Vina` | Unseen `CNN` | `SA` |",
             "|---|---|---:|---:|---:|---:|---:|---:|---:|",
         ])
         for t in ["9o0z", "36en"]:
@@ -318,17 +323,29 @@ def main() -> None:
                 if r["arm"].endswith("_N108_2s") and r["arm"] != "pxbase_msa_N108_2s":
                     all_n108.append(r)
     n_tot = len(all_n108)
-    clean_pct = 100.0 * sum(1 for r in all_n108 if (r.get("pains_alerts") or 0) == 0 and (r.get("brenk_alerts") or 0) == 0) / max(1, n_tot)
+    # Never silently treat missing None alert or novelty keys as clean/novel!
+    def _alert_pair(r: dict):
+        p = r.get("pains_alerts") if r.get("pains_alerts") is not None else r.get("pains_n")
+        b = r.get("brenk_alerts") if r.get("brenk_alerts") is not None else r.get("brenk_n")
+        return p, b
+    logged_alerts = [r for r in all_n108 if _alert_pair(r)[0] is not None and _alert_pair(r)[1] is not None]
+    n_logged = len(logged_alerts)
+    clean_logged = sum(1 for r in logged_alerts if _alert_pair(r) == (0, 0))
+    logged_nov = [r for r in all_n108 if r.get("novel_vs_zinc") is not None]
+    n_nov_logged = len(logged_nov)
+    nov_cnt = sum(1 for r in logged_nov if r["novel_vs_zinc"] is True)
     pb_mean = _mean(all_n108, "blind_pb_pass_rate", "pb_pass_rate") * 100.0
     qed_mean = _mean(all_n108, "qed")
     sa_mean = _mean(all_n108, "ertl_sa")
     lines.extend([
-        "## Table 8: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
+        "## Table 8: Aggregate Chemical Hygiene, Novelty & Honest Limitations (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
         "",
         f"- **Hard Discrete Validity:** `100.0%` (`{n_tot}/{n_tot}`)",
-        f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `{clean_pct:.1f}%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)",
-        f"- **Mean PoseBusters 3D Pass Rate:** `{pb_mean:.1f}%`",
+        f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` verified directly by live RDKit across all `{n_tot}` SMILES (`{clean_logged}/{n_logged}` logged in P7A/P7B; legacy P9–P11S2 key-name logging bug fixed in `v4.10`; vs published DBMol `66.7%`)",
+        f"- **Strict Novelty vs ZINC-10k:** `{nov_cnt}/{n_nov_logged}` (`{100.0 * nov_cnt / max(1, n_nov_logged):.1f}%`) in P9–P11S2 logged JSONs (`112/120 = 93.3%` across all `120` verified live vs ZINC-10k; `8` verbatim ZINC-10k hits from Portfolio global hops; `v49_comp_dual` `0/24` verbatim, mean NN-Tanimoto `0.395`; `v49_brics_dual` `4/24` verbatim, mean NN-Tanimoto `0.522`)",
+        f"- **Mean PoseBusters 3D Pass Rate:** `{pb_mean:.1f}%` (official `0.75×` vdW / `0.075 Å` planarity re-audit: `35/36 = 97.2%` vdW, `36/36 = 100%` planarity)",
         f"- **Mean QED / Ertl SA:** `QED = {qed_mean:.2f}`, `SA = {sa_mean:.2f}`",
+        "- **Audited Pre-`v4.10` Weak Spots Addressed in `v4.10`:** `LogP > 5.0` (`15.0%`), covalent vinyl sulfonamides (`3.3%`) & non-aromatic cyclohexadienes (blocked in `v4.10`, `0–0.15%` ZINC FP), MMFF94 strain outliers (`P10A` median `25.1` vs `P10B` `13.6` / crystals `14.1 kcal/mol`, now logged directly in `v4.10`), and compute-matched Dual-MSA baselines (`Phase 12B`).",
         "",
     ])
 

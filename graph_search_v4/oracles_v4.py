@@ -456,7 +456,7 @@ def score_boltz_mixed_batch(
                         compute_ipsae_from_pae(pf[0], len(a["sequence"]), a["pocket_positions"])
                         if pf else (None, None, None)
                     )
-                    geom = cv4.audit_complex_pdb(pdb[0], smi, a["pocket_positions"]) if pdb else {}
+                    geom = cv4.audit_complex_pdb(pdb[0], smi, a["pocket_positions"], compute_strain=(recycles >= 3)) if pdb else {}
                     res = {
                         "status": "ok",
                         "iptm": round(float(cd.get("iptm", 0.0)), 4),

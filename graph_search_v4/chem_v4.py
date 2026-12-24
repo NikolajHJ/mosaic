@@ -95,6 +95,11 @@ FORBIDDEN_SMARTS_STR = (
     "[#16;X4](=[#8])=[#16]",               # thiosulfone S(=O)(=S) mutation artifact (0/10000 ZINC, 0/10 crystals)
     "[#16;X3](=[#8])[#7]",                 # unstable S(IV) sulfinamide / sulfinyl-urea from sulfonamide =O deletion (1/10000 ZINC, 0/10 crystals; allows sulfonamides S(=O)(=O)N and sulfoxides C-S(=O)-C)
     "[#16;X4;!$([#16]=[#8,#16])]",         # neutral tetravalent sulfurane R4S without =O (0/10000 ZINC, 0/10 crystals)
+    "[#16;X4](=[#8])(=[#8])[#6]=[#6]",     # covalent Michael-acceptor vinyl sulfone / vinyl sulfonamide (0.15% ZINC, 0/8 crystals)
+    "[#6;!R]=[#6;!R]-[#6](=[#8])",         # acyclic reactive Michael enone (0/10000 ZINC, 0/8 crystals)
+    "[#6;!R]=[#6;!R]-[#6]#[#7]",           # acyclic reactive Michael acrylonitrile (0/10000 ZINC, 0/8 crystals)
+    "C1=CCC=CC1",                          # unstable non-aromatic 1,4-cyclohexadiene (0/10000 ZINC, 0/8 crystals)
+    "C1=CC=CCC1",                          # unstable non-aromatic 1,3-cyclohexadiene (0/10000 ZINC, 0/8 crystals)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 
@@ -324,13 +329,15 @@ def medchem_multiplier(smi_or_prof: str | dict) -> float:
     rot = prof.get("rot_bonds", 0)
     f_qed = min(1.0, max(0.20, (qed - 0.20) / 0.45))          # 1.0 at QED >= 0.65
     f_sa = min(1.0, max(0.20, (4.8 - sa) / 1.4))              # 1.0 at SA <= 3.4, 0.57 at 4.0
-    f_logp = 1.0 if logp <= 4.8 else max(0.25, 1.0 - 0.25 * (logp - 4.8))
+    f_logp = 1.0 if logp <= 4.8 else max(0.30, 1.0 - 0.22 * (logp - 4.8))
     f_mw = 1.0 if mw <= 500.0 else max(0.30, 1.0 - 0.005 * (mw - 500.0))
     f_sz = 1.0 if 14 <= atoms <= 36 else (max(0.55, 1.0 - 0.05 * (14 - atoms)) if atoms < 14 else max(0.30, 1.0 - 0.08 * (atoms - 36)))
     f_rng = 0.55 if rings == 0 else (1.0 if rings <= 4 else (0.90 if rings == 5 else 0.50))
     f_rot = 1.0 if rot <= 7 else max(0.45, 1.0 - 0.12 * (rot - 7))
+    uchir = int(prof.get("unspec_chiral", 0))
+    f_chir = 1.0 if uchir <= 1 else (0.92 if uchir == 2 else 0.80)
     f_alert = 1.0 if prof["pains_brenk_ok"] else (0.75 if prof["pains_n"] == 0 else 0.40)
-    return float((f_qed ** 0.35) * (f_sa ** 0.35) * (f_logp ** 0.15) * (f_mw ** 0.15) * f_sz * f_rng * f_rot * f_alert)
+    return float((f_qed ** 0.35) * (f_sa ** 0.35) * (f_logp ** 0.50) * (f_mw ** 0.15) * f_sz * f_rng * f_rot * f_chir * f_alert)
 
 
 # ---------------------------------------------------------------------------
@@ -1126,11 +1133,14 @@ def audit_complex_pdb(
     *,
     pocket_atom_cutoff: float = 5.0,
     pocket_res_cutoff: float = 4.5,
+    compute_strain: bool = False,
 ) -> dict:
-    """Audit predicted 3D protein-ligand complex PDB for pocket occupancy + PoseBusters-grade geometry.
+    """Audit predicted 3D protein-ligand complex PDB for pocket occupancy + official-threshold PoseBusters geometry.
 
     Uses ONLY `pocket_positions` (1-indexed protein sequence positions from `pocket.json`),
-    with ZERO crystal ligand coordinates.
+    with ZERO crystal ligand coordinates. Enforces official PoseBusters thresholds (`0.75x` Bondi
+    vdW protein-ligand clash threshold and `< 0.075 A` aromatic ring planarity) and optionally
+    computes MMFF94 internal conformational strain energy (`mmff_strain_kcal`).
     """
     out = {
         "pdb_exists": pdb_path.exists(),
@@ -1147,6 +1157,7 @@ def audit_complex_pdb(
         "n_internal_clashes": None,
         "n_pl_vdw_clashes": None,
         "min_pl_dist_A": None,
+        "mmff_strain_kcal": None,
         "geom_pb_pass": False,
     }
     if not pdb_path.exists():
@@ -1188,10 +1199,10 @@ def audit_complex_pdb(
     dmat = np.linalg.norm(P[:, None, :] - L[None, :, :], axis=-1)  # (n_prot_atoms, n_lig_atoms)
     min_pl = float(dmat.min())
 
-    # Protein-ligand vdW clashes (strict 0.70x Bondi vdW threshold, closer to PoseBusters 0.75x)
+    # Protein-ligand vdW clashes (official PoseBusters 0.75x Bondi vdW threshold!)
     pr = np.array([VDW_RADII.get(e, 1.70) for e in prot_e])[:, None]
     lr = np.array([VDW_RADII.get(e, 1.70) for e in lig_e])[None, :]
-    n_vdw = int((dmat < 0.70 * (pr + lr)).sum())
+    n_vdw = int((dmat < 0.75 * (pr + lr)).sum())
 
     # All 4.0 A contacts + polar H-bonds (<= 3.5 A)
     contacts = set()
@@ -1274,6 +1285,34 @@ def audit_complex_pdb(
             pd = np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=-1)
             nb = (dm >= 3.0) & np.triu(np.ones_like(dm, dtype=bool), k=1)
             n_int = int((pd[nb] < 1.15).sum()) if nb.any() else 0
+
+            # Optional MMFF94 internal conformational strain energy (kcal/mol)
+            if compute_strain:
+                try:
+                    m_pose = Chem.AddHs(Chem.Mol(mol_bo), addCoords=True)
+                    mp_props = AllChem.MMFFGetMoleculeProperties(m_pose)
+                    if mp_props is not None:
+                        ff_h = AllChem.MMFFGetMoleculeForceField(m_pose, mp_props)
+                        for a in m_pose.GetAtoms():
+                            if a.GetAtomicNum() > 1:
+                                ff_h.AddFixedPoint(a.GetIdx())
+                        ff_h.Minimize(maxIts=200)
+                        e_pose = ff_h.CalcEnergy()
+                        m_min = Chem.Mol(m_pose)
+                        ff_full = AllChem.MMFFGetMoleculeForceField(m_min, AllChem.MMFFGetMoleculeProperties(m_min))
+                        ff_full.Minimize(maxIts=400)
+                        e_min = ff_full.CalcEnergy()
+                        m_etk = Chem.AddHs(Chem.MolFromSmiles(smi))
+                        p_etk = AllChem.ETKDGv3()
+                        p_etk.randomSeed = 42
+                        for cid in AllChem.EmbedMultipleConfs(m_etk, numConfs=8, params=p_etk):
+                            ff_c = AllChem.MMFFGetMoleculeForceField(m_etk, AllChem.MMFFGetMoleculeProperties(m_etk), confId=cid)
+                            if ff_c:
+                                ff_c.Minimize(maxIts=250)
+                                e_min = min(e_min, ff_c.CalcEnergy())
+                        out["mmff_strain_kcal"] = round(float(e_pose - e_min), 2)
+                except Exception:
+                    pass
         except Exception:
             pass
 
@@ -1281,7 +1320,7 @@ def audit_complex_pdb(
         sanitized
         and max_berr is not None and max_berr < 0.25
         and max_aerr is not None and max_aerr < 20.0
-        and max_perr is not None and max_perr < 0.25
+        and max_perr is not None and max_perr < 0.075
         and n_int == 0
         and n_vdw == 0
         and 1.80 <= min_pl <= 5.00
