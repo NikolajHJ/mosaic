@@ -89,6 +89,15 @@ def run_arm_px_v3(
     max_radius = float(arm_cfg.get("max_radius", 1.8))
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
     use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
+    medchem_mode = str(arm_cfg.get("medchem_mode", "standard"))
+    cov_noise = bool(arm_cfg.get("cov_noise", False))
+    cov_noise_L = None
+    if cov_noise:
+        Sc_d = bank["Sigma_coati"].double()
+        ec_n, Vc_n = torch.linalg.eigh(0.5 * (Sc_d + Sc_d.T))
+        ec_n = ec_n.clamp_min(0.0)
+        tr_sc = math.sqrt(float(Sc_d.shape[0])) * z_std / math.sqrt(max(float(ec_n.sum().item()), 1e-12))
+        cov_noise_L = ((Vc_n * ec_n.sqrt()[None, :]) @ Vc_n.T * tr_sc).float()
     view_mode = str(arm_cfg.get("view_mode", "single"))
     px_layers = [int(x) for x in arm_cfg.get("layers", [15, 31, 47])] if view_mode == "multilayer" else None
     tcache_pt = trunk_cache_pt.with_name(trunk_cache_pt.stem + "_ml3.pt") if px_layers else trunk_cache_pt
@@ -184,12 +193,17 @@ def run_arm_px_v3(
                 for _ in range(reps):
                     if len(cands) >= 40:
                         break
-                    Zp = Zb if sig_n == 0.0 else (Zb + sig_n * z_std * torch.randn_like(Zb))
+                    if sig_n == 0.0:
+                        Zp = Zb
+                    elif cov_noise_L is not None:
+                        Zp = Zb + sig_n * (torch.randn_like(Zb) @ cov_noise_L)
+                    else:
+                        Zp = Zb + sig_n * z_std * torch.randn_like(Zb)
                     r = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
                     Zp = Zp * (r.clamp(min=n_lo, max=n_hi) / r)
                     raw_smis = coati_decode_batch(enc, tok, Zp, device="cpu", inv_temp=inv_t)
                     for s in raw_smis:
-                        info = is_clean_drug(s, excl_arm, pcat, bcat)
+                        info = is_clean_drug(s, excl_arm, pcat, bcat, medchem_mode=medchem_mode)
                         if info is None or info["smiles"] in seen_d:
                             continue
                         fp = mfg.GetFingerprint(Chem.MolFromSmiles(info["smiles"]))

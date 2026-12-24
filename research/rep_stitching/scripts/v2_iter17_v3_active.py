@@ -199,6 +199,7 @@ class UnifiedStitchModel:
         self.mask_folded_bank = bool(arm_cfg.get("mask_folded_bank", True))
         self.y_damping = str(arm_cfg.get("y_damping", "exact"))
         self.y_var_keep = arm_cfg.get("y_var_keep", None)
+        self.y_least = float(arm_cfg.get("y_least", 1e-6))
         self.use_full_bank = bool(arm_cfg.get("use_full_bank", False))
         self.bank_max_n = arm_cfg.get("bank_max_n", None)
         self.interleave_props = bool(arm_cfg.get("interleave_props", False))
@@ -206,6 +207,7 @@ class UnifiedStitchModel:
 
         Z_50k = bank["Z_50k"].float()
         self.y_shell_r0 = float(Z_50k.norm(dim=1).mean().item())
+        self.y_centered_r0 = float((Z_50k - bank["mu_coati"].float().reshape(1, -1)).norm(dim=1).mean().item())
         if self.use_full_bank:
             self.Z_bank_raw = Z_50k
             self.bank_smiles = list(bank["smiles"]) if "smiles" in bank else []
@@ -222,10 +224,15 @@ class UnifiedStitchModel:
         Sigma_coati = bank["Sigma_coati"].double()
         self.mu_coati = mu_coati
         self.Sigma_coati = Sigma_coati
+        # Smooth generator-agnostic active-subspace projector P_act = V diag(lam / (lam + 1e-3 * mean(lam))) V^T (zero hard cutoff!)
+        _ey, _Vy = torch.linalg.eigh(0.5 * (Sigma_coati + Sigma_coati.T))
+        _ey = _ey.clamp_min(0.0)
+        _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+        self.P_act_y = ((_Vy * _wy[None, :]) @ _Vy.T).float()
 
-        # Build exact unpaired COATI Space on fit_device (supports optional generator-agnostic var_keep)
+        # Build exact unpaired COATI Space on fit_device (supports optional generator-agnostic var_keep & y_least)
         self.Y_space = GenerativeSpace(
-            [Z_50k], cap=256, var_keep=self.y_var_keep, view_scale_mode="per_coord",
+            [Z_50k], cap=256, least=self.y_least, var_keep=self.y_var_keep, view_scale_mode="per_coord",
             compute_fresh=False, compute_even=False, device=dev,
         )
         self.B_bank_sp = self.Y_space.transform([self.Z_bank_raw], apply_fresh=False)
@@ -927,6 +934,110 @@ class UnifiedStitchModel:
             Z_props = _combine_blocks(blks)
             return Z_props, {
                 "raw_dZ_norm": round(float(dZ_fold.norm(dim=1).mean().item()), 3),
+                "bank_free": True,
+            }
+
+        if dm in ("centered_geodesic", "kalman_geodesic"):
+            # 100% pure training-free, bank-free, generator-agnostic centered-manifold geodesic retraction!
+            # Rotates z_c = Z_anc - mu_Y around population mean mu_Y inside smooth active subspace P_act_y
+            # (preserves ||Z - mu_Y||, (Z - mu_Y) perp mu_Y, ||Z||, and zero null-space leakage on ANY generator!).
+            mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            z_c = Z_anc_r - mu_y
+            r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            u_c = z_c / r_c
+            if dm == "kalman_geodesic":
+                assert self.bridge_type == "knee_cca", "kalman_geodesic requires knee_cca"
+                X_q = self.u_to_xspace(U_opt)
+                kh = float(self.cfg.get("kalman_h", 0.60))
+                dZ_fold_raw = (self.kcca.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
+            else:
+                dZ_fold_raw = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+            dZ_f = dZ_fold_raw @ P_act
+            dZ_c = dZ_chem_raw.float() @ P_act
+            rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
+            def _cgeo_step(dZ_dir: torch.Tensor, scale_mult: float) -> torch.Tensor:
+                v_tan = dZ_dir - (dZ_dir * u_c).sum(dim=1, keepdim=True) * u_c
+                v_norm = v_tan.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                v_hat = v_tan / v_norm
+                rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
+                theta = (scale_mult * z_step_scale * rel_mag / r_c).clamp(max=1.25)
+                return mu_y + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
+            dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
+            blks = [
+                _cgeo_step(dZ_comb, 0.50),
+                _cgeo_step(dZ_comb, 0.90),
+                _cgeo_step(dZ_comb, 1.35),
+                _cgeo_step(dZ_f / rms_f, 0.90),
+            ]
+            Z_props = _combine_blocks(blks)
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
+                "centered_geo": True,
+                "bank_free": True,
+            }
+
+        if dm in ("centered_cond_gauss", "geom_unified"):
+            # 100% pure training-free, bank-free, generator-agnostic Centered-Shell Conditional Gaussian
+            # (+ optional CenteredGeodesic local refinement in 'geom_unified'):
+            # Projects ONLY the centered residual (Z - mu_Y) through smooth active subspace P_act_y onto
+            # exact population centered shell r_c0, preserving mu_Y intact even under strong GP extrapolation!
+            assert self.bridge_type == "knee_cca", f"{dm} requires knee_cca"
+            mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
+            r_c0 = float(getattr(self, "y_centered_r0", 6.337))
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            X_q = self.u_to_xspace(U_opt)
+            dZ_c = dZ_chem_raw.float() @ P_act
+
+            def _proj_centered_shell(Z_in: torch.Tensor) -> torch.Tensor:
+                zc = (Z_in - mu_y) @ P_act
+                return mu_y + zc * (r_c0 / zc.norm(dim=1, keepdim=True).clamp_min(1e-6))
+
+            Z_cg_raw = self.kcca.cond_gauss_coati(X_q, beta=0.85).float()
+            Z_ccg1 = _proj_centered_shell(self.kcca.cond_gauss_coati(X_q, beta=0.70).float())
+            Z_ccg2 = _proj_centered_shell(Z_cg_raw)
+            Z_ccg3 = _proj_centered_shell(self.kcca.cond_gauss_coati(X_q, beta=1.00).float())
+            Z_ccg4 = _proj_centered_shell(Z_ccg2 + 0.30 * dZ_c)
+            if dm == "centered_cond_gauss":
+                Z_props = _combine_blocks([Z_ccg1, Z_ccg2, Z_ccg3, Z_ccg4])
+                return Z_props, {
+                    "raw_cg_rel": round(float((Z_cg_raw - mu_y).norm(dim=1).mean().item() / r_c0), 3),
+                    "centered_cg": True,
+                    "bank_free": True,
+                }
+            # Unified global+local bank-free geometry: 2 CenteredCondGauss + 2 CenteredGeodesic blocks!
+            z_c = Z_anc_r - mu_y
+            r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            u_c = z_c / r_c
+            dZ_f = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float() @ P_act
+            rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
+            def _u_cgeo(dZ_dir: torch.Tensor, scale_mult: float) -> torch.Tensor:
+                v_tan = dZ_dir - (dZ_dir * u_c).sum(dim=1, keepdim=True) * u_c
+                v_norm = v_tan.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                v_hat = v_tan / v_norm
+                rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
+                theta = (scale_mult * z_step_scale * rel_mag / r_c).clamp(max=1.25)
+                return mu_y + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
+            Z_props = _combine_blocks([Z_ccg2, Z_ccg4, _u_cgeo(dZ_comb, 0.65), _u_cgeo(dZ_comb, 1.15)])
+            return Z_props, {
+                "raw_cg_rel": round(float((Z_cg_raw - mu_y).norm(dim=1).mean().item() / r_c0), 3),
+                "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
+                "geom_unified": True,
                 "bank_free": True,
             }
 
