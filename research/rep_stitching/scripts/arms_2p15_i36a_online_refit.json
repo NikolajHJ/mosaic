@@ -1,0 +1,40 @@
+[
+  {
+    "arm_name": "I36A_2P15_SingleML3_N256_LeadLike_R7_Static",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 256,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "mask_folded_bank": true,
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "medchem_mode": "lead_like",
+    "w_qed": 0.75,
+    "diverse_top5": true,
+    "online_refit": false,
+    "rounds": 7,
+    "snapshot_rounds": [3]
+  },
+  {
+    "arm_name": "I36A_2P15_SingleML3_N256_LeadLike_R7_OnlineRefit",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 256,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "mask_folded_bank": true,
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "medchem_mode": "lead_like",
+    "w_qed": 0.75,
+    "diverse_top5": true,
+    "online_refit": true,
+    "rounds": 7,
+    "snapshot_rounds": [3]
+  }
+]

@@ -600,6 +600,55 @@ class UnifiedStitchModel:
 
         raise ValueError(f"Unknown bridge_type: {self.bridge_type}")
 
+    def refit_with_active(
+        self,
+        v_cold: list[torch.Tensor],
+        B_cold_sp: torch.Tensor,
+        v_onp: list[torch.Tensor],
+        B_onp_sp: torch.Tensor,
+        fit_device: Optional[torch.device] = None,
+    ) -> dict:
+        """Closed-loop online bridge adaptation: refit GenerativeSpace + KneeCCA + bank_temp
+        on cold_anchors U unique on-policy screened/folded molecules (1x weight, zero duplicates)."""
+        assert self.bridge_type == "knee_cca", "online_refit requires bridge_type=knee_cca"
+        dev = fit_device or torch.device("cpu")
+        v_aug = [torch.cat([a.float(), b.float()], dim=0) for a, b in zip(v_cold, v_onp)]
+        B_aug = torch.cat([B_cold_sp.float(), B_onp_sp.float()], dim=0).to(dev)
+        n_tot = int(v_aug[0].shape[0])
+        cap = min(int(self.cfg.get("cap", 2048)), n_tot - 1)
+        X_sp_new = GenerativeSpace(
+            v_aug, cap=cap, view_scale_mode="per_block",
+            compute_fresh=self.apply_fresh, compute_even=self.allow_read_search,
+            device=dev,
+        )
+        A_aug = X_sp_new.transform(v_aug, apply_fresh=False)
+        self.Y_space.to(dev)
+        B_bank_dev = self.B_bank_sp.to(dev)
+        kcca_new = KneeCCA(
+            X_sp_new, self.Y_space, A_aug, B_aug,
+            y_exact_pop=True, allow_read_search=self.allow_read_search,
+            cv_metric=str(self.cfg.get("cv_metric", "prob")),
+        )
+        bk_info = kcca_new.fit_bank_softmax_temp(B_bank_dev)
+        self.X_sp = X_sp_new
+        self.A_tr_sp = A_aug
+        self.kcca = kcca_new
+        self.meta = {
+            "set": [str(x) for x in kcca_new.best_set],
+            "read_x": kcca_new.read_x,
+            "n_dirs": int(len(kcca_new.r)),
+            "top5_r": [round(float(x), 3) for x in kcca_new.r[:5]],
+            "w_norm2": round(kcca_new.operator_spectral_norm(self.gain_mode), 2),
+            "temp": kcca_new.temp,
+            "oof_prob": round(kcca_new.oof_prob, 4),
+            "n_total_fit": n_tot,
+            **bk_info,
+        }
+        self.to_cpu_slim()
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+        return self.meta
+
     def to_cpu_slim(self) -> "UnifiedStitchModel":
         """Move all fitted tensors to CPU and drop heavy training moment caches for tiny fast serialization."""
         cpu = torch.device("cpu")
@@ -1095,7 +1144,41 @@ def run_v3_arm(
     arm_rounds = int(arm_cfg.get("rounds", rounds))
     snap_rounds = [int(x) for x in arm_cfg.get("snapshot_rounds", [])]
 
+    online_refit = bool(arm_cfg.get("online_refit", False))
+    cold_v_tr, cold_B_sp, cold_anc_smis = None, None, set()
+    onp_seen_smis: list[str] = []
+    onp_seen_set: set[str] = set()
+    if online_refit:
+        assert model.bridge_type == "knee_cca" and view_mode == "multilayer", "online_refit supports single-engine multilayer knee_cca"
+        cold_v_tr = extract_ml3_views(trunks, model.pos, layers)
+        Z_50k_f = bank["Z_50k"].float()
+        tr_bidx_c = [trunks["bank_indices"][p] for p in model.pos]
+        cold_B_sp = model.Y_space.transform([Z_50k_f[tr_bidx_c]], apply_fresh=False)
+        cold_anc_smis = {trunks["smiles"][p] for p in model.pos}
+        for r in folded:
+            s_i = r["smiles"]
+            if s_i not in cold_anc_smis and s_i not in onp_seen_set:
+                onp_seen_set.add(s_i)
+                onp_seen_smis.append(s_i)
+
     for rd in range(1, arm_rounds + 1):
+        if online_refit and rd >= 2:
+            avail_onp = [s for s in onp_seen_smis if s in tc_ml]
+            if len(avail_onp) >= 20:
+                t_ref = time.time()
+                Z_onp, ok_oz = coati_encode(enc, tok, embed_fn, avail_onp, device="cpu")
+                if len(ok_oz) >= 20:
+                    ok_smis = [avail_onp[i] for i in ok_oz]
+                    vl_onp = [extract_ml3_single_views(tc_ml[s], layers) for s in ok_smis]
+                    v_onp = [torch.cat([v[k].float() for v in vl_onp], dim=0) for k in range(len(vl_onp[0]))]
+                    B_onp_sp = model.Y_space.transform([Z_onp.float()], apply_fresh=False)
+                    rdev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+                    rmeta = model.refit_with_active(cold_v_tr, cold_B_sp, v_onp, B_onp_sp, fit_device=rdev)
+                    print(
+                        f"  [ONLINE-REFIT R{rd}] +{len(ok_smis)} on-policy -> n_tot={rmeta['n_total_fit']} "
+                        f"oofP={rmeta['oof_prob']:.4f} w2={rmeta['w_norm2']} bkT={rmeta.get('bank_temp')} ({time.time()-t_ref:.1f}s)",
+                        flush=True,
+                    )
         f_smis = [r["smiles"] for r in folded]
         U_f, ok_u = _rows_to_u(f_smis, tc_bz, tc_px, tc_ml)
         valid_f = [folded[i] for i in ok_u]
@@ -1191,6 +1274,11 @@ def run_v3_arm(
 
         cand_smis = [c["smiles"] for c in cands]
         tc_bz, tc_px, tc_ml = _get_views_for_smis(cand_smis)
+        if online_refit:
+            for s_i in cand_smis:
+                if s_i not in cold_anc_smis and s_i not in onp_seen_set:
+                    onp_seen_set.add(s_i)
+                    onp_seen_smis.append(s_i)
         U_c, ok_cu = _rows_to_u(cand_smis, tc_bz, tc_px, tc_ml)
         c_ok = [cands[i] for i in ok_cu]
         Z_c, ok_cz = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in c_ok], device="cpu")
