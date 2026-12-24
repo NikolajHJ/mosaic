@@ -296,7 +296,7 @@ def main():
                 continue
             t1 = time.time()
             m = UnifiedStitchModel(arm_cfg, trunks, bank, fit_device=dev)
-            m.to_cpu_()
+            m.to_cpu_slim()
             torch.save(m, p)
             print(f"  [PREFIT] {an} | {time.time()-t1:.1f}s | meta={m.meta}", flush=True)
         print("PX_V3_PREFIT_DONE", flush=True)
