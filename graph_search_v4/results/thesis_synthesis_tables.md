@@ -115,7 +115,46 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `36en` | `v49_comp_dual_N108_2s` (`3` seeds) | 0.474 ± 0.055 | **0.449 ± 0.144** | 0.314 ± 0.068 | 0.167 ± 0.012 | -8.60 ± +1.53 | 0.579 ± 0.112 | 3.05 ± 0.17 |
 | `36en` | `v49_brics_dual_N108_2s` (`3` seeds) | 0.284 ± 0.047 | **0.309 ± 0.040** | 0.237 ± 0.048 | 0.169 ± 0.040 | -8.04 ± +1.59 | 0.533 ± 0.200 | 2.69 ± 0.11 |
 
-## Table 6: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = 120`)
+## Table 6: Template-Free `6×6` Cross-Target Selectivity (`2-Seed Blind HF Boltz-2 + MSA`, Zero Off-Target Penalty)
+
+| Paradigm | Target | `on_ipSAE` | `off_mean` | **`dIpSAE`** | `on_AffP` | `off_mean` | **`dAffP`** |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `hybrid_dual_msa` | `2p15full` | 0.777 | 0.340 | **+0.438** | 0.762 | 0.220 | +0.543 |
+| `hybrid_dual_msa` | `3zmefull` | 0.725 | 0.524 | **+0.201** | 0.682 | 0.481 | +0.200 |
+| `hybrid_dual_msa` | `36en` | 0.422 | 0.386 | **+0.035** | 0.354 | 0.325 | +0.029 |
+| `hybrid_dual_msa` | `9o0z` | 0.709 | 0.286 | **+0.424** | 0.585 | 0.200 | +0.385 |
+| `hybrid_dual_msa` | `21er` | 0.780 | 0.332 | **+0.447** | 0.555 | 0.274 | +0.280 |
+| `hybrid_dual_msa` | `9tht` | 0.676 | 0.394 | **+0.283** | 0.216 | 0.277 | -0.061 |
+| **`hybrid_dual_msa` MEAN** | `6` targets | – | – | **6/6 (`+0.305`)** | – | – | **5/6 (`+0.229`)** |
+| `pure_brics_msa` | `2p15full` | 0.654 | 0.311 | **+0.343** | 0.589 | 0.296 | +0.293 |
+| `pure_brics_msa` | `3zmefull` | 0.473 | 0.410 | **+0.063** | 0.593 | 0.435 | +0.158 |
+| `pure_brics_msa` | `36en` | 0.334 | 0.393 | **-0.059** | 0.168 | 0.238 | -0.070 |
+| `pure_brics_msa` | `9o0z` | 0.712 | 0.295 | **+0.417** | 0.673 | 0.331 | +0.342 |
+| `pure_brics_msa` | `21er` | 0.724 | 0.342 | **+0.382** | 0.463 | 0.263 | +0.201 |
+| `pure_brics_msa` | `9tht` | 0.373 | 0.341 | **+0.032** | 0.146 | 0.129 | +0.017 |
+| **`pure_brics_msa` MEAN** | `6` targets | – | – | **5/6 (`+0.196`)** | – | – | **5/6 (`+0.157`)** |
+
+## Table 7: Apples-to-Apples Cross-Paradigm Audit Under Template-Free `2-Seed Boltz-2 + MSA` & Unseen `Protenix-Base + MSA`
+
+| Target | Peer Method / Paradigm | `n` (`3D OK`) | `BZ_MSA ipSAE` (`AffP`, `PB`) | Unseen `PX_MSA pktIP` (`pxC`, `inP`) | QED | SA | Clean (`PAINS/Brenk=0`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `21er` | `st_ood_21er_Direct_COATI_ActiveBO` | 5 (5) | 0.625 (0.431, 1.00) | 0.585 (0.84, 1.00) | 0.46 | 3.47 | 100% |
+| `21er` | `st_ood_21er_JointTangentAPTS` | 5 (5) | 0.719 (0.519, 1.00) | 0.507 (0.81, 0.89) | 0.45 | 3.50 | 100% |
+| `21er` | `st_ood_21er_TrunkScreen_COATI` | 5 (5) | 0.531 (0.486, 0.90) | 0.354 (0.66, 0.89) | 0.51 | 3.38 | 100% |
+| `21er` | `stage2_connected_21er` | 3 (3) | 0.125 (0.175, 1.00) | 0.096 (0.47, 0.80) | 0.30 | 4.38 | 100% |
+| `21er` | `vae_hessian_21er` | 2 (1) | 0.405 (0.174, 1.00) | 0.357 (0.62, 0.76) | 0.20 | 5.70 | 0% |
+| `21er` | `vae_sgd_21er` | 4 (3) | 0.256 (0.248, 0.83) | 0.225 (0.58, 0.92) | 0.36 | 5.90 | 25% |
+| `2p15full` | `stage2_connected_2p15full` | 3 (3) | 0.367 (0.196, 0.83) | 0.471 (0.89, 0.95) | 0.30 | 4.38 | 100% |
+| `2p15full` | `vae_hessian_2p15full` | 2 (1) | 0.182 (0.118, 0.50) | 0.390 (0.84, 1.00) | 0.36 | 5.79 | 0% |
+| `2p15full` | `vae_sgd_2p15full` | 4 (3) | 0.311 (0.221, 0.50) | 0.369 (0.81, 1.00) | 0.36 | 5.90 | 25% |
+| `9o0z` | `st_ood_9o0z_Direct_COATI_ActiveBO` | 5 (5) | 0.342 (0.287, 0.90) | 0.300 (0.75, 1.00) | 0.53 | 3.00 | 100% |
+| `9o0z` | `st_ood_9o0z_JointTangentAPTS` | 5 (5) | 0.540 (0.409, 0.90) | 0.326 (0.82, 1.00) | 0.66 | 3.45 | 100% |
+| `9o0z` | `st_ood_9o0z_TrunkScreen_COATI` | 5 (5) | 0.484 (0.389, 0.80) | 0.324 (0.75, 1.00) | 0.65 | 2.86 | 100% |
+| `9o0z` | `stage2_connected_9o0z` | 3 (3) | 0.272 (0.142, 1.00) | 0.316 (0.74, 1.00) | 0.30 | 4.38 | 100% |
+| `9o0z` | `vae_hessian_9o0z` | 2 (2) | 0.179 (0.127, 0.75) | 0.277 (0.74, 1.00) | 0.41 | 5.64 | 0% |
+| `9o0z` | `vae_sgd_9o0z` | 4 (3) | 0.109 (0.262, 0.50) | 0.274 (0.71, 1.00) | 0.36 | 5.90 | 25% |
+
+## Table 8: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = 120`)
 
 - **Hard Discrete Validity:** `100.0%` (`120/120`)
 - **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)

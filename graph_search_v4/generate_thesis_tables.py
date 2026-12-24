@@ -258,7 +258,59 @@ def main() -> None:
                 )
         lines.append("")
 
-    # 6. Global Hygiene & Novelty Audit across ALL v4.6–v4.9.2 N108_2s outputs
+    # 6. Phase 11B: Template-Free 6x6 Selectivity & Apples-to-Apples Cross-Paradigm Peer Audit
+    p11b_sel = RES / "phase11b_sel_peers/phase11b_selectivity_6x6_msa.json"
+    if p11b_sel.exists():
+        sd = json.loads(p11b_sel.read_text())
+        lines.extend([
+            "## Table 6: Template-Free `6×6` Cross-Target Selectivity (`2-Seed Blind HF Boltz-2 + MSA`, Zero Off-Target Penalty)",
+            "",
+            "| Paradigm | Target | `on_ipSAE` | `off_mean` | **`dIpSAE`** | `on_AffP` | `off_mean` | **`dAffP`** |",
+            "|---|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for ptag in ("hybrid_dual_msa", "pure_brics_msa"):
+            mat = sd.get("paradigms", {}).get(ptag, {})
+            dips, daps = [], []
+            for t in sd.get("targets", []):
+                row = mat.get(t)
+                if not row:
+                    continue
+                dips.append(row["d_ipsae"])
+                daps.append(row["d_aff_prob"])
+                lines.append(
+                    f"| `{ptag}` | `{t}` | {row['on_ipsae']:.3f} | {row['off_mean_ipsae']:.3f} | **{row['d_ipsae']:+.3f}** | "
+                    f"{row['on_aff_prob']:.3f} | {row['off_mean_aff_prob']:.3f} | {row['d_aff_prob']:+.3f} |"
+                )
+            if dips:
+                lines.append(
+                    f"| **`{ptag}` MEAN** | `6` targets | – | – | **{sum(1 for x in dips if x > 0)}/{len(dips)} (`{statistics.mean(dips):+.3f}`)** | "
+                    f"– | – | **{sum(1 for x in daps if x > 0)}/{len(daps)} (`{statistics.mean(daps):+.3f}`)** |"
+                )
+        lines.append("")
+
+    p11b_peers = RES / "phase11b_sel_peers/phase11b_peer_cross_paradigm_audit.json"
+    if p11b_peers.exists():
+        pd = json.loads(p11b_peers.read_text())
+        by_tg = defaultdict(list)
+        for r in pd.get("records", []):
+            by_tg[(r["target"], r["group"])].append(r)
+        lines.extend([
+            "## Table 7: Apples-to-Apples Cross-Paradigm Audit Under Template-Free `2-Seed Boltz-2 + MSA` & Unseen `Protenix-Base + MSA`",
+            "",
+            "| Target | Peer Method / Paradigm | `n` (`3D OK`) | `BZ_MSA ipSAE` (`AffP`, `PB`) | Unseen `PX_MSA pktIP` (`pxC`, `inP`) | QED | SA | Clean (`PAINS/Brenk=0`) |",
+            "|---|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for (t, grp), rs in sorted(by_tg.items()):
+            n_ok = sum(1 for x in rs if x.get("bz_msa_ipsae") is not None)
+            cln = 100.0 * sum(1 for x in rs if x.get("pains_brenk_ok")) / max(1, len(rs))
+            lines.append(
+                f"| `{t}` | `{grp}` | {len(rs)} ({n_ok}) | {_fmt(_mean(rs, 'bz_msa_ipsae'))} ({_fmt(_mean(rs, 'bz_msa_aff_prob'))}, {_fmt(_mean(rs, 'bz_msa_pb'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} | {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {cln:.0f}% |"
+            )
+        lines.append("")
+
+    # 8. Global Hygiene & Novelty Audit across ALL v4.6–v4.9.2 N108_2s outputs
     all_n108 = []
     for _, fp in w8_sources:
         if fp.exists():
@@ -271,7 +323,7 @@ def main() -> None:
     qed_mean = _mean(all_n108, "qed")
     sa_mean = _mean(all_n108, "ertl_sa")
     lines.extend([
-        "## Table 6: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
+        "## Table 8: Aggregate Chemical Hygiene & 3D Plausibility (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
         "",
         f"- **Hard Discrete Validity:** `100.0%` (`{n_tot}/{n_tot}`)",
         f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `{clean_pct:.1f}%` (vs published DBMol `66.7%` on `2P15full`/`3ZMEfull`)",

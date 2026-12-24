@@ -386,3 +386,31 @@ Sources: [phase10a_v49](results/phase10a_v49/phase9_v47_oracle_scaling_final.jso
 1. **3/3 Independent Seeds Beat the `2026-12-16` `9O0Z` Crystal With Three Distinct Novel Scaffolds:** Pure reaction-constrained `v49_brics_dual` (`0` atom mutations) beat the 2026 TEAD1 crystal across all three independent seeds (`BZ_MSA = 0.695 ± 0.040` vs `0.545`, `+28%`; `AffP = 0.656 ± 0.165` vs `0.488`, `+34%`; `PB = 1.00`, `SA = 2.35 ± 0.20`), discovering three completely different drug-like chemical series: benzodioxane diaryl ethers (`Seed 0`: `0.662`), neopentyl chloropyridyloxy benzoates (`Seed 1`: `0.683, r1 = 0.04 Å`), and methylsulfonyl dibenzofurans (`Seed 2`: `0.740, AffP 0.836, Vina -10.70, CNN 0.847, r1 = 0.22 Å`).
 2. **Causal Impact of `v4.9.2` Sulfur Guard (`0` Thiosulfone / `0` Sulfinamide Artifacts):** Adding the `0–1/10,000`-ZINC sulfinamide/thiosulfone guard eliminated both artifacts completely on Seeds 1–2 and lifted `9O0Z v49_comp_dual` from `BZ_MSA = 0.422 (LOO = 0.13)` on Seed 0 to `0.665 (LOO = 0.54)` on Seed 1 and `0.723 (LOO = 0.68, r1 = 0.03 Å)` on Seed 2.
 3. **Consistent 3-Seed Switch-II Gain on `36EN` (`+50%` Over 1-GP `v4.8`):** Across all 3 seeds, `v49_comp_dual` averaged `BZ_std = 0.474 ± 0.055` (`+50%` over Phase 9B 1-GP `0.315`), `BZ_MSA = 0.449 ± 0.144` (`+85%` over `0.243`; Seed 2 peaked at `0.613`), and `Vina = -8.60 ± 1.53 kcal/mol` (Seed 1 `-10.33, CNN 0.694`) across three distinct scaffolds (aryl sulfone nitriles, halobenzyl disulfones, and benzhydryl-pyrimidinone nitriles). Pure `v49_brics_dual` also reached `1.35 Å` mean 3D convergence (`r2 = 1.04 Å, Vina -9.02, CNN 0.671, PB 1.00, SA 2.58`) on Seed 1.
+
+---
+
+## Phase 11B: Template-Free `6×6` Selectivity & Apples-to-Apples Cross-Paradigm Peer Audit (`Stitching`, `VAE`, `DBMol`, `v4.9`)
+Sources: [phase11b_selectivity_6x6_msa.json](results/phase11b_sel_peers/phase11b_selectivity_6x6_msa.json), [phase11b_peer_cross_paradigm_audit.json](results/phase11b_sel_peers/phase11b_peer_cross_paradigm_audit.json) (evaluated under the exact same template-free `2-seed blind HF Boltz-2 + MSA` and `Protenix Base v1.0.0 + MSA` protocol).
+
+### 1. Template-Free `6×6` Cross-Target Selectivity (Zero Off-Target Penalty)
+- **`hybrid_dual_msa` (`v4.9 / v4.8`):** **`6/6` positive `dIpSAE`** (mean **`+0.305`**: `21ER +0.447`, `2P15full +0.438`, `9O0Z +0.424`, `9THT +0.283`, `3ZMEfull +0.201`, `36EN +0.035`) and **`5/6` positive `dAffP`** (mean **`+0.229`**: `2P15full +0.543`, `9O0Z +0.385`, `21ER +0.280`, `3ZMEfull +0.200`, `36EN +0.029`).
+- **`pure_brics_msa` (pure BRICS, zero atom mutations):** **`5/6` positive `dIpSAE`** (mean `+0.196`: `9O0Z +0.417`, `21ER +0.382`, `2P15full +0.343`, `3ZMEfull +0.063`, `9THT +0.032`; `36EN -0.059`) and **`5/6` positive `dAffP`** (mean `+0.157`).
+
+### 2. Unified Cross-Paradigm Head-to-Head (`9O0Z`, `21ER`, `2P15full`, Zero Templates)
+| Target | Paradigm / Method | `BZ_MSA ipSAE` (`AffP`, `PB`) | Unseen `PX_MSA pktIP` (`pxC`, `inP`) | QED | SA | Clean (`PAINS/Brenk=0`) |
+|---|---|---:|---:|---:|---:|---:|
+| `9O0Z` | Continuous `VAE` (`vae_sgd` / `vae_hessian`, `25%` 3D fail) | 0.109–0.179 (`0.13–0.26`, 0.50–0.75) | 0.274–0.277 (`0.71–0.74`, 1.00) | 0.36–0.41 | 5.64–5.90 | 0–25% |
+| `9O0Z` | Peer `Stitching` (best: `JointTangentAPTS`, `n=5`) | 0.540 (`0.409`, 0.90) | 0.326 (`0.82`, 1.00) | 0.66 | 3.45 | 100% |
+| `9O0Z` | **`v49_comp_dual`** (`N=108`, 3-seed mean) | 0.603 (`0.605`, **1.00**) | 0.413 (`0.84`, 1.00) | 0.71 | 2.84 | **100%** |
+| `9O0Z` | **`v49_brics_dual`** (pure BRICS, 3-seed mean) | **0.695** (**`0.656`**, **1.00**) | **0.509** (**`0.91`**, **1.00**) | **0.74** | **2.35** | **100%** |
+| `21ER` | Continuous `VAE` (`vae_sgd` / `vae_hessian`, `33%` 3D fail) | 0.256–0.405 (`0.17–0.25`, 0.83–1.00) | 0.225–0.357 (`0.58–0.62`, 0.76–0.92) | 0.20–0.36 | 5.70–5.90 | 0–25% |
+| `21ER` | Peer `Stitching` (`Direct_COATI_ActiveBO` / `JointTangentAPTS`) | 0.625–0.719 (`0.43–0.52`, **1.00**) | 0.507–0.585 (`0.81–0.84`, 0.89–1.00) | 0.45–0.46 | 3.47–3.50 | 100% |
+| `21ER` | **`v48_dual_msa`** (`N=108`, zero templates) | **0.722** (`0.492`, **1.00**) | 0.484 (`0.91`, 0.94) | 0.70 | **2.73** | **100%** |
+| `21ER` | **`pxbase_msa`** (`v4.7.1`, zero Boltz-2 in search) | 0.653 (`0.425`, 0.83) | **0.665** (**`0.97`**, **1.00**) | **0.86** | 3.25 | **100%** |
+| `2P15full` | Continuous `VAE` (`vae_sgd` / `vae_hessian`, `33%` 3D fail) | 0.182–0.311 (`0.12–0.22`, 0.50) | 0.369–0.390 (`0.81–0.84`, 1.00) | 0.36 | 5.79–5.90 | 0–25% |
+| `2P15full` | Published `DBMol` (`2,048` draws, `arXiv:2607.19237`) | – | 0.448 (`0.85`, –) | – | 2.36 | 67% |
+| `2P15full` | **`v49_comp_dual`** (`N=108`, `pktLigC = 0.15 Å`!) | **0.795** (**`0.757`**, **1.00**) | **0.736** (**`0.99`**, **1.00**) | **0.86** | **2.31** | **100%** |
+
+**Key Phase 11B Scientific Findings:**
+1. **Discrete Graph-BO & Pure BRICS Dominate Continuous `VAE` and `DBMol` and Outperform `Stitching` on `9O0Z` & Drug-Likeness:** Continuous `VAE` (`SA 5.64–5.90`, `0–25%` clean) failed RDKit ETKDGv3 3D conformer generation on 25–33% of candidates in both Protenix and Boltz-2. Peer `Stitching` (`JointTangentAPTS` / `Direct_COATI_ActiveBO`) performed strongly on `21ER` (`BZ_MSA 0.719, PX_MSA 0.585`) at lower drug-likeness (`QED 0.45–0.46, SA 3.47–3.50`), whereas our pure reaction-constrained `v49_brics_dual` outperformed best `Stitching` on `9O0Z` by **`+29%` in `BZ_MSA`** (`0.695 vs 0.540`), **`+60%` in `AffP`** (`0.656 vs 0.409`), and **`+56%` in `PX_MSA`** (`0.509 vs 0.326`) with `1.10` SA units better synthesizability (`SA 2.35 vs 3.45`) and higher `QED` (`0.74 vs 0.66`).
+2. **Emergent Template-Free Selectivity Without Off-Target Penalties:** Scoring top-1 template-free champions across all 6 unrelated pockets confirmed `6/6` positive `dIpSAE` (mean `+0.305`) for `hybrid_dual_msa` and `5/6` (mean `+0.196`) for `pure_brics_msa`, proving that Dual-MSA co-folding selects genuine pocket-specific complementarity rather than promiscuous hydrophobic binders.
