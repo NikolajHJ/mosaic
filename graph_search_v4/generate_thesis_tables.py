@@ -358,13 +358,17 @@ def main() -> None:
         RES / "phase12b_v410_9o0z/phase9_v47_oracle_scaling_final.json",
         RES / "phase12b_v410_vina/phase12b_vina_dual_v410_final.json",
         RES / "phase13_v411_pareto/phase9_v47_oracle_scaling_final.json",
+        RES / "phase13b_v411_21er/phase9_v47_oracle_scaling_final.json",
+        RES / "phase13c_vina_21er_9tht/phase12b_vina_dual_v410_final.json",
+        RES / "phase14_v412_9tht/phase9_v47_oracle_scaling_final.json",
     ]
     g12b: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for fp in p12b_files:
         if fp.exists():
             for r in json.loads(fp.read_text())["evaluations"]:
                 if r["arm"] == "crystal" or r["arm"].endswith("_N108_1s") or r["arm"].endswith("_N108"):
-                    g12b[(r["target"], r["arm"])].append(r)
+                    if (r["target"], r["arm"]) not in g12b or r["arm"] != "crystal":
+                        g12b[(r["target"], r["arm"])].append(r)
     if g12b:
         lines.extend([
             "## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10` / `v4.11`, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)",
@@ -375,9 +379,9 @@ def main() -> None:
         arm_ord = [
             "crystal", "vina500_dual_v410_N108", "molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s",
             "v410_1gp_dual_N108_1s", "v410_comp_dual_N108_1s", "v410_brics_dual_N108_1s",
-            "v411_pareto_comp_N108_1s", "v411_pareto_brics_N108_1s",
+            "v411_pareto_comp_N108_1s", "v411_pareto_brics_N108_1s", "v412_brics_1gp_N108_1s",
         ]
-        for t in ["36en", "9o0z", "9tht"]:
+        for t in ["36en", "9o0z", "21er", "9tht"]:
             for arm in arm_ord:
                 rs = g12b.get((t, arm), [])
                 if not rs:

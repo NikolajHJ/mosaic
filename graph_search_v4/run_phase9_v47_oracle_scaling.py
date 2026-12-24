@@ -66,6 +66,8 @@ P9_ARMS = [
     # v4.11: Multi-oracle Pareto parent breeding + LOO-adaptive DualGP/1-GP + Phase 12A 0-FP guards
     ("v411_pareto_comp", "boltz_pxbase_msa_v410", True),
     ("v411_pareto_brics", "boltz_pxbase_msa_v410", False),
+    # v4.12: Parsimonious 1-GP Pure BRICS + Pareto parent breeding (Occam's razor champion)
+    ("v412_brics_1gp", "boltz_pxbase_msa_v410", False),
 ]
 
 _G_LIB = None
@@ -103,7 +105,7 @@ def _propose_worker(task: tuple) -> tuple:
     use_pkt = bool(is_bz and wave == 1 and need_pkt_w1)
     use_comp = arm.startswith("v49_") or arm in ("v410_comp_dual", "v410_brics_dual", "v411_pareto_comp", "v411_pareto_brics")
     use_adapt = arm.startswith("v411_")
-    use_pareto = arm.startswith("v411_")
+    use_pareto = arm.startswith("v411_") or arm.startswith("v412_")
     g_floor = 0.15 if omode == "boltz_pxbase_msa_v410" else 0.35
     n_gmin = 4 if len(evals) < 60 else 2
 
@@ -583,7 +585,7 @@ def main() -> None:
 
     assets = p4.load_assets(args.fix_dirs, t_list)
     items = build_p9_eval_items(args.p9_dir, assets, targets=t_list, arm_filter=arm_filter)
-    use_v410_eval = bool(arm_filter and all(("v410" in a or "v411" in a) for a in arm_filter))
+    use_v410_eval = bool(arm_filter and all(("v410" in a or "v411" in a or "v412" in a) for a in arm_filter))
     ho_bz = args.shared_cache / ("heldout_blind_hf_cache_v410" if use_v410_eval else "heldout_blind_hf_cache")
     ho_px_msa = args.shared_cache / "heldout_protenix_base_msa_v47_cache"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
