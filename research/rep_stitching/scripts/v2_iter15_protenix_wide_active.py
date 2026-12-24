@@ -92,9 +92,9 @@ def px_objective(ipsae: float, lig_plddt: float, qed: float, sa: float, has_clas
     )
 
 
-def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1) -> dict:
+def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1, layers: list[int] | None = None) -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
-    todo = [s for s in smis if s not in cache]
+    todo = [s for s in smis if s not in cache or (layers and "layers" not in cache[s])]
     if todo:
         req_p = work_dir / f"pxtrk_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
@@ -103,6 +103,8 @@ def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, w
             "--mode", "single-cache", "--target", target, "--n-cycle", str(n_cycle),
             "--msa-dir", str(MSA_DIR), "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
         ]
+        if layers:
+            cmd.extend(["--layers", *[str(int(x)) for x in layers]])
         proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1200)
         req_p.unlink(missing_ok=True)
         if proc.returncode != 0:

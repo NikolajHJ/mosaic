@@ -189,6 +189,7 @@ class UnifiedStitchModel:
         self.n_a = int(arm_cfg["n_anchors"])
         self.dim_mode = str(arm_cfg.get("dim_mode", "full_raw"))
         self.layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
+        self.px_layers = [int(x) for x in arm_cfg.get("px_layers", [15, 31, 47])]
         self.kalman_alpha = float(arm_cfg.get("kalman_alpha", 1.0))
         self.kalman_mode = str(arm_cfg.get("kalman_mode", "linear"))
         self.softmax_temp = arm_cfg.get("softmax_temp", None)
@@ -214,7 +215,7 @@ class UnifiedStitchModel:
         bidx_all = trunks["bank_indices"]
 
         # Select anchors according to view_mode
-        if self.view_mode in ("dual_bz_px", "dual_ml3_px"):
+        if self.view_mode in ("dual_bz_px", "dual_ml3_px", "dual_ml3_pxml3"):
             assert trunks_px is not None, f"{self.view_mode} requires --trunks-px-pt"
             ok_px = trunks_px["ok_mask"].numpy()
             smi2bz = {s: i for i, s in enumerate(trunks["smiles"]) if ok[i]}
@@ -223,8 +224,9 @@ class UnifiedStitchModel:
             pbz = [a for a, _ in pairs]
             ppx = [b for _, b in pairs]
             tr_bidx = [trunks_px["bank_indices"][b] for b in ppx]
-            v_bz = extract_ml3_views(trunks, pbz, self.layers) if self.view_mode == "dual_ml3_px" else extract_trunk_views(trunks, pbz, include_c_mean=True)
-            v_tr = v_bz + extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            v_bz = extract_ml3_views(trunks, pbz, self.layers) if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3") else extract_trunk_views(trunks, pbz, include_c_mean=True)
+            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            v_tr = v_bz + v_px
             pos = pbz
         elif self.view_mode == "multilayer":
             pos = select_anchor_positions(trunks, "rand", self.n_a)
@@ -967,6 +969,8 @@ def run_v3_arm(
     max_radius = float(arm_cfg.get("max_radius", 2.0))
     view_mode = str(arm_cfg.get("view_mode", "single"))
     layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
+    px_layers = [int(x) for x in arm_cfg.get("px_layers", [15, 31, 47])]
+    px_ml3_trunk_cache_pt = px_trunk_cache_pt.with_name(px_trunk_cache_pt.stem + "_ml3.pt")
 
     prefit_p = work_dir / f"prefit_{arm_label}.pt"
     if prefit_p.exists():
@@ -1041,10 +1045,12 @@ def run_v3_arm(
 
     def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict]:
         tc_bz, tc_px, tc_ml = {}, {}, {}
-        if view_mode in ("multilayer", "dual_ml3_px"):
+        if view_mode in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3"):
             tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
             if view_mode == "dual_ml3_px":
                 tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
+            elif view_mode == "dual_ml3_pxml3":
+                tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers)
         else:
             tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir)
             if view_mode == "dual_bz_px":
@@ -1062,6 +1068,10 @@ def run_v3_arm(
                 if s not in tc_ml or s not in tc_px:
                     continue
                 vs = extract_ml3_single_views(tc_ml[s], layers) + extract_single_dict_views(tc_px[s], include_c_mean=True)
+            elif view_mode == "dual_ml3_pxml3":
+                if s not in tc_ml or s not in tc_px:
+                    continue
+                vs = extract_ml3_single_views(tc_ml[s], layers) + extract_ml3_single_views(tc_px[s], px_layers)
             elif view_mode == "dual_bz_px":
                 if s not in tc_bz or s not in tc_px:
                     continue
