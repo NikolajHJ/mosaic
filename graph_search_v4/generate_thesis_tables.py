@@ -106,6 +106,7 @@ def main() -> None:
         ("P9", RES / "phase9_v47/phase9_v47_oracle_scaling_final.json"),
         ("P9B", RES / "phase9b_v48/phase9_v47_oracle_scaling_final.json"),
         ("P10A", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
+        ("P10B", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
     ]
     d_ips, d_vinas, d_cnns, d_pbs = [], [], [], []
     for ptag, fp in w8_sources:
@@ -173,22 +174,28 @@ def main() -> None:
             )
     lines.append("")
 
-    # 4. Phase 10A (v4.9.1): Composite DualTanimotoGP + Veber Gate (36EN, 9O0Z)
-    p10a_fp = RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"
-    if p10a_fp.exists():
-        p10a = json.loads(p10a_fp.read_text())["evaluations"]
-        g10a = defaultdict(list)
-        for r in p10a:
-            g10a[(r["target"], r["arm"])].append(r)
+    # 4. Phase 10A & 10B (v4.9.1): Composite DualTanimotoGP + Veber Gate (36EN, 9O0Z, 2P15full, 3ZMEfull)
+    p10_files = [
+        ("36en", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
+        ("9o0z", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
+        ("2p15full", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
+        ("3zmefull", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g10 = defaultdict(list)
+    for _, fp in p10_files:
+        if fp.exists():
+            for r in json.loads(fp.read_text())["evaluations"]:
+                g10[(r["target"], r["arm"])].append(r)
+    if g10:
         lines.extend([
-            "## Table 4: Phase 10A (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (`2026-12-16` Post-Cutoff, Zero Templates)",
+            "## Table 4: Phase 10A & 10B (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (Zero Templates, Zero Vina)",
             "",
             "| Target | Arm (`N = 108`) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | `BZ_MSA ipSAE` (`AffP`) | `PX_MSA pktIP` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |",
             "|---|---|---:|---:|---:|---:|---:|---:|",
         ])
-        for t in ["36en", "9o0z"]:
+        for t in ["36en", "9o0z", "2p15full", "3zmefull"]:
             for arm in ["crystal", "v49_comp_dual_N108_2s", "v49_brics_dual_N108_2s"]:
-                rs = g10a.get((t, arm), [])
+                rs = g10.get((t, arm), [])
                 if not rs:
                     continue
                 lines.append(
