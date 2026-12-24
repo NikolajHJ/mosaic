@@ -245,6 +245,7 @@ class GenerativeSpace:
         items,
         cap: int = 2048,
         least: float = 1e-6,
+        var_keep: Optional[float] = None,
         view_scale_mode: str = "per_block",
         compute_fresh: bool = True,
         compute_even: bool = True,
@@ -299,6 +300,11 @@ class GenerativeSpace:
             e, V = torch.linalg.eigh(C)
             e, V = e.flip(0), V.flip(1)
             k = min(cap, max(1, int((e > least * e[0].clamp_min(1e-30)).sum().item())))
+            if var_keep is not None and 0.0 < float(var_keep) < 1.0:
+                e_pos = e.clamp_min(0.0)
+                cum = e_pos.cumsum(0) / e_pos.sum().clamp_min(1e-30)
+                k_v = min(len(e), int((cum < float(var_keep)).sum().item()) + 1)
+                k = min(k, max(1, k_v))
             V = V[:, :k]
             e = e[:k].clamp_min(1e-18)
         else:
@@ -309,6 +315,11 @@ class GenerativeSpace:
             e, U = torch.linalg.eigh(G)
             e, U = e.flip(0), U.flip(1)
             k = min(cap, max(1, int((e > least * e[0].clamp_min(1e-30)).sum().item())))
+            if var_keep is not None and 0.0 < float(var_keep) < 1.0:
+                e_pos = e.clamp_min(0.0)
+                cum = e_pos.cumsum(0) / e_pos.sum().clamp_min(1e-30)
+                k_v = min(len(e), int((cum < float(var_keep)).sum().item()) + 1)
+                k = min(k, max(1, k_v))
             e = e[:k].clamp_min(1e-18)
             U = U[:, :k]
             V = Z_all.T @ (U / (float(max(n - 1, 1)) * e).sqrt()[None, :])
@@ -440,6 +451,7 @@ class KneeCCA:
         A_tr: torch.Tensor,
         B_tr: torch.Tensor,
         y_exact_pop: bool = True,
+        y_damping: str = "exact",  # 'exact' | 'pop_knee' (smooth knee on exact pop C_yy=I) | 'sample'
         allow_read_search: bool = True,
         cv_metric: str = "prob",  # 'prob' (stitch14.py) or 'mse'
         seed: int = 3,
@@ -449,7 +461,12 @@ class KneeCCA:
         dev = A_tr.device
         self.x_space = x_space
         self.y_space = y_space
-        self.y_exact_pop = y_exact_pop
+        if y_damping == "exact" and not y_exact_pop:
+            y_damping = "sample"
+        if y_damping not in ("exact", "pop_knee", "sample"):
+            raise ValueError(f"Unknown y_damping: {y_damping}")
+        self.y_damping = y_damping
+        self.y_exact_pop = (y_damping == "exact")
         self.cv_metric = cv_metric
 
         A = A_tr.to(dev, DTYPE64)
@@ -505,11 +522,18 @@ class KneeCCA:
         self._half_cache: dict = {}
         self._memo: dict = {}
 
-        # Coordinate search over (tx, cx) [and (ty, cy) if not y_exact_pop]
-        if y_exact_pop:
+        # Coordinate search over (tx, cx) [and (ty, cy) if y_damping in ('pop_knee', 'sample')]
+        if self.y_exact_pop:
             start_s = (INF, 30.0, 0.0, 0.0)
             coarse = [(1.0, 0.3, 0.0, 0.0)] + [(t, c, 0.0, 0.0) for t in KNEE_GRID[1::2] for c in RIDGE_GRID[1::2]]
             walk_dims = (0, 1)
+        elif self.y_damping == "pop_knee":
+            start_s = (INF, 30.0, INF, 30.0)
+            coarse = (
+                [(1.0, 0.3, 0.0, 0.0), (1.0, 0.3, 1.0, 0.3), (10.0, 3.0, 10.0, 3.0)]
+                + [(t, c, t, c) for t in KNEE_GRID[1::2] for c in RIDGE_GRID[1::2]]
+            )
+            walk_dims = (0, 1, 2, 3)
         else:
             start_s = (INF, 30.0, INF, 30.0)
             coarse = [(1.0, 0.3, 1.0, 0.3)] + [(t, c, t, c) for t in KNEE_GRID[1::2] for c in RIDGE_GRID[1::2]]
@@ -576,7 +600,7 @@ class KneeCCA:
         self.Q = Q_u[:, :m].float()
         self.r = self.r[:m]
         # Exact synthesis matrix S_y [m, ky]: equals Q.T identically when y_exact_pop=True!
-        if y_exact_pop:
+        if self.y_exact_pop:
             self.S_y = self.Q.T.clone()
         else:
             QtQ = (self.Q.double().T @ self.Q.double())
@@ -588,7 +612,7 @@ class KneeCCA:
         for f, (Pf, Qf, rf) in enumerate(self.left_folds):
             idx = torch.nonzero(fold == f).squeeze(1)
             mf = len(rf)
-            Sy_f = Qf.T if y_exact_pop else torch.linalg.solve(
+            Sy_f = Qf.T if self.y_exact_pop else torch.linalg.solve(
                 0.5 * (Qf.T @ Qf + (Qf.T @ Qf).T) + 1e-3 * torch.eye(mf, dtype=DTYPE64, device=dev), Qf.T
             )
             Y_oof[idx] = ((A[idx] - self.mu_a) @ Pf * rf[None, :]) @ Sy_f
@@ -641,6 +665,12 @@ class KneeCCA:
     def _white_y(self, t: float, c: float, C_yy: torch.Tensor) -> torch.Tensor:
         if self.y_exact_pop:
             return torch.eye(self.ky, dtype=DTYPE64, device=C_yy.device)
+        if getattr(self, "y_damping", "sample") == "pop_knee":
+            var, _ = self.reads_y[0]
+            k = _knee(var.to(C_yy.device, DTYPE64), t, self.n)
+            e = k * k
+            w = k * (e + float(c) * e.mean()).clamp_min(1e-30).rsqrt()
+            return torch.diag(w)
         var, R = self.reads_y[self.read_y]
         k = _knee(var, t, self.n)
         Ct = C_yy if R is None else (R.T @ C_yy @ R)

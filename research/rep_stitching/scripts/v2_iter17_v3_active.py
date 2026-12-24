@@ -197,19 +197,31 @@ class UnifiedStitchModel:
         self.softmax_temp = arm_cfg.get("softmax_temp", None)
         self.min_keff = float(arm_cfg.get("min_keff", 0.0))
         self.mask_folded_bank = bool(arm_cfg.get("mask_folded_bank", True))
+        self.y_damping = str(arm_cfg.get("y_damping", "exact"))
+        self.y_var_keep = arm_cfg.get("y_var_keep", None)
+        self.use_full_bank = bool(arm_cfg.get("use_full_bank", False))
+        self.interleave_props = bool(arm_cfg.get("interleave_props", False))
         self.meta: dict = {}
 
         Z_50k = bank["Z_50k"].float()
-        strict_mask = bank["strict_clean"].bool()
-        self.Z_bank_raw = Z_50k[strict_mask]
-        self.bank_smiles = [bank["smiles"][i] for i in range(len(bank["smiles"])) if bool(strict_mask[i])] if "smiles" in bank else []
+        self.y_shell_r0 = float(Z_50k.norm(dim=1).mean().item())
+        if self.use_full_bank:
+            self.Z_bank_raw = Z_50k
+            self.bank_smiles = list(bank["smiles"]) if "smiles" in bank else []
+        else:
+            strict_mask = bank["strict_clean"].bool()
+            self.Z_bank_raw = Z_50k[strict_mask]
+            self.bank_smiles = [bank["smiles"][i] for i in range(len(bank["smiles"])) if bool(strict_mask[i])] if "smiles" in bank else []
         mu_coati = bank["mu_coati"].double()
         Sigma_coati = bank["Sigma_coati"].double()
         self.mu_coati = mu_coati
         self.Sigma_coati = Sigma_coati
 
-        # Build exact 50k COATI Space on fit_device
-        self.Y_space = GenerativeSpace([Z_50k], cap=256, view_scale_mode="per_coord", compute_fresh=False, compute_even=False, device=dev)
+        # Build exact unpaired COATI Space on fit_device (supports optional generator-agnostic var_keep)
+        self.Y_space = GenerativeSpace(
+            [Z_50k], cap=256, var_keep=self.y_var_keep, view_scale_mode="per_coord",
+            compute_fresh=False, compute_even=False, device=dev,
+        )
         self.B_bank_sp = self.Y_space.transform([self.Z_bank_raw], apply_fresh=False)
         B_50k_sp = self.Y_space.transform([Z_50k], apply_fresh=False)
 
@@ -369,13 +381,18 @@ class UnifiedStitchModel:
         if self.bridge_type == "knee_cca":
             self.kcca = KneeCCA(
                 self.X_sp, self.Y_space, self.A_tr_sp, B_tr_sp,
-                y_exact_pop=True, allow_read_search=self.allow_read_search,
+                y_exact_pop=(self.y_damping == "exact"),
+                y_damping=self.y_damping,
+                allow_read_search=self.allow_read_search,
                 cv_metric=str(arm_cfg.get("cv_metric", "prob")),
             )
             bk_info = self.kcca.fit_bank_softmax_temp(self.B_bank_sp)
             self.meta = {
                 "set": [str(x) for x in self.kcca.best_set],
                 "read_x": self.kcca.read_x,
+                "y_damping": self.y_damping,
+                "y_dims": int(self.Y_space.V.shape[1]),
+                "bank_n": int(len(self.Z_bank_raw)),
                 "n_dirs": int(len(self.kcca.r)),
                 "top5_r": [round(float(x), 3) for x in self.kcca.r[:5]],
                 "w_norm2": round(self.kcca.operator_spectral_norm(self.gain_mode), 2),
@@ -626,7 +643,9 @@ class UnifiedStitchModel:
         B_bank_dev = self.B_bank_sp.to(dev)
         kcca_new = KneeCCA(
             X_sp_new, self.Y_space, A_aug, B_aug,
-            y_exact_pop=True, allow_read_search=self.allow_read_search,
+            y_exact_pop=(getattr(self, "y_damping", "exact") == "exact"),
+            y_damping=getattr(self, "y_damping", "exact"),
+            allow_read_search=self.allow_read_search,
             cv_metric=str(self.cfg.get("cv_metric", "prob")),
         )
         bk_info = kcca_new.fit_bank_softmax_temp(B_bank_dev)
@@ -839,10 +858,71 @@ class UnifiedStitchModel:
     ) -> tuple[torch.Tensor, dict]:
         """Generate target COATI latent proposals according to self.decode_mode."""
         dm = self.decode_mode
+        interleave = bool(getattr(self, "interleave_props", False))
+        r0_shell = float(getattr(self, "y_shell_r0", 7.392))
+
+        def _combine_blocks(blks: list[torch.Tensor]) -> torch.Tensor:
+            if interleave and len(blks) > 1 and all(b.shape == blks[0].shape for b in blks):
+                return torch.stack(blks, dim=1).reshape(-1, blks[0].shape[1])
+            return torch.cat(blks, dim=0)
+
         if dm == "direct_global":
             Z_g = self.predict_direct(U_opt)
-            Z_props = torch.cat([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw], dim=0)
-            return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
+            Z_props = _combine_blocks([Z_g, Z_g + 0.25 * dZ_chem_raw, Z_g + 0.50 * dZ_chem_raw])
+            return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / r0_shell), 3)}
+
+        if dm == "direct_shell":
+            # 100% pure training-free, bank-free, softmax-free geometric stitching onto unpaired shell!
+            def _proj_shell(Z_in: torch.Tensor) -> torch.Tensor:
+                return Z_in * (r0_shell / Z_in.norm(dim=1, keepdim=True).clamp_min(1e-6))
+            if self.bridge_type == "knee_cca":
+                X_q = self.u_to_xspace(U_opt)
+                Z_bw = self.kcca.predict_coati(X_q, mode="bw").float()
+                Z_g2 = self.kcca.predict_coati(X_q, mode="gain2").float()
+            else:
+                Z_bw = self.predict_direct(U_opt)
+                Z_g2 = Z_bw
+            Z_bw_sh = _proj_shell(Z_bw)
+            Z_g2_sh = _proj_shell(Z_g2)
+            blks = [
+                Z_bw_sh,
+                Z_g2_sh,
+                _proj_shell(Z_bw_sh + 0.30 * dZ_chem_raw),
+                _proj_shell(Z_g2_sh + 0.50 * dZ_chem_raw),
+            ]
+            Z_props = _combine_blocks(blks)
+            return Z_props, {
+                "rel_norm_bw_raw": round(float(Z_bw.norm(dim=1).mean().item() / r0_shell), 3),
+                "rel_norm_g2_raw": round(float(Z_g2.norm(dim=1).mean().item() / r0_shell), 3),
+                "bank_free": True,
+            }
+
+        if dm == "local_geodesic":
+            # 100% pure training-free, bank-free, softmax-free exact spherical geodesic retraction!
+            r_anc = Z_anc_r.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            z_hat = Z_anc_r / r_anc
+            dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+            rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+            def _geodesic_step(dZ_dir: torch.Tensor, scale_mult: float) -> torch.Tensor:
+                v_tan = dZ_dir - (dZ_dir * z_hat).sum(dim=1, keepdim=True) * z_hat
+                v_norm = v_tan.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                v_hat = v_tan / v_norm
+                rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
+                theta = (scale_mult * z_step_scale * rel_mag / r_anc).clamp(max=1.25)
+                return r_anc * (torch.cos(theta) * z_hat + torch.sin(theta) * v_hat)
+            dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+            blks = [
+                _geodesic_step(dZ_comb, 0.50),
+                _geodesic_step(dZ_comb, 0.90),
+                _geodesic_step(dZ_comb, 1.35),
+                _geodesic_step(dZ_fold / rms_f, 0.90),
+            ]
+            Z_props = _combine_blocks(blks)
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_fold.norm(dim=1).mean().item()), 3),
+                "bank_free": True,
+            }
 
         if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own"):
             X_q = None if self.bridge_type == "stacked_cca" else self.u_to_xspace(U_opt)
@@ -947,9 +1027,18 @@ class UnifiedStitchModel:
                 diag_info["hybrid"] = True
                 return Z_props, diag_info
             if is_div:
-                Z_props = torch.cat([Z_bk, Z_bk + 0.30 * dZ_rep], dim=0)
+                if interleave and n_blk >= 1 and Z_bk.shape[0] == n_blk * U_opt.shape[0]:
+                    b0 = U_opt.shape[0]
+                    Z_bk_chem = Z_bk + 0.30 * dZ_rep
+                    blks = []
+                    for bi in range(n_blk):
+                        blks.append(Z_bk[bi * b0 : (bi + 1) * b0])
+                        blks.append(Z_bk_chem[bi * b0 : (bi + 1) * b0])
+                    Z_props = _combine_blocks(blks)
+                else:
+                    Z_props = torch.cat([Z_bk, Z_bk + 0.30 * dZ_rep], dim=0)
             else:
-                Z_props = torch.cat([Z_bk, Z_bk + 0.25 * dZ_rep, Z_bk + 0.50 * dZ_rep], dim=0)
+                Z_props = _combine_blocks([Z_bk, Z_bk + 0.25 * dZ_rep, Z_bk + 0.50 * dZ_rep])
             return Z_props, diag_info
 
         if dm in ("multi_anc_k16", "multi_anc_w32", "multi_anc_w32_a125"):
@@ -1058,6 +1147,15 @@ def run_v3_arm(
     n_hi = float(bank["norm_stats"]["p95"])
     z_std = float(bank["norm_stats"]["z_std"])
     z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
+    cov_noise = bool(arm_cfg.get("cov_noise", False))
+    n_cands_screen = int(arm_cfg.get("n_cands_screen", 40))
+    cov_noise_L = None
+    if cov_noise:
+        Sc_d = bank["Sigma_coati"].double()
+        ec_n, Vc_n = torch.linalg.eigh(0.5 * (Sc_d + Sc_d.T))
+        ec_n = ec_n.clamp_min(0.0)
+        tr_sc = math.sqrt(float(Sc_d.shape[0])) * z_std / math.sqrt(max(float(ec_n.sum().item()), 1e-12))
+        cov_noise_L = ((Vc_n * ec_n.sqrt()[None, :]) @ Vc_n.T * tr_sc).float()
 
     c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85))
     px_fold_cache_p = work_dir.parent / f"px_fold_cache_{target.lower()}.json"
@@ -1245,12 +1343,17 @@ def run_v3_arm(
             dec_passes.append((1.2, [(0.42, 2)]))
         for inv_t, sched in dec_passes:
             for sig_n, reps in sched:
-                if len(cands) >= 40:
+                if len(cands) >= n_cands_screen:
                     break
                 for _ in range(reps):
-                    if len(cands) >= 40:
+                    if len(cands) >= n_cands_screen:
                         break
-                    Zp = Zb if sig_n == 0.0 else (Zb + sig_n * z_std * torch.randn_like(Zb))
+                    if sig_n == 0.0:
+                        Zp = Zb
+                    elif cov_noise_L is not None:
+                        Zp = Zb + sig_n * (torch.randn_like(Zb) @ cov_noise_L)
+                    else:
+                        Zp = Zb + sig_n * z_std * torch.randn_like(Zb)
                     r = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
                     Zp = Zp * (r.clamp(min=n_lo, max=n_hi) / r)
                     raw_smis = coati_decode_batch(enc, tok, Zp, device="cpu", inv_temp=inv_t)
@@ -1264,9 +1367,9 @@ def run_v3_arm(
                         seen_d.add(info["smiles"])
                         fps_d.append(fp)
                         cands.append(info)
-                        if len(cands) >= 40:
+                        if len(cands) >= n_cands_screen:
                             break
-            if len(cands) >= 40:
+            if len(cands) >= n_cands_screen:
                 break
         if not cands:
             print(f"[{target.upper()} {arm_label} R{rd}] WARNING: 0 clean decodes!", flush=True)
