@@ -912,6 +912,16 @@ class KneeCCA:
         return self.y_space.unmap_single_view(y_out)
 
     @torch.no_grad()
+    def diff_kalman_coati(self, X_opt_sp: torch.Tensor, X_anc_sp: torch.Tensor, h: float = 0.60) -> torch.Tensor:
+        """Exact closed-form bias-free Bayes-Kalman DIFFERENTIAL step dZ = ((X_opt - X_anc) @ P) @ K_h (zero bank!)."""
+        dev = X_opt_sp.device
+        du_x = (X_opt_sp.float() - X_anc_sp.float()) @ self.P.to(dev)
+        K_h = self._kalman_step_matrix(self.Q.to(dev), self.r.to(dev), float(h), tau=1.0).to(dev)
+        dy_sp = du_x @ K_h
+        V_s = (self.y_space.V.double() * self.y_space.var.sqrt()[None, :]).float().to(dev)
+        return (dy_sp @ V_s.T) * float(self.y_space.size[0])
+
+    @torch.no_grad()
     def operator_spectral_norm(self, mode: str = "gain2") -> float:
         """Spectral norm ||W_full||_2 from scaled input features -> raw 256-d COATI."""
         W_xy = self.linear_map_in_space(mode).double()
@@ -1551,6 +1561,16 @@ class AddedPriorFusion:
         K_h = self._kalman_step_matrix(Q, r, float(h), tau=1.0).to(dev)
         y_out = s0 + (u_x - r[None, :] * v_s0) @ K_h
         return self.y_space.unmap_single_view(y_out)
+
+    @torch.no_grad()
+    def diff_kalman_coati(self, X_opt_sp: torch.Tensor, X_anc_sp: torch.Tensor, h: float = 0.60) -> torch.Tensor:
+        """Exact closed-form bias-free Bayes-Kalman DIFFERENTIAL step dZ = ((X_opt - X_anc) @ P) @ K_h (zero bank!)."""
+        dev = X_opt_sp.device
+        du_x = (X_opt_sp.float() - X_anc_sp.float()) @ self.P.to(dev)
+        K_h = self._kalman_step_matrix(self.Q.to(dev), self.r.to(dev), float(h), tau=1.0).to(dev)
+        dy_sp = du_x @ K_h
+        V_s = (self.y_space.V.double() * self.y_space.var.sqrt()[None, :]).float().to(dev)
+        return (dy_sp @ V_s.T) * float(self.y_space.size[0])
 
     @torch.no_grad()
     def bank_kalman_coati(

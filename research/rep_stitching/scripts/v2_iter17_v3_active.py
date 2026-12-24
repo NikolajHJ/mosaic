@@ -206,8 +206,14 @@ class UnifiedStitchModel:
         self.meta: dict = {}
 
         Z_50k = bank["Z_50k"].float()
-        self.y_shell_r0 = float(Z_50k.norm(dim=1).mean().item())
-        self.y_centered_r0 = float((Z_50k - bank["mu_coati"].float().reshape(1, -1)).norm(dim=1).mean().item())
+        _r_orig = Z_50k.norm(dim=1)
+        _r_cent = (Z_50k - bank["mu_coati"].float().reshape(1, -1)).norm(dim=1)
+        self.y_shell_r0 = float(_r_orig.mean().item())
+        self.y_centered_r0 = float(_r_cent.mean().item())
+        self.y_shell_cv_origin = float((_r_orig.std() / _r_orig.mean().clamp_min(1e-6)).item())
+        self.y_shell_cv_centered = float((_r_cent.std() / _r_cent.mean().clamp_min(1e-6)).item())
+        # Generator-agnostic intrinsic sphere center: pick whichever shell (origin vs mean) is tighter in CV!
+        self.y_sphere_is_origin = bool(self.y_shell_cv_origin < self.y_shell_cv_centered)
         if self.use_full_bank:
             self.Z_bank_raw = Z_50k
             self.bank_smiles = list(bank["smiles"]) if "smiles" in bank else []
@@ -945,10 +951,10 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
-        if dm in ("centered_geodesic", "kalman_geodesic"):
-            # 100% pure training-free, bank-free, generator-agnostic centered-manifold geodesic retraction!
-            # Rotates z_c = Z_anc - mu_Y around population mean mu_Y inside smooth active subspace P_act_y
-            # (preserves ||Z - mu_Y||, (Z - mu_Y) perp mu_Y, ||Z||, and zero null-space leakage on ANY generator!).
+        if dm in ("centered_geodesic", "kalman_geodesic", "origin_kalman_geodesic", "diff_kalman_geodesic", "auto_local_geodesic"):
+            # 100% pure training-free, bank-free, generator-agnostic spherical geodesic retraction inside smooth P_act_y!
+            # Auto-sphere modes ('origin_kalman_geodesic', 'diff_kalman_geodesic', 'auto_local_geodesic') choose the
+            # tighter shell center (origin when CV(||Z||) < CV(||Z - mu_Y||), e.g. COATI 0.024 vs 0.049; mu_Y on VAEs).
             mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
             P_act = getattr(self, "P_act_y", None)
             if P_act is None:
@@ -957,19 +963,26 @@ class UnifiedStitchModel:
                 _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
                 P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
             P_act = P_act.to(Z_anc_r.device)
-            z_c = Z_anc_r - mu_y
+            use_origin_sphere = bool(getattr(self, "y_sphere_is_origin", True)) if dm in ("origin_kalman_geodesic", "diff_kalman_geodesic", "auto_local_geodesic") else False
+            c_sph = torch.zeros_like(mu_y) if use_origin_sphere else mu_y
+            z_c = Z_anc_r - c_sph
             r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
             u_c = z_c / r_c
-            if dm == "kalman_geodesic":
-                assert self.bridge_type in ("knee_cca", "pooled_cov_prior"), "kalman_geodesic requires knee_cca or pooled_cov_prior"
+            if dm in ("kalman_geodesic", "origin_kalman_geodesic", "diff_kalman_geodesic"):
+                assert self.bridge_type in ("knee_cca", "pooled_cov_prior"), f"{dm} requires knee_cca or pooled_cov_prior"
                 if self.bridge_type == "knee_cca":
                     kcca_obj = self.kcca
                     X_q = self.u_to_xspace(U_opt)
+                    X_anc_q = self.u_to_xspace(U_anc_r)
                 else:
                     kcca_obj = self.pooled_cca
                     X_q = self._u_to_slig_space(U_opt)
+                    X_anc_q = self._u_to_slig_space(U_anc_r)
                 kh = float(self.cfg.get("kalman_h", 0.60))
-                dZ_fold_raw = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
+                if dm == "diff_kalman_geodesic":
+                    dZ_fold_raw = kcca_obj.diff_kalman_coati(X_q, X_anc_q, h=kh).float()
+                else:
+                    dZ_fold_raw = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
             else:
                 dZ_fold_raw = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             dZ_f = dZ_fold_raw @ P_act
@@ -982,7 +995,7 @@ class UnifiedStitchModel:
                 v_hat = v_tan / v_norm
                 rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
                 theta = (scale_mult * z_step_scale * rel_mag / r_c).clamp(max=1.25)
-                return mu_y + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
+                return c_sph + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
             dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
             blks = [
                 _cgeo_step(dZ_comb, 0.50),
@@ -993,7 +1006,8 @@ class UnifiedStitchModel:
             Z_props = _combine_blocks(blks)
             return Z_props, {
                 "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
-                "centered_geo": True,
+                "sphere_center": "origin" if use_origin_sphere else "mean",
+                "centered_geo": not use_origin_sphere,
                 "bank_free": True,
             }
 
