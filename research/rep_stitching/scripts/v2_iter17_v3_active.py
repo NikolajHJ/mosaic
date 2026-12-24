@@ -1325,8 +1325,8 @@ def run_v3_arm(
                     vl_onp = [extract_ml3_single_views(tc_ml[s], layers) for s in ok_smis]
                     v_onp = [torch.cat([v[k].float() for v in vl_onp], dim=0) for k in range(len(vl_onp[0]))]
                     B_onp_sp = model.Y_space.transform([Z_onp.float()], apply_fresh=False)
-                    rdev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-                    rmeta = model.refit_with_active(cold_v_tr, cold_B_sp, v_onp, B_onp_sp, fit_device=rdev)
+                    # Keep parent process strictly CPU-only so exclusive_process GPUs stay free for child Boltz/trunk subprocesses!
+                    rmeta = model.refit_with_active(cold_v_tr, cold_B_sp, v_onp, B_onp_sp, fit_device=torch.device("cpu"))
                     print(
                         f"  [ONLINE-REFIT R{rd}] +{len(ok_smis)} on-policy -> n_tot={rmeta['n_total_fit']} "
                         f"oofP={rmeta['oof_prob']:.4f} w2={rmeta['w_norm2']} bkT={rmeta.get('bank_temp')} ({time.time()-t_ref:.1f}s)",

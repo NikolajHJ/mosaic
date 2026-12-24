@@ -1,0 +1,176 @@
+[
+  {
+    "arm": "I36B_9O0Z_SingleML3_N1000_PktOcc_R7_Static",
+    "config": {
+      "arm_name": "I36B_9O0Z_SingleML3_N1000_PktOcc_R7_Static",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "bridge_type": "knee_cca",
+      "n_anchors": 1000,
+      "decode_mode": "bank_kalman_fullsoft_div",
+      "kalman_alpha": 0.3,
+      "kalman_mode": "bayes",
+      "mask_folded_bank": true,
+      "use_pkt_ipsae": true,
+      "use_pkt_occ": true,
+      "diverse_top5": true,
+      "online_refit": false,
+      "rounds": 7,
+      "snapshot_rounds": [
+        3
+      ]
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.834,
+        0.81,
+        0.81,
+        0.81,
+        0.81
+      ],
+      "w_norm2": 8.45,
+      "temp": 1.0,
+      "oof_prob": 0.9578,
+      "bank_temp": 0.5,
+      "bank_keff": 48.3,
+      "bank_oof_fve": 0.1864
+    },
+    "elapsed_s": 2723.2,
+    "n_gen_ok": 70,
+    "top5": {
+      "mean_J": -2.08,
+      "mean_ipsae": 0.554,
+      "mean_affp": 0.566,
+      "mean_affv": -1.091,
+      "mean_qed": 0.466,
+      "mean_sa": 2.19,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": -0.053,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -4.521,
+        "best_J": -2.567,
+        "mean_ipsae": 0.409,
+        "mean_pkt_ipsae": 0.344,
+        "mean_pkt_occ": 0.851,
+        "mean_affp": 0.331,
+        "mean_affv": -0.009,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.733,
+        "keff": 13.5
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.56,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -4.544,
+        "best_J": -3.11,
+        "mean_ipsae": 0.439,
+        "mean_pkt_ipsae": 0.362,
+        "mean_pkt_occ": 0.887,
+        "mean_affp": 0.355,
+        "mean_affv": 0.131,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.767,
+        "keff": 9.9
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.562,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -4.29,
+        "best_J": -2.179,
+        "mean_ipsae": 0.398,
+        "mean_pkt_ipsae": 0.353,
+        "mean_pkt_occ": 0.916,
+        "mean_affp": 0.415,
+        "mean_affv": -0.088,
+        "pass3d": 90.0,
+        "rel_norm_bk": 0.718,
+        "keff": 15.3
+      },
+      {
+        "round": 4,
+        "gpH_loo_r": 0.534,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.552,
+        "best_J": -2.368,
+        "mean_ipsae": 0.457,
+        "mean_pkt_ipsae": 0.408,
+        "mean_pkt_occ": 0.889,
+        "mean_affp": 0.424,
+        "mean_affv": -0.259,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.782,
+        "keff": 9.9
+      },
+      {
+        "round": 5,
+        "gpH_loo_r": 0.609,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.964,
+        "best_J": -1.94,
+        "mean_ipsae": 0.569,
+        "mean_pkt_ipsae": 0.55,
+        "mean_pkt_occ": 0.873,
+        "mean_affp": 0.477,
+        "mean_affv": -0.252,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.829,
+        "keff": 3.7
+      },
+      {
+        "round": 6,
+        "gpH_loo_r": 0.678,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.345,
+        "best_J": -1.623,
+        "mean_ipsae": 0.531,
+        "mean_pkt_ipsae": 0.513,
+        "mean_pkt_occ": 0.879,
+        "mean_affp": 0.501,
+        "mean_affv": -0.074,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.806,
+        "keff": 4.8
+      },
+      {
+        "round": 7,
+        "gpH_loo_r": 0.715,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.703,
+        "best_J": -3.061,
+        "mean_ipsae": 0.408,
+        "mean_pkt_ipsae": 0.39,
+        "mean_pkt_occ": 0.891,
+        "mean_affp": 0.437,
+        "mean_affv": -0.17,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.835,
+        "keff": 2.6
+      }
+    ]
+  }
+]
