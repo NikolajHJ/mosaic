@@ -2222,11 +2222,17 @@ class MultiRidgeCCA:
         l1_reg: float = 1e-4,
         cx_grid: Optional[Sequence[float]] = None,
         cy_grid: Optional[Sequence[float]] = None,
+        weight_mode: str = "joint_nll",
+        B_strangers_sp: Optional[torch.Tensor] = None,
+        n_strangers: int = 2048,
+        simplex_weights: bool = True,
     ):
         dev = A_tr.device
         self.x_space = x_space
         self.y_space = y_space
         self.y_damping = y_damping
+        self.weight_mode = str(weight_mode)
+        self.simplex_weights = bool(simplex_weights)
         A = A_tr.to(dev, DTYPE64)
         B = B_tr.to(dev, DTYPE64)
         n, kx = A.shape
@@ -2334,14 +2340,28 @@ class MultiRidgeCCA:
             Q = Q / Q.norm(dim=0, keepdim=True).clamp_min(1e-12)
             return P, Q
 
-        # Build all candidate (r_idx, cx, cy) links with exact 5-fold OOF natural params (E_{f,k}, Ny_{f,k})
+        # Optional unpaired target strangers for unsaturating joint symmetric InfoNCE NLL (fin_one.py `lost`)
+        B_far = None
+        if self.weight_mode == "joint_nll" and B_strangers_sp is not None and len(B_strangers_sp) > 0:
+            gen_s = torch.Generator().manual_seed(11)
+            k_s = min(int(n_strangers), len(B_strangers_sp))
+            s_idx = torch.randperm(len(B_strangers_sp), generator=gen_s)[:k_s]
+            B_far = (B_strangers_sp[s_idx].to(dev, DTYPE64) - self.mu_b)
+
+        # Build all candidate (r_idx, cx, cy) links with exact 5-fold OOF params
         specs = [(r_idx, cx, cy) for r_idx in reads_to_try for cx in cxs for cy in cys]
         n_cand = len(specs)
-        # Store per-fold [n_cand, ky, ky] Ny and [n_cand, n_f, ky] E_obs in float64
         fold_B = [(B[probe[f]] - self.mu_b) for f in range(FOLDS)]
         fold_A = [(A[probe[f]] - self.mu_a) for f in range(FOLDS)]
+        fold_far_mask = []
+        if B_far is not None:
+            for f in range(FOLDS):
+                d2_f = torch.cdist(fold_B[f].float(), B_far.float(), p=2.0)
+                fold_far_mask.append(d2_f < 1e-3)
         fold_Ny = [[] for _ in range(FOLDS)]
         fold_E = [[] for _ in range(FOLDS)]
+        fold_T_sq = [[] for _ in range(FOLDS)] if self.weight_mode == "joint_nll" else None
+        fold_T_far = [[] for _ in range(FOLDS)] if (self.weight_mode == "joint_nll" and B_far is not None) else None
         cand_tot_own = []
 
         for r_idx, cx, cy in specs:
@@ -2369,17 +2389,27 @@ class MultiRidgeCCA:
                 inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
                 Ny_fk = (Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T
                 Ny_fk = 0.5 * (Ny_fk + Ny_fk.T)
-                E_fk = ((fold_A[f] @ Pf) * (rk * inv1mr2)[None, :]) @ Qf.T
+                pf_a = fold_A[f] @ Pf
+                E_fk = (pf_a * (rk * inv1mr2)[None, :]) @ Qf.T
                 fold_Ny[f].append(Ny_fk)
                 fold_E[f].append(E_fk)
+                if self.weight_mode == "joint_nll":
+                    wt = rk * inv1mr2
+                    wu = rk * rk * inv1mr2
+                    qf_b = fold_B[f] @ Qf
+                    p_quad = 0.5 * ((pf_a * pf_a) @ wu)
+                    q_quad = 0.5 * ((qf_b * qf_b) @ wu)
+                    T_sq = (pf_a * wt[None, :]) @ qf_b.T - p_quad[:, None] - q_quad[None, :]
+                    fold_T_sq[f].append(T_sq.float())
+                    if B_far is not None:
+                        qf_far = B_far @ Qf
+                        q_far_quad = 0.5 * ((qf_far * qf_far) @ wu)
+                        T_far = (pf_a * wt[None, :]) @ qf_far.T - p_quad[:, None] - q_far_quad[None, :]
+                        fold_T_far[f].append(T_far.float())
 
         Ny_stack = [torch.stack(fold_Ny[f], dim=0) for f in range(FOLDS)]  # [K, ky, ky]
         E_stack = [torch.stack(fold_E[f], dim=0) for f in range(FOLDS)]    # [K, n_f, ky]
         eye_y = torch.eye(ky, dtype=DTYPE64, device=dev)
-
-        # Solve ONE convex L-BFGS problem for nonnegative mixture weights a_k = exp(v_k) >= 0!
-        v_param = torch.full((n_cand,), math.log(1.0 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
-        opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=60, line_search_fn="strong_wolfe")
 
         def _nll_loss(a_vec: torch.Tensor) -> torch.Tensor:
             tot_loss = torch.zeros((), dtype=DTYPE64, device=dev)
@@ -2395,17 +2425,62 @@ class MultiRidgeCCA:
                 tot_loss = tot_loss + 0.5 * (quad_f - logdet_f)
             return tot_loss / float(FOLDS) + float(l1_reg) * a_vec.sum()
 
-        def _closure():
-            opt.zero_grad()
-            a_vec = v_param.clamp(-20.0, 4.0).exp()
-            loss = _nll_loss(a_vec)
-            loss.backward()
-            return loss.detach()
+        # Solve ONE convex L-BFGS problem for nonnegative mixture weights!
+        if self.weight_mode == "joint_nll":
+            T_sq_stack = [torch.stack(fold_T_sq[f], dim=0) for f in range(FOLDS)]  # float32 (low VRAM at N=10k!)
+            T_far_stack = [torch.stack(fold_T_far[f], dim=0) for f in range(FOLDS)] if B_far is not None else None
+            v_param = torch.full((n_cand,), math.log(0.5 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
+            opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=80, line_search_fn="strong_wolfe")
 
-        with torch.enable_grad():
-            opt.step(_closure)
+            def _joint_loss(w_vec: torch.Tensor) -> torch.Tensor:
+                wf = w_vec.float()
+                tot_l = torch.zeros((), dtype=DTYPE64, device=dev)
+                for f in range(FOLDS):
+                    S_sq = torch.einsum("k,kab->ab", wf, T_sq_stack[f]).double()
+                    d_diag = S_sq.diagonal()
+                    if T_far_stack is not None:
+                        S_far = torch.einsum("k,kab->ab", wf, T_far_stack[f]).double().masked_fill(fold_far_mask[f], -1e9)
+                        r_lse = torch.logsumexp(torch.cat([S_sq, S_far], dim=1), dim=1)
+                    else:
+                        r_lse = torch.logsumexp(S_sq, dim=1)
+                    c_lse = torch.logsumexp(S_sq, dim=0)
+                    tot_l = tot_l + (0.5 * (r_lse + c_lse) - d_diag).mean()
+                return tot_l / float(FOLDS) + float(l1_reg) * w_vec.sum()
 
-        a_opt = v_param.detach().clamp(-20.0, 4.0).exp()
+            def _closure():
+                opt.zero_grad()
+                w_vec = v_param.clamp(-20.0, 5.0).exp()
+                loss = _joint_loss(w_vec)
+                loss.backward()
+                return loss.detach()
+
+            with torch.enable_grad():
+                opt.step(_closure)
+
+            w_raw = v_param.detach().clamp(-20.0, 5.0).exp()
+            self.oof_joint_loss = float(_joint_loss(w_raw).item())
+            self.raw_w_sum = float(w_raw.sum().item())
+            # Exact simplex normalization (sum(a_k) = 1.0) guarantees zero precision over-counting!
+            a_opt = w_raw / w_raw.sum().clamp_min(1e-12) if self.simplex_weights else w_raw
+        else:
+            v_param = torch.full((n_cand,), math.log(1.0 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
+            opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=60, line_search_fn="strong_wolfe")
+
+            def _closure():
+                opt.zero_grad()
+                a_vec = v_param.clamp(-20.0, 4.0).exp()
+                loss = _nll_loss(a_vec)
+                loss.backward()
+                return loss.detach()
+
+            with torch.enable_grad():
+                opt.step(_closure)
+
+            a_opt = v_param.detach().clamp(-20.0, 4.0).exp()
+            self.oof_joint_loss = float("nan")
+            self.raw_w_sum = float(a_opt.sum().item())
+            if self.simplex_weights and float(a_opt.sum().item()) > 1.0:
+                a_opt = a_opt / a_opt.sum().clamp_min(1e-12)
         a_max = float(a_opt.max().item())
         keep_idx = [k for k in range(n_cand) if float(a_opt[k].item()) > 1e-3 * max(a_max, 1e-12)]
         if not keep_idx:
