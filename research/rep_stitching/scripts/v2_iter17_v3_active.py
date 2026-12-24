@@ -1137,6 +1137,65 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
+        if dm == "unified_bayes":
+            # Single clean bank-free Bayesian decoder unifying Global Posterior (CenteredCG beta=0.0, 0.35)
+            # + Local Bayes-Kalman Geodesic Refinement (OriginKalmanGeo scale=0.65, 1.15) under the exact same 4-block budget.
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior"), f"{dm} requires knee_cca, multiridge_cca, or pooled_cov_prior"
+            mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
+            r_c0 = float(getattr(self, "y_centered_r0", 6.337))
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            if self.bridge_type == "knee_cca":
+                kcca_obj = self.kcca
+                X_q = self.u_to_xspace(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj = self.mrcca
+                X_q = self.u_to_xspace(U_opt)
+            else:
+                kcca_obj = self.pooled_cca
+                X_q = self._u_to_slig_space(U_opt)
+
+            def _proj_cs(Z_in: torch.Tensor) -> torch.Tensor:
+                zc = (Z_in - mu_y) @ P_act
+                return mu_y + zc * (r_c0 / zc.norm(dim=1, keepdim=True).clamp_min(1e-6))
+
+            cg_b = [float(b) for b in self.cfg.get("cg_betas", [0.0, 0.35])]
+            Z_g0 = _proj_cs(kcca_obj.predict_coati(X_q, mode="mean").float() if cg_b[0] <= 0.0 else kcca_obj.cond_gauss_coati(X_q, beta=cg_b[0]).float())
+            Z_g1 = _proj_cs(kcca_obj.cond_gauss_coati(X_q, beta=cg_b[1]).float())
+
+            use_origin_sphere = bool(getattr(self, "y_sphere_is_origin", True))
+            c_sph = torch.zeros_like(mu_y) if use_origin_sphere else mu_y
+            z_c = Z_anc_r - c_sph
+            r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            u_c = z_c / r_c
+            kh = float(self.cfg.get("kalman_h", 0.60))
+            dZ_f = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
+            dZ_c = dZ_chem_raw.float() @ P_act
+            rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
+
+            def _okg_step(dZ_dir: torch.Tensor, scale_mult: float) -> torch.Tensor:
+                v_tan = dZ_dir - (dZ_dir * u_c).sum(dim=1, keepdim=True) * u_c
+                v_norm = v_tan.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                v_hat = v_tan / v_norm
+                rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
+                theta = (scale_mult * z_step_scale * rel_mag / r_c).clamp(max=1.25)
+                return c_sph + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
+
+            Z_props = _combine_blocks([Z_g0, Z_g1, _okg_step(dZ_comb, 0.65), _okg_step(dZ_comb, 1.15)])
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
+                "sphere_center": "origin" if use_origin_sphere else "mean",
+                "unified_bayes": True,
+                "bank_free": True,
+            }
+
         if dm == "cond_gauss":
             # 100% pure training-free, bank-free, softmax-free analytical Conditional-Gaussian posterior sampling!
             assert self.bridge_type == "knee_cca", "cond_gauss requires knee_cca"

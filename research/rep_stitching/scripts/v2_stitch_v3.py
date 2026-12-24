@@ -530,7 +530,7 @@ class KneeCCA:
         elif self.y_damping == "pop_knee":
             start_s = (INF, 30.0, INF, 30.0)
             coarse = (
-                [(1.0, 0.3, 0.0, 0.0), (1.0, 0.3, 1.0, 0.3), (10.0, 3.0, 10.0, 3.0)]
+                [(1.0, 0.3, 0.0, 0.001), (1.0, 0.3, 1.0, 0.3), (10.0, 3.0, 10.0, 3.0)]
                 + [(t, c, t, c) for t in KNEE_GRID[1::2] for c in RIDGE_GRID[1::2]]
             )
             walk_dims = (0, 1, 2, 3)
@@ -849,8 +849,9 @@ class KneeCCA:
             old = now
             for i in walk_dims:
                 g = grids[i]
+                base_idx = g.index(now[i]) if now[i] in g else 0
                 for step in (1, -1):
-                    idx = g.index(now[i]) + step
+                    idx = base_idx + step
                     far = now
                     while 0 <= idx < len(g):
                         cand = now[:i] + (g[idx],) + now[i + 1 :]
@@ -865,7 +866,9 @@ class KneeCCA:
                 for p0, p1 in pairs:
                     g0, g1 = grids[p0], grids[p1]
                     for s0, s1 in ((1, 1), (-1, -1), (1, -1), (-1, 1)):
-                        i0, i1 = g0.index(now[p0]) + s0, g1.index(now[p1]) + s1
+                        b0 = g0.index(now[p0]) if now[p0] in g0 else 0
+                        b1 = g1.index(now[p1]) if now[p1] in g1 else 0
+                        i0, i1 = b0 + s0, b1 + s1
                         far = now
                         while 0 <= i0 < len(g0) and 0 <= i1 < len(g1):
                             cl = list(now)
