@@ -403,6 +403,7 @@ class UnifiedStitchModel:
             self.meta = {
                 "set": [str(x) for x in self.kcca.best_set],
                 "read_x": self.kcca.read_x,
+                "cv_metric": str(arm_cfg.get("cv_metric", "prob")),
                 "y_damping": self.y_damping,
                 "y_dims": int(self.Y_space.V.shape[1]),
                 "bank_n": int(len(self.Z_bank_raw)),
@@ -411,6 +412,7 @@ class UnifiedStitchModel:
                 "w_norm2": round(self.kcca.operator_spectral_norm(self.gain_mode), 2),
                 "temp": self.kcca.temp,
                 "oof_prob": round(self.kcca.oof_prob, 4),
+                "oof_mse": round(self.kcca.oof_mse, 4),
                 **bk_info,
             }
             return
@@ -1006,15 +1008,22 @@ class UnifiedStitchModel:
                 zc = (Z_in - mu_y) @ P_act
                 return mu_y + zc * (r_c0 / zc.norm(dim=1, keepdim=True).clamp_min(1e-6))
 
-            Z_cg_raw = self.kcca.cond_gauss_coati(X_q, beta=0.85).float()
-            Z_ccg1 = _proj_centered_shell(self.kcca.cond_gauss_coati(X_q, beta=0.70).float())
+            cg_betas = [float(b) for b in self.cfg.get("cg_betas", [0.70, 0.85, 1.00])]
+            assert len(cg_betas) == 3, f"cg_betas must have 3 floats, got {cg_betas}"
+            def _cg_draw(b_val: float) -> torch.Tensor:
+                if b_val <= 0.0:
+                    return self.kcca.predict_coati(X_q, mode="mean").float()
+                return self.kcca.cond_gauss_coati(X_q, beta=b_val).float()
+            Z_cg_raw = _cg_draw(cg_betas[1])
+            Z_ccg1 = _proj_centered_shell(_cg_draw(cg_betas[0]))
             Z_ccg2 = _proj_centered_shell(Z_cg_raw)
-            Z_ccg3 = _proj_centered_shell(self.kcca.cond_gauss_coati(X_q, beta=1.00).float())
+            Z_ccg3 = _proj_centered_shell(_cg_draw(cg_betas[2]))
             Z_ccg4 = _proj_centered_shell(Z_ccg2 + 0.30 * dZ_c)
             if dm == "centered_cond_gauss":
                 Z_props = _combine_blocks([Z_ccg1, Z_ccg2, Z_ccg3, Z_ccg4])
                 return Z_props, {
                     "raw_cg_rel": round(float((Z_cg_raw - mu_y).norm(dim=1).mean().item() / r_c0), 3),
+                    "cg_betas": cg_betas,
                     "centered_cg": True,
                     "bank_free": True,
                 }

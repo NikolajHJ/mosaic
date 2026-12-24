@@ -746,6 +746,10 @@ class KneeCCA:
         prob_by_t = [[] for _ in TEMP_GRID]
         loss_by_t = [[] for _ in TEMP_GRID]
         mse_chunks = []
+        vy_w = None
+        if self.cv_metric == "raw_mse":
+            vy = self.y_space.var.double().to(self.A.device)
+            vy_w = vy / vy.sum().clamp_min(1e-30)
         for f, (P, Q) in enumerate(dirs):
             rf, saf, sbf = self._strengths((tot - own[f]) / (1.0 - self.W_fold[f]))
             Pf, Qf = self._unit_dirs(P, Q, saf, sbf)
@@ -757,14 +761,18 @@ class KneeCCA:
                 ls, pr = _contrastive_prob_and_loss(temp * T)
                 loss_by_t[ti].append(ls)
                 prob_by_t[ti].append(pr)
-            # Also track OOF prediction MSE in Y_space!
+            # Also track OOF prediction MSE (raw-generator variance-weighted for 'raw_mse', or Y_space mean for 'mse')
             if self.y_exact_pop:
                 bhat = ((af - self.mu_a) @ Pf * rf[None, :]) @ Qf.T
             else:
                 QtQ = 0.5 * (Qf.T @ Qf + (Qf.T @ Qf).T) + 1e-3 * torch.eye(Pf.shape[1], dtype=DTYPE64, device=af.device)
                 Sy_f = torch.linalg.solve(QtQ, Qf.T)
                 bhat = ((af - self.mu_a) @ Pf * rf[None, :]) @ Sy_f
-            mse_chunks.append(((bf - self.mu_b - bhat) ** 2).mean(dim=1))
+            diff2 = (bf - self.mu_b - bhat) ** 2
+            if vy_w is not None:
+                mse_chunks.append((diff2 * vy_w[None, :]).sum(dim=1))
+            else:
+                mse_chunks.append(diff2.mean(dim=1))
 
         each_probs = [torch.cat(v) for v in prob_by_t]
         each_losses = [torch.cat(v) for v in loss_by_t]
@@ -788,7 +796,7 @@ class KneeCCA:
     def _value(self, s):
         if s not in self._memo:
             r = self._eval_setting(s)
-            if self.cv_metric == "mse":
+            if self.cv_metric in ("mse", "raw_mse"):
                 self._memo[s] = (r["mse"], r["each_mse"])
             else:
                 self._memo[s] = (-r["prob"], r["each_neg_prob"])
