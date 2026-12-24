@@ -135,6 +135,29 @@ def compute_ipsae_from_pae(pae: np.ndarray, n_protein: int, pae_cut: float = 10.
     return round(best, 4)
 
 
+def compute_pkt_ipsae_from_pae(pae: np.ndarray, n_protein: int, pocket_idx: list[int], pae_cut: float = 10.0) -> float:
+    """Pocket-localized bidirectional ipSAE restricted strictly to pocket.json residues."""
+    if pae.shape[0] <= n_protein or not pocket_idx:
+        return 0.0
+    pidx = np.array([i for i in pocket_idx if 0 <= i < n_protein], dtype=int)
+    if len(pidx) == 0:
+        return 0.0
+    p2l = pae[pidx, n_protein:]
+    l2p = pae[n_protein:, :][:, pidx]
+    best = 0.0
+    for mat in (p2l, l2p):
+        for row in mat:
+            m = row < pae_cut
+            n0 = int(m.sum())
+            if n0 == 0:
+                continue
+            d0 = max(1.0, 1.24 * ((max(n0, 16) - 15) ** (1.0 / 3.0)) - 1.8)
+            val = float(np.mean(1.0 / (1.0 + (row[m] / d0) ** 2)))
+            if val > best:
+                best = val
+    return round(best, 4)
+
+
 def load_protenix_full3d(n_cycle: int = 4, n_step: int = 50, seed: int = 17, use_msa: bool = True):
     t0 = time.time()
     use_bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
@@ -279,6 +302,7 @@ def main():
 
                                 pae = np.squeeze(fd["token_pair_pae"].detach().float().cpu().numpy())
                                 ipsae = compute_ipsae_from_pae(pae, n_protein=n_protein, pae_cut=10.0)
+                                pkt_ipsae = compute_pkt_ipsae_from_pae(pae, n_protein=n_protein, pocket_idx=pidx.tolist(), pae_cut=10.0)
                                 iptm = round(_f(sc.get("iptm")), 4)
                                 ptm = round(_f(sc.get("ptm")), 4)
                                 rscore = round(_f(sc.get("ranking_score")), 4)
@@ -315,6 +339,7 @@ def main():
                                 done_cache[(tgt, smi)] = {
                                     "px3d_ok": True,
                                     "px3d_ipsae": ipsae,
+                                    "px3d_pkt_ipsae": pkt_ipsae,
                                     "px3d_iptm": iptm,
                                     "px3d_ptm": ptm,
                                     "px3d_lig_plddt": lig_plddt,

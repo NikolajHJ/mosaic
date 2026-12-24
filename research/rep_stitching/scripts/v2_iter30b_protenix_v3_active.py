@@ -85,11 +85,13 @@ def run_arm_px_v3(
     z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
     gp_opt = str(arm_cfg.get("gp_opt", "multi_start"))
     max_radius = float(arm_cfg.get("max_radius", 1.8))
+    use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
 
     folded = []
     for r in cold_rows:
         rc = dict(r)
-        rc["J"] = px_objective(rc["px3d_ipsae"], rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
+        ips_obj = float(rc.get("px3d_pkt_ipsae", rc["px3d_ipsae"])) if use_pkt_ipsae else float(rc["px3d_ipsae"])
+        rc["J"] = px_objective(ips_obj, rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
         rc["round"] = 0
         folded.append(rc)
 
@@ -222,7 +224,8 @@ def run_arm_px_v3(
             if not r.get("ok"):
                 continue
             rc = dict(r)
-            rc["J"] = px_objective(rc["px3d_ipsae"], rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
+            ips_obj = float(rc.get("px3d_pkt_ipsae", rc["px3d_ipsae"])) if use_pkt_ipsae else float(rc["px3d_ipsae"])
+            rc["J"] = px_objective(ips_obj, rc["px3d_lig_plddt"], rc["qed"], rc["sa"], rc["px3d_has_clash"])
             rc["round"] = rd
             folded.append(rc)
             rd_ips.append(rc["px3d_ipsae"])

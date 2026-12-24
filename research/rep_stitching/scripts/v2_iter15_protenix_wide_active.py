@@ -151,6 +151,7 @@ def fold_batch_protenix_3d(
                 "smiles": s,
                 "ok": ok,
                 "px3d_ipsae": ips,
+                "px3d_pkt_ipsae": float(r.get("px3d_pkt_ipsae", ips) or 0.0),
                 "px3d_lig_plddt": plddt,
                 "px3d_has_clash": clash,
                 "px3d_iptm": float(r.get("px3d_iptm", 0.0) or 0.0),
