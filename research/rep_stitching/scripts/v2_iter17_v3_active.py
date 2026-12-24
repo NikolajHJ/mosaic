@@ -398,7 +398,7 @@ class UnifiedStitchModel:
             }
             return
 
-        if self.bridge_type in ("added_prior", "pooled_cov_prior", "trres_2prot", "hour11_seen"):
+        if self.bridge_type in ("added_prior", "pooled_cov_prior", "stacked_pooled_cov", "trres_2prot", "hour11_seen"):
             assert helper_trunks and len(helper_trunks) >= 1, f"{self.bridge_type} requires helper trunks!"
             tgt_smis = {trunks["smiles"][p] for p in pos}
             val_smis = {trunks["smiles"][p] for p in trunks["val_500_union_pos"] if ok[p]}
@@ -490,7 +490,7 @@ class UnifiedStitchModel:
             self.mu_sl_t = self.sl_specs[0][3]
             self.sc_sl_t = self.sl_specs[0][4]
 
-            if self.bridge_type == "pooled_cov_prior":
+            if self.bridge_type in ("pooled_cov_prior", "stacked_pooled_cov"):
                 # Claude LOG.md Point 12: Earlier domains are samples -> pour mean-centered helper covariances into the fit!
                 kx_s = self.Slig_space.axes.shape[1]
                 ky_s = B_tr_sp.shape[1]
@@ -513,8 +513,35 @@ class UnifiedStitchModel:
                 self.pooled_cca = KneeCCA(
                     self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp,
                     y_exact_pop=True, allow_read_search=self.allow_read_search,
-                    old_cov=old_cov,
+                    old_cov=old_cov, seed=3,
                 )
+                if self.bridge_type == "stacked_pooled_cov":
+                    # Claude Point 31 exact law: pool same-space helper evidence (s_lig), stack target full-pocket as log odds!
+                    self.full_tgt_cca = KneeCCA(
+                        self.X_sp, self.Y_space, self.A_tr_sp, B_tr_sp,
+                        y_exact_pop=True, allow_read_search=self.allow_read_search,
+                        seed=3,
+                    )
+                    self.stacked_pooled = StackedKneeCCA(
+                        ["PooledCov_slig", "Target_FullPkt"],
+                        [self.Slig_space, self.X_sp],
+                        self.Y_space,
+                        [A_sl_tr, self.A_tr_sp],
+                        B_tr_sp,
+                        pre_ccas=[self.pooled_cca, self.full_tgt_cca],
+                        B_strangers_sp=self.B_bank_sp,
+                    )
+                    bk_info = self.stacked_pooled.fit_bank_softmax_temp(self.B_bank_sp)
+                    self.meta = {
+                        "w_old": self.pooled_cca.w_old, "n_helpers": len(helper_per_prot), "n_h_tot": n_h_tot,
+                        "weights": {k: round(float(w), 3) for k, w in zip(self.stacked_pooled.group_names, self.stacked_pooled.weights)},
+                        "kalman_alphas": {k: round(float(a), 3) for k, a in zip(self.stacked_pooled.group_names, self.stacked_pooled.kalman_alphas)},
+                        "alone_probs": self.stacked_pooled.alone_probs,
+                        "oof_prob": round(self.stacked_pooled.oof_prob, 4),
+                        "oof_mse": round(self.stacked_pooled.oof_mse, 4),
+                        **bk_info,
+                    }
+                    return
                 bk_info = self.pooled_cca.fit_bank_softmax_temp(self.B_bank_sp)
                 self.add_full_res = bool(arm_cfg.get("add_full_res", True))
                 self.kr_res = None
@@ -667,6 +694,9 @@ class UnifiedStitchModel:
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
         if self.bridge_type == "knee_ridge":
             return self.kridge.predict(X_q, use_bw=self.use_bw).float()
+        if self.bridge_type == "stacked_pooled_cov":
+            A_sl = self._u_to_slig_space(U_cat)
+            return self.stacked_pooled.predict_coati([A_sl, X_q], mode=self.gain_mode).float()
         if self.bridge_type == "pooled_cov_prior":
             A_sl = self._u_to_slig_space(U_cat)
             if self.add_full_res and self.kr_res is not None:
@@ -808,6 +838,13 @@ class UnifiedStitchModel:
                 ).float()
                 keff_val = getattr(self.kcca_seen, "last_keff", None)
                 Z_bk = self.Y_space.unmap_single_view((B_bk_seen.double() @ self.M_seen_inv).float()).float()
+            elif self.bridge_type == "stacked_pooled_cov":
+                A_sl = self._u_to_slig_space(U_opt)
+                Z_bk = self.stacked_pooled.bank_kalman_coati(
+                    [A_sl, X_q], self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp, min_keff=m_keff,
+                ).float()
+                keff_val = getattr(self.stacked_pooled, "last_keff", None)
             elif self.bridge_type == "pooled_cov_prior":
                 A_sl = self._u_to_slig_space(U_opt)
                 Z_bk = self.pooled_cca.bank_kalman_coati(

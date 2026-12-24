@@ -1,0 +1,62 @@
+[
+  {
+    "arm_name": "I29_9O0Z_MSA_PktSAE_N64_Single_FSD_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 64,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I29_9O0Z_MSA_PktSAE_N64_StackedPooled5P_FSD_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "stacked_pooled_cov",
+    "n_anchors": 64,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I29_9O0Z_MSA_PktSAE_N256_Single_FSD_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 256,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I29_9O0Z_MSA_PktSAE_N256_StackedPooled5P_FSD_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "stacked_pooled_cov",
+    "n_anchors": 256,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I29_9O0Z_MSA_PktSAE_N1000_Single_FSD_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  }
+]
