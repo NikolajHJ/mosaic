@@ -964,6 +964,9 @@ def run_v3_arm(
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
     use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
     use_dual_active = bool(arm_cfg.get("use_dual_active", False))
+    medchem_mode = str(arm_cfg.get("medchem_mode", "standard"))
+    diverse_top5 = bool(arm_cfg.get("diverse_top5", False))
+    w_qed = float(arm_cfg.get("w_qed", 0.75 if medchem_mode == "lead_like" else 0.35))
     gp_opt = str(arm_cfg.get("gp_opt", "exact_span_multi"))
     diverse_starts = bool(arm_cfg.get("diverse_starts", True))
     max_radius = float(arm_cfg.get("max_radius", 2.0))
@@ -1019,7 +1022,7 @@ def run_v3_arm(
     def _score_row_J(rc: dict, px_r: Optional[dict] = None) -> float:
         ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
         occ_arg = float(rc.get("pkt_occ", 1.0)) if use_pkt_occ else None
-        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff, pkt_occ=occ_arg)
+        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff, pkt_occ=occ_arg, w_qed=w_qed)
         if use_dual_active:
             if px_r is None:
                 j_val -= 2.5
@@ -1165,7 +1168,7 @@ def run_v3_arm(
                     Zp = Zp * (r.clamp(min=n_lo, max=n_hi) / r)
                     raw_smis = coati_decode_batch(enc, tok, Zp, device="cpu", inv_temp=inv_t)
                     for s in raw_smis:
-                        info = is_clean_drug(s, excl_arm, pcat, bcat)
+                        info = is_clean_drug(s, excl_arm, pcat, bcat, medchem_mode=medchem_mode)
                         if info is None or info["smiles"] in seen_d:
                             continue
                         fp = mfg.GetFingerprint(Chem.MolFromSmiles(info["smiles"]))
@@ -1251,7 +1254,11 @@ def run_v3_arm(
         )
 
     gen_rows = sorted([r for r in folded if r["round"] >= 1], key=lambda x: -x["J"])
-    top5 = gen_rows[:5]
+    if diverse_top5:
+        from v2_iter15_protenix_wide_active import select_diverse_top5
+        top5 = select_diverse_top5(gen_rows, tanimoto_cap=0.70)
+    else:
+        top5 = gen_rows[:5]
     panel_entries = []
     for i, r in enumerate(top5):
         e = dict(r)

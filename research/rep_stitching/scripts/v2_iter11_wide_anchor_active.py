@@ -87,7 +87,7 @@ def build_cats():
     return FilterCatalog.FilterCatalog(p1), FilterCatalog.FilterCatalog(p2)
 
 
-def is_clean_drug(smi: str, excl: set, pcat, bcat):
+def is_clean_drug(smi: str, excl: set, pcat, bcat, medchem_mode: str = "standard"):
     if not smi or "." in smi:
         return None
     m = Chem.MolFromSmiles(smi)
@@ -97,10 +97,14 @@ def is_clean_drug(smi: str, excl: set, pcat, bcat):
     if can in excl:
         return None
     mw = float(Descriptors.MolWt(m))
-    if not (310.0 <= mw <= 490.0):
-        return None
     ha = m.GetNumHeavyAtoms()
-    if ha < 20 or ha > 38 or not any(a.GetIsAromatic() for a in m.GetAtoms()):
+    if medchem_mode == "lead_like":
+        if not (250.0 <= mw <= 415.0) or ha < 16 or ha > 32:
+            return None
+    else:
+        if not (310.0 <= mw <= 490.0) or ha < 20 or ha > 38:
+            return None
+    if not any(a.GetIsAromatic() for a in m.GetAtoms()):
         return None
     if pcat.HasMatch(m) or bcat.HasMatch(m):
         return None
@@ -111,7 +115,8 @@ def is_clean_drug(smi: str, excl: set, pcat, bcat):
             return None
     sa = float(sascorer.calculateScore(m))
     qed = float(QED.qed(m))
-    if sa > 3.70 or qed < 0.42:
+    min_qed = 0.55 if medchem_mode == "lead_like" else 0.42
+    if sa > 3.70 or qed < min_qed:
         return None
     return {"smiles": can, "mw": round(mw, 1), "qed": round(qed, 3), "sa": round(sa, 2)}
 
@@ -129,13 +134,14 @@ def balanced_objective(
     g3: bool,
     c_aff: float = 0.3,
     pkt_occ: Optional[float] = None,
+    w_qed: float = 0.35,
 ) -> float:
     p_ip = max(0.05, min(0.995, float(ipsae)))
     p_ap = max(0.05, min(0.995, float(affp)))
     p_av = max(0.02, min(0.995, sig((-float(affv) - c_aff) / 0.55)))
     p_q = max(0.15, min(0.995, float(qed)))
     p_sa = max(0.10, min(0.995, sig((3.65 - float(sa)) / 0.55)))
-    val = 1.45 * math.log(p_ip) + 1.00 * math.log(p_ap) + 1.25 * math.log(p_av) + 0.35 * math.log(p_q) + 0.35 * math.log(p_sa)
+    val = 1.45 * math.log(p_ip) + 1.00 * math.log(p_ap) + 1.25 * math.log(p_av) + float(w_qed) * math.log(p_q) + 0.35 * math.log(p_sa)
     if pkt_occ is not None:
         val += 0.90 * math.log(max(0.05, min(1.0, float(pkt_occ) / 0.50)))
     if not g3:
