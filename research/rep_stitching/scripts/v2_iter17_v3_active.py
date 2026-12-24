@@ -548,14 +548,20 @@ class UnifiedStitchModel:
                 old_cov = (Cxx_o * inv_h, Cyy_o * inv_h, Cxy_o * inv_h)
                 self.pooled_cca = KneeCCA(
                     self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp,
-                    y_exact_pop=True, allow_read_search=self.allow_read_search,
+                    y_exact_pop=(self.y_damping == "exact"),
+                    y_damping=self.y_damping,
+                    allow_read_search=self.allow_read_search,
+                    cv_metric=str(arm_cfg.get("cv_metric", "prob")),
                     old_cov=old_cov, seed=3,
                 )
                 if self.bridge_type == "stacked_pooled_cov":
                     # Claude Point 31 exact law: pool same-space helper evidence (s_lig), stack target full-pocket as log odds!
                     self.full_tgt_cca = KneeCCA(
                         self.X_sp, self.Y_space, self.A_tr_sp, B_tr_sp,
-                        y_exact_pop=True, allow_read_search=self.allow_read_search,
+                        y_exact_pop=(self.y_damping == "exact"),
+                        y_damping=self.y_damping,
+                        allow_read_search=self.allow_read_search,
+                        cv_metric=str(arm_cfg.get("cv_metric", "prob")),
                         seed=3,
                     )
                     self.stacked_pooled = StackedKneeCCA(
@@ -955,10 +961,15 @@ class UnifiedStitchModel:
             r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
             u_c = z_c / r_c
             if dm == "kalman_geodesic":
-                assert self.bridge_type == "knee_cca", "kalman_geodesic requires knee_cca"
-                X_q = self.u_to_xspace(U_opt)
+                assert self.bridge_type in ("knee_cca", "pooled_cov_prior"), "kalman_geodesic requires knee_cca or pooled_cov_prior"
+                if self.bridge_type == "knee_cca":
+                    kcca_obj = self.kcca
+                    X_q = self.u_to_xspace(U_opt)
+                else:
+                    kcca_obj = self.pooled_cca
+                    X_q = self._u_to_slig_space(U_opt)
                 kh = float(self.cfg.get("kalman_h", 0.60))
-                dZ_fold_raw = (self.kcca.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
+                dZ_fold_raw = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
             else:
                 dZ_fold_raw = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             dZ_f = dZ_fold_raw @ P_act
@@ -991,7 +1002,7 @@ class UnifiedStitchModel:
             # (+ optional CenteredGeodesic local refinement in 'geom_unified'):
             # Projects ONLY the centered residual (Z - mu_Y) through smooth active subspace P_act_y onto
             # exact population centered shell r_c0, preserving mu_Y intact even under strong GP extrapolation!
-            assert self.bridge_type == "knee_cca", f"{dm} requires knee_cca"
+            assert self.bridge_type in ("knee_cca", "pooled_cov_prior"), f"{dm} requires knee_cca or pooled_cov_prior"
             mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
             r_c0 = float(getattr(self, "y_centered_r0", 6.337))
             P_act = getattr(self, "P_act_y", None)
@@ -1001,7 +1012,12 @@ class UnifiedStitchModel:
                 _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
                 P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
             P_act = P_act.to(Z_anc_r.device)
-            X_q = self.u_to_xspace(U_opt)
+            if self.bridge_type == "knee_cca":
+                kcca_obj = self.kcca
+                X_q = self.u_to_xspace(U_opt)
+            else:
+                kcca_obj = self.pooled_cca
+                X_q = self._u_to_slig_space(U_opt)
             dZ_c = dZ_chem_raw.float() @ P_act
 
             def _proj_centered_shell(Z_in: torch.Tensor) -> torch.Tensor:
@@ -1012,8 +1028,8 @@ class UnifiedStitchModel:
             assert len(cg_betas) == 3, f"cg_betas must have 3 floats, got {cg_betas}"
             def _cg_draw(b_val: float) -> torch.Tensor:
                 if b_val <= 0.0:
-                    return self.kcca.predict_coati(X_q, mode="mean").float()
-                return self.kcca.cond_gauss_coati(X_q, beta=b_val).float()
+                    return kcca_obj.predict_coati(X_q, mode="mean").float()
+                return kcca_obj.cond_gauss_coati(X_q, beta=b_val).float()
             Z_cg_raw = _cg_draw(cg_betas[1])
             Z_ccg1 = _proj_centered_shell(_cg_draw(cg_betas[0]))
             Z_ccg2 = _proj_centered_shell(Z_cg_raw)
