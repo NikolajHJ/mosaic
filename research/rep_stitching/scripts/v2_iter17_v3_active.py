@@ -1506,8 +1506,27 @@ def run_v3_arm(
     def _pick_top5(rows_sub: list[dict]) -> list[dict]:
         rows_s = sorted(rows_sub, key=lambda x: -x["J"])
         if diverse_top5:
-            from v2_iter15_protenix_wide_active import select_diverse_top5
-            return select_diverse_top5(rows_s, tanimoto_cap=0.70)
+            picked, fps_p = [], []
+            for r in rows_s:
+                mol = Chem.MolFromSmiles(r["smiles"])
+                if mol is None:
+                    continue
+                fp = mfg.GetFingerprint(mol)
+                if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.70 for pf in fps_p):
+                    continue
+                picked.append(r)
+                fps_p.append(fp)
+                if len(picked) >= 5:
+                    break
+            if len(picked) < 5:
+                seen_p = {r["smiles"] for r in picked}
+                for r in rows_s:
+                    if r["smiles"] not in seen_p:
+                        picked.append(r)
+                        seen_p.add(r["smiles"])
+                        if len(picked) >= 5:
+                            break
+            return picked
         return rows_s[:5]
 
     gen_rows = sorted([r for r in folded if r["round"] >= 1], key=lambda x: -x["J"])
