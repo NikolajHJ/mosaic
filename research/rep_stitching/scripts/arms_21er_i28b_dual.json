@@ -1,0 +1,29 @@
+[
+  {
+    "arm_name": "I28B_21ER_MSA_PktSAE_N1000_Dual6Blk_BZMSA_PX_FSD_h0.3_mk12",
+    "view_mode": "dual_ml3_px",
+    "layers": [21, 42, 63],
+    "bridge_type": "stacked_cca",
+    "stack_groups": "dual_6blk",
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "min_keff": 12.0,
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I28B_21ER_MSA_PktSAE_N1000_DualGlued_BZMSA_PX_FSD_h0.3_mk12",
+    "view_mode": "dual_ml3_px",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "min_keff": 12.0,
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  }
+]

@@ -110,6 +110,32 @@ def _contrastive_prob_and_loss(S: torch.Tensor) -> tuple[torch.Tensor, torch.Ten
     return loss, prob
 
 
+def _softmax_with_min_keff(S: torch.Tensor, v_use: float, min_keff: float = 0.0) -> torch.Tensor:
+    """Row-wise softmax(v_use * S) with optional per-query effective-count floor min_keff (prevents nearest-1 collapse on extrapolated GP targets)."""
+    w = torch.softmax(float(v_use) * S, dim=1)
+    if min_keff <= 1.0:
+        return w
+    keff = 1.0 / (w * w).sum(dim=1).clamp_min(1e-12)
+    need = keff < float(min_keff)
+    if not bool(need.any().item()):
+        return w
+    out = w.clone()
+    idxs = torch.nonzero(need).squeeze(1)
+    for i in idxs.tolist():
+        row = S[i]
+        lo, hi = 0.0, float(v_use)
+        for _ in range(14):
+            mid = 0.5 * (lo + hi)
+            wm = torch.softmax(mid * row, dim=0)
+            km = float(1.0 / (wm * wm).sum().clamp_min(1e-12).item())
+            if km < float(min_keff):
+                hi = mid
+            else:
+                lo = mid
+        out[i] = torch.softmax(lo * row, dim=0)
+    return out
+
+
 def _better_se(new_each: torch.Tensor, old_each: torch.Tensor, z: float = 1.0) -> bool:
     """Paired standard-error improvement test (lower `each` is better, e.g. -prob)."""
     diff = old_each - new_each
@@ -911,6 +937,7 @@ class KneeCCA:
         kalman_alpha: float = 1.0,
         kalman_mode: str = "linear",
         softmax_temp: Optional[float] = None,
+        min_keff: float = 0.0,
     ) -> torch.Tensor:
         """Exact Stored-State Kalman Update (decoder.md §4, decoder_check.md §5, & carry.py).
 
@@ -1005,7 +1032,7 @@ class KneeCCA:
                 v_use = float(self.bank_temp) * float(temp_scale)
             else:
                 v_use = float(self.temp) * float(temp_scale)
-            w = torch.softmax(v_use * S, dim=1)
+            w = _softmax_with_min_keff(S, v_use, min_keff=min_keff)
             self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = w @ B_sp
             return _kalman_from_s0(s0, u_x)
@@ -1016,7 +1043,7 @@ class KneeCCA:
                 v_use = float(self.bank_temp) * float(temp_scale)
             else:
                 v_use = float(self.temp) * float(temp_scale)
-            w = torch.softmax(v_use * S, dim=1)
+            w = _softmax_with_min_keff(S, v_use, min_keff=min_keff)
             self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = w @ B_sp
             k_use = min(max(top_k, 16), len(B_sp))
@@ -1436,6 +1463,7 @@ class AddedPriorFusion:
         kalman_alpha: float = 1.0,
         kalman_mode: str = "linear",
         softmax_temp: Optional[float] = None,
+        min_keff: float = 0.0,
     ) -> torch.Tensor:
         dev = X_sp.device
         B_sp = B_bank_sp.to(dev, torch.float32)
@@ -1617,13 +1645,13 @@ def _fit_kalman_alphas_lbfgs(
             Es.append(Em)
         fold_data.append((bf_c, torch.stack(Ps, dim=0), torch.stack(Es, dim=0)))
 
-    # Parameterize alpha_m = 1.5 * sigmoid(v_m) in (0, 1.5)
+    # Parameterize alpha_m = sigmoid(v_m) in (0, 1): no witness counts more than once (prevents OOD GP norm overshoot!)
     v = torch.zeros(M, dtype=DTYPE64, device=dev, requires_grad=True)
     opt = torch.optim.LBFGS([v], lr=1.0, max_iter=50, line_search_fn="strong_wolfe")
 
     def _closure():
         opt.zero_grad()
-        a = 1.5 * torch.sigmoid(v)
+        a = torch.sigmoid(v)
         sse = torch.zeros((), dtype=DTYPE64, device=dev)
         for bf_c, Ps, Es in fold_data:
             P_tot = eye_y + torch.einsum("m,mij->ij", a, Ps)
@@ -1638,7 +1666,7 @@ def _fit_kalman_alphas_lbfgs(
     with torch.enable_grad():
         opt.step(_closure)
 
-    a = 1.5 * torch.sigmoid(v.detach())
+    a = torch.sigmoid(v.detach())
     with torch.no_grad():
         sse = 0.0
         for bf_c, Ps, Es in fold_data:
@@ -1895,6 +1923,7 @@ class StackedKneeCCA:
         kalman_alpha: float = 0.3,
         kalman_mode: str = "bayes",
         softmax_temp: Optional[float] = None,
+        min_keff: float = 0.0,
     ) -> torch.Tensor:
         """Stacked FullSoftDiv / BankKalman decoding with exact precision-summed multi-channel Bayes step."""
         dev = X_sp_list[0].device
@@ -1924,7 +1953,7 @@ class StackedKneeCCA:
 
         v_use = float(softmax_temp) if softmax_temp is not None else (float(self.bank_temp) * float(temp_scale))
         if base_mode == "fullsoft_div":
-            w = torch.softmax(v_use * S, dim=1)
+            w = _softmax_with_min_keff(S, v_use, min_keff=min_keff)
             self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             s0 = w @ B_sp
             k_use = min(max(top_k, 16), len(B_sp))
@@ -1935,7 +1964,7 @@ class StackedKneeCCA:
                 outs.append(_kalman_from_s0(B_sp[idx[:, j]]))
             return torch.cat(outs, dim=0)
         if base_mode in ("fullsoft", "match_all"):
-            w = torch.softmax(v_use * S, dim=1)
+            w = _softmax_with_min_keff(S, v_use, min_keff=min_keff)
             self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
             return _kalman_from_s0(w @ B_sp)
         if base_mode == "div16":

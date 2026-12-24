@@ -192,6 +192,7 @@ class UnifiedStitchModel:
         self.kalman_alpha = float(arm_cfg.get("kalman_alpha", 1.0))
         self.kalman_mode = str(arm_cfg.get("kalman_mode", "linear"))
         self.softmax_temp = arm_cfg.get("softmax_temp", None)
+        self.min_keff = float(arm_cfg.get("min_keff", 0.0))
         self.mask_folded_bank = bool(arm_cfg.get("mask_folded_bank", True))
         self.meta: dict = {}
 
@@ -290,6 +291,18 @@ class UnifiedStitchModel:
                     [idx for j in range(len(self.layers)) for idx in (3 * j, 3 * j + 1)],
                     [n_bz_actual + 2],
                     [n_bz_actual, n_bz_actual + 1],
+                ]
+            elif sg == "dual_6blk":
+                assert self.view_mode == "dual_ml3_px", "stack_groups=dual_6blk requires dual_ml3_px"
+                n_bz_actual = len(v_bz)
+                g_names = ["BZ_slig", "BZ_spkt", "BZ_zpl", "PX_slig", "PX_spkt", "PX_zpl"]
+                g_idxs = [
+                    [3 * j + 2 for j in range(len(self.layers))],
+                    [3 * j + 1 for j in range(len(self.layers))],
+                    [3 * j for j in range(len(self.layers))],
+                    [n_bz_actual + 2],
+                    [n_bz_actual + 1],
+                    [n_bz_actual],
                 ]
             else:
                 raise ValueError(f"Unknown stack_groups: {sg}")
@@ -755,6 +768,7 @@ class UnifiedStitchModel:
             k_alpha = float(getattr(self, "kalman_alpha", 1.0))
             k_mode = str(getattr(self, "kalman_mode", "linear"))
             s_temp = getattr(self, "softmax_temp", None)
+            m_keff = float(getattr(self, "min_keff", 0.0))
             mask_folded = bool(getattr(self, "mask_folded_bank", True))
             excl_mask = None
             if (is_div or (is_fullsoft and mask_folded)) and excl_smis and getattr(self, "bank_smiles", None):
@@ -776,13 +790,13 @@ class UnifiedStitchModel:
                 Xs_q = self.u_to_stacked_xspaces(U_opt)
                 Z_bk = self.stacked_cca.bank_kalman_coati(
                     Xs_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
-                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp, min_keff=m_keff,
                 ).float()
                 keff_val = getattr(self.stacked_cca, "last_keff", None)
             elif self.bridge_type == "knee_cca":
                 Z_bk = self.kcca.bank_kalman_coati(
                     X_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
-                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp, min_keff=m_keff,
                 ).float()
                 keff_val = getattr(self.kcca, "last_keff", None)
             elif self.bridge_type == "knee_ridge":
