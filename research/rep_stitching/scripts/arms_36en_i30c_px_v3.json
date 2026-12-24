@@ -1,0 +1,19 @@
+[
+  {
+    "arm_name": "I30C_36EN_PX_ONLY_N1000_KneeCCA_FullSoftDiv_h0.3",
+    "view_mode": "single",
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I30C_36EN_PX_ONLY_N1000_KneeCCA_LocDel_MagPres",
+    "view_mode": "single",
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "local_delta_magpres"
+  }
+]
