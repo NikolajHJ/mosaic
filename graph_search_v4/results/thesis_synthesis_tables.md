@@ -174,3 +174,16 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 - **Mean PoseBusters 3D Pass Rate:** `94.7%` (official `0.75×` vdW / `0.075 Å` planarity re-audit: `35/36 = 97.2%` vdW, `36/36 = 100%` planarity)
 - **Mean QED / Ertl SA:** `QED = 0.73`, `SA = 2.75`
 - **Audited Pre-`v4.10` Weak Spots Addressed in `v4.10`:** `LogP > 5.0` (`15.0%`), covalent vinyl sulfonamides (`3.3%`) & non-aromatic cyclohexadienes (blocked in `v4.10`, `0–0.15%` ZINC FP), MMFF94 strain outliers (`P10A` median `25.1` vs `P10B` `13.6` / crystals `14.1 kcal/mol`, now logged directly in `v4.10`), and compute-matched Dual-MSA baselines (`Phase 12B`).
+
+## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10` / `v4.11`, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)
+
+| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `36en` | `crystal` | 0.785 | 0.827 (0.821, 1.00) | 0.755 (0.94, 1.00) | 1.00 | 24.5 | -12.13 / 0.921 | 0.55 / 3.67 | – |
+| `36en` | `vina500_dual_v410_N108` | 0.324 | 0.325 (0.155, 0.98) | 0.182 (0.60, 0.59) | 1.00 | 29.5 | -8.33 / 0.505 | 0.77 / 2.71 | 0% |
+| `36en` | `molpal_dual_v410_N108_1s` | 0.430 | 0.336 (0.257, 0.99) | 0.157 (0.52, 0.70) | 0.83 | 47.5 | -8.47 / 0.644 | 0.78 / 2.95 | 0% |
+| `36en` | `ga_dual_v410_N108_1s` | 0.496 | 0.420 (0.391, 0.35) | 0.279 (0.33, 0.26) | 1.00 | 44.6 | -7.55 / 0.363 | 0.46 / 3.74 | 100% |
+| `36en` | `v410_1gp_dual_N108_1s` | 0.463 | 0.391 (0.364, 0.97) | 0.344 (0.80, 1.00) | 0.83 | 20.7 | -8.57 / 0.570 | 0.80 / 3.27 | 100% |
+| `36en` | `v410_comp_dual_N108_1s` | 0.201 | 0.143 (0.119, 0.36) | 0.132 (0.15, 0.08) | 1.00 | 21.6 | -7.65 / 0.637 | 0.83 / 2.49 | 67% |
+| `36en` | `v410_brics_dual_N108_1s` | 0.233 | 0.377 (0.299, 0.68) | 0.192 (0.57, 0.78) | 0.83 | 20.8 | -7.21 / 0.474 | 0.80 / 2.93 | 67% |
+| `9o0z` | `vina500_dual_v410_N108` | 0.420 | 0.477 (0.322, 1.00) | 0.349 (0.82, 1.00) | 1.00 | 16.4 | -9.74 / 0.677 | 0.79 / 2.15 | 0% |

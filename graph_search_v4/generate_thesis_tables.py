@@ -352,6 +352,47 @@ def main() -> None:
         "",
     ])
 
+    # 9. Phase 12B (v4.10) & Phase 13 (v4.11): 100% Compute- & Oracle-Matched Unconfounded Benchmarks (N=108 / 216 co-folds)
+    p12b_files = [
+        RES / "phase12b_v410_36en/phase9_v47_oracle_scaling_final.json",
+        RES / "phase12b_v410_9o0z/phase9_v47_oracle_scaling_final.json",
+        RES / "phase12b_v410_vina/phase12b_vina_dual_v410_final.json",
+        RES / "phase13_v411_pareto/phase9_v47_oracle_scaling_final.json",
+    ]
+    g12b: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for fp in p12b_files:
+        if fp.exists():
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"] == "crystal" or r["arm"].endswith("_N108_1s") or r["arm"].endswith("_N108"):
+                    g12b[(r["target"], r["arm"])].append(r)
+    if g12b:
+        lines.extend([
+            "## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10` / `v4.11`, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)",
+            "",
+            "| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        arm_ord = [
+            "crystal", "vina500_dual_v410_N108", "molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s",
+            "v410_1gp_dual_N108_1s", "v410_comp_dual_N108_1s", "v410_brics_dual_N108_1s",
+            "v411_pareto_comp_N108_1s", "v411_pareto_brics_N108_1s",
+        ]
+        for t in ["36en", "9o0z", "9tht"]:
+            for arm in arm_ord:
+                rs = g12b.get((t, arm), [])
+                if not rs:
+                    continue
+                nov_s = f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%" if arm != "crystal" else "–"
+                lines.append(
+                    f"| `{t}` | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                    f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                    f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                    f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+                )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
