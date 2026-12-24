@@ -1,0 +1,23 @@
+[
+  {
+    "arm_name": "I29B_4ZZN_MSA_PktSAE_N1000_ML3_FullSoftDiv_h0.3",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "bayes",
+    "use_pkt_ipsae": true,
+    "mask_folded_bank": true
+  },
+  {
+    "arm_name": "I29B_4ZZN_MSA_PktSAE_N1000_ML3_LocDel_MagPres",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "bridge_type": "knee_cca",
+    "n_anchors": 1000,
+    "decode_mode": "local_delta_magpres",
+    "use_pkt_ipsae": true
+  }
+]
