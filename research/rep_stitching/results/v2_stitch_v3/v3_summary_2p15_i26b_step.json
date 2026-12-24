@@ -1,0 +1,210 @@
+[
+  {
+    "arm": "I26B_2P15_MSA_PktSAE_FullSoftDiv_a0.3_Lin",
+    "config": {
+      "arm_name": "I26B_2P15_MSA_PktSAE_FullSoftDiv_a0.3_Lin",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 1000,
+      "decode_mode": "bank_kalman_fullsoft_div",
+      "kalman_alpha": 0.3,
+      "kalman_mode": "linear",
+      "mask_folded_bank": true,
+      "use_pkt_ipsae": true,
+      "gain_mode": "mean",
+      "gp_opt": "exact_span_multi",
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.834,
+        0.808,
+        0.808,
+        0.808,
+        0.808
+      ],
+      "w_norm2": 5.3,
+      "temp": 1.0,
+      "oof_prob": 0.9584,
+      "bank_temp": 0.5,
+      "bank_keff": 53.1,
+      "bank_oof_fve": 0.1816
+    },
+    "elapsed_s": 638.4,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.673,
+      "mean_ipsae": 0.769,
+      "mean_affp": 0.59,
+      "mean_affv": -0.743,
+      "mean_qed": 0.637,
+      "mean_sa": 3.1,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.221,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.957,
+        "best_J": -2.024,
+        "mean_ipsae": 0.614,
+        "mean_pkt_ipsae": 0.595,
+        "mean_affp": 0.344,
+        "mean_affv": -0.325,
+        "pass3d": 100.0,
+        "rel_norm_bk": 0.957,
+        "keff": 2.9
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.644,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.792,
+        "best_J": -1.677,
+        "mean_ipsae": 0.581,
+        "mean_pkt_ipsae": 0.564,
+        "mean_affp": 0.417,
+        "mean_affv": -0.512,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.069,
+        "keff": 1.4
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.727,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -2.743,
+        "best_J": -1.08,
+        "mean_ipsae": 0.604,
+        "mean_pkt_ipsae": 0.587,
+        "mean_affp": 0.445,
+        "mean_affv": -0.394,
+        "pass3d": 100.0,
+        "rel_norm_bk": 1.089,
+        "keff": 1.3
+      }
+    ]
+  },
+  {
+    "arm": "I26B_2P15_MSA_PktSAE_FullSoftDiv_a0.0",
+    "config": {
+      "arm_name": "I26B_2P15_MSA_PktSAE_FullSoftDiv_a0.0",
+      "bridge_type": "knee_cca",
+      "view_mode": "multilayer",
+      "layers": [
+        21,
+        42,
+        63
+      ],
+      "n_anchors": 1000,
+      "decode_mode": "bank_kalman_fullsoft_div",
+      "kalman_alpha": 0.0,
+      "kalman_mode": "linear",
+      "mask_folded_bank": true,
+      "use_pkt_ipsae": true,
+      "gain_mode": "mean",
+      "gp_opt": "exact_span_multi",
+      "diverse_starts": true,
+      "max_radius": 1.1
+    },
+    "bridge_meta": {
+      "set": [
+        "10.0",
+        "3.0",
+        "0.0",
+        "0.0"
+      ],
+      "read_x": 1,
+      "n_dirs": 163,
+      "top5_r": [
+        0.834,
+        0.808,
+        0.808,
+        0.808,
+        0.808
+      ],
+      "w_norm2": 5.3,
+      "temp": 1.0,
+      "oof_prob": 0.9584,
+      "bank_temp": 0.5,
+      "bank_keff": 53.1,
+      "bank_oof_fve": 0.1816
+    },
+    "elapsed_s": 501.3,
+    "n_gen_ok": 30,
+    "top5": {
+      "mean_J": -1.879,
+      "mean_ipsae": 0.711,
+      "mean_affp": 0.549,
+      "mean_affv": -0.711,
+      "mean_qed": 0.598,
+      "mean_sa": 3.12,
+      "pass3d": 100.0
+    },
+    "rounds": [
+      {
+        "round": 1,
+        "gpH_loo_r": 0.221,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.359,
+        "best_J": -1.964,
+        "mean_ipsae": 0.565,
+        "mean_pkt_ipsae": 0.54,
+        "mean_affp": 0.336,
+        "mean_affv": -0.392,
+        "pass3d": 90.0,
+        "rel_norm_bk": 0.849,
+        "keff": 2.9
+      },
+      {
+        "round": 2,
+        "gpH_loo_r": 0.55,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -3.315,
+        "best_J": -1.536,
+        "mean_ipsae": 0.598,
+        "mean_pkt_ipsae": 0.57,
+        "mean_affp": 0.394,
+        "mean_affv": -0.11,
+        "pass3d": 90.0,
+        "rel_norm_bk": 0.855,
+        "keff": 3.1
+      },
+      {
+        "round": 3,
+        "gpH_loo_r": 0.649,
+        "n_dec": 40,
+        "n_ok": 10,
+        "mean_J": -4.686,
+        "best_J": -2.014,
+        "mean_ipsae": 0.463,
+        "mean_pkt_ipsae": 0.435,
+        "mean_affp": 0.307,
+        "mean_affv": -0.045,
+        "pass3d": 60.0,
+        "rel_norm_bk": 0.927,
+        "keff": 1.6
+      }
+    ]
+  }
+]

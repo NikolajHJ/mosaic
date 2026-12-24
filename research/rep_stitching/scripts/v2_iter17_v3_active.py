@@ -75,6 +75,7 @@ from v2_stitch_v3 import (
     GenerativeSpace,
     KneeCCA,
     KneeRidgeBW,
+    StackedKneeCCA,
     extract_single_dict_views,
     extract_trunk_views,
 )
@@ -249,6 +250,95 @@ class UnifiedStitchModel:
             self.br_legacy = fit_bridge(op_name, U_tr, self.Y_tr, svd=svd, mu_coati=mu_coati, Sigma_coati=Sigma_coati)
             self.meta = dict(self.br_legacy.meta)
             self.X_sp = None
+            return
+
+        if self.bridge_type == "stacked_cca":
+            sg = str(arm_cfg.get("stack_groups", "dual"))
+            if sg == "dual":
+                assert self.view_mode in ("dual_bz_px", "dual_ml3_px"), "stack_groups=dual requires dual view_mode"
+                n_bz_actual = len(v_bz)
+                g_names = ["BZ_ML3" if self.view_mode == "dual_ml3_px" else "BZ", "PX_Base"]
+                g_idxs = [list(range(0, n_bz_actual)), list(range(n_bz_actual, len(v_tr)))]
+            elif sg == "layers":
+                assert self.view_mode == "multilayer", "stack_groups=layers requires multilayer view_mode"
+                g_names = [f"L{li}" for li in self.layers]
+                g_idxs = [[3 * j, 3 * j + 1, 3 * j + 2] for j in range(len(self.layers))]
+            elif sg == "blocks":
+                assert self.view_mode == "multilayer", "stack_groups=blocks requires multilayer view_mode"
+                g_names = ["s_lig", "s_pkt", "z_pl"]
+                g_idxs = [
+                    [3 * j + 2 for j in range(len(self.layers))],
+                    [3 * j + 1 for j in range(len(self.layers))],
+                    [3 * j for j in range(len(self.layers))],
+                ]
+            elif sg == "lig_vs_ctx":
+                if self.view_mode == "multilayer":
+                    g_names = ["s_lig", "z_pl+s_pkt"]
+                    g_idxs = [
+                        [3 * j + 2 for j in range(len(self.layers))],
+                        [idx for j in range(len(self.layers)) for idx in (3 * j, 3 * j + 1)],
+                    ]
+                else:
+                    g_names = ["s_lig", "z_pl+s_pkt"]
+                    g_idxs = [[2], [0, 1]]
+            elif sg == "dual_blocks":
+                assert self.view_mode == "dual_ml3_px", "stack_groups=dual_blocks requires dual_ml3_px"
+                n_bz_actual = len(v_bz)
+                g_names = ["BZ_slig", "BZ_ctx", "PX_slig", "PX_ctx"]
+                g_idxs = [
+                    [3 * j + 2 for j in range(len(self.layers))],
+                    [idx for j in range(len(self.layers)) for idx in (3 * j, 3 * j + 1)],
+                    [n_bz_actual + 2],
+                    [n_bz_actual, n_bz_actual + 1],
+                ]
+            else:
+                raise ValueError(f"Unknown stack_groups: {sg}")
+
+            self.stack_view_dims = [int(v.shape[1]) for v in v_tr]
+            self.stack_view_sizes = []
+            for v in v_tr:
+                vd = v.to(dev, torch.float64)
+                vc = vd - vd.mean(0, keepdim=True)
+                sc = float(vc.pow(2).sum(1).mean().sqrt().item())
+                if v.shape[1] == 1:
+                    sc = sc * 4.0
+                self.stack_view_sizes.append(max(sc, 1e-6))
+            self.stack_view_offs = []
+            cur_off = 0
+            for d_v in self.stack_view_dims:
+                self.stack_view_offs.append(cur_off)
+                cur_off += d_v
+            self.stack_group_idxs = g_idxs
+
+            cap_per = int(arm_cfg.get("cap", min(2048, self.n_a - 1)))
+            xss, As_tr = [], []
+            for idxs in g_idxs:
+                gv = [v_tr[k] for k in idxs]
+                c_m = min(cap_per, self.n_a - 1, sum(int(x.shape[1]) for x in gv))
+                xs_m = GenerativeSpace(
+                    gv, cap=c_m, view_scale_mode="per_block",
+                    compute_fresh=self.apply_fresh, compute_even=self.allow_read_search,
+                    device=dev,
+                )
+                xss.append(xs_m)
+                As_tr.append(xs_m.transform(gv, apply_fresh=False))
+            self.stacked_cca = StackedKneeCCA(
+                g_names, xss, self.Y_space, As_tr, B_tr_sp,
+                allow_read_search=self.allow_read_search,
+                cv_metric=str(arm_cfg.get("cv_metric", "prob")),
+                B_strangers_sp=self.B_bank_sp,
+            )
+            bk_info = self.stacked_cca.fit_bank_softmax_temp(self.B_bank_sp)
+            self.X_sp = None
+            self.meta = {
+                "stack_groups": sg,
+                "weights": {k: round(float(w), 3) for k, w in zip(self.stacked_cca.group_names, self.stacked_cca.weights)},
+                "kalman_alphas": {k: round(float(a), 3) for k, a in zip(self.stacked_cca.group_names, self.stacked_cca.kalman_alphas)},
+                "alone_probs": self.stacked_cca.alone_probs,
+                "oof_prob": round(self.stacked_cca.oof_prob, 4),
+                "oof_mse": round(self.stacked_cca.oof_mse, 4),
+                **bk_info,
+            }
             return
 
         cap = int(arm_cfg.get("cap", min(2048, self.n_a - 1)))
@@ -482,8 +572,13 @@ class UnifiedStitchModel:
                     setattr(obj, k, v.to(cpu))
                 elif isinstance(v, GenerativeSpace):
                     v.to(cpu)
-                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion)):
+                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA)):
                     _mv(v)
+                elif isinstance(v, list) and v and isinstance(v[0], (GenerativeSpace, KneeCCA)):
+                    for item in v:
+                        _mv(item)
+                elif isinstance(v, dict) and k == "_kalman_cache":
+                    setattr(obj, k, {ck: [t.to(cpu) for t in cv] for ck, cv in v.items()})
         for k, v in list(vars(self).items()):
             if k == "sl_specs":
                 self.sl_specs = [(off, dim, sc_x, mu_t.to(cpu), sc_t) for (off, dim, sc_x, mu_t, sc_t) in v]
@@ -492,7 +587,7 @@ class UnifiedStitchModel:
                     setattr(self, k, v.to(cpu))
             elif torch.is_tensor(v):
                 setattr(self, k, v.to(cpu))
-            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion)):
+            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA)):
                 _mv(v)
             elif hasattr(v, "to") and k == "tfm_legacy":
                 setattr(self, k, v.to(cpu))
@@ -513,7 +608,20 @@ class UnifiedStitchModel:
         """Convert raw views into RMS-scaled concatenated feature matrix U_cat [B, D_cat]."""
         if self.bridge_type == "legacy_v2":
             return self.tfm_legacy.transform_blocks(views[0], views[1], views[2], views[3].reshape(-1))
+        if self.bridge_type == "stacked_cca":
+            return torch.cat([v.float() / s for v, s in zip(views, self.stack_view_sizes)], dim=1)
         return torch.cat([v.float() / s for v, s in zip(views, self.X_sp.size)], dim=1)
+
+    def u_to_stacked_xspaces(self, U_cat: torch.Tensor) -> list[torch.Tensor]:
+        """Slice U_cat back into per-group raw views and map into each group's GenerativeSpace."""
+        raw_views = [
+            U_cat[:, off : off + dim].float() * float(sc)
+            for off, dim, sc in zip(self.stack_view_offs, self.stack_view_dims, self.stack_view_sizes)
+        ]
+        return [
+            xs.transform([raw_views[k] for k in idxs], apply_fresh=self.apply_fresh)
+            for xs, idxs in zip(self.stacked_cca.x_spaces, self.stack_group_idxs)
+        ]
 
     def u_to_xspace(self, U_cat: torch.Tensor) -> torch.Tensor:
         """Map RMS-scaled concatenated feature vector U_cat [B, D_cat] -> X_space coords [B, kx]."""
@@ -539,6 +647,8 @@ class UnifiedStitchModel:
     def predict_direct(self, U_cat: torch.Tensor) -> torch.Tensor:
         if self.bridge_type == "legacy_v2":
             return self._ensure_legacy_bridge()(U_cat).float()
+        if self.bridge_type == "stacked_cca":
+            return self.stacked_cca.predict_coati(self.u_to_stacked_xspaces(U_cat), mode=self.gain_mode).float()
         X_q = self.u_to_xspace(U_cat)
         if self.bridge_type == "knee_cca":
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
@@ -573,6 +683,8 @@ class UnifiedStitchModel:
             br = self._ensure_legacy_bridge()
             if br.state.get("kind") == "linear":
                 return {"W": br.state["W"].float(), "mx": br.state["mx"].float(), "my": br.state["my"].float()}
+            return None
+        if self.bridge_type == "stacked_cca":
             return None
         # Compute exact linear action U_cat -> COATI for knee_cca and knee_ridge!
         fresh_scale = self.X_sp.new_var.clamp_min(0.05).rsqrt().float() if (self.apply_fresh and self.X_sp.new_var is not None) else torch.ones(self.X_sp.axes.shape[1])
@@ -637,7 +749,7 @@ class UnifiedStitchModel:
             return Z_props, {"rel_norm_glob": round(float(Z_g.norm(dim=1).mean().item() / 7.392), 3)}
 
         if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own"):
-            X_q = self.u_to_xspace(U_opt)
+            X_q = None if self.bridge_type == "stacked_cca" else self.u_to_xspace(U_opt)
             is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft_div")
             is_fullsoft = dm in ("bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own")
             k_alpha = float(getattr(self, "kalman_alpha", 1.0))
@@ -660,7 +772,14 @@ class UnifiedStitchModel:
             else:
                 bm = "top16"
             keff_val = None
-            if self.bridge_type == "knee_cca":
+            if self.bridge_type == "stacked_cca":
+                Xs_q = self.u_to_stacked_xspaces(U_opt)
+                Z_bk = self.stacked_cca.bank_kalman_coati(
+                    Xs_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
+                    kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,
+                ).float()
+                keff_val = getattr(self.stacked_cca, "last_keff", None)
+            elif self.bridge_type == "knee_cca":
                 Z_bk = self.kcca.bank_kalman_coati(
                     X_q, self.B_bank_sp, base_mode=bm, exclude_mask=excl_mask,
                     kalman_alpha=k_alpha, kalman_mode=k_mode, softmax_temp=s_temp,

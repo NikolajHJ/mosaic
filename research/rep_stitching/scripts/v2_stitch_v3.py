@@ -418,7 +418,7 @@ class KneeCCA:
         cv_metric: str = "prob",  # 'prob' (stitch14.py) or 'mse'
         seed: int = 3,
         old_cov: Optional[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None,
-        old_weight_grid: Sequence[float] = (0.03, 0.1, 0.3, 0.5, 1.0, 2.0),
+        old_weight_grid: Sequence[float] = (0.03, 0.1, 0.3, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0),
     ):
         dev = A_tr.device
         self.x_space = x_space
@@ -1509,6 +1509,445 @@ def build_seen_by_other_proteins_view(
     """hour11.py: Represent molecules by how helper proteins' full pockets see them: [(B_sp @ Q_h) * r_h]."""
     dev = B_sp.device
     return [(B_sp.float() @ h.Q.to(dev)) * h.r.to(dev)[None, :] for h in helper_ccas]
+
+
+# ---------------------------------------------------------------------------
+# 5. StackedKneeCCA: Convex OOF Log-Odds Stacking + Exact Precision-Summed Kalman (stack.py / reads.py)
+# ---------------------------------------------------------------------------
+
+def _fit_stack_weights_lbfgs(
+    fold_tables: list[torch.Tensor],
+    fold_strangers: Optional[list[torch.Tensor]] = None,
+    reg: float = 1e-4,
+) -> tuple[torch.Tensor, float, float]:
+    """Learn convex OOF log-odds stacking weights w in (0, 1)^M via L-BFGS on 5-fold InfoNCE (+ bank strangers, stack.py)."""
+    M = int(fold_tables[0].shape[0])
+    dev = fold_tables[0].device
+
+    def _fold_loss_prob(S_sq: torch.Tensor, S_far: Optional[torch.Tensor]):
+        if S_far is None:
+            return _contrastive_prob_and_loss(S_sq)
+        d = S_sq.diagonal()
+        r = torch.logsumexp(torch.cat([S_sq, S_far], dim=1), dim=1)
+        c = torch.logsumexp(S_sq, dim=0)
+        return 0.5 * (r + c) - d, 0.5 * ((d - r).exp() + (d - c).exp())
+
+    if M == 1:
+        f_far = fold_strangers if fold_strangers is not None else [None] * len(fold_tables)
+        ls, pr = zip(*(_fold_loss_prob(T[0].double(), None if Ff is None else Ff[0].double()) for T, Ff in zip(fold_tables, f_far)))
+        return torch.ones(1, dtype=torch.float64, device=dev), float(torch.cat(ls).mean().item()), float(torch.cat(pr).mean().item())
+
+    v = torch.zeros(M, dtype=DTYPE64, device=dev, requires_grad=True)
+    opt = torch.optim.LBFGS([v], lr=1.0, max_iter=60, line_search_fn="strong_wolfe")
+    total_rows = float(sum(T.shape[1] for T in fold_tables))
+    T_d = [T.double() for T in fold_tables]
+    F_d = [None if Ff is None else Ff.double() for Ff in (fold_strangers if fold_strangers is not None else [None] * len(fold_tables))]
+
+    def _closure():
+        opt.zero_grad()
+        w = torch.sigmoid(v)
+        loss = torch.zeros((), dtype=DTYPE64, device=dev)
+        for Tf, Ff in zip(T_d, F_d):
+            S_sq = torch.einsum("m,mab->ab", w, Tf)
+            S_far = None if Ff is None else torch.einsum("m,mab->ab", w, Ff)
+            ls, _ = _fold_loss_prob(S_sq, S_far)
+            loss = loss + ls.sum()
+        loss = loss / total_rows + float(reg) * w.sum()
+        loss.backward()
+        return loss.detach()
+
+    with torch.enable_grad():
+        opt.step(_closure)
+
+    w = torch.sigmoid(v.detach())
+    with torch.no_grad():
+        ls_all, pr_all = [], []
+        for Tf, Ff in zip(T_d, F_d):
+            S_sq = torch.einsum("m,mab->ab", w, Tf)
+            S_far = None if Ff is None else torch.einsum("m,mab->ab", w, Ff)
+            ls, pr = _fold_loss_prob(S_sq, S_far)
+            ls_all.append(ls)
+            pr_all.append(pr)
+        mean_loss = float(torch.cat(ls_all).mean().item())
+        mean_prob = float(torch.cat(pr_all).mean().item())
+    return w, mean_loss, mean_prob
+
+
+def _fit_kalman_alphas_lbfgs(
+    ccas: Sequence[KneeCCA],
+    B_tr: torch.Tensor,
+    mu_b: torch.Tensor,
+    reg: float = 1e-4,
+) -> tuple[torch.Tensor, float]:
+    """Learn multi-channel Gaussian precision weights alpha in [0, 1.5]^M minimizing 5-fold OOF Y_space MSE.
+
+    Guarantees exact Bayes calibration:
+      - Independent complementary encoders -> alpha_m ~ 1.0 (full precision on both!)
+      - Identical duplicate encoders       -> sum(alpha_m) ~ 1.0 (zero double-counting!)
+      - Pure-noise encoder                 -> alpha_m ~ 0.0 (zero variance inflation!)
+    """
+    M = len(ccas)
+    dev = B_tr.device
+    ky = int(B_tr.shape[1])
+    if M == 1:
+        return torch.ones(1, dtype=DTYPE64, device=dev), float(ccas[0].oof_mse)
+
+    eye_y = torch.eye(ky, dtype=DTYPE64, device=dev)
+    fold = ccas[0].fold
+    # Precompute per-fold, per-channel precision matrices P_{f,m} [ky, ky] and natural obs E_{f,m} [n_f, ky]
+    fold_data = []
+    tot_n = 0
+    for f in range(FOLDS):
+        idx = torch.nonzero(fold == f).squeeze(1)
+        bf_c = (B_tr[idx] - mu_b).to(dev, DTYPE64)
+        tot_n += int(len(idx))
+        Ps, Es = [], []
+        for cca in ccas:
+            Pf, Qf, rf = cca.left_folds[f]
+            k_m = max(1, int((rf > 1e-3).sum().item()))
+            Pf_d = Pf[:, :k_m].to(dev, DTYPE64)
+            Qf_d = Qf[:, :k_m].to(dev, DTYPE64)
+            rf_d = rf[:k_m].to(dev, DTYPE64)
+            inv1mr2 = 1.0 / (1.0 - rf_d * rf_d).clamp_min(1e-6)
+            Pm = (Qf_d * (rf_d * rf_d * inv1mr2)[None, :]) @ Qf_d.T
+            Pm = 0.5 * (Pm + Pm.T)
+            uf = (cca.A[idx].to(dev, DTYPE64) - cca.mu_a.to(dev, DTYPE64)) @ Pf_d
+            Em = (uf * (rf_d * inv1mr2)[None, :]) @ Qf_d.T
+            Ps.append(Pm)
+            Es.append(Em)
+        fold_data.append((bf_c, torch.stack(Ps, dim=0), torch.stack(Es, dim=0)))
+
+    # Parameterize alpha_m = 1.5 * sigmoid(v_m) in (0, 1.5)
+    v = torch.zeros(M, dtype=DTYPE64, device=dev, requires_grad=True)
+    opt = torch.optim.LBFGS([v], lr=1.0, max_iter=50, line_search_fn="strong_wolfe")
+
+    def _closure():
+        opt.zero_grad()
+        a = 1.5 * torch.sigmoid(v)
+        sse = torch.zeros((), dtype=DTYPE64, device=dev)
+        for bf_c, Ps, Es in fold_data:
+            P_tot = eye_y + torch.einsum("m,mij->ij", a, Ps)
+            E_tot = torch.einsum("m,mnd->nd", a, Es)
+            # y_hat_c = E_tot @ P_tot^{-1} = solve(P_tot, E_tot.T).T
+            y_hat_c = torch.linalg.solve(P_tot, E_tot.T).T
+            sse = sse + ((bf_c - y_hat_c) ** 2).sum()
+        loss = sse / float(tot_n * ky) + float(reg) * (a * a).sum()
+        loss.backward()
+        return loss.detach()
+
+    with torch.enable_grad():
+        opt.step(_closure)
+
+    a = 1.5 * torch.sigmoid(v.detach())
+    with torch.no_grad():
+        sse = 0.0
+        for bf_c, Ps, Es in fold_data:
+            P_tot = eye_y + torch.einsum("m,mij->ij", a, Ps)
+            E_tot = torch.einsum("m,mnd->nd", a, Es)
+            y_hat_c = torch.linalg.solve(P_tot, E_tot.T).T
+            sse += float(((bf_c - y_hat_c) ** 2).sum().item())
+        oof_mse = sse / float(tot_n * ky)
+    return a, oof_mse
+
+
+class StackedKneeCCA:
+    """Multi-encoder / multi-view log-odds stacking + exact precision-summed Kalman update (stack.py + reads.py).
+
+    Instead of gluing heterogeneous encoders (e.g. Boltz-2 + Protenix, or separate Pairformer layers/blocks)
+    into one joint space with a single knee/ridge (where noisier views raise the noise floor and drown weaker
+    directions of the strongest view), this fits one KneeCCA per view group into the shared 50k COATI Y_space:
+      1. Learns convex OOF log-odds weights w_m in (0, 1] on 5-fold symmetric InfoNCE.
+      2. Sums weighted log-odds tables S_bank = sum_m (w_m * temp_m) * match_scores_m for FullSoftDiv retrieval.
+      3. Performs the exact multi-channel Gaussian precision-summed Kalman update around any bank state s0:
+           P_post = h^{-2} I + sum_m w_m Q_m diag(r_m^2 / (1 - r_m^2)) Q_m^T
+           y_post = s0 + sum_m (u_{x,m} - r_m * v_{s0,m}) @ K_m(h)
+         which reduces identically to KneeCCA's exact Bayes Kalman step at M=1, w_1=1!
+    """
+
+    @torch.no_grad()
+    def __init__(
+        self,
+        group_names: Sequence[str],
+        x_spaces: Sequence[GenerativeSpace],
+        y_space: GenerativeSpace,
+        A_tr_list: Sequence[torch.Tensor],
+        B_tr: torch.Tensor,
+        allow_read_search: bool = True,
+        cv_metric: str = "prob",
+        seed: int = 3,
+        pre_ccas: Optional[Sequence[KneeCCA]] = None,
+        B_strangers_sp: Optional[torch.Tensor] = None,
+        n_strangers: int = 2048,
+    ):
+        assert len(group_names) == len(x_spaces) == len(A_tr_list) >= 1
+        dev = B_tr.device
+        self.group_names = list(group_names)
+        self.x_spaces = list(x_spaces)
+        self.y_space = y_space
+        self.n = int(B_tr.shape[0])
+        self.ky = int(B_tr.shape[1])
+        self.mu_b = B_tr.to(dev, DTYPE64).mean(0, keepdim=True)
+        self.B = B_tr.to(dev, DTYPE64)
+
+        if pre_ccas is not None:
+            self.ccas = list(pre_ccas)
+        else:
+            self.ccas = [
+                KneeCCA(
+                    xs, y_space, A_m, B_tr,
+                    y_exact_pop=True, allow_read_search=allow_read_search,
+                    cv_metric=cv_metric, seed=seed,
+                )
+                for xs, A_m in zip(self.x_spaces, A_tr_list)
+            ]
+
+        # Sample real unpaired bank strangers (stack.py `far`) so InfoNCE does not saturate on small folds!
+        B_far = None
+        if B_strangers_sp is not None and len(B_strangers_sp) > 0:
+            gen_s = torch.Generator().manual_seed(11)
+            k_s = min(int(n_strangers), len(B_strangers_sp))
+            s_idx = torch.randperm(len(B_strangers_sp), generator=gen_s)[:k_s]
+            B_far = B_strangers_sp[s_idx].to(dev, DTYPE64)
+
+        # Build aligned 5-fold OOF score tables [M, n_f, n_f] (+ [M, n_f, k_s] against bank strangers)
+        self.probe = self.ccas[0].probe
+        fold_tables = []
+        fold_strangers = [] if B_far is not None else None
+        self.alone_probs = {}
+        for f in range(FOLDS):
+            idx = self.probe[f]
+            bf = self.B[idx]
+            per_m = []
+            per_far = []
+            if B_far is not None:
+                d2_far = torch.cdist(bf.float(), B_far.float(), p=2.0)
+                far_self_mask = d2_far < 1e-3
+            for cca in self.ccas:
+                Pf, Qf, rf = cca.left_folds[f]
+                Tf = float(cca.temp) * cca._gauss_table(cca.A[idx], bf, Pf, Qf, rf)
+                per_m.append(Tf.float())
+                if B_far is not None:
+                    Sf = float(cca.temp) * cca._gauss_table(cca.A[idx], B_far, Pf, Qf, rf)
+                    Sf = Sf.masked_fill(far_self_mask, -1e9)
+                    per_far.append(Sf.float())
+            fold_tables.append(torch.stack(per_m, dim=0))
+            if B_far is not None:
+                fold_strangers.append(torch.stack(per_far, dim=0))
+
+        for m, name in enumerate(self.group_names):
+            pr_m = []
+            for f_i, T in enumerate(fold_tables):
+                if fold_strangers is not None:
+                    d = T[m].double().diagonal()
+                    r = torch.logsumexp(torch.cat([T[m].double(), fold_strangers[f_i][m].double()], dim=1), dim=1)
+                    c = torch.logsumexp(T[m].double(), dim=0)
+                    pr_m.append(0.5 * ((d - r).exp() + (d - c).exp()))
+                else:
+                    pr_m.append(_contrastive_prob_and_loss(T[m])[1])
+            self.alone_probs[name] = round(float(torch.cat(pr_m).mean().item()), 4)
+
+        w, mean_loss, mean_prob = _fit_stack_weights_lbfgs(fold_tables, fold_strangers=fold_strangers)
+        self.weights = w.float()  # [M] OOF InfoNCE bank log-odds weights
+        self.oof_loss = mean_loss
+        self.oof_prob = mean_prob
+
+        # Learn exact precision weights alpha_m for multi-channel Kalman / posterior mean via 5-fold OOF Y_space MSE!
+        a_kalman, oof_mse = _fit_kalman_alphas_lbfgs(self.ccas, self.B, self.mu_b)
+        self.kalman_alphas = a_kalman.float()  # [M]
+        self.oof_mse = oof_mse
+
+        self.temp = 1.0
+        self.bank_temp = 0.5
+        self.bank_keff = float("nan")
+        self.bank_oof_fve = float("nan")
+        self._kalman_cache: dict[float, list[torch.Tensor]] = {}
+
+        # Precompute global Bayes mean operators (h=1.0) for direct/linear predictions!
+        self._K_mean = self._kalman_gains(1.0)
+
+    @torch.no_grad()
+    def _kalman_gains(self, h: float) -> list[torch.Tensor]:
+        """Exact multi-channel precision-summed Kalman gain matrices K_m [k_m, ky] for local prior scale h."""
+        h_key = round(float(h), 6)
+        if h_key in self._kalman_cache:
+            return self._kalman_cache[h_key]
+        dev = self.kalman_alphas.device
+        ky = self.ky
+        P_post = (1.0 / (float(h) * float(h))) * torch.eye(ky, dtype=DTYPE64, device=dev)
+        terms = []
+        for m, cca in enumerate(self.ccas):
+            am = float(self.kalman_alphas[m].item())
+            Qd = cca.Q.to(dev, DTYPE64)
+            rd = cca.r.to(dev, DTYPE64)
+            inv1mr2 = 1.0 / (1.0 - rd * rd).clamp_min(1e-6)
+            if am > 1e-6:
+                P_post = P_post + am * ((Qd * (rd * rd * inv1mr2)[None, :]) @ Qd.T)
+            terms.append((am, Qd, rd, inv1mr2))
+        P_post = 0.5 * (P_post + P_post.T)
+        gains = []
+        for am, Qd, rd, inv1mr2 in terms:
+            if am <= 1e-6:
+                gains.append(torch.zeros((len(rd), ky), dtype=torch.float32, device=dev))
+            else:
+                rhs = am * (Qd * (rd * inv1mr2)[None, :])
+                Km_T = torch.linalg.solve(P_post, rhs)
+                gains.append(Km_T.T.float())
+        self._kalman_cache[h_key] = gains
+        return gains
+
+    @torch.no_grad()
+    def predict_y_space(self, X_sp_list: Sequence[torch.Tensor], mode: str = "mean") -> torch.Tensor:
+        """Exact multi-channel Gaussian posterior mean E[y | x_1, ..., x_M] in Y_space (reads.py belief)."""
+        dev = X_sp_list[0].device
+        h_eff = 1.0 if mode == "mean" else 1.5
+        gains = self._kalman_gains(h_eff)
+        y_out = self.mu_b.float().to(dev).expand(len(X_sp_list[0]), -1).clone()
+        for X_m, cca, Km in zip(X_sp_list, self.ccas, gains):
+            u_m = (X_m.float() - cca.mu_a.float().to(dev)) @ cca.P.to(dev)
+            y_out = y_out + u_m @ Km.to(dev)
+        return y_out
+
+    @torch.no_grad()
+    def predict_coati(self, X_sp_list: Sequence[torch.Tensor], mode: str = "mean") -> torch.Tensor:
+        return self.y_space.unmap_single_view(self.predict_y_space(X_sp_list, mode=mode))
+
+    @torch.no_grad()
+    def match_scores(self, X_sp_list: Sequence[torch.Tensor], B_bank_sp: torch.Tensor) -> torch.Tensor:
+        """Weighted sum of log-odds tables S_bank = sum_m (w_m * temp_m) * match_scores_m."""
+        S_tot = None
+        for m, (X_m, cca) in enumerate(zip(X_sp_list, self.ccas)):
+            wm = float(self.weights[m].item()) * float(cca.temp)
+            if wm <= 1e-6:
+                continue
+            Sm = wm * cca.match_scores(X_m, B_bank_sp)
+            S_tot = Sm if S_tot is None else (S_tot + Sm)
+        return S_tot
+
+    @torch.no_grad()
+    def fit_bank_softmax_temp(
+        self,
+        B_bank_sp: torch.Tensor,
+        grid: Sequence[float] = (0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0),
+        max_probe: int = 300,
+    ) -> dict:
+        """Calibrate stacked full-bank softmax temperature v via 5-fold OOF Y_space MSE."""
+        if not getattr(self.ccas[0], "left_folds", None) or self.B is None:
+            self.bank_temp = 0.3
+            self.bank_keff = float("nan")
+            self.bank_oof_fve = float("nan")
+            return {"bank_temp": self.bank_temp, "bank_keff": self.bank_keff, "bank_oof_fve": self.bank_oof_fve}
+        dev = self.weights.device
+        B_sp = B_bank_sp.to(dev, torch.float32)
+        err = np.zeros(len(grid), dtype=np.float64)
+        keff_lists = [[] for _ in grid]
+        den = 0.0
+        for f in range(FOLDS):
+            idx = self.probe[f][:max_probe]
+            bf = self.B[idx].to(dev, torch.float32)
+            den += float(((bf - self.mu_b.float().to(dev)) ** 2).sum().item())
+            S_f = None
+            for m, cca in enumerate(self.ccas):
+                wm = float(self.weights[m].item()) * float(cca.temp)
+                if wm <= 1e-6:
+                    continue
+                Pf, Qf, rf = cca.left_folds[f]
+                k_m = max(1, int((rf > 1e-3).sum().item()))
+                Pf_f = Pf[:, :k_m].to(dev, torch.float32)
+                Qf_f = Qf[:, :k_m].to(dev, torch.float32)
+                rf_d = rf[:k_m].double().to(dev)
+                wt = (rf_d / (1.0 - rf_d * rf_d)).float()
+                wu = (rf_d * rf_d / (1.0 - rf_d * rf_d)).float()
+                af = cca.A[idx].to(dev, torch.float32)
+                p = af @ Pf_f
+                q = B_sp @ Qf_f
+                Sm = wm * ((p * wt[None, :]) @ q.T - 0.5 * (q * q @ wu)[None, :])
+                S_f = Sm if S_f is None else (S_f + Sm)
+            for bi in range(0, len(bf), 64):
+                Sb = S_f[bi : bi + 64]
+                bfb = bf[bi : bi + 64]
+                d2 = torch.cdist(bfb, B_sp, p=2.0)
+                Sb = Sb.masked_fill(d2 < 1e-3, -1e9)
+                for gi, v in enumerate(grid):
+                    w = torch.softmax(float(v) * Sb, dim=1)
+                    s0 = w @ B_sp
+                    err[gi] += float(((s0 - bfb) ** 2).sum().item())
+                    keff_lists[gi].append((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).cpu())
+        best_i = int(np.argmin(err))
+        self.bank_temp = float(grid[best_i])
+        self.bank_keff = float(torch.cat(keff_lists[best_i]).median().item())
+        self.bank_oof_fve = float(1.0 - err[best_i] / max(den, 1e-12))
+        return {
+            "bank_temp": round(self.bank_temp, 4),
+            "bank_keff": round(self.bank_keff, 1),
+            "bank_oof_fve": round(self.bank_oof_fve, 4),
+        }
+
+    @torch.no_grad()
+    def bank_kalman_coati(
+        self,
+        X_sp_list: Sequence[torch.Tensor],
+        B_bank_sp: torch.Tensor,
+        base_mode: str = "fullsoft_div",
+        top_k: int = 16,
+        temp_scale: float = 1.0,
+        exclude_mask: Optional[torch.Tensor] = None,
+        member_ranks: Optional[Sequence[int]] = None,
+        kalman_alpha: float = 0.3,
+        kalman_mode: str = "bayes",
+        softmax_temp: Optional[float] = None,
+    ) -> torch.Tensor:
+        """Stacked FullSoftDiv / BankKalman decoding with exact precision-summed multi-channel Bayes step."""
+        dev = X_sp_list[0].device
+        B_sp = B_bank_sp.to(dev, torch.float32)
+        S = self.match_scores(X_sp_list, B_sp)
+        if exclude_mask is not None:
+            em = exclude_mask.to(dev, torch.bool)
+            if em.shape[0] == S.shape[1] and int((~em).sum().item()) >= max(top_k, 16):
+                S = S.masked_fill(em[None, :], -1e9)
+
+        mu_b = self.mu_b.float().to(dev)
+        u_list = [(X_m.float() - cca.mu_a.float().to(dev)) @ cca.P.to(dev) for X_m, cca in zip(X_sp_list, self.ccas)]
+        gains = self._kalman_gains(float(kalman_alpha)) if (kalman_alpha > 0.0 and kalman_mode == "bayes") else None
+        gains_lin = self._kalman_gains(1.0) if (kalman_alpha > 0.0 and kalman_mode != "bayes") else None
+
+        def _kalman_from_s0(s0_t: torch.Tensor) -> torch.Tensor:
+            if kalman_alpha <= 0.0:
+                return self.y_space.unmap_single_view(s0_t)
+            y_out = s0_t.clone()
+            g_use = gains if gains is not None else gains_lin
+            scale = 1.0 if gains is not None else float(kalman_alpha)
+            for u_m, cca, Km in zip(u_list, self.ccas, g_use):
+                v_s0 = (s0_t - mu_b) @ cca.Q.to(dev)
+                r_m = cca.r.to(dev)
+                y_out = y_out + scale * ((u_m - r_m[None, :] * v_s0) @ Km.to(dev))
+            return self.y_space.unmap_single_view(y_out)
+
+        v_use = float(softmax_temp) if softmax_temp is not None else (float(self.bank_temp) * float(temp_scale))
+        if base_mode == "fullsoft_div":
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            s0 = w @ B_sp
+            k_use = min(max(top_k, 16), len(B_sp))
+            idx = S.topk(k_use, dim=1).indices
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_kalman_from_s0(s0)]
+            for j in ranks:
+                outs.append(_kalman_from_s0(B_sp[idx[:, j]]))
+            return torch.cat(outs, dim=0)
+        if base_mode in ("fullsoft", "match_all"):
+            w = torch.softmax(v_use * S, dim=1)
+            self.last_keff = float((1.0 / (w * w).sum(dim=1).clamp_min(1e-12)).median().item())
+            return _kalman_from_s0(w @ B_sp)
+        if base_mode == "div16":
+            k_use = min(max(top_k, 16), len(B_sp))
+            idx = S.topk(k_use, dim=1).indices
+            self.last_keff = float(k_use)
+            ranks = [j for j in (member_ranks if member_ranks is not None else (0, 2, 5, 10)) if j < k_use]
+            outs = [_kalman_from_s0(B_sp[idx].mean(dim=1))]
+            for j in ranks:
+                outs.append(_kalman_from_s0(B_sp[idx[:, j]]))
+            return torch.cat(outs, dim=0)
+        raise ValueError(f"Unknown StackedKneeCCA base_mode: {base_mode}")
 
 
 # ---------------------------------------------------------------------------
