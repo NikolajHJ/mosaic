@@ -112,12 +112,17 @@ def main():
             for hn, htr in helpers:
                 ok_h = htr["ok_mask"].numpy()
                 hpos = [p for p in htr["rand_10k_union_pos"] if ok_h[p] and htr["smiles"][p] not in excl][: args.max_helper]
+                if len(hpos) < 32:
+                    continue
                 hbidx = [htr["bank_indices"][p] for p in hpos]
                 h_vs, _ = _ml3_slig_views(htr, hpos, args.layers, dev)
                 for j in range(len(args.layers)):
                     sl_lists[j].append(h_vs[j])
                 b_h_list.append(B_50k_sp[hbidx].to(dev))
                 helper_per_prot.append((h_vs, B_50k_sp[hbidx].to(dev)))
+            if not helper_per_prot:
+                print(f"  [SKIP helpers for {tgt_name} N={n_a}: 0 non-overlapping helper anchors]", flush=True)
+                continue
 
             h_cat = [torch.cat(lst, dim=0) for lst in sl_lists]
             B_prior = torch.cat(b_h_list, dim=0)

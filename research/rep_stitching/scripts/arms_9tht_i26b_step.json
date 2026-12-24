@@ -1,0 +1,34 @@
+[
+  {
+    "arm_name": "I26B_9THT_MSA_PktSAE_FullSoftDiv_a0.3_Lin",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.3,
+    "kalman_mode": "linear",
+    "mask_folded_bank": true,
+    "use_pkt_ipsae": true,
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "diverse_starts": true,
+    "max_radius": 1.1
+  },
+  {
+    "arm_name": "I26B_9THT_MSA_PktSAE_FullSoftDiv_a0.0",
+    "bridge_type": "knee_cca",
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "bank_kalman_fullsoft_div",
+    "kalman_alpha": 0.0,
+    "kalman_mode": "linear",
+    "mask_folded_bank": true,
+    "use_pkt_ipsae": true,
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "diverse_starts": true,
+    "max_radius": 1.1
+  }
+]
