@@ -1092,8 +1092,10 @@ def run_v3_arm(
     tc_bz, tc_px, tc_ml = _get_views_for_smis([r["smiles"] for r in folded])
     excl_arm = set(excl_base) | {r["smiles"] for r in folded}
     round_logs = []
+    arm_rounds = int(arm_cfg.get("rounds", rounds))
+    snap_rounds = [int(x) for x in arm_cfg.get("snapshot_rounds", [])]
 
-    for rd in range(1, rounds + 1):
+    for rd in range(1, arm_rounds + 1):
         f_smis = [r["smiles"] for r in folded]
         U_f, ok_u = _rows_to_u(f_smis, tc_bz, tc_px, tc_ml)
         valid_f = [folded[i] for i in ok_u]
@@ -1255,12 +1257,15 @@ def run_v3_arm(
             flush=True,
         )
 
+    def _pick_top5(rows_sub: list[dict]) -> list[dict]:
+        rows_s = sorted(rows_sub, key=lambda x: -x["J"])
+        if diverse_top5:
+            from v2_iter15_protenix_wide_active import select_diverse_top5
+            return select_diverse_top5(rows_s, tanimoto_cap=0.70)
+        return rows_s[:5]
+
     gen_rows = sorted([r for r in folded if r["round"] >= 1], key=lambda x: -x["J"])
-    if diverse_top5:
-        from v2_iter15_protenix_wide_active import select_diverse_top5
-        top5 = select_diverse_top5(gen_rows, tanimoto_cap=0.70)
-    else:
-        top5 = gen_rows[:5]
+    top5 = _pick_top5(gen_rows)
     panel_entries = []
     for i, r in enumerate(top5):
         e = dict(r)
@@ -1269,6 +1274,17 @@ def run_v3_arm(
         e["role"] = arm_label
         e["name"] = f"{target}_{arm_label}_top{i+1}"
         panel_entries.append(e)
+    for sr in snap_rounds:
+        if sr < arm_rounds:
+            sub_sr = [r for r in folded if 1 <= r["round"] <= sr]
+            s_label = f"{arm_label}_atR{sr}"
+            for i, r in enumerate(_pick_top5(sub_sr)):
+                e = dict(r)
+                e["target"] = target
+                e["arm"] = s_label
+                e["role"] = s_label
+                e["name"] = f"{target}_{s_label}_top{i+1}"
+                panel_entries.append(e)
 
     summary = {
         "arm": arm_label,
