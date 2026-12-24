@@ -924,6 +924,36 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
+        if dm == "cond_gauss":
+            # 100% pure training-free, bank-free, softmax-free analytical Conditional-Gaussian posterior sampling!
+            assert self.bridge_type == "knee_cca", "cond_gauss requires knee_cca"
+            X_q = self.u_to_xspace(U_opt)
+            Z_cg1 = self.kcca.cond_gauss_coati(X_q, beta=0.65).float()
+            Z_cg2 = self.kcca.cond_gauss_coati(X_q, beta=0.85).float()
+            Z_cg3 = self.kcca.cond_gauss_coati(X_q, beta=1.00).float()
+            Z_cg4 = self.kcca.cond_gauss_coati(X_q, beta=0.85).float() + 0.30 * dZ_chem_raw
+            Z_props = _combine_blocks([Z_cg1, Z_cg2, Z_cg3, Z_cg4])
+            return Z_props, {
+                "rel_norm_cg085": round(float(Z_cg2.norm(dim=1).mean().item() / r0_shell), 3),
+                "rel_norm_cg100": round(float(Z_cg3.norm(dim=1).mean().item() / r0_shell), 3),
+                "bank_free": True,
+            }
+
+        if dm == "lead_kalman":
+            # 100% pure training-free, bank-free, softmax-free Bayes-Kalman anchored on folded leads Z_anc!
+            assert self.bridge_type == "knee_cca", "lead_kalman requires knee_cca"
+            X_q = self.u_to_xspace(U_opt)
+            Z_lk1 = self.kcca.lead_kalman_coati(X_q, Z_anc_r, h=0.35).float()
+            Z_lk2 = self.kcca.lead_kalman_coati(X_q, Z_anc_r, h=0.60).float()
+            Z_lk3 = self.kcca.lead_kalman_coati(X_q, Z_anc_r, h=0.90).float()
+            Z_lk4 = Z_lk2 + 0.30 * dZ_chem_raw
+            Z_props = _combine_blocks([Z_lk1, Z_lk2, Z_lk3, Z_lk4])
+            return Z_props, {
+                "rel_norm_lk060": round(float(Z_lk2.norm(dim=1).mean().item() / r0_shell), 3),
+                "rel_norm_lk090": round(float(Z_lk3.norm(dim=1).mean().item() / r0_shell), 3),
+                "bank_free": True,
+            }
+
         if dm in ("bank_kalman_match", "bank_kalman_top16", "bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft", "bank_kalman_fullsoft_div", "bank_kalman_own"):
             X_q = None if self.bridge_type == "stacked_cca" else self.u_to_xspace(U_opt)
             is_div = dm in ("bank_kalman_div16", "hybrid_kalman_div16", "bank_kalman_fullsoft_div")

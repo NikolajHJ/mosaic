@@ -623,6 +623,18 @@ class KneeCCA:
         T_bw_y = _bw_transport_matrix(C_oof, eye_y, reg_src=reg_s, reg_tgt=1e-4)
         self.T_bw_y = (0.15 * eye_y + 0.85 * T_bw_y).float()
 
+        # Precompute exact 5-fold OOF conditional residual covariance factor L_res_y [ky, ky]
+        # for bank-free analytical Conditional-Gaussian posterior sampling: E[Y|X] + beta * eps @ L_res_y
+        E_oof = (B - self.mu_b) - Y_oof
+        E_oof_c = E_oof - E_oof.mean(0, keepdim=True)
+        C_res = (E_oof_c.T @ E_oof_c) / float(max(n - 1, 1))
+        C_res = 0.5 * (C_res + C_res.T)
+        reg_r = min(0.25, float(ky) / float(ky + n))
+        C_res_s = (1.0 - reg_r) * C_res + reg_r * torch.diag(C_res.diagonal().clamp_min(1e-6))
+        er, Vr = torch.linalg.eigh(0.5 * (C_res_s + C_res_s.T))
+        er = er.clamp_min(0.0)
+        self.L_res_y = ((Vr * er.sqrt()[None, :]) @ Vr.T).float()
+
         # Free heavy caches
         self._half_cache.clear()
         self._memo.clear()
@@ -865,6 +877,31 @@ class KneeCCA:
     @torch.no_grad()
     def predict_coati(self, X_sp: torch.Tensor, mode: str = "gain2") -> torch.Tensor:
         return self.y_space.unmap_single_view(self.predict_y_space(X_sp, mode=mode))
+
+    @torch.no_grad()
+    def cond_gauss_coati(self, X_sp: torch.Tensor, beta: float = 0.85) -> torch.Tensor:
+        """Exact closed-form OOF Conditional-Gaussian posterior sample: E[Y|X] + beta * eps @ L_res_y (zero bank!)."""
+        dev = X_sp.device
+        y_mean = self.predict_y_space(X_sp, mode="mean")
+        L = self.L_res_y.to(dev)
+        y_samp = y_mean + float(beta) * (torch.randn_like(y_mean) @ L)
+        return self.y_space.unmap_single_view(y_samp)
+
+    @torch.no_grad()
+    def lead_kalman_coati(self, X_sp: torch.Tensor, Z_anc_raw: torch.Tensor, h: float = 0.45) -> torch.Tensor:
+        """Exact closed-form Bayes-Kalman update anchored on folded lead Z_anc_raw (zero external bank!)."""
+        dev = X_sp.device
+        mu_a = self.mu_a.float().to(dev)
+        mu_b = self.mu_b.float().to(dev)
+        P = self.P.to(dev)
+        Q = self.Q.to(dev)
+        r = self.r.to(dev)
+        s0 = self.y_space.transform([Z_anc_raw.to(self.y_space.axes.device)], apply_fresh=False).to(dev, torch.float32)
+        u_x = (X_sp.float() - mu_a) @ P
+        v_s0 = (s0 - mu_b) @ Q
+        K_h = self._kalman_step_matrix(Q, r, float(h), tau=1.0).to(dev)
+        y_out = s0 + (u_x - r[None, :] * v_s0) @ K_h
+        return self.y_space.unmap_single_view(y_out)
 
     @torch.no_grad()
     def operator_spectral_norm(self, mode: str = "gain2") -> float:
@@ -1481,6 +1518,31 @@ class AddedPriorFusion:
     @torch.no_grad()
     def predict_coati(self, X_sp: torch.Tensor, mode: str = "gain2") -> torch.Tensor:
         return self.y_space.unmap_single_view(self.predict_y_space(X_sp, mode=mode))
+
+    @torch.no_grad()
+    def cond_gauss_coati(self, X_sp: torch.Tensor, beta: float = 0.85) -> torch.Tensor:
+        """Exact closed-form OOF Conditional-Gaussian posterior sample: E[Y|X] + beta * eps @ L_res_y (zero bank!)."""
+        dev = X_sp.device
+        y_mean = self.predict_y_space(X_sp, mode="mean")
+        L = self.L_res_y.to(dev)
+        y_samp = y_mean + float(beta) * (torch.randn_like(y_mean) @ L)
+        return self.y_space.unmap_single_view(y_samp)
+
+    @torch.no_grad()
+    def lead_kalman_coati(self, X_sp: torch.Tensor, Z_anc_raw: torch.Tensor, h: float = 0.45) -> torch.Tensor:
+        """Exact closed-form Bayes-Kalman update anchored on folded lead Z_anc_raw (zero external bank!)."""
+        dev = X_sp.device
+        mu_a = self.mu_a.float().to(dev)
+        mu_b = self.mu_b.float().to(dev)
+        P = self.P.to(dev)
+        Q = self.Q.to(dev)
+        r = self.r.to(dev)
+        s0 = self.y_space.transform([Z_anc_raw.to(self.y_space.axes.device)], apply_fresh=False).to(dev, torch.float32)
+        u_x = (X_sp.float() - mu_a) @ P
+        v_s0 = (s0 - mu_b) @ Q
+        K_h = self._kalman_step_matrix(Q, r, float(h), tau=1.0).to(dev)
+        y_out = s0 + (u_x - r[None, :] * v_s0) @ K_h
+        return self.y_space.unmap_single_view(y_out)
 
     @torch.no_grad()
     def bank_kalman_coati(
