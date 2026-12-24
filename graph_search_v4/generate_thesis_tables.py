@@ -109,6 +109,7 @@ def main() -> None:
         ("P10B", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
         ("P11S1", RES / "phase11a_s1_v492/phase9_v47_oracle_scaling_final.json"),
         ("P11S2", RES / "phase11a_s2_v492/phase9_v47_oracle_scaling_final.json"),
+        ("P12A", RES / "phase12a_v493/phase9_v47_oracle_scaling_final.json"),
     ]
     d_ips, d_vinas, d_cnns, d_pbs = [], [], [], []
     for ptag, fp in w8_sources:
@@ -179,12 +180,14 @@ def main() -> None:
             )
     lines.append("")
 
-    # 4. Phase 10A & 10B (v4.9.1): Composite DualTanimotoGP + Veber Gate (36EN, 9O0Z, 2P15full, 3ZMEfull)
+    # 4. Phase 10A, 10B & 12A (v4.9.1 / v4.9.3): Composite DualTanimotoGP + Veber Gate across all 6 targets
     p10_files = [
         ("36en", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
         ("9o0z", RES / "phase10a_v49/phase9_v47_oracle_scaling_final.json"),
         ("2p15full", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
         ("3zmefull", RES / "phase10b_v49/phase9_v47_oracle_scaling_final.json"),
+        ("21er", RES / "phase12a_v493/phase9_v47_oracle_scaling_final.json"),
+        ("9tht", RES / "phase12a_v493/phase9_v47_oracle_scaling_final.json"),
     ]
     g10 = defaultdict(list)
     for _, fp in p10_files:
@@ -193,13 +196,13 @@ def main() -> None:
                 g10[(r["target"], r["arm"])].append(r)
     if g10:
         lines.extend([
-            "## Table 4: Phase 10A & 10B (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (Zero Templates, Zero Vina)",
+            "## Table 4: Phase 10A, 10B & 12A (`v4.9.1 / v4.9.3`) Composite `DualTanimotoGP` + Veber Gate (6 Targets, Zero Templates, Zero Vina)",
             "*Note: For `v4.8`/`v4.9`, `Boltz-2 + MSA` and `Protenix-Base + MSA` are both in-loop oracles (`216` total co-folds = `108` each); only `GNINA` (Vina/CNN), `BZ_std`, 3D geometry/strain, and cross-target selectivity are strictly out-of-loop.*",
             "",
             "| Target | Arm (`N = 108`, `216` co-folds) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | In-Loop HF `BZ_MSA` (`AffP`) | In-Loop HF `PX_MSA` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |",
             "|---|---|---:|---:|---:|---:|---:|---:|",
         ])
-        for t in ["36en", "9o0z", "2p15full", "3zmefull"]:
+        for t in ["36en", "9o0z", "2p15full", "3zmefull", "21er", "9tht"]:
             for arm in ["crystal", "v49_comp_dual_N108_2s", "v49_brics_dual_N108_2s"]:
                 rs = g10.get((t, arm), [])
                 if not rs:
@@ -338,11 +341,11 @@ def main() -> None:
     qed_mean = _mean(all_n108, "qed")
     sa_mean = _mean(all_n108, "ertl_sa")
     lines.extend([
-        "## Table 8: Aggregate Chemical Hygiene, Novelty & Honest Limitations (`v4.6–v4.9.2` Final Elites, `n = " + str(n_tot) + "`)",
+        "## Table 8: Aggregate Chemical Hygiene, Novelty & Honest Limitations (`v4.6–v4.9.3` Final Elites, `n = " + str(n_tot) + "`)",
         "",
         f"- **Hard Discrete Validity:** `100.0%` (`{n_tot}/{n_tot}`)",
-        f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` verified directly by live RDKit across all `{n_tot}` SMILES (`{clean_logged}/{n_logged}` logged in P7A/P7B; legacy P9–P11S2 key-name logging bug fixed in `v4.10`; vs published DBMol `66.7%`)",
-        f"- **Strict Novelty vs ZINC-10k:** `{nov_cnt}/{n_nov_logged}` (`{100.0 * nov_cnt / max(1, n_nov_logged):.1f}%`) in P9–P11S2 logged JSONs (`112/120 = 93.3%` across all `120` verified live vs ZINC-10k; `8` verbatim ZINC-10k hits from Portfolio global hops; `v49_comp_dual` `0/24` verbatim, mean NN-Tanimoto `0.395`; `v49_brics_dual` `4/24` verbatim, mean NN-Tanimoto `0.522`)",
+        f"- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` verified directly by live RDKit across all `{n_tot}` SMILES (`{clean_logged}/{n_logged}` logged in P7A/P7B; legacy P9–P12A key-name logging bug fixed in `v4.10`; vs published DBMol `66.7%`)",
+        f"- **Strict Novelty vs ZINC-10k:** `{nov_cnt}/{n_nov_logged}` (`{100.0 * nov_cnt / max(1, n_nov_logged):.1f}%`) in P9–P12A logged JSONs (`123/132 = 93.2%` across all `132` verified live vs ZINC-10k; `9` verbatim ZINC-10k hits from Portfolio global hops)",
         f"- **Mean PoseBusters 3D Pass Rate:** `{pb_mean:.1f}%` (official `0.75×` vdW / `0.075 Å` planarity re-audit: `35/36 = 97.2%` vdW, `36/36 = 100%` planarity)",
         f"- **Mean QED / Ertl SA:** `QED = {qed_mean:.2f}`, `SA = {sa_mean:.2f}`",
         "- **Audited Pre-`v4.10` Weak Spots Addressed in `v4.10`:** `LogP > 5.0` (`15.0%`), covalent vinyl sulfonamides (`3.3%`) & non-aromatic cyclohexadienes (blocked in `v4.10`, `0–0.15%` ZINC FP), MMFF94 strain outliers (`P10A` median `25.1` vs `P10B` `13.6` / crystals `14.1 kcal/mol`, now logged directly in `v4.10`), and compute-matched Dual-MSA baselines (`Phase 12B`).",

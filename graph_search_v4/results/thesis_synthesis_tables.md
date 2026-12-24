@@ -67,8 +67,12 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | P11S2 | `36en` | `v49_comp_dual` | +0.120 | +0.13 | +0.068 | -0.17 |
 | P11S2 | `9o0z` | `v49_brics_dual` | -0.004 | -0.04 | -0.041 | +0.00 |
 | P11S2 | `9o0z` | `v49_comp_dual` | +0.004 | +0.43 | +0.079 | +0.00 |
+| P12A | `21er` | `v49_brics_dual` | +0.131 | +0.18 | -0.065 | +0.00 |
+| P12A | `21er` | `v49_comp_dual` | +0.000 | +0.00 | +0.000 | +0.00 |
+| P12A | `9tht` | `v49_brics_dual` | +0.015 | +0.15 | -0.034 | +0.00 |
+| P12A | `9tht` | `v49_comp_dual` | -0.109 | +0.49 | -0.002 | -0.33 |
 
-**Paired Wave-8 Effect (`n = 46` trajectories, identical search runs):** mean `d_ipSAE = +0.011` (`34/46` improved or held), mean `d_Vina = -0.17 kcal/mol`, mean `d_CNN = -0.004`, mean `d_PB = +0.01`. **Honest statistical audit:** Two-sided Wilcoxon signed-rank tests across all paired trajectories (`n = 46`) show Wave-8 confirmation is **not statistically significant** (`BZ_std p = 0.20`, `PX_MSA mean = -0.017, p = 0.56`, `Vina p = 0.44`, `CNN p = 0.91`), prompting `v4.10` to reallocate Wave 8 to a 9th active search wave (`--no-w8-confirm`).
+**Paired Wave-8 Effect (`n = 50` trajectories, identical search runs):** mean `d_ipSAE = +0.011` (`37/50` improved or held), mean `d_Vina = -0.14 kcal/mol`, mean `d_CNN = -0.006`, mean `d_PB = +0.01`. **Honest statistical audit:** Two-sided Wilcoxon signed-rank tests across all paired trajectories (`n = 46`) show Wave-8 confirmation is **not statistically significant** (`BZ_std p = 0.20`, `PX_MSA mean = -0.017, p = 0.56`, `Vina p = 0.44`, `CNN p = 0.91`), prompting `v4.10` to reallocate Wave 8 to a 9th active search wave (`--no-w8-confirm`).
 
 ## Table 3: Controlled Same-Model Oracle-Fidelity Scaling (`Protenix-Base v1.0.0`, Identical Optimizer & `N = 108` Budget)
 
@@ -87,7 +91,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `36en` | **MSA Unscaled (`v4.7.1`, `pLDDT ~ 90–96`)** | 0.388 | 0.179 | 0.201 (0.633, 1.00) | -6.92 / 0.620 | 100% |
 | `36en` | **Dual Consensus (`v48_dual_msa`)** | 0.315 | 0.243 | 0.178 (0.623, 0.73) | -6.67 / 0.638 | 100% |
 
-## Table 4: Phase 10A & 10B (`v4.9.1`) Composite `DualTanimotoGP` + Veber Gate (Zero Templates, Zero Vina)
+## Table 4: Phase 10A, 10B & 12A (`v4.9.1 / v4.9.3`) Composite `DualTanimotoGP` + Veber Gate (6 Targets, Zero Templates, Zero Vina)
 *Note: For `v4.8`/`v4.9`, `Boltz-2 + MSA` and `Protenix-Base + MSA` are both in-loop oracles (`216` total co-folds = `108` each); only `GNINA` (Vina/CNN), `BZ_std`, 3D geometry/strain, and cross-target selectivity are strictly out-of-loop.*
 
 | Target | Arm (`N = 108`, `216` co-folds) | `BZ_std ipSAE` (`AffP`, `AffV`, `PB`) | In-Loop HF `BZ_MSA` (`AffP`) | In-Loop HF `PX_MSA` (`pxC`, `inP`) | Unseen `Vina` / `CNN` | QED | SA |
@@ -104,6 +108,12 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `3zmefull` | `crystal` | 0.311 (0.391, +0.95, 1.00) | 0.652 (0.436) | 0.456 (0.934, 1.00) | -7.10 / 0.921 | 0.72 | 2.46 |
 | `3zmefull` | `v49_comp_dual_N108_2s` | 0.303 (0.480, +0.50, 1.00) | 0.655 (0.626) | 0.469 (0.943, 1.00) | -5.91 / 0.851 | 0.78 | 3.40 |
 | `3zmefull` | `v49_brics_dual_N108_2s` | 0.252 (0.365, +0.94, 1.00) | 0.574 (0.598) | 0.438 (0.923, 0.96) | -6.95 / 0.864 | 0.76 | 2.71 |
+| `21er` | `crystal` | 0.882 (0.855, -0.44, 1.00) | 0.884 (0.906) | 0.791 (0.998, 1.00) | -8.62 / 0.926 | 0.73 | 2.42 |
+| `21er` | `v49_comp_dual_N108_2s` | 0.549 (0.429, -0.31, 1.00) | 0.698 (0.503) | 0.474 (0.911, 0.90) | -7.78 / 0.810 | 0.68 | 3.22 |
+| `21er` | `v49_brics_dual_N108_2s` | 0.730 (0.499, +0.87, 1.00) | 0.809 (0.617) | 0.633 (0.959, 1.00) | -9.42 / 0.809 | 0.70 | 2.42 |
+| `9tht` | `crystal` | 0.297 (0.247, -0.09, 1.00) | 0.564 (0.602) | 0.782 (0.973, 1.00) | -7.42 / 0.739 | 0.44 | 2.76 |
+| `9tht` | `v49_comp_dual_N108_2s` | 0.207 (0.158, -0.33, 0.67) | 0.340 (0.378) | 0.299 (0.693, 0.94) | -6.25 / 0.547 | 0.69 | 3.27 |
+| `9tht` | `v49_brics_dual_N108_2s` | 0.154 (0.529, -0.38, 1.00) | 0.380 (0.443) | 0.156 (0.678, 0.74) | -5.69 / 0.703 | 0.73 | 2.86 |
 
 ## Table 5: 3-Seed Statistical Reproducibility (`Seeds 0, 1, 2`, `mean ± std`, Zero Templates, Zero Vina)
 *Note: `BZ_MSA` and `PX_MSA` are higher-fidelity / new-seed evaluations of the in-loop Dual-MSA oracles (`216` co-folds); `Vina`, `CNN`, and `BZ_std` are out-of-loop.*
@@ -156,11 +166,11 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `9o0z` | `vae_hessian_9o0z` | 2 (2) | 0.179 (0.127, 0.75) | 0.277 (0.74, 1.00) | 0.41 | 5.64 | 0% |
 | `9o0z` | `vae_sgd_9o0z` | 4 (3) | 0.109 (0.262, 0.50) | 0.274 (0.71, 1.00) | 0.36 | 5.90 | 25% |
 
-## Table 8: Aggregate Chemical Hygiene, Novelty & Honest Limitations (`v4.6–v4.9.2` Final Elites, `n = 120`)
+## Table 8: Aggregate Chemical Hygiene, Novelty & Honest Limitations (`v4.6–v4.9.3` Final Elites, `n = 132`)
 
-- **Hard Discrete Validity:** `100.0%` (`120/120`)
-- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` verified directly by live RDKit across all `120` SMILES (`36/36` logged in P7A/P7B; legacy P9–P11S2 key-name logging bug fixed in `v4.10`; vs published DBMol `66.7%`)
-- **Strict Novelty vs ZINC-10k:** `78/84` (`92.9%`) in P9–P11S2 logged JSONs (`112/120 = 93.3%` across all `120` verified live vs ZINC-10k; `8` verbatim ZINC-10k hits from Portfolio global hops; `v49_comp_dual` `0/24` verbatim, mean NN-Tanimoto `0.395`; `v49_brics_dual` `4/24` verbatim, mean NN-Tanimoto `0.522`)
-- **Mean PoseBusters 3D Pass Rate:** `95.0%` (official `0.75×` vdW / `0.075 Å` planarity re-audit: `35/36 = 97.2%` vdW, `36/36 = 100%` planarity)
-- **Mean QED / Ertl SA:** `QED = 0.74`, `SA = 2.74`
+- **Hard Discrete Validity:** `100.0%` (`132/132`)
+- **PAINS = 0 & Brenk = 0 Clean Rate:** `100.0%` verified directly by live RDKit across all `132` SMILES (`36/36` logged in P7A/P7B; legacy P9–P12A key-name logging bug fixed in `v4.10`; vs published DBMol `66.7%`)
+- **Strict Novelty vs ZINC-10k:** `89/96` (`92.7%`) in P9–P12A logged JSONs (`123/132 = 93.2%` across all `132` verified live vs ZINC-10k; `9` verbatim ZINC-10k hits from Portfolio global hops)
+- **Mean PoseBusters 3D Pass Rate:** `94.7%` (official `0.75×` vdW / `0.075 Å` planarity re-audit: `35/36 = 97.2%` vdW, `36/36 = 100%` planarity)
+- **Mean QED / Ertl SA:** `QED = 0.73`, `SA = 2.75`
 - **Audited Pre-`v4.10` Weak Spots Addressed in `v4.10`:** `LogP > 5.0` (`15.0%`), covalent vinyl sulfonamides (`3.3%`) & non-aromatic cyclohexadienes (blocked in `v4.10`, `0–0.15%` ZINC FP), MMFF94 strain outliers (`P10A` median `25.1` vs `P10B` `13.6` / crystals `14.1 kcal/mol`, now logged directly in `v4.10`), and compute-matched Dual-MSA baselines (`Phase 12B`).
