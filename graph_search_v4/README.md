@@ -508,3 +508,24 @@ Source: [phase13_v411_pareto/phase9_v47_oracle_scaling_final.json](results/phase
 **Key Phase 13 Scientific Findings:**
 1. **Pareto Breeding + LOO-Adaptive `DualGP` Completely Cured `36EN`'s Stall (`2.87×` `BZ_MSA`) & Beat the `9THT` Crystal:** On `36EN`, `v411_pareto_comp` jumped `BZ_MSA` from `0.143 -> 0.411` (`3/3` elites inside Switch-II in both models, `100% PB75`, `2.18 Å` mean 3D convergence, `r3 = 0.83 Å, J = 0.86`), though `v410_1gp_dual` still held higher `AffP` (`0.364 vs 0.131`), `PX_MSA` (`0.344 vs 0.155`), and `Vina/CNN`. On `9THT`, `v411_pareto_comp` beat the 2026 crystal on both `BZ_std` (`0.413 vs 0.250`, `+65%`) and `BZ_MSA` (`0.571 vs 0.556`, `r1 = 0.676` at `0.58 Å, J = 0.91`), with zero gem-haloalcohol artifacts.
 2. **Pure BRICS `2.29×` `PX_MSA` Breakthrough on `9THT`:** `v411_pareto_brics` doubled `9THT` pure-BRICS `PX_MSA` over Phase 12A (`0.156 -> 0.358`, `3/3` in-pocket in both models, `inP = 0.98 / 0.99`, `r1 = 0.73 Å`, `r2` unseen `Vina = -8.23` beating crystal `-7.42`, `r3 BZ_MSA = 0.562 > crystal`, `100%` novel, `0` stereocenters).
+
+---
+
+## Phase 13B & 13C (`v4.11`): Unconfounded 6-Arm Showdown on `21ER` (Hsp90α) & `4/4` Compute-Matched `Vina-500 -> Top-108` Sweep
+Sources: [phase13b_v411_21er/phase9_v47_oracle_scaling_final.json](results/phase13b_v411_21er/phase9_v47_oracle_scaling_final.json), [phase13c_vina_21er_9tht/phase12b_vina_dual_v410_final.json](results/phase13c_vina_21er_9tht/phase12b_vina_dual_v410_final.json) (all arms at identical `N = 108` / `216` Dual-MSA co-folds, `--no-w8-confirm`, `0/0` PAINS/Brenk logged).
+
+| Arm (`21ER`, `N = 108`, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`21ER`, 2026) | 0.880 | 0.882 (`0.907`, -0.61) | 0.791 (`1.00`, 1.00) | 1.00 | 10.5 | 0.07 Å (`1.00`) | -8.62 / 0.926 | 0.73 / 2.42 | – |
+| Peer `Stitching` (`JointTangentAPTS` / `COATI`) | – | 0.625–0.719 (`0.43–0.52`, –) | 0.507–0.585 (`0.81–0.84`, 0.89–1.00) | 1.00 | – | – | – | 0.45 / 3.50 | – |
+| `vina500_dual_v410` (`+500` Vina + `216` folds) | 0.401 | 0.647 (`0.271`, +0.04) | 0.505 (`0.88`, 0.81) | 1.00 | 27.1 | – | -8.97 / 0.769 | 0.66 / 2.67 | 0% |
+| `molpal_dual_v410` (Library-Only GP-BO) | 0.596 | 0.599 (`0.597`, +0.08) | 0.428 (`0.86`, 0.92) | 1.00 | 16.3 | 1.63 Å (`0.81`) | -7.85 / 0.867 | 0.77 / 2.53 | 0% |
+| `ga_dual_v410` (Zero-GP Graph-GA) | 0.544 | 0.587 (`0.581`, -0.21) | 0.564 (`0.93`, 0.95) | 0.83 | 32.7 | 1.88 Å (`0.74`) | -9.14 / 0.712 | 0.69 / 3.25 | 100% |
+| `v411_pareto_comp` (Hybrid + `DualGP`) | 0.618 | 0.677 (`0.399`, **-0.97**) | 0.633 (`0.97`, **1.00**) | 1.00 | **59.9** | 1.77 Å (`r3=0.16Å`) | -9.33 / 0.814 | 0.73 / 3.41 | 100% |
+| **`v410_1gp_dual` (Hybrid + BRICS + `1-GP`)** | **0.715** | **0.731** (`0.649`, **-0.83**) | 0.528 (`0.93`, **1.00**) | **1.00** | 30.8 | **0.78 Å** (**`r3=0.20Å, J=0.93`**) | **-9.45** / **0.896** | 0.67 / 3.37 | **100%** |
+| **`v411_pareto_brics` (Pure BRICS)** | 0.628 | 0.693 (**`0.656`**, -0.30) | **0.681** (**`0.98`**, **1.00**) | **1.00** | **9.7** | 3.05 Å (`r1=1.75Å`) | -7.02 / 0.833 | **0.86** / **2.27** | 67% |
+
+**Key Phase 13B & 13C Scientific Findings:**
+1. **`4/4` Unconfounded Sweep vs Compute-Matched `Vina-500 -> Top-108` & `3/3` Sweep vs `MolPAL-GP` / `Graph-GA`:** On `21ER`, `v410_1gp_dual` (`1-GP`) beat compute-matched `Vina-500`, `MolPAL-GP`, `Graph-GA`, AND peer `Stitching` (`BZ_MSA 0.731`, `AffP 0.649`, `AffV -0.83` beating crystal `-0.61`, unseen `Vina -9.45` beating crystal `-8.62` and `Vina-500` `-8.97`, unseen `CNN 0.896`, **`0.78 Å`** mean 3D convergence, `100%` novel). On `9THT`, compute-matched `Vina-500 -> Top-108` scored `BZ_MSA 0.307, PX_MSA 0.231, Vina -6.59` — swept by both `v411_pareto_comp` (`0.571 / 0.299`) and pure BRICS `v411_pareto_brics` (`0.455 / 0.358 / -6.70`).
+2. **Occam's Razor Confirmed (`3/3` Targets for `1-GP` Over `DualGP`):** Simple exact `TanimotoGP` (`v410_1gp_dual`) beat factorized `DualTanimotoGP` in hybrid search across `36EN`, `9O0Z`, and `21ER`, avoiding under-exploration caused by ignoring positive residual covariance between Boltz-2 and Protenix.
+3. **`MMFF94` Strain Audit Exposes Why Pure BRICS Outperforms Atom Mutations in 3D Chemistry:** Pure reaction-constrained `v411_pareto_brics` discovered clinical-style dichlorophenol Hsp90α binders achieving **`PX_MSA = 0.681`** (`+16%` over best peer `Stitching`, `r2 = 0.794 > crystal 0.791`), `QED = 0.86`, `SA = 2.27`, and **`MMFF94 ΔE = 9.7 kcal/mol`** (lower than crystal `10.5 kcal/mol` and **`6×` lower than `v411_pareto_comp`'s `59.9 kcal/mol`**, whose atom mutations created strained non-aromatic 7/8-membered multi-double-bond rings).
