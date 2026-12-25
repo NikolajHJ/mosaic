@@ -58,6 +58,9 @@ DEFAULT_RESULT_SPECS = [
     ("S0", "36en", "phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json"),
     ("S0", "36en", "phase20c_v414_36en_n432/phase9_v47_oracle_scaling_final.json"),
     ("S0", "4zzn", "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json"),
+    # Phase 22A (v4.15 in-loop Co-Folded GNINA on 9O0Z & 36EN)
+    ("S0", "9o0z", "phase22a_9o0z_s0_cfgnina/phase22_v415_final.json"),
+    ("S0", "36en", "phase22a_36en_s0_cfgnina/phase22_v415_final.json"),
 ]
 
 CANONICAL_ARM_MAP = {
@@ -70,6 +73,7 @@ CANONICAL_ARM_MAP = {
     "v414_medchem_brics_N216_1s": "MedChem-BRICS-2x",
     "v414_medchem_brics_N324_1s": "MedChem-BRICS-3x",
     "v414_medchem_brics_N432_1s": "MedChem-BRICS-4x",
+    "v415_bz_px_cfgnina": "v415_cfGNINA",
 }
 
 
@@ -135,13 +139,14 @@ def _index_existing_structures(root_dir: Path, targets: set[str]) -> tuple[dict[
     for pdir in sorted(root_dir.glob("phase*")):
         if not pdir.is_dir():
             continue
-        bz_dir = pdir / "heldout_bz_msa"
-        if bz_dir.exists():
-            for p in bz_dir.rglob("*_model_0.pdb"):
-                cid = p.name.replace("_model_0.pdb", "")
-                if cid not in bz_map:
-                    bz_map[cid] = p
-        for px_dir in pdir.glob("heldout_px_msa_c*"):
+        for sub_bz in ("heldout_bz_msa", "eval_bz_msa"):
+            bz_dir = pdir / sub_bz
+            if bz_dir.exists():
+                for p in bz_dir.rglob("*_model_0.pdb"):
+                    cid = p.name.replace("_model_0.pdb", "")
+                    if cid not in bz_map:
+                        bz_map[cid] = p
+        for px_dir in list(pdir.glob("heldout_px_msa_c*")) + ([pdir / "eval_px_msa"] if (pdir / "eval_px_msa").exists() else []):
             for p in px_dir.rglob("*_sample_0.cif"):
                 nm = p.name.replace("_sample_0.cif", "")
                 if nm not in px_map:
@@ -316,7 +321,7 @@ def _save_report(
         print(f"\n================ PHASE 21 UNSEEN JUDGE SUMMARY: {args.model.upper()} ================", flush=True)
         for t in sorted(summary.keys()):
             print(f"\n--- {t.upper()} (crystal anchor {ip_key}={cryst_anchor.get(t)}) ---", flush=True)
-            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x", "MedChem-BRICS-3x", "MedChem-BRICS-4x"):
+            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x", "MedChem-BRICS-3x", "MedChem-BRICS-4x", "v415_cfGNINA"):
                 s = summary[t].get(p)
                 if not s:
                     continue
