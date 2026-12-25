@@ -371,7 +371,7 @@ def main() -> None:
                         g12b[(r["target"], r["arm"])].append(r)
     if g12b:
         lines.extend([
-            "## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10` / `v4.11`, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)",
+            "## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10`–`v4.12`, All 4 `2026-12-16` Targets, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)",
             "",
             "| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
             "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",

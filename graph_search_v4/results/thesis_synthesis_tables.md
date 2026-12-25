@@ -175,7 +175,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 - **Mean QED / Ertl SA:** `QED = 0.73`, `SA = 2.75`
 - **Audited Pre-`v4.10` Weak Spots Addressed in `v4.10`:** `LogP > 5.0` (`15.0%`), covalent vinyl sulfonamides (`3.3%`) & non-aromatic cyclohexadienes (blocked in `v4.10`, `0–0.15%` ZINC FP), MMFF94 strain outliers (`P10A` median `25.1` vs `P10B` `13.6` / crystals `14.1 kcal/mol`, now logged directly in `v4.10`), and compute-matched Dual-MSA baselines (`Phase 12B`).
 
-## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10` / `v4.11`, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)
+## Table 9: Unconfounded Compute- & Oracle-Matched Benchmarks (`v4.10`–`v4.12`, All 4 `2026-12-16` Targets, Identical `N = 108` / `216` Co-Folds, Official `PB75` & `MMFF94` Strain)
 
 | Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -204,5 +204,9 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `21er` | `v411_pareto_brics_N108_1s` | 0.628 | 0.693 (0.656, 0.98) | 0.681 (0.98, 1.00) | 1.00 | 9.7 | -7.02 / 0.833 | 0.86 / 2.27 | 67% |
 | `9tht` | `crystal` | 0.250 | 0.556 (0.575, 0.98) | 0.782 (0.97, 1.00) | 1.00 | 24.5 | -7.42 / 0.739 | 0.44 / 2.76 | – |
 | `9tht` | `vina500_dual_v410_N108` | 0.115 | 0.307 (0.362, 0.78) | 0.231 (0.66, 0.98) | 0.67 | 22.6 | -6.59 / 0.736 | 0.70 / 2.84 | 0% |
+| `9tht` | `molpal_dual_v410_N108_1s` | 0.112 | 0.078 (0.187, 0.43) | 0.131 (0.54, 0.95) | 0.83 | 17.3 | -5.21 / 0.724 | 0.83 / 2.63 | 0% |
+| `9tht` | `ga_dual_v410_N108_1s` | 0.114 | 0.152 (0.266, 0.43) | 0.243 (0.61, 0.86) | 1.00 | 25.2 | -6.43 / 0.507 | 0.54 / 3.01 | 67% |
+| `9tht` | `v410_1gp_dual_N108_1s` | 0.490 | 0.629 (0.324, 0.91) | 0.300 (0.71, 0.93) | 0.67 | 27.5 | -6.01 / 0.570 | 0.70 / 3.21 | 100% |
 | `9tht` | `v411_pareto_comp_N108_1s` | 0.413 | 0.571 (0.342, 0.97) | 0.299 (0.54, 0.67) | 0.67 | 27.0 | -5.70 / 0.558 | 0.66 / 3.37 | 100% |
 | `9tht` | `v411_pareto_brics_N108_1s` | 0.242 | 0.455 (0.307, 0.98) | 0.358 (0.80, 0.99) | 0.83 | 33.9 | -6.70 / 0.592 | 0.62 / 3.02 | 100% |
+| `9tht` | `v412_brics_1gp_N108_1s` | 0.171 | 0.463 (0.212, 0.93) | 0.181 (0.58, 0.93) | 0.83 | 23.5 | -5.72 / 0.759 | 0.79 / 2.59 | 100% |
