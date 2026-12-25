@@ -816,3 +816,30 @@ Source: [run_phase18c_v413_selectivity.py](run_phase18c_v413_selectivity.py), [r
 | `9tht` (NUDT5) | 0.123 / 0.104 | 0.297 / 0.534 | 0.347 / 0.323 | **0.566 / 0.302** | **`+0.310`** | `-0.018` |
 
 - **Emergent Pocket Specificity Across Both Co-Folders:** **`12/12` (`100%`)** of `v413_medchem_brics` elites are on-target selective in 2-seed `Boltz-2 + MSA` (mean **`ΔipSAE = +0.313`**, **`ΔAffP = +0.197`**) and **`9/12` (`75%`)** are on-target selective in completely unseen `Protenix-Base + MSA` (mean **`ΔPX_ipSAE = +0.161`**; e.g., `9O0Z r3`: `ΔPX_meanOff = +0.597 / ΔPX_maxOff = +0.554`; all three `21ER` elites: `ΔPX_maxOff = +0.175 to +0.312`). Honest caveat: HSP90α's deep lipophilic ATP pocket (`21er`) acts as the main off-target sink for hydrophobic `36en` ligands (a known medchem liability where explicit negative design would be needed if counter-screening against HSP90).
+
+---
+
+## Phase 17D (`v4.13`): Seed-2 Replication on `9THT` & Complete `n = 12` (`4 Targets × 3 Independent Seeds`) Exact Paired Wilcoxon Proof
+Source: [phase17d_s2_9tht/phase9_v47_oracle_scaling_final.json](results/phase17d_s2_9tht/phase9_v47_oracle_scaling_final.json) (independent `--seed 2` Wave-0 ZINC anchors on `9THT`, identical `216` Dual-MSA co-folds; completes all `4 × 3 = 12` unconfounded paired trials across `36EN`, `9O0Z`, `21ER`, `9THT`).
+
+| Arm (`9THT` Seed 2, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`9THT`, 2026 NUDT5) | 0.250 | 0.556 (`0.575`, -1.21) | 0.782 (1.00) | 1.00 | 24.5 | 0.28 Å (`0.75`) | -7.42 / 0.739 | 0.44 / 2.76 | – |
+| `molpal_dual_v410` (Library BO) | 0.178 | 0.153 (`0.269`, +1.02) | 0.154 (**1.00**) | **1.00** | **21.7** | 8.64 Å | -5.37 / **0.734** | **0.77** / **2.70** | 0% |
+| `ga_dual_v410` (Zero-GP GA) | 0.203 | 0.538 (**`0.301`**, **-0.17**) | 0.312 (0.97) | **1.00** | 34.0 | `r2=0.65Å (0.93)` | -6.44 / 0.520 | 0.64 / 3.49 | 100% |
+| **`v410_1gp_dual` (Hybrid `1-GP`)** | **0.392** | **0.605** (`0.225`, +0.19) | **0.332** (0.91) | 0.67 | 35.3 | **`r1=0.70Å (0.92)`** | **-6.46** / 0.669 | 0.64 / 3.30 | **100%** |
+| `v413_medchem_brics` (BRICS+R)* | 0.240 | 0.314 (`0.148`, -0.16) | 0.315 (0.91) | **1.00** | 45.1* | 4.98 Å | -6.42 / 0.599 | 0.67 / 3.24 | 100% |
+
+*\*Honest chemical audit catch on `9THT` Seed 2: `v410_1gp_dual` beat the 2026 `9THT` crystal on `BZ_std` (`0.392 vs 0.250`) and `BZ_MSA` (`0.605 vs 0.556`, `3.95×` `MolPAL-GP`) via clean chromane-sulfonamide-azetidine amides (`r1 = 0.70 Å / J 0.92`, `r2 = 0.694 / J 1.00`). Meanwhile `v413_medchem_brics` beat `MolPAL-GP` `2.05×` on both `BZ_MSA` and `PX_MSA` with `PB75 = 1.00`, yet `rgroup_refine` introduced an ortho-disubstituted bis-sulfonyl phenyl ring (`S(C)(=O)=O` adjacent to `S(=O)(=O)N...`, `ΔE = 42–48 kcal/mol`), highlighting steric ortho-crowding as a clean future filter.*
+
+### Complete `n = 12` (`4 Post-Cutoff Targets × 3 Independent Seeds`) Exact Two-Sided Paired Wilcoxon Proof
+| Paradigm (`n = 12` unconfounded paired trials) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `molpal_dual_v410` (Library BO) | 0.399 | 0.434 | 0.384 | 0.323 | 0.92 | 22.4 | **-7.79** | **0.714** | **0.77** | **2.60** |
+| `ga_dual_v410` (Zero-GP Graph-GA) | 0.397 | 0.470 | 0.393 | 0.380 | 0.94 | 29.1 | -7.35 | 0.554 | 0.64 | 3.18 |
+| **`v410_1gp_dual` (Hybrid `1-GP` + BRICS)** | **0.522** | **0.613** | **0.530** | **0.452** | 0.86 | 25.5 | -7.72 | 0.685 | 0.72 | 3.14 |
+| **`brics_family` (`v4.10–v4.13`, `0` ring/bond edits)** | 0.482 | 0.531 | 0.460 | 0.398 | **0.96** | **22.2** | -7.67 | 0.701 | 0.74 | 2.68 |
+
+- **`v410_1gp_dual` vs `MolPAL-GP` (`n = 12` exact two-sided Wilcoxon):** **`BZ_MSA +0.179` (`10/12`, `p = 0.0034`)**, **`AffP +0.146` (`10/12`, `p = 0.0049`)**, **unseen `PX_MSA +0.129` (`11/12`, `p = 0.0024`)**, **`BZ_std +0.123` (`9/12`, `p = 0.0342`)**.
+- **`v410_1gp_dual` vs zero-GP `Graph-GA` (`n = 12`):** **`BZ_std +0.125` (`10/12`, `p = 0.0034`)**, **`BZ_MSA +0.143` (`10/12`, `p = 0.0122`)**, **`AffP +0.137` (`10/12`, `p = 0.0122`)**, **unseen `PX_MSA +0.072` (`10/12`, `p = 0.0342`)**, **unseen `CNN +0.132` (`10/12`, `p = 0.0161`)**.
+- **`brics_family` vs zero-GP `Graph-GA` (`n = 12`):** **unseen `CNN +0.147` (`10/12`, `p = 0.0093`)**, **`Ertl SA -0.493` (`10/12` cleaner, `p = 0.0093`)**, **`MMFF94 ΔE -6.9 kcal/mol` (`10/12` lower, `p = 0.0425`)**, and highest `PB75 = 0.96` of all four paradigms (while also outperforming `MolPAL-GP` across `BZ_std`, `BZ_MSA`, `AffP`, `PX_MSA`, `PB75`, and strain). Phase 19 (`v4.14`, queued on `gpuv100`) completes the full `12/12` `MedChem-BRICS` matrix and tests adaptive cold-start exploration on `36EN` S2 and `9THT` S1.

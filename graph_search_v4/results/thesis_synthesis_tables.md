@@ -276,7 +276,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | **MEAN** | 4/4 | **`v413_medchem_brics` 4-TARGET MEAN** | 0.504 | **0.637** (0.481, 0.95) | **0.419** (0.78, **1.00**) | 0.83 | **18.3** | -8.50 / 0.644 | 0.68 / 2.68 | 100% |
 | **MEAN** | 4/4 | **`v413_1gp_clean` 4-TARGET MEAN** | 0.526 | **0.635** (0.582, 0.92) | **0.436** (0.78, **0.95**) | 0.88 | **46.9** | -8.03 / 0.691 | 0.69 / 3.23 | 100% |
 
-## Table 12: Phase 17 Seed-2 Replication (`3/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
+## Table 12: Phase 17 Seed-2 Replication (`4/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
 
 | Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -292,6 +292,24 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `21er` | `ga_dual_v410_N108_1s` | 0.634 | 0.746 (0.560, 0.99) | 0.513 (0.90, 0.99) | 1.00 | 29.7 | -9.36 / 0.745 | 0.70 / 3.49 | 100% |
 | `21er` | `v410_1gp_dual_N108_1s` | 0.855 | 0.862 (0.793, 0.98) | 0.607 (0.96, 0.98) | 1.00 | 17.8 | -7.65 / 0.812 | 0.71 / 3.11 | 100% |
 | `21er` | `v413_medchem_brics_N108_1s` | 0.783 | 0.790 (0.684, 0.90) | 0.703 (0.98, 0.90) | 1.00 | 24.3 | -7.63 / 0.620 | 0.72 / 3.32 | 100% |
+| `9tht` | `molpal_dual_v410_N108_1s` | 0.178 | 0.153 (0.269, 0.47) | 0.154 (0.59, 1.00) | 1.00 | 21.7 | -5.37 / 0.734 | 0.77 / 2.70 | 0% |
+| `9tht` | `ga_dual_v410_N108_1s` | 0.203 | 0.538 (0.301, 1.00) | 0.312 (0.74, 0.97) | 1.00 | 34.0 | -6.44 / 0.520 | 0.64 / 3.49 | 100% |
+| `9tht` | `v410_1gp_dual_N108_1s` | 0.392 | 0.605 (0.225, 0.98) | 0.332 (0.70, 0.91) | 0.67 | 35.3 | -6.46 / 0.669 | 0.64 / 3.30 | 100% |
+| `9tht` | `v413_medchem_brics_N108_1s` | 0.240 | 0.314 (0.148, 0.83) | 0.315 (0.65, 0.91) | 1.00 | 45.1 | -6.42 / 0.599 | 0.67 / 3.24 | 100% |
+
+### Table 12B: Exact Paired `n = 12` (`4 Targets × 3 Independent Seeds`) Summary & Two-Sided Wilcoxon Signed-Rank Tests
+
+| Paradigm (`n = 12`) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `molpal_dual_v410` | 0.399 | 0.434 | 0.384 | 0.323 | 0.92 | 22.4 | -7.79 | 0.714 | 0.77 | 2.60 |
+| `ga_dual_v410` | 0.397 | 0.470 | 0.393 | 0.380 | 0.94 | 29.1 | -7.35 | 0.554 | 0.64 | 3.18 |
+| **`v410_1gp_dual`** | 0.522 | 0.613 | 0.530 | 0.452 | 0.86 | 25.5 | -7.72 | 0.685 | 0.72 | 3.14 |
+| **`brics_family` (`v4.10–v4.13`)** | 0.482 | 0.531 | 0.460 | 0.398 | 0.96 | 22.2 | -7.67 | 0.701 | 0.74 | 2.68 |
+
+- **`v410_1gp_dual` vs `MolPAL-GP` (`n = 12` exact two-sided Wilcoxon):** BZ_MSA `+0.179` (`10/12`, `p = 0.0034`); AffP `+0.146` (`10/12`, `p = 0.0049`); PX_MSA `+0.129` (`11/12`, `p = 0.0024`); BZ_std `+0.123` (`9/12`, `p = 0.0342`).
+- **`v410_1gp_dual` vs `Graph-GA` (`n = 12` exact two-sided Wilcoxon):** BZ_std `+0.125` (`10/12`, `p = 0.0034`); BZ_MSA `+0.143` (`10/12`, `p = 0.0122`); AffP `+0.137` (`10/12`, `p = 0.0122`); PX_MSA `+0.072` (`10/12`, `p = 0.0342`); CNN `+0.132` (`10/12`, `p = 0.0161`).
+- **`brics_family` vs `MolPAL-GP` (`n = 12` exact two-sided Wilcoxon):** BZ_MSA `+0.097` (`10/12`, `p = 0.0522`); AffP `+0.076` (`8/12`, `p = 0.1294`); PX_MSA `+0.075` (`7/12`, `p = 0.0771`); BZ_std `+0.083` (`10/12`, `p = 0.0342`).
+- **`brics_family` vs `Graph-GA` (`n = 12` exact two-sided Wilcoxon):** MMFF94 ΔE `-6.949` (`10/12`, `p = 0.0425`); CNN `+0.147` (`10/12`, `p = 0.0093`); Ertl SA `-0.493` (`10/12`, `p = 0.0093`); BZ_MSA `+0.061` (`7/12`, `p = 0.3013`).
 
 ## Table 13: Co-Folded Induced-Fit GNINA Cross-Model Audit (Boltz-2 + MSA & Protenix-Base + MSA 3D Complexes vs Co-Folded Crystals)
 

@@ -657,17 +657,20 @@ def main() -> None:
             lines.append("")
             for nm_a, a_k, nm_b, b_k, keys in [
                 ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`MolPAL-GP`", "molpal_dual_v410_N108_1s",
-                 [("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("PX_MSA", "px_msa_pkt_ipsae"), ("BZ_std", "blind_ipsae")]),
+                 [("BZ_MSA", "msa_bz_ipsae", True), ("AffP", "msa_bz_aff_prob", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("BZ_std", "blind_ipsae", True)]),
                 ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`Graph-GA`", "ga_dual_v410_N108_1s",
-                 [("BZ_std", "blind_ipsae"), ("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("PX_MSA", "px_msa_pkt_ipsae"), ("CNN", "cnn_score_2s")]),
+                 [("BZ_std", "blind_ipsae", True), ("BZ_MSA", "msa_bz_ipsae", True), ("AffP", "msa_bz_aff_prob", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("CNN", "cnn_score_2s", True)]),
+                ("`brics_family`", "brics_family", "`MolPAL-GP`", "molpal_dual_v410_N108_1s",
+                 [("BZ_MSA", "msa_bz_ipsae", True), ("AffP", "msa_bz_aff_prob", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("BZ_std", "blind_ipsae", True)]),
                 ("`brics_family`", "brics_family", "`Graph-GA`", "ga_dual_v410_N108_1s",
-                 [("MMFF94 ΔE", "msa_bz_mmff_strain"), ("CNN", "cnn_score_2s"), ("Ertl SA", "ertl_sa"), ("BZ_MSA", "msa_bz_ipsae")]),
+                 [("MMFF94 ΔE", "msa_bz_mmff_strain", False), ("CNN", "cnn_score_2s", True), ("Ertl SA", "ertl_sa", False), ("BZ_MSA", "msa_bz_ipsae", True)]),
             ]:
                 parts = []
-                for klbl, k in keys:
-                    p, w, n = _exact_wilcoxon_12(fam12[a_k][k], fam12[b_k][k])
+                for klbl, k, higher_better in keys:
+                    p, w_pos, n = _exact_wilcoxon_12(fam12[a_k][k], fam12[b_k][k])
                     dlt = statistics.mean(fam12[a_k][k]) - statistics.mean(fam12[b_k][k])
-                    parts.append(f"{klbl} `{dlt:+.3f}` (`{w}/{n}`, `p = {p:.4f}`)")
+                    wins = w_pos if higher_better else (n - w_pos)
+                    parts.append(f"{klbl} `{dlt:+.3f}` (`{wins}/{n}`, `p = {p:.4f}`)")
                 lines.append(f"- **{nm_a} vs {nm_b} (`n = 12` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
         lines.append("")
 
