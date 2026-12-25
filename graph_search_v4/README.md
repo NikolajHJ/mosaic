@@ -787,3 +787,32 @@ Sources: [phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json](results/phase
 1. **`2P15full` Phenolic SERM Rediscovery & Peer Sweep (`0.07 Å` 3D Convergence):** `v413_medchem_brics` independently rediscovered textbook estrogen-receptor phenolic tetrahydroquinolines purely from sequence-only co-folding (`r3 = Oc1cccc(CC(c2cccc(F)c2)N2CCCc3ccccc32)c1`, `BZ 0.810`, `AffV -1.34`, `Vina -10.57`, `CNN 0.855`, **`0.07 Å` cross-model 3D agreement**; `r2` `AffP 0.830`, `CNN 0.935`), beating all 13 peer Stitching v3 (`CDDD/COATI/LOL-BO`) arms (`0.808 vs max 0.782`, `QED 0.76 vs 0.53`, `SA 2.75 vs 3.34`), beating the crystal on unseen `GNINA CNN` (`0.874 vs 0.784`), `PB75` (`1.00 vs 0.50`), and strain (`12.6 vs 19.4`), at `19×` fewer folds than `DBMol`.
 2. **`3ZMEfull` Multi-Metric Crystal Beat (`0` Stereocenters, `PB75 = 1.00`):** `v413_medchem_brics` beat the `3ZME` crystal across `AffP` (`0.741 vs 0.442`, `1.68×`), `AffV` (`-1.29 vs +1.01`), unseen `Protenix-Base + MSA` (`0.538 vs 0.456`), and unseen `Vina` (`-7.79 vs -7.10`) with `0` stereocenters and `11.7 kcal/mol` strain, while `v410_1gp_dual` also beat the crystal cleanly on `BZ_MSA` (`0.731 vs 0.648`, `BZ_std 0.438 vs 0.363`, `QED 0.90`, `dE 8.7`).
 3. **Zero-GPU Structural Novelty & Bemis-Murcko Scaffold Audit (`6` Trials / `18` Elites vs ZINC-10k):** `v413_medchem_brics` achieved **`83.3%` novel Bemis-Murcko scaffolds** vs all 7,689 ZINC-10k scaffolds (`NN-ZINC = 0.399`, `TanCryst = 0.122`, internal diversity `0.556`; `9O0Z` S2 = `100%` novel scaffolds at `NN-ZINC = 0.277`), matching unconstrained `Graph-GA` (`83.3%`) while surpassing `v410_1gp_dual` (`53.3%`) and Pure BRICS (`46.7%`).
+
+---
+
+## Phase 17C (`v4.13`): Seed-2 Replication on `21ER` (HSP90α – Luminespib-Class Pharmacophore Rediscovery & `0.07 Å` 3D)
+Source: [phase17c_s2_21er/phase9_v47_oracle_scaling_final.json](results/phase17c_s2_21er/phase9_v47_oracle_scaling_final.json) (independent `--seed 2` Wave-0 ZINC anchors on `21ER`, identical `216` Dual-MSA co-folds; third of four Seed-2 runs).
+
+| Arm (`21ER` Seed 2, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Chiral | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`21ER`, 2026 HSP90α) | 0.880 | 0.882 (`0.907`, -0.61) | 0.791 (1.00) | 1.00 | 10.5 | 0.22 Å (`0.95`) | -8.62 / 0.926 | 0.73 / 2.42 | 0.00 | – |
+| `molpal_dual_v410` (Library BO) | 0.630 | 0.733 (`0.626`, -0.53) | 0.590 (0.92) | **1.00** | 18.3 | 2.19 Å | -8.63 / 0.773 | **0.77** / **2.81** | 0.67 | 0% |
+| `ga_dual_v410` (Zero-GP GA) | 0.634 | 0.746 (`0.560`, -0.75) | 0.513 (**0.99**) | **1.00** | 29.7 | 0.99 Å (`0.96`) | **-9.36** / 0.745 | 0.70 / 3.49 | 0.67 | 100% |
+| **`v410_1gp_dual` (Hybrid `1-GP`)** | **0.855** | **0.862** (**`0.793`**, **-1.48**) | 0.607 (0.98) | **1.00** | **17.8** | `r2=0.92Å (0.94)` | -7.65 / **0.812** | 0.71 / 3.11 | **0.00** | **100%** |
+| **`v413_medchem_brics` (Clean BRICS+R)** | 0.783 | 0.790 (`0.684`, -0.82) | **0.703** (0.90) | **1.00** | 24.3 | **`r2=0.07Å (1.00)`** | -7.63 / 0.620 | 0.72 / 3.32 | **0.00** | **100%** |
+
+- Both `v410_1gp_dual` (independently rediscovering achiral aminopyrazole-resorcinols, the clinical Luminespib/NVP-AUY922 pharmacophore, hitting `97.7%` of crystal `BZ_MSA`, `2.4×` crystal `AffV`, `0` stereocenters, `PB75 1.00`, `dE 17.8`) and `v413_medchem_brics` (leading unseen **`PX_MSA = 0.703`** with `r2` at **`0.07 Å / J = 1.00`**, `0` stereocenters, `PB75 1.00`) beat `MolPAL-GP`, `Graph-GA`, and all 13 peer Stitching v3 (`CDDD/COATI/LOL-BO`) arms (`max 0.773 / AffP 0.638`).
+
+---
+
+## Phase 18C (`v4.13`): Template-Free `4×4` Cross-Target Selectivity Audit (`12/12` Boltz-2 & `9/12` Protenix Positive)
+Source: [run_phase18c_v413_selectivity.py](run_phase18c_v413_selectivity.py), [results/phase18c_v413_sel/phase18c_v413_selectivity_4x4.json](results/phase18c_v413_sel/phase18c_v413_selectivity_4x4.json). Evaluates all `12` Top-3 `v413_medchem_brics` elites (`36EN`, `9O0Z`, `21ER`, `9THT`) across all `4×4` target pairs under template-free 2-seed `Boltz-2 + MSA` and unseen `Protenix-Base + MSA` with zero selectivity penalty during search:
+
+| Designed Target (`Top-3` mean) | `36en` (BZ / PX) | `9o0z` (BZ / PX) | `21er` (BZ / PX) | `9tht` (BZ / PX) | `ΔBZ_meanOff` | `ΔPX_meanOff` |
+|---|---:|---:|---:|---:|---:|---:|
+| `36en` (KRAS Switch-II) | **0.488 / 0.269** | 0.346 / 0.262 | 0.582 / 0.382 | 0.248 / 0.216 | `+0.096` | `-0.018` |
+| `9o0z` (TEAD1 / WDR5) | 0.218 / 0.110 | **0.683 / 0.432** | 0.543 / 0.073 | 0.057 / 0.234 | **`+0.410`** | **`+0.293`** |
+| `21er` (HSP90α) | 0.402 / 0.216 | 0.564 / 0.418 | **0.810 / 0.673** | 0.155 / 0.224 | **`+0.437`** | **`+0.387`** |
+| `9tht` (NUDT5) | 0.123 / 0.104 | 0.297 / 0.534 | 0.347 / 0.323 | **0.566 / 0.302** | **`+0.310`** | `-0.018` |
+
+- **Emergent Pocket Specificity Across Both Co-Folders:** **`12/12` (`100%`)** of `v413_medchem_brics` elites are on-target selective in 2-seed `Boltz-2 + MSA` (mean **`ΔipSAE = +0.313`**, **`ΔAffP = +0.197`**) and **`9/12` (`75%`)** are on-target selective in completely unseen `Protenix-Base + MSA` (mean **`ΔPX_ipSAE = +0.161`**; e.g., `9O0Z r3`: `ΔPX_meanOff = +0.597 / ΔPX_maxOff = +0.554`; all three `21ER` elites: `ΔPX_maxOff = +0.175 to +0.312`). Honest caveat: HSP90α's deep lipophilic ATP pocket (`21er`) acts as the main off-target sink for hydrophobic `36en` ligands (a known medchem liability where explicit negative design would be needed if counter-screening against HSP90).

@@ -276,7 +276,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | **MEAN** | 4/4 | **`v413_medchem_brics` 4-TARGET MEAN** | 0.504 | **0.637** (0.481, 0.95) | **0.419** (0.78, **1.00**) | 0.83 | **18.3** | -8.50 / 0.644 | 0.68 / 2.68 | 100% |
 | **MEAN** | 4/4 | **`v413_1gp_clean` 4-TARGET MEAN** | 0.526 | **0.635** (0.582, 0.92) | **0.436** (0.78, **0.95**) | 0.88 | **46.9** | -8.03 / 0.691 | 0.69 / 3.23 | 100% |
 
-## Table 12: Phase 17 Seed-2 Replication (`2/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
+## Table 12: Phase 17 Seed-2 Replication (`3/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
 
 | Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -288,6 +288,10 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `9o0z` | `ga_dual_v410_N108_1s` | 0.482 | 0.487 (0.375, 1.00) | 0.385 (0.79, 1.00) | 1.00 | 12.8 | -8.46 / 0.580 | 0.71 / 2.32 | 100% |
 | `9o0z` | `v410_1gp_dual_N108_1s` | 0.682 | 0.702 (0.738, 1.00) | 0.523 (0.92, 1.00) | 1.00 | 17.3 | -9.33 / 0.828 | 0.70 / 2.81 | 100% |
 | `9o0z` | `v413_medchem_brics_N108_1s` | 0.708 | 0.718 (0.803, 1.00) | 0.557 (0.89, 1.00) | 1.00 | 16.1 | -9.86 / 0.743 | 0.67 / 2.97 | 100% |
+| `21er` | `molpal_dual_v410_N108_1s` | 0.630 | 0.733 (0.626, 0.98) | 0.590 (0.93, 0.92) | 1.00 | 18.3 | -8.63 / 0.773 | 0.77 / 2.81 | 0% |
+| `21er` | `ga_dual_v410_N108_1s` | 0.634 | 0.746 (0.560, 0.99) | 0.513 (0.90, 0.99) | 1.00 | 29.7 | -9.36 / 0.745 | 0.70 / 3.49 | 100% |
+| `21er` | `v410_1gp_dual_N108_1s` | 0.855 | 0.862 (0.793, 0.98) | 0.607 (0.96, 0.98) | 1.00 | 17.8 | -7.65 / 0.812 | 0.71 / 3.11 | 100% |
+| `21er` | `v413_medchem_brics_N108_1s` | 0.783 | 0.790 (0.684, 0.90) | 0.703 (0.98, 0.90) | 1.00 | 24.3 | -7.63 / 0.620 | 0.72 / 3.32 | 100% |
 
 ## Table 13: Co-Folded Induced-Fit GNINA Cross-Model Audit (Boltz-2 + MSA & Protenix-Base + MSA 3D Complexes vs Co-Folded Crystals)
 
@@ -331,3 +335,15 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `3zmefull` | `crystal` | 0.363 | 0.648 (0.442, +1.01) | 0.456 (0.93, 1.00) | 1.00 | 10.8 | -7.10 / 0.921 | 0.72 / 2.46 |
 | `3zmefull` | `v410_1gp_dual_N108_1s` | 0.438 | 0.731 (0.598, -0.04) | 0.459 (0.94, 1.00) | 1.00 | 8.7 | -6.20 / 0.757 | 0.90 / 3.26 |
 | `3zmefull` | `v413_medchem_brics_N108_1s` | 0.319 | 0.630 (0.741, -1.29) | 0.538 (0.96, 1.00) | 1.00 | 11.7 | -7.79 / 0.841 | 0.72 / 3.35 |
+
+## Table 15: Phase 18C (`v413_medchem_brics`) Template-Free `4×4` Cross-Target Pocket Selectivity (Top-3 Mean, Zero Selectivity Penalty)
+
+- **Boltz-2 + MSA (`2-seed`):** `12/12` positive on-vs-off elites, mean `ΔipSAE = +0.313`, mean `ΔAffP = +0.197`.
+- **Protenix-Base + MSA (unseen):** `9/12` positive on-vs-off elites, mean `ΔPX_ipSAE = +0.161`.
+
+| Designed Target | `36en` (BZ / PX) | `9o0z` (BZ / PX) | `21er` (BZ / PX) | `9tht` (BZ / PX) | `ΔBZ_meanOff` | `ΔPX_meanOff` |
+|---|---:|---:|---:|---:|---:|---:|
+| `36en` | **0.488 / 0.269** | 0.346 / 0.262 | 0.582 / 0.382 | 0.248 / 0.216 | `+0.096` | `-0.018` |
+| `9o0z` | 0.218 / 0.110 | **0.683 / 0.432** | 0.543 / 0.073 | 0.057 / 0.234 | `+0.410` | `+0.293` |
+| `21er` | 0.402 / 0.216 | 0.564 / 0.418 | **0.810 / 0.673** | 0.155 / 0.224 | `+0.437` | `+0.387` |
+| `9tht` | 0.123 / 0.104 | 0.297 / 0.534 | 0.347 / 0.323 | **0.566 / 0.302** | `+0.310` | `-0.018` |
