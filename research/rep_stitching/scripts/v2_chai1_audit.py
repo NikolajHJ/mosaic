@@ -41,12 +41,18 @@ import torch
 from rdkit import Chem, RDLogger
 
 import chai_lab.chai1 as chai1_mod
+import chai_lab.data.dataset.embeddings.esm as _chai_esm_mod
+import chai_lab.data.dataset.msas.load as _chai_msa_mod
 from chai_lab.chai1 import run_inference
 
 RDLogger.DisableLog("rdApp.*")
 
-# Cache TorchScript model components once per GPU device across the panel
+# Cache TorchScript model components + protein-only ESM/MSA once per process across the panel
 _orig_load_exported = chai1_mod.load_exported
+_orig_esm_fn = _chai_esm_mod._get_esm_contexts_for_sequences
+_orig_pqt_fn = _chai_msa_mod.parse_aligned_pqt_to_msa_context
+_esm_cache: dict[str, object] = {}
+_pqt_cache: dict[str, object] = {}
 
 
 @functools.lru_cache(maxsize=None)
@@ -57,7 +63,19 @@ def _cached_load_exported(comp_key: str, device_str: str):
 def _install_chai_cache():
     def _patched(comp_key: str, device: torch.device):
         return _cached_load_exported(comp_key, str(device))
+    def _patched_esm(prot_sequences, device):
+        missing = {s for s in prot_sequences if s not in _esm_cache}
+        if missing:
+            _esm_cache.update(_orig_esm_fn(prot_sequences=missing, device=device))
+        return {s: _esm_cache[s] for s in prot_sequences}
+    def _patched_pqt(path):
+        k = str(path)
+        if k not in _pqt_cache:
+            _pqt_cache[k] = _orig_pqt_fn(path)
+        return _pqt_cache[k]
     chai1_mod.load_exported = _patched
+    _chai_esm_mod._get_esm_contexts_for_sequences = _patched_esm
+    _chai_msa_mod.parse_aligned_pqt_to_msa_context = _patched_pqt
 
 
 def get_fixture_dir(target: str) -> Path:
