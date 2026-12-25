@@ -1,0 +1,512 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "summary": {
+    "36en": {
+      "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo": {
+        "n": 5,
+        "ipsae_3s": 0.4398,
+        "ipsae_seed_sd": 0.0598,
+        "aff_prob_3s": 0.2152,
+        "aff_val_3s": -0.017,
+        "pkt_jacc_3s": 0.3495,
+        "geom_pass_3s_pct": 100.0
+      },
+      "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes": {
+        "n": 5,
+        "ipsae_3s": 0.5112,
+        "ipsae_seed_sd": 0.0415,
+        "aff_prob_3s": 0.2125,
+        "aff_val_3s": 0.4718,
+        "pkt_jacc_3s": 0.593,
+        "geom_pass_3s_pct": 100.0
+      }
+    }
+  },
+  "rows": [
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+      "rank": 1,
+      "smiles": "O=C(CN1N=C(c2ccc(F)cc2)CC1=O)Nc1ccccc1C(=O)NCC(F)(F)F",
+      "J_px": 3.2179500000000005,
+      "active_px_ipsae": 0.3658,
+      "active_px_plddt": 0.7375,
+      "qed": 0.683,
+      "sa": 2.46,
+      "mw": 436.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.5339,
+          "iptm": 0.9238,
+          "aff_prob": 0.1634,
+          "aff_val": 0.6477,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5882
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3879,
+          "iptm": 0.876,
+          "aff_prob": 0.169,
+          "aff_val": 0.6427,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6471
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4112,
+          "iptm": 0.8845,
+          "aff_prob": 0.1659,
+          "aff_val": 0.6162,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.75
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.4443,
+      "ipsae_3s_sd": 0.0784,
+      "aff_prob_3s_mean": 0.1661,
+      "aff_val_3s_mean": 0.6355,
+      "pkt_jacc_3s_mean": 0.6618,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+      "rank": 2,
+      "smiles": "O=C1CN(C(=O)Nc2ccccc2C(=O)NCC(F)F)N=C1Cc1ccc(F)cc1",
+      "J_px": 3.0683499999999997,
+      "active_px_ipsae": 0.2706,
+      "active_px_plddt": 0.7301,
+      "qed": 0.756,
+      "sa": 2.77,
+      "mw": 418.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.402,
+          "iptm": 0.9108,
+          "aff_prob": 0.2858,
+          "aff_val": -0.1793,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.037
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.4007,
+          "iptm": 0.9096,
+          "aff_prob": 0.3089,
+          "aff_val": -0.2112,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0385
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4161,
+          "iptm": 0.9129,
+          "aff_prob": 0.2879,
+          "aff_val": -0.2357,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0357
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.4063,
+      "ipsae_3s_sd": 0.0085,
+      "aff_prob_3s_mean": 0.2942,
+      "aff_val_3s_mean": -0.2087,
+      "pkt_jacc_3s_mean": 0.0371,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+      "rank": 3,
+      "smiles": "O=C1CN(C(=O)Nc2ccccc2C(=O)NCC(F)F)C(c2ccc(F)cc2)=NN1",
+      "J_px": 3.0566999999999998,
+      "active_px_ipsae": 0.294,
+      "active_px_plddt": 0.7378,
+      "qed": 0.692,
+      "sa": 2.67,
+      "mw": 419.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.1833,
+          "iptm": 0.8382,
+          "aff_prob": 0.1984,
+          "aff_val": -0.0399,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.4274,
+          "iptm": 0.8965,
+          "aff_prob": 0.2134,
+          "aff_val": 0.03,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.4211
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4413,
+          "iptm": 0.8935,
+          "aff_prob": 0.2122,
+          "aff_val": 0.0258,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.4211
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3507,
+      "ipsae_3s_sd": 0.1451,
+      "aff_prob_3s_mean": 0.208,
+      "aff_val_3s_mean": 0.0053,
+      "pkt_jacc_3s_mean": 0.2807,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+      "rank": 4,
+      "smiles": "COc1cc(C(=O)N2CCCC2)c(-c2ccccc2F)c2c1CN(C(=O)c1ccccc1)O2",
+      "J_px": 3.05015,
+      "active_px_ipsae": 0.3452,
+      "active_px_plddt": 0.7345,
+      "qed": 0.584,
+      "sa": 2.74,
+      "mw": 446.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.5207,
+          "iptm": 0.9202,
+          "aff_prob": 0.2123,
+          "aff_val": -0.4275,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.037
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.5536,
+          "iptm": 0.9283,
+          "aff_prob": 0.2168,
+          "aff_val": -0.4372,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4546,
+          "iptm": 0.904,
+          "aff_prob": 0.22,
+          "aff_val": -0.4173,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.5096,
+      "ipsae_3s_sd": 0.0504,
+      "aff_prob_3s_mean": 0.2164,
+      "aff_val_3s_mean": -0.4273,
+      "pkt_jacc_3s_mean": 0.0123,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+      "rank": 5,
+      "smiles": "O=C(NCC(F)F)c1ccccc1NC(=O)c1nnn(Cc2ccc(F)cc2)c1C(F)(F)F",
+      "J_px": 2.9466,
+      "active_px_ipsae": 0.311,
+      "active_px_plddt": 0.7432,
+      "qed": 0.514,
+      "sa": 2.54,
+      "mw": 471.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.4977,
+          "iptm": 0.901,
+          "aff_prob": 0.1974,
+          "aff_val": -0.132,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7333
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.4691,
+          "iptm": 0.8935,
+          "aff_prob": 0.1879,
+          "aff_val": -0.0633,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.8
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4976,
+          "iptm": 0.9005,
+          "aff_prob": 0.188,
+          "aff_val": -0.0734,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7333
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.4881,
+      "ipsae_3s_sd": 0.0165,
+      "aff_prob_3s_mean": 0.1911,
+      "aff_val_3s_mean": -0.0896,
+      "pkt_jacc_3s_mean": 0.7555,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+      "rank": 1,
+      "smiles": "COc1ccc(C(=O)N2CCCC2)c2c1C(c1ccccc1F)N(Cc1ccccc1)C2=O",
+      "J_px": 3.9057999999999997,
+      "active_px_ipsae": 0.4872,
+      "active_px_plddt": 0.8118,
+      "qed": 0.567,
+      "sa": 2.77,
+      "mw": 444.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.3832,
+          "iptm": 0.8839,
+          "aff_prob": 0.1694,
+          "aff_val": 0.6168,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5556
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3545,
+          "iptm": 0.8687,
+          "aff_prob": 0.1635,
+          "aff_val": 0.5919,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5625
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4967,
+          "iptm": 0.916,
+          "aff_prob": 0.1648,
+          "aff_val": 0.5771,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6667
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.4115,
+      "ipsae_3s_sd": 0.0752,
+      "aff_prob_3s_mean": 0.1659,
+      "aff_val_3s_mean": 0.5953,
+      "pkt_jacc_3s_mean": 0.5949,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+      "rank": 2,
+      "smiles": "CC1CCN(c2nc3c(=O)n(Cc4ccc(F)cc4)c(=O)c4ccccc4c3c(=O)n2C)CC1",
+      "J_px": 3.6595500000000003,
+      "active_px_ipsae": 0.4596,
+      "active_px_plddt": 0.8081,
+      "qed": 0.47,
+      "sa": 2.53,
+      "mw": 460.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.7569,
+          "iptm": 0.9634,
+          "aff_prob": 0.3454,
+          "aff_val": 0.7789,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6111
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.714,
+          "iptm": 0.9557,
+          "aff_prob": 0.3425,
+          "aff_val": 0.7954,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7059
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.742,
+          "iptm": 0.9609,
+          "aff_prob": 0.3365,
+          "aff_val": 0.8101,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6316
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.7376,
+      "ipsae_3s_sd": 0.0218,
+      "aff_prob_3s_mean": 0.3415,
+      "aff_val_3s_mean": 0.7948,
+      "pkt_jacc_3s_mean": 0.6495,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+      "rank": 3,
+      "smiles": "O=C1CCN(C(=O)Nc2ccccc2C(=O)NCC(F)(F)F)N=C1Cc1ccc(F)cc1",
+      "J_px": 2.83985,
+      "active_px_ipsae": 0.262,
+      "active_px_plddt": 0.6945,
+      "qed": 0.683,
+      "sa": 2.71,
+      "mw": 450.4,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.3269,
+          "iptm": 0.8685,
+          "aff_prob": 0.204,
+          "aff_val": -0.0162,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6667
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.3138,
+          "iptm": 0.863,
+          "aff_prob": 0.2122,
+          "aff_val": -0.0689,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7333
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.4318,
+          "iptm": 0.9049,
+          "aff_prob": 0.2014,
+          "aff_val": -0.0313,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6111
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3575,
+      "ipsae_3s_sd": 0.0647,
+      "aff_prob_3s_mean": 0.2059,
+      "aff_val_3s_mean": -0.0388,
+      "pkt_jacc_3s_mean": 0.6704,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+      "rank": 4,
+      "smiles": "CCN1C(=O)N(Cc2ccccc2)C(C(=O)c2ccccc2)c2c1ccc(OC)c2F",
+      "J_px": 2.7538,
+      "active_px_ipsae": 0.2913,
+      "active_px_plddt": 0.7236,
+      "qed": 0.516,
+      "sa": 2.93,
+      "mw": 418.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.336,
+          "iptm": 0.8941,
+          "aff_prob": 0.1568,
+          "aff_val": 0.7145,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.0
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.4031,
+          "iptm": 0.8996,
+          "aff_prob": 0.1619,
+          "aff_val": 0.7262,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5625
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.3605,
+          "iptm": 0.8854,
+          "aff_prob": 0.1566,
+          "aff_val": 0.7128,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6471
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.3665,
+      "ipsae_3s_sd": 0.034,
+      "aff_prob_3s_mean": 0.1584,
+      "aff_val_3s_mean": 0.7178,
+      "pkt_jacc_3s_mean": 0.4032,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "target": "36EN",
+      "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+      "rank": 5,
+      "smiles": "CC1CCN(c2nc3c(c(=O)n2-c2ccccc2)c(=O)n(Cc2ccc(F)cc2)c(=O)n3C)CC1",
+      "J_px": 2.64775,
+      "active_px_ipsae": 0.2401,
+      "active_px_plddt": 0.7199,
+      "qed": 0.453,
+      "sa": 2.49,
+      "mw": 475.5,
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.6691,
+          "iptm": 0.9439,
+          "aff_prob": 0.1941,
+          "aff_val": 0.2895,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7059
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.6891,
+          "iptm": 0.9479,
+          "aff_prob": 0.191,
+          "aff_val": 0.2859,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6471
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.6904,
+          "iptm": 0.9487,
+          "aff_prob": 0.1874,
+          "aff_val": 0.2948,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5882
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.6829,
+      "ipsae_3s_sd": 0.0119,
+      "aff_prob_3s_mean": 0.1908,
+      "aff_val_3s_mean": 0.2901,
+      "pkt_jacc_3s_mean": 0.6471,
+      "geom_pass_3s_pct": 100.0
+    }
+  ],
+  "elapsed_s": 500.1
+}

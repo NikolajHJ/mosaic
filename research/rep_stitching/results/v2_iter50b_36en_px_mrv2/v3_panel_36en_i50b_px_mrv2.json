@@ -1,0 +1,122 @@
+[
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+    "rank": 1,
+    "smiles": "O=C(CN1N=C(c2ccc(F)cc2)CC1=O)Nc1ccccc1C(=O)NCC(F)(F)F",
+    "J_px": 3.2179500000000005,
+    "active_px_ipsae": 0.3658,
+    "active_px_plddt": 0.7375,
+    "qed": 0.683,
+    "sa": 2.46,
+    "mw": 436.4
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+    "rank": 2,
+    "smiles": "O=C1CN(C(=O)Nc2ccccc2C(=O)NCC(F)F)N=C1Cc1ccc(F)cc1",
+    "J_px": 3.0683499999999997,
+    "active_px_ipsae": 0.2706,
+    "active_px_plddt": 0.7301,
+    "qed": 0.756,
+    "sa": 2.77,
+    "mw": 418.4
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+    "rank": 3,
+    "smiles": "O=C1CN(C(=O)Nc2ccccc2C(=O)NCC(F)F)C(c2ccc(F)cc2)=NN1",
+    "J_px": 3.0566999999999998,
+    "active_px_ipsae": 0.294,
+    "active_px_plddt": 0.7378,
+    "qed": 0.692,
+    "sa": 2.67,
+    "mw": 419.4
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+    "rank": 4,
+    "smiles": "COc1cc(C(=O)N2CCCC2)c(-c2ccccc2F)c2c1CN(C(=O)c1ccccc1)O2",
+    "J_px": 3.05015,
+    "active_px_ipsae": 0.3452,
+    "active_px_plddt": 0.7345,
+    "qed": 0.584,
+    "sa": 2.74,
+    "mw": 446.5
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_01_MultiRidgeV2_OriginKalmanGeo",
+    "rank": 5,
+    "smiles": "O=C(NCC(F)F)c1ccccc1NC(=O)c1nnn(Cc2ccc(F)cc2)c1C(F)(F)F",
+    "J_px": 2.9466,
+    "active_px_ipsae": 0.311,
+    "active_px_plddt": 0.7432,
+    "qed": 0.514,
+    "sa": 2.54,
+    "mw": 471.4
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+    "rank": 1,
+    "smiles": "COc1ccc(C(=O)N2CCCC2)c2c1C(c1ccccc1F)N(Cc1ccccc1)C2=O",
+    "J_px": 3.9057999999999997,
+    "active_px_ipsae": 0.4872,
+    "active_px_plddt": 0.8118,
+    "qed": 0.567,
+    "sa": 2.77,
+    "mw": 444.5
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+    "rank": 2,
+    "smiles": "CC1CCN(c2nc3c(=O)n(Cc4ccc(F)cc4)c(=O)c4ccccc4c3c(=O)n2C)CC1",
+    "J_px": 3.6595500000000003,
+    "active_px_ipsae": 0.4596,
+    "active_px_plddt": 0.8081,
+    "qed": 0.47,
+    "sa": 2.53,
+    "mw": 460.5
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+    "rank": 3,
+    "smiles": "O=C1CCN(C(=O)Nc2ccccc2C(=O)NCC(F)(F)F)N=C1Cc1ccc(F)cc1",
+    "J_px": 2.83985,
+    "active_px_ipsae": 0.262,
+    "active_px_plddt": 0.6945,
+    "qed": 0.683,
+    "sa": 2.71,
+    "mw": 450.4
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+    "rank": 4,
+    "smiles": "CCN1C(=O)N(Cc2ccccc2)C(C(=O)c2ccccc2)c2c1ccc(OC)c2F",
+    "J_px": 2.7538,
+    "active_px_ipsae": 0.2913,
+    "active_px_plddt": 0.7236,
+    "qed": 0.516,
+    "sa": 2.93,
+    "mw": 418.5
+  },
+  {
+    "target": "36EN",
+    "arm": "I50B_36EN_PX_02_MultiRidgeV2_UnifiedBayes",
+    "rank": 5,
+    "smiles": "CC1CCN(c2nc3c(c(=O)n2-c2ccccc2)c(=O)n(Cc2ccc(F)cc2)c(=O)n3C)CC1",
+    "J_px": 2.64775,
+    "active_px_ipsae": 0.2401,
+    "active_px_plddt": 0.7199,
+    "qed": 0.453,
+    "sa": 2.49,
+    "mw": 475.5
+  }
+]
