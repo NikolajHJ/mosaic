@@ -523,6 +523,51 @@ def extract_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cac
     return cache
 
 
+def _resolve_gnina_bin() -> Optional[str]:
+    for cand in [
+        os.environ.get("APTS_GNINA_BIN", ""),
+        os.environ.get("V4_GNINA", ""),
+        "/opt/bachelor-research-20261022/bin/gnina",
+        "/work3/s224177/overnight_20261217/scoring/dock_binary.sh",
+        "/work3/s224177/overnight_20261217/scoring/cache/gnina",
+        shutil.which("gnina") or "",
+    ]:
+        if cand and Path(cand).exists():
+            return str(cand)
+    return None
+
+
+def score_cofold_gnina_pdb(pdb_path: Path, smiles: str) -> dict:
+    """100% template-free co-folded GNINA --score_only on Boltz-2's own folded complex PDB."""
+    gbin = _resolve_gnina_bin()
+    if gbin is None:
+        return {}
+    try:
+        from v2_cofolded_gnina_audit import _split_complex_and_build_sdf
+        with tempfile.TemporaryDirectory(prefix="inloop_gnina_") as td:
+            wd = Path(td)
+            rec_pdb, lig_in, _ = _split_complex_and_build_sdf(pdb_path, smiles, wd)
+            so_sdf = wd / "score_only.sdf"
+            env = dict(os.environ)
+            env["OMP_NUM_THREADS"] = "2"
+            env["OPENBLAS_NUM_THREADS"] = "2"
+            subprocess.run(
+                [gbin, "-r", str(rec_pdb), "-l", str(lig_in), "--score_only", "--cnn_scoring", "rescore", "--no_gpu", "--cpu", "2", "-o", str(so_sdf)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=90, env=env,
+            )
+            mols = [m for m in Chem.SDMolSupplier(str(so_sdf), sanitize=False) if m is not None]
+            if not mols:
+                return {}
+            sm = mols[0]
+            return {
+                "cofold_cnn": round(float(sm.GetProp("CNNscore")), 4),
+                "cofold_cnnaff": round(float(sm.GetProp("CNNaffinity")), 3),
+                "cofold_vina": round(float(sm.GetProp("minimizedAffinity")), 3),
+            }
+    except Exception:
+        return {}
+
+
 def fold_batch_boltz2_blind(
     seq: str,
     smis: list[str],
@@ -536,6 +581,7 @@ def fold_batch_boltz2_blind(
     require_pkt_ipsae: bool = False,
     require_pkt_occ: bool = False,
     require_g3_75: bool = False,
+    require_cofold_gnina: bool = False,
 ) -> list[dict]:
     todo = [
         s for s in smis
@@ -543,6 +589,7 @@ def fold_batch_boltz2_blind(
         or (require_pkt_ipsae and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_ipsae" not in fold_cache[s])
         or (require_pkt_occ and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_occ" not in fold_cache[s])
         or (require_g3_75 and fold_cache[s].get("ok") and "g3_75" not in fold_cache[s])
+        or (require_cofold_gnina and fold_cache[s].get("ok") and "cofold_cnn" not in fold_cache[s])
     ]
     if todo:
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
@@ -592,6 +639,7 @@ def fold_batch_boltz2_blind(
                     "aff_val": round(float(af.get("affinity_pred_value", 0.0)), 4),
                     "g3": check_3d_pass(pdb_p, vdw_scale=0.65),
                     "g3_75": check_3d_pass(pdb_p, vdw_scale=0.75),
+                    **(score_cofold_gnina_pdb(pdb_p, s) if require_cofold_gnina else {}),
                     "qed": round(float(QED.qed(m)), 3),
                     "sa": round(float(sascorer.calculateScore(m)), 2),
                     "mw": round(float(Descriptors.MolWt(m)), 1),
@@ -747,6 +795,7 @@ def load_cold_seeds(
     run_seed: int = 0,
     bank_smiles: Optional[Sequence[str]] = None,
     require_g3_75: bool = False,
+    require_cofold_gnina: bool = False,
 ) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
@@ -763,11 +812,13 @@ def load_cold_seeds(
         for r in rows:
             fold_cache[r["smiles"]] = r
         ok_rows = [r for r in rows if r.get("ok")]
-        if require_g3_75 and any("g3_75" not in r for r in ok_rows):
+        need_refold = (require_g3_75 and any("g3_75" not in r for r in ok_rows)) or (require_cofold_gnina and any("cofold_cnn" not in r for r in ok_rows))
+        if need_refold:
             res = fold_batch_boltz2_blind(
                 seq, [r["smiles"] for r in ok_rows], work_dir, fold_cache, seed=17, rec=3, steps=25,
                 msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
-                require_pkt_occ=require_pkt_occ, require_g3_75=True,
+                require_pkt_occ=require_pkt_occ, require_g3_75=require_g3_75,
+                require_cofold_gnina=require_cofold_gnina,
             )
             return [r for r in res if r.get("ok")], excl
         return ok_rows, excl
@@ -815,6 +866,7 @@ def load_cold_seeds(
         seq, smis, work_dir, fold_cache, seed=17 + 100 * int(run_seed), rec=3, steps=25,
         msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
         require_pkt_occ=require_pkt_occ, require_g3_75=require_g3_75,
+        require_cofold_gnina=require_cofold_gnina,
     )
     return [r for r in res if r.get("ok")], excl
 

@@ -84,7 +84,9 @@ from v2_stitch_v3 import (
 )
 
 PROTENIX_PY = Path(os.environ.get("APTS_PROTENIX_PY", "/opt/venv-protenix/bin/python"))
+CHAI1_PY = Path(os.environ.get("APTS_CHAI1_PY", "/opt/venv-chai1/bin/python"))
 MSA_DIR = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
+CHAI_MSA_DIR = Path(os.environ.get("APTS_CHAI_MSA_DIR", "/opt/rep_stitching_20261220/msas_chai"))
 
 
 # ---------------------------------------------------------------------------
@@ -135,6 +137,33 @@ def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, w
     return cache
 
 
+def extract_chai1_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_recycles: int = 1) -> dict:
+    cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
+    todo = [s for s in smis if s not in cache]
+    if todo:
+        req_p = work_dir / f"chreq_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
+        req_p.write_text(json.dumps(todo))
+        cmd = [
+            str(CHAI1_PY), "-u", str(HERE / "v2_extract_chai1_trunks.py"),
+            "--mode", "single-cache", "--target", target, "--n-recycles", str(n_recycles),
+            "--msa-dir", str(CHAI_MSA_DIR), "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
+        ]
+        proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
+        req_p.unlink(missing_ok=True)
+        if proc.returncode != 0:
+            raise RuntimeError(f"Chai-1 trunk helper failed (rc={proc.returncode}):\n{proc.stderr[-600:]}")
+        cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+    return cache
+
+
+def extract_chai1_views(trunks: dict, pos: list[int]) -> list[torch.Tensor]:
+    return [trunks[k][pos].float() for k in ("z_pl", "z_lp", "z_ll", "s_lig", "z_mean") if k in trunks]
+
+
+def extract_chai1_single_views(d: dict) -> list[torch.Tensor]:
+    return [torch.as_tensor(d[k], dtype=torch.float32).reshape(1, -1) for k in ("z_pl", "z_lp", "z_ll", "s_lig", "z_mean") if k in d]
+
+
 def extract_ml3_views(trunks: dict, pos: list[int], layer_indices: list[int]) -> list[torch.Tensor]:
     """Concatenate multi-layer Pairformer blocks as separate views (per-view RMS in GenerativeSpace!)."""
     views = []
@@ -183,6 +212,7 @@ class UnifiedStitchModel:
         helper_trunks: Optional[list[tuple[str, dict, int]]] = None,
         helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
         fit_device: Optional[torch.device] = None,
+        trunks_chai1: Optional[dict] = None,
     ):
         dev = fit_device or torch.device("cpu")
         self.cfg = arm_cfg
@@ -267,6 +297,32 @@ class UnifiedStitchModel:
             v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
             v_tr = v_bz + v_px
             n_bz_views = len(v_bz)
+            pos = pbz
+            pos_px = ppx
+        elif self.view_mode == "chai1":
+            ch_src = trunks_chai1 if trunks_chai1 is not None else trunks
+            ok_ch = ch_src["ok_mask"].numpy()
+            pool_ch = [p for p in ch_src.get("rand_10k_union_pos", list(range(len(ch_src["smiles"])))) if ok_ch[p]]
+            pos = pool_ch[: self.n_a]
+            tr_bidx = [ch_src["bank_indices"][p] for p in pos]
+            v_tr = extract_chai1_views(ch_src, pos)
+        elif self.view_mode == "tri_ml3_px_chai1":
+            assert trunks_px is not None and trunks_chai1 is not None, "tri_ml3_px_chai1 requires --trunks-px-pt and --trunks-chai1-pt"
+            ok_px = trunks_px["ok_mask"].numpy()
+            ok_ch = trunks_chai1["ok_mask"].numpy()
+            smi2bz = {s: i for i, s in enumerate(trunks["smiles"]) if ok[i]}
+            smi2px = {s: i for i, s in enumerate(trunks_px["smiles"]) if ok_px[i]}
+            tri = [
+                (smi2bz[trunks_chai1["smiles"][p]], smi2px[trunks_chai1["smiles"][p]], p)
+                for p in trunks_chai1.get("rand_10k_union_pos", list(range(len(trunks_chai1["smiles"]))))
+                if ok_ch[p] and trunks_chai1["smiles"][p] in smi2bz and trunks_chai1["smiles"][p] in smi2px
+            ][: self.n_a]
+            pbz, ppx, pch = [a for a, _, _ in tri], [b for _, b, _ in tri], [c for _, _, c in tri]
+            tr_bidx = [trunks_chai1["bank_indices"][c] for c in pch]
+            v_bz = extract_ml3_views(trunks, pbz, self.layers)
+            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if "layers" in trunks_px else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            v_ch = extract_chai1_views(trunks_chai1, pch)
+            v_tr = v_bz + v_px + v_ch
             pos = pbz
             pos_px = ppx
         elif self.view_mode == "multilayer":
@@ -1836,12 +1892,19 @@ def run_v3_arm(
     pocket_idx: Optional[list[int]] = None,
     helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
     run_seed: int = 0,
+    trunks_chai1: Optional[dict] = None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
     use_pkt_ipsae = bool(arm_cfg.get("use_pkt_ipsae", False))
     use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
     use_dual_active = bool(arm_cfg.get("use_dual_active", False))
+    use_cofold_gnina = bool(arm_cfg.get("use_cofold_gnina", False))
+    w_cofold_gnina = float(arm_cfg.get("w_cofold_gnina", 0.75))
+    w_cofold_vina = float(arm_cfg.get("w_cofold_vina", 0.08))
+    use_chai1_active = bool(arm_cfg.get("use_chai1_active", False))
+    w_chai1 = float(arm_cfg.get("w_chai1", 1.25))
+    use_boltz_active = bool(arm_cfg.get("use_boltz_active", True))
     medchem_mode = str(arm_cfg.get("medchem_mode", "standard"))
     vdw_scale = float(arm_cfg.get("vdw_scale", 0.65))
     require_g3_75 = vdw_scale >= 0.74
@@ -1855,6 +1918,7 @@ def run_v3_arm(
     layers = [int(x) for x in arm_cfg.get("layers", [21, 42, 63])]
     px_layers = [int(x) for x in arm_cfg.get("px_layers", [15, 31, 47])]
     px_ml3_trunk_cache_pt = px_trunk_cache_pt.with_name(px_trunk_cache_pt.stem + "_ml3.pt")
+    chai1_trunk_cache_pt = px_trunk_cache_pt.with_name(f"active_trunks_{target}_chai1.pt")
 
     prefit_p = work_dir / f"prefit_{arm_label}.pt"
     if prefit_p.exists():
@@ -1863,7 +1927,7 @@ def run_v3_arm(
         print(f"    loaded in {time.time()-t0:.2f}s | meta={model.meta}", flush=True)
     else:
         print(f"\n>>> FITTING StitchV3 arm={arm_label} (type={arm_cfg['bridge_type']}, view={view_mode}, dec={arm_cfg.get('decode_mode')}, gp={gp_opt}) ...", flush=True)
-        model = UnifiedStitchModel(arm_cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=torch.device("cpu"))
+        model = UnifiedStitchModel(arm_cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=torch.device("cpu"), trunks_chai1=trunks_chai1)
         print(f"    fitted in {time.time()-t0:.1f}s | meta={model.meta}", flush=True)
 
     # Optional COATI-ellipsoid barrier context (only if gp_opt == 'ellipsoid_multi')
@@ -1898,9 +1962,11 @@ def run_v3_arm(
         tr_sc = math.sqrt(float(Sc_d.shape[0])) * z_std / math.sqrt(max(float(ec_n.sum().item()), 1e-12))
         cov_noise_L = ((Vc_n * ec_n.sqrt()[None, :]) @ Vc_n.T * tr_sc).float()
 
-    c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85))
+    c_aff = float(np.percentile([-r["aff_val"] for r in cold_rows], 85)) if cold_rows else 1.0
     px_fold_cache_p = work_dir.parent / f"px_fold_cache_{target.lower()}.json"
     px_fold_cache = json.loads(px_fold_cache_p.read_text()) if (use_dual_active and px_fold_cache_p.exists()) else {}
+    ch_fold_cache_p = work_dir.parent / f"chai1_fold_cache_{target.lower()}.json"
+    ch_fold_cache = json.loads(ch_fold_cache_p.read_text()) if (use_chai1_active and ch_fold_cache_p.exists()) else {}
 
     def _px_score_map(smis_q: list[str], seed_q: int = 17) -> dict:
         if not use_dual_active or not smis_q:
@@ -1909,11 +1975,41 @@ def run_v3_arm(
         rows_px = fold_batch_protenix_3d(target, smis_q, px_fold_cache_p, px_fold_cache, work_dir, n_cycle=2, n_step=25, seed=seed_q, require_pkt_occ=use_pkt_occ)
         return {r["smiles"]: r for r in rows_px if r.get("ok")}
 
-    def _score_row_J(rc: dict, px_r: Optional[dict] = None) -> float:
-        ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
-        occ_arg = float(rc.get("pkt_occ", 1.0)) if use_pkt_occ else None
-        g3_use = bool(rc.get("g3_75", rc["g3"])) if require_g3_75 else bool(rc["g3"])
-        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], g3_use, c_aff=c_aff, pkt_occ=occ_arg, w_qed=w_qed)
+    def _chai1_score_map(smis_q: list[str], seed_q: int = 42) -> dict:
+        if not use_chai1_active or not smis_q:
+            return {}
+        todo_c = [s for s in smis_q if s not in ch_fold_cache]
+        if todo_c:
+            hid = hashlib.md5(("".join(todo_c) + str(seed_q)).encode()).hexdigest()[:10]
+            in_p = work_dir / f"chfold_in_{hid}.json"
+            out_p = work_dir / f"chfold_out_{hid}.json"
+            in_p.write_text(json.dumps([{"target": target, "arm": "active", "smiles": s} for s in todo_c]))
+            cmd = [
+                str(CHAI1_PY), "-u", str(HERE / "v2_chai1_audit.py"),
+                "--panel-json", str(in_p), "--output-json", str(out_p),
+                "--msa-dir", str(CHAI_MSA_DIR), "--n-recycles", "2", "--n-timesteps", "50", "--seed", str(seed_q),
+            ]
+            proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
+            in_p.unlink(missing_ok=True)
+            if proc.returncode == 0 and out_p.exists():
+                res_d = json.loads(out_p.read_text())
+                for row in res_d.get("rows", []):
+                    ch_fold_cache[row["smiles"]] = row
+                ch_fold_cache_p.write_text(json.dumps(ch_fold_cache, indent=2) + "\n")
+            else:
+                print(f"[CHAI1 ACTIVE WARN rc={proc.returncode}] {proc.stderr[-300:]}", flush=True)
+            out_p.unlink(missing_ok=True)
+        return {s: ch_fold_cache[s] for s in smis_q if s in ch_fold_cache and ch_fold_cache[s].get("chai1_ok")}
+
+    def _score_row_J(rc: dict, px_r: Optional[dict] = None, ch_r: Optional[dict] = None) -> float:
+        if use_boltz_active:
+            ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
+            occ_arg = float(rc.get("pkt_occ", 1.0)) if use_pkt_occ else None
+            g3_use = bool(rc.get("g3_75", rc["g3"])) if require_g3_75 else bool(rc["g3"])
+            j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], g3_use, c_aff=c_aff, pkt_occ=occ_arg, w_qed=w_qed)
+        else:
+            # Pure non-Boltz active objective (e.g. standalone Chai-1 -> COATI with zero Boltz-2 / Protenix!)
+            j_val = float(w_qed) * float(rc.get("qed", 0.5)) - 0.15 * max(0.0, float(rc.get("sa", 3.0)) - 3.5)
         if use_dual_active:
             if px_r is None:
                 j_val -= 2.5
@@ -1927,19 +2023,45 @@ def run_v3_arm(
                     j_val -= 1.8
                 rc["px_active_ipsae"] = round(float(px_r.get("px3d_ipsae", 0.0)), 4)
                 rc["px_active_pkt_occ"] = round(float(px_r.get("px3d_pkt_occ", 0.0)), 4)
+        if use_chai1_active:
+            if ch_r is None:
+                j_val -= 2.5
+            else:
+                ch_ip = float(ch_r.get("chai1_pkt_ipsae", ch_r.get("chai1_ipsae", 0.0))) if use_pkt_ipsae else float(ch_r.get("chai1_ipsae", 0.0))
+                j_val += float(w_chai1) * math.log(max(0.05, min(0.995, ch_ip)))
+                if use_pkt_occ:
+                    ch_occ = float(ch_r.get("chai1_pkt_occ", 0.0))
+                    j_val += 0.55 * math.log(max(0.05, min(1.0, ch_occ / 0.50)))
+                if int(ch_r.get("chai1_has_clash", 0)):
+                    j_val -= 1.8
+                rc["chai1_active_ipsae"] = round(float(ch_r.get("chai1_ipsae", 0.0)), 4)
+                rc["chai1_active_pkt_occ"] = round(float(ch_r.get("chai1_pkt_occ", 0.0)), 4)
+        if use_cofold_gnina and "cofold_cnn" in rc:
+            cf_cnn = float(rc["cofold_cnn"])
+            cf_vina = float(rc.get("cofold_vina", 0.0))
+            j_val += float(w_cofold_gnina) * math.log(max(0.05, min(0.995, cf_cnn)))
+            j_val += float(w_cofold_vina) * max(0.0, min(12.0, -cf_vina))
         return float(j_val)
 
     cold_px_map = _px_score_map([r["smiles"] for r in cold_rows], seed_q=17 + 100 * int(run_seed))
+    cold_ch_map = _chai1_score_map([r["smiles"] for r in cold_rows], seed_q=42 + 100 * int(run_seed))
     folded = []
     for r in cold_rows:
         rc = dict(r)
-        rc["J"] = _score_row_J(rc, cold_px_map.get(rc["smiles"]))
+        rc["J"] = _score_row_J(rc, cold_px_map.get(rc["smiles"]), cold_ch_map.get(rc["smiles"]))
         rc["round"] = 0
         folded.append(rc)
 
-    def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict]:
-        tc_bz, tc_px, tc_ml = {}, {}, {}
-        if view_mode in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3"):
+    def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict, dict]:
+        tc_bz, tc_px, tc_ml, tc_ch = {}, {}, {}, {}
+        if view_mode == "chai1":
+            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
+        elif view_mode == "tri_ml3_px_chai1":
+            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
+            use_px_ml3 = (trunks_px is not None and "layers" in trunks_px)
+            tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt if use_px_ml3 else px_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers if use_px_ml3 else None)
+            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
+        elif view_mode in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3"):
             tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
             if view_mode == "dual_ml3_px":
                 tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
@@ -1949,12 +2071,22 @@ def run_v3_arm(
             tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir)
             if view_mode == "dual_bz_px":
                 tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
-        return tc_bz, tc_px, tc_ml
+        return tc_bz, tc_px, tc_ml, tc_ch
 
-    def _rows_to_u(smis: list[str], tc_bz: dict, tc_px: dict, tc_ml: dict) -> tuple[torch.Tensor, list[int]]:
+    def _rows_to_u(smis: list[str], tc_bz: dict, tc_px: dict, tc_ml: dict, tc_ch: Optional[dict] = None) -> tuple[torch.Tensor, list[int]]:
         us, ok_i = [], []
+        tc_ch = tc_ch or {}
         for i, s in enumerate(smis):
-            if view_mode == "multilayer":
+            if view_mode == "chai1":
+                if s not in tc_ch:
+                    continue
+                vs = extract_chai1_single_views(tc_ch[s])
+            elif view_mode == "tri_ml3_px_chai1":
+                if s not in tc_ml or s not in tc_px or s not in tc_ch:
+                    continue
+                v_px_s = extract_ml3_single_views(tc_px[s], px_layers) if "layers" in tc_px[s] else extract_single_dict_views(tc_px[s], include_c_mean=True)
+                vs = extract_ml3_single_views(tc_ml[s], layers) + v_px_s + extract_chai1_single_views(tc_ch[s])
+            elif view_mode == "multilayer":
                 if s not in tc_ml:
                     continue
                 vs = extract_ml3_single_views(tc_ml[s], layers)
@@ -1978,7 +2110,7 @@ def run_v3_arm(
             ok_i.append(i)
         return (torch.cat(us, dim=0) if us else torch.zeros((0, 1))), ok_i
 
-    tc_bz, tc_px, tc_ml = _get_views_for_smis([r["smiles"] for r in folded])
+    tc_bz, tc_px, tc_ml, tc_ch = _get_views_for_smis([r["smiles"] for r in folded])
     excl_arm = set(excl_base) | {r["smiles"] for r in folded}
     round_logs = []
     arm_rounds = int(arm_cfg.get("rounds", rounds))
@@ -2020,7 +2152,7 @@ def run_v3_arm(
                         flush=True,
                     )
         f_smis = [r["smiles"] for r in folded]
-        U_f, ok_u = _rows_to_u(f_smis, tc_bz, tc_px, tc_ml)
+        U_f, ok_u = _rows_to_u(f_smis, tc_bz, tc_px, tc_ml, tc_ch)
         valid_f = [folded[i] for i in ok_u]
         Z_f, ok_z = coati_encode(enc, tok, embed_fn, [r["smiles"] for r in valid_f], device="cpu")
         valid_f = [valid_f[i] for i in ok_z]
@@ -2118,13 +2250,13 @@ def run_v3_arm(
             continue
 
         cand_smis = [c["smiles"] for c in cands]
-        tc_bz, tc_px, tc_ml = _get_views_for_smis(cand_smis)
+        tc_bz, tc_px, tc_ml, tc_ch = _get_views_for_smis(cand_smis)
         if online_refit:
             for s_i in cand_smis:
                 if s_i not in cold_anc_smis and s_i not in onp_seen_set:
                     onp_seen_set.add(s_i)
                     onp_seen_smis.append(s_i)
-        U_c, ok_cu = _rows_to_u(cand_smis, tc_bz, tc_px, tc_ml)
+        U_c, ok_cu = _rows_to_u(cand_smis, tc_bz, tc_px, tc_ml, tc_ch)
         c_ok = [cands[i] for i in ok_cu]
         Z_c, ok_cz = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in c_ok], device="cpu")
         c_ok = [c_ok[i] for i in ok_cz]
@@ -2146,24 +2278,40 @@ def run_v3_arm(
             if len(chosen) >= per_round:
                 break
 
-        new_rows = fold_batch_boltz2_blind(
-            seq, chosen, work_dir, fold_cache, seed=17 + 100 * int(run_seed) + rd, rec=3, steps=25,
-            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
-            require_pkt_occ=use_pkt_occ, require_g3_75=require_g3_75,
-        )
+        if use_boltz_active:
+            new_rows = fold_batch_boltz2_blind(
+                seq, chosen, work_dir, fold_cache, seed=17 + 100 * int(run_seed) + rd, rec=3, steps=25,
+                msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
+                require_pkt_occ=use_pkt_occ, require_g3_75=require_g3_75,
+                require_cofold_gnina=use_cofold_gnina,
+            )
+        else:
+            from rdkit.Chem import QED as _QED, Descriptors as _Desc
+            from v2_iter11_wide_anchor_active import sascorer as _sa
+            new_rows = []
+            for s in chosen:
+                m = Chem.MolFromSmiles(s)
+                new_rows.append({
+                    "ok": m is not None, "smiles": s, "ipsae": 0.0, "aff_prob": 0.0, "aff_val": 0.0,
+                    "g3": True, "g3_75": True,
+                    "qed": round(float(_QED.qed(m)), 3) if m else 0.0,
+                    "sa": round(float(_sa.calculateScore(m)), 2) if m else 5.0,
+                    "mw": round(float(_Desc.MolWt(m)), 1) if m else 0.0,
+                })
         rd_px_map = _px_score_map(chosen, seed_q=17 + 100 * int(run_seed) + rd)
+        rd_ch_map = _chai1_score_map(chosen, seed_q=42 + 100 * int(run_seed) + rd)
         rd_ips, rd_pips, rd_occ, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
             if not r.get("ok"):
                 continue
             rc = dict(r)
-            rc["J"] = _score_row_J(rc, rd_px_map.get(rc["smiles"]))
+            rc["J"] = _score_row_J(rc, rd_px_map.get(rc["smiles"]), rd_ch_map.get(rc["smiles"]))
             rc["round"] = rd
             folded.append(rc)
-            rd_ips.append(rc["ipsae"])
+            rd_ips.append(rc.get("chai1_active_ipsae", rc["ipsae"]) if not use_boltz_active else rc["ipsae"])
             rd_pips.append(float(rc.get("pkt_ipsae", rc["ipsae"])))
-            rd_occ.append(float(rc.get("pkt_occ", 1.0)))
+            rd_occ.append(float(rc.get("chai1_active_pkt_occ", rc.get("pkt_occ", 1.0)) if not use_boltz_active else rc.get("pkt_occ", 1.0)))
             rd_ap.append(rc["aff_prob"])
             rd_av.append(rc["aff_val"])
             rd_g3.append(float(rc["g3"]))
@@ -2268,6 +2416,7 @@ def main():
     ap.add_argument("--bank-pt", required=True)
     ap.add_argument("--trunks-pt", required=True)
     ap.add_argument("--trunks-px-pt", default=None, help="Optional Protenix Base wide_trunks.pt for dual_bz_px view mode")
+    ap.add_argument("--trunks-chai1-pt", default=None, help="Optional Chai-1 wide_trunks.pt for chai1 or tri_ml3_px_chai1 view modes")
     ap.add_argument("--helper-trunks", nargs="*", default=[], help="Optional helper trunks as name:path:max_n for cross-protein priors")
     ap.add_argument("--helper-px-trunks", nargs="*", default=[], help="Optional matching Protenix ML3 helper trunks as name:path:max_n for dual_zmean priors")
     ap.add_argument("--arms-json", required=True)
@@ -2293,6 +2442,7 @@ def main():
     bank = torch.load(Path(args.bank_pt), map_location="cpu", weights_only=False)
     trunks = torch.load(Path(args.trunks_pt), map_location="cpu", weights_only=False)
     trunks_px = torch.load(Path(args.trunks_px_pt), map_location="cpu", weights_only=False) if args.trunks_px_pt else None
+    trunks_chai1 = torch.load(Path(args.trunks_chai1_pt), map_location="cpu", weights_only=False) if args.trunks_chai1_pt else None
     helper_trunks = []
     for spec in args.helper_trunks:
         hname, hpath, hmax = spec.split(":")
@@ -2314,7 +2464,7 @@ def main():
                 print(f"  [SKIP] {aname} already prefitted", flush=True)
                 continue
             ta = time.time()
-            m = UnifiedStitchModel(cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=dev)
+            m = UnifiedStitchModel(cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=dev, trunks_chai1=trunks_chai1)
             m.to_cpu_slim()
             tmp_p = prefit_p.with_suffix(".pt.tmp")
             torch.save(m, tmp_p)
@@ -2344,12 +2494,49 @@ def main():
     any_pkt = any(bool(c.get("use_pkt_ipsae", False)) for c in arm_specs)
     any_occ = any(bool(c.get("use_pkt_occ", False)) for c in arm_specs)
     any_g3_75 = any(float(c.get("vdw_scale", 0.65)) >= 0.74 for c in arm_specs)
-    cold_rows, excl_base = load_cold_seeds(
-        args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
-        extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
-        pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
-        run_seed=int(args.seed), bank_smiles=bank.get("smiles"), require_g3_75=any_g3_75,
-    )
+    any_cf_gnina = any(bool(c.get("use_cofold_gnina", False)) for c in arm_specs)
+    any_boltz_act = any(bool(c.get("use_boltz_active", True)) for c in arm_specs)
+    if any_boltz_act:
+        cold_rows, excl_base = load_cold_seeds(
+            args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
+            extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
+            pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
+            run_seed=int(args.seed), bank_smiles=bank.get("smiles"), require_g3_75=any_g3_75,
+            require_cofold_gnina=any_cf_gnina,
+        )
+    else:
+        # Pure non-Boltz active cold seeds (e.g. standalone Chai-1 -> COATI with ZERO Boltz-2!)
+        from v2_iter11_wide_anchor_active import get_fixture_dir, COATI_DIR, sascorer as _sa
+        from rdkit.Chem import QED as _QED, Descriptors as _Desc
+        fdir = get_fixture_dir(args.target)
+        excl_base = set()
+        pj = json.loads((fdir / "pocket.json").read_text())
+        for k in ("crystal_smiles", "ligand_smiles", "smiles"):
+            if pj.get(k):
+                m_x = Chem.MolFromSmiles(pj[k])
+                if m_x is not None:
+                    excl_base.add(Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False))
+        p1 = fdir / "pilot1_molecules.json"
+        if not p1.exists():
+            p1 = COATI_DIR / "pilot1_molecules.json"
+        cold_rows = []
+        for r in json.loads(p1.read_text()):
+            s = r.get("smiles") if isinstance(r, dict) else r
+            m_x = Chem.MolFromSmiles(s) if s else None
+            if m_x is None:
+                continue
+            can = Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False)
+            if can in excl_base or any(x["smiles"] == can for x in cold_rows):
+                continue
+            cold_rows.append({
+                "ok": True, "smiles": can, "ipsae": 0.0, "aff_prob": 0.0, "aff_val": 0.0,
+                "g3": True, "g3_75": True,
+                "qed": round(float(_QED.qed(m_x)), 3),
+                "sa": round(float(_sa.calculateScore(m_x)), 2),
+                "mw": round(float(_Desc.MolWt(m_x)), 1),
+            })
+            if len(cold_rows) >= args.n_cold_seeds:
+                break
     fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
     print(f"[STITCH-V3 ACTIVE] target={args.target} seed={args.seed} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
 
@@ -2373,7 +2560,7 @@ def main():
             work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
             rounds=args.rounds, per_round=args.per_round,
             boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
-            helper_px_trunks=helper_px_trunks, run_seed=int(args.seed),
+            helper_px_trunks=helper_px_trunks, run_seed=int(args.seed), trunks_chai1=trunks_chai1,
         )
         all_panel.extend(p_entries)
         all_summaries.append(summ)
