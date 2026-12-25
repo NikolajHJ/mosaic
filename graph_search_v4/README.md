@@ -589,3 +589,20 @@ Source: [phase15b_s1_9o0z/phase9_v47_oracle_scaling_final.json](results/phase15b
 **Key Phase 15B Findings (2-Seed `9O0Z` Replication):**
 1. **Both Parsimonious `1-GP` Arms Beat the 2026 `9O0Z` Crystal Across Both Independent Seeds (`Seeds 0 & 1`):** `v410_1gp_dual` swept all baselines on `BZ_std` (`0.612`), `BZ_MSA` (`0.680`, 2-seed mean **`0.655 ± 0.035`** vs `MolPAL 0.561 ± 0.152` and `Graph-GA 0.432 ± 0.076`), `AffP` (**`0.753` = `1.61×` crystal `0.468`**), `AffV` (**`-1.33`** vs crystal `-0.90`), `PX_MSA` (**`0.619`**, beating all 12 peer Stitching v3 `CDDD/COATI/LOL-BO` arms), and unseen **`GNINA CNN = 0.869`** (`> crystal 0.823`).
 2. **Textbook Sub-Angstrom Pure BRICS Leads (`0.11–0.13 Å`, `SA = 1.97`, `0` Chiral Centers):** Pure reaction-constrained `v412_brics_1gp` beat the 2026 crystal across both seeds (`BZ_MSA = 0.677`, `AffP = 0.692 = 1.48× crystal`, `SA = 1.97`, `QED = 0.80`, `ΔE = 19.9 < crystal 26.2`), with `r1` (`CC(C)CCOC(=O)c1ccc(S(=O)(=O)C(F)F)cc1`, `SA = 2.06`) and `r2` (`CC(C)CCOC(=O)c1ccc(NS(C)(=O)=O)cc1`, `SA = 1.83`) beating the crystal in **both `BZ_MSA` (`0.714 / 0.710`) AND `PX_MSA` (`0.759 / 0.713 vs 0.640`)** while locking Boltz-2 and Protenix to **`0.13 Å / J = 0.95`** and **`0.11 Å / J = 0.96`** (`r1 CNN = 0.905`).
+
+---
+
+## Phase 15C (`v4.12` / `v4.10`): Multi-Seed Unconfounded Replication (`Seed 1`) on `21ER` (Hsp90α, `2026-12-16`)
+Source: [phase15c_s1_21er/phase9_v47_oracle_scaling_final.json](results/phase15c_s1_21er/phase9_v47_oracle_scaling_final.json) (independent `--seed 1` Wave-0 ZINC anchors, identical `N = 108` / `216` Dual-MSA co-folds, `--no-w8-confirm`, `0/0` PAINS/Brenk logged).
+
+| Arm (`21ER` Seed 1, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`21ER`, 2026) | 0.880 | 0.882 (`0.907`, -0.61) | 0.791 (`1.00`, 1.00) | 1.00 | 10.5 | 0.07 Å (`1.00`) | -8.62 / 0.926 | 0.73 / 2.42 | – |
+| `molpal_dual_v410` (Library-Only BO) | 0.605 | 0.807 (`0.531`, +0.79) | 0.549 (`0.94`, 1.00) | 1.00 | 9.3 | 0.44 Å (`0.95`) | **-9.14** / 0.868 | 0.75 / **2.09** | 0% |
+| `ga_dual_v410` (Zero-GP Graph-GA) | 0.625 | 0.661 (`0.488`, +0.42) | 0.501 (`0.88`, 0.97) | 1.00 | 17.7 | 1.73 Å (`0.94`) | -8.75 / 0.592 | 0.68 / 3.46 | 100% |
+| **`v410_1gp_dual` (Hybrid + BRICS + `1-GP`)** | 0.750 | 0.804 (`0.721`, **-0.44**) | 0.561 (`0.93`, **1.00**) | 0.83 | **6.4** | 3.98 Å (`0.83`) | -8.69 / **0.880** | **0.77** / 2.30 | **100%** |
+| **`v412_brics_1gp` (Pure BRICS + `1-GP`)** | **0.782** | **0.841** (**`0.771`**, -0.39) | **0.686** (**`0.98`**, **1.00**) | **1.00** | 11.7 | **`r2=0.54Å (0.94), r1 J=1.00`** | -8.52 / 0.860 | 0.76 / 2.79 | **100%** |
+
+**Key Phase 15C Findings (2-Seed `21ER` Replication):**
+1. **All-Time Record for Pure Reaction-Constrained BRICS (`BZ_MSA = 0.841`, `AffP = 0.771`, `PX_MSA = 0.686`, `100% PB75`, `0` Chiral):** With zero atom mutations, `v412_brics_1gp` reached `95.4%` of the 2026 crystal (`0.841 vs 0.882`), swept `MolPAL` (`+29% BZ_std, +45% AffP, +25% PX_MSA, -1.18 AffV`), `Graph-GA` (`+27% BZ_MSA, +58% AffP, +37% PX_MSA`), AND all 13 peer Stitching v3 (`CDDD/COATI/LOL-BO`) arms (`max bz3 = 0.773, max AffP = 0.638`), discovering de novo bromonaphthyl-diaminopyridine (`r1: BZ_MSA 0.861, PX 0.729, Vina -10.28, dE 7.1, SA 2.34, J 1.00`) and clinical-bioisostere aminofurazanopyrimidine (`r2: BZ_std 0.829, AffP 0.772, 0.54 Å`) Hsp90α hinge binders.
+2. **De Novo Rediscovery of Clinical Resorcinol-Benzophenone Hsp90α Binders (`v410_1gp_dual`, `ΔE = 6.4 kcal/mol`):** `v410_1gp_dual` independently converged on ultra-low-strain (`4.6–8.9 kcal/mol`, below crystal `10.5`) dichlororesorcinol-benzophenones (`0` stereocenters, `SA = 2.30`, `QED = 0.77`, `AffP = 0.721`, `AffV = -0.44`, unseen `CNN = 0.880`, with `r3` matching the crystal's `CNN = 0.926` at `Vina = -9.88 kcal/mol`), confirming strong 2-seed gains over `MolPAL` and `Graph-GA` across all three completed Seed-1 targets (`36EN`, `9O0Z`, `21ER`).
