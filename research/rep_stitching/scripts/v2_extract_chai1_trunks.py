@@ -35,6 +35,8 @@ import torch
 from einops import rearrange
 
 import chai_lab.chai1 as chai1_mod
+import chai_lab.data.dataset.embeddings.esm as _chai_esm_mod
+import chai_lab.data.dataset.msas.load as _chai_msa_mod
 from chai_lab.chai1 import (
     AVAILABLE_MODEL_SIZES,
     make_all_atom_feature_context,
@@ -46,6 +48,31 @@ from chai_lab.model.utils import center_random_augmentation
 from chai_lab.utils.tensor_utils import move_data_to_device, und_self
 
 from v2_chai1_audit import load_target_info
+
+# Exact in-process memoization of protein-only ESM embeddings and .aligned.pqt MSA parsing
+# (gives 100% identical outputs to uncached Chai-1 while cutting trunk extraction from ~15s/mol to <1s/mol)
+_ESM_SEQ_CACHE: dict[str, object] = {}
+_PQT_MSA_CACHE: dict[str, object] = {}
+_ORIG_ESM_FN = _chai_esm_mod._get_esm_contexts_for_sequences
+_ORIG_PQT_FN = _chai_msa_mod.parse_aligned_pqt_to_msa_context
+
+
+def _cached_esm_fn(prot_sequences, device):
+    missing = {s for s in prot_sequences if s not in _ESM_SEQ_CACHE}
+    if missing:
+        _ESM_SEQ_CACHE.update(_ORIG_ESM_FN(prot_sequences=missing, device=device))
+    return {s: _ESM_SEQ_CACHE[s] for s in prot_sequences}
+
+
+def _cached_pqt_fn(path):
+    key = str(path)
+    if key not in _PQT_MSA_CACHE:
+        _PQT_MSA_CACHE[key] = _ORIG_PQT_FN(path)
+    return _PQT_MSA_CACHE[key]
+
+
+_chai_esm_mod._get_esm_contexts_for_sequences = _cached_esm_fn
+_chai_msa_mod.parse_aligned_pqt_to_msa_context = _cached_pqt_fn
 
 
 @functools.lru_cache(maxsize=None)
@@ -128,7 +155,7 @@ def extract_one_chai1_trunk(
             crop_size=model_size,
             input=bond_ft,
         ).chunk(2, dim=-1)
-        token_pair_input_feats = token_pair_input_feats + trunk_bond_feat
+        token_pair_input_feats = token_pair_input_feats + trunk_bond_feat.to(token_pair_input_feats.dtype)
 
         token_single_initial_repr, _, token_pair_initial_repr = token_input_embedder.forward(
             return_on_cpu=False,
