@@ -582,22 +582,24 @@ def _pareto_parent_sets(evaluated: list[dict], k_each: int = 5) -> tuple[list[st
     top elites per oracle cleanly while staying 100% backward compatible with `(bz_fold_score, pxt_fold_score)`.
     """
     top_fused = [e["smi"] for e in sorted(evaluated, key=lambda e: e["total_score"], reverse=True)[:k_each]]
-    # Generalized M-oracle path (v4.15)
-    if evaluated and isinstance(evaluated[0].get("oracle_scores"), dict) and len(evaluated[0]["oracle_scores"]) >= 2:
-        names = list(evaluated[0]["oracle_scores"].keys())
-        per_orc: list[list[str]] = []
-        for nm in names:
-            top_nm = [
-                e["smi"] for e in sorted(
-                    evaluated,
-                    key=lambda e: float((e.get("oracle_scores") or {}).get(nm, 0.0)) * float(e.get("m_chem", 1.0)),
-                    reverse=True,
-                )[:k_each]
-            ]
-            per_orc.append(top_nm)
-        top_a = per_orc[0]
-        top_b = list(dict.fromkeys(s for lst in per_orc[1:] for s in lst))[: max(k_each, 2 * k_each)]
-        return top_fused, top_a, top_b
+    # Generalized M-oracle path (v4.15+): select Pareto parents from independent co-folding oracles only
+    # (never let auxiliary docking/CNN scorers hijack co-folding Pareto parents!)
+    if evaluated and isinstance(evaluated[0].get("oracle_scores"), dict):
+        names = [nm for nm in evaluated[0]["oracle_scores"].keys() if nm != "cofold_gnina"]
+        if len(names) >= 2:
+            per_orc: list[list[str]] = []
+            for nm in names:
+                top_nm = [
+                    e["smi"] for e in sorted(
+                        evaluated,
+                        key=lambda e: float((e.get("oracle_scores") or {}).get(nm, 0.0)) * float(e.get("m_chem", 1.0)),
+                        reverse=True,
+                    )[:k_each]
+                ]
+                per_orc.append(top_nm)
+            top_a = per_orc[0]
+            top_b = list(dict.fromkeys(s for lst in per_orc[1:] for s in lst))[: max(k_each, 2 * k_each)]
+            return top_fused, top_a, top_b
     has_dual = all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated)
     if not has_dual:
         return top_fused, [], []

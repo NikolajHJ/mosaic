@@ -490,12 +490,12 @@ def score_openfold3_batch(
         q_json.write_text(json.dumps({"seeds": [int(seed)], "queries": queries}, indent=2))
 
         sm = _detect_gpu_sm()
-        # V100 (sm_70): avoid bf16 and Triton triangle kernels (sm_80+); use fp16-mixed (or 32-true via env)
+        # V100 (sm_70): fp16 overflows AF3 attention -> NaN coords; use OpenFold3's default 32-true + no Triton!
         if sm >= 80:
             precision = os.environ.get("V4_OF3_PRECISION", "bf16-mixed")
             use_triton = True
         else:
-            precision = os.environ.get("V4_OF3_PRECISION", "16-mixed")
+            precision = os.environ.get("V4_OF3_PRECISION", "32-true")
             use_triton = False
 
         runner_yml = work_dir / "runner.yml"

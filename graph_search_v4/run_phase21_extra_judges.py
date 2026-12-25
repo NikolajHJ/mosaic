@@ -54,8 +54,9 @@ DEFAULT_RESULT_SPECS = [
     # DBMol benchmark targets (Seed 0)
     ("S0", "2p15full", "phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json"),
     ("S0", "3zmefull", "phase18b_v413_3zme/phase9_v47_oracle_scaling_final.json"),
-    # 2x Budget scaling (36EN N=216) & External 7th Superfamily (4ZZN ERK2 Kinase)
+    # 2x-4x Budget scaling (36EN N=216, 324, 432) & External 7th Superfamily (4ZZN ERK2 Kinase)
     ("S0", "36en", "phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json"),
+    ("S0", "36en", "phase20c_v414_36en_n432/phase9_v47_oracle_scaling_final.json"),
     ("S0", "4zzn", "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json"),
 ]
 
@@ -67,6 +68,8 @@ CANONICAL_ARM_MAP = {
     "v413_medchem_brics_N108_1s": "MedChem-BRICS",
     "v414_medchem_brics_N108_1s": "MedChem-BRICS",
     "v414_medchem_brics_N216_1s": "MedChem-BRICS-2x",
+    "v414_medchem_brics_N324_1s": "MedChem-BRICS-3x",
+    "v414_medchem_brics_N432_1s": "MedChem-BRICS-4x",
 }
 
 
@@ -165,7 +168,7 @@ def main() -> None:
     ap.add_argument("--work-dir", type=Path, required=True)
     ap.add_argument("--cache-dir", type=Path, required=True)
     ap.add_argument("--out-json", type=Path, required=True)
-    ap.add_argument("--targets", type=str, default="36en,9o0z,21er,9tht,2p15full,3zmefull")
+    ap.add_argument("--targets", type=str, default="36en,9o0z,21er,9tht,2p15full,3zmefull,4zzn")
     ap.add_argument("--seeds", type=str, default="S0,S1,S2")
     ap.add_argument("--recycles", type=int, default=3)
     ap.add_argument("--steps", type=int, default=50)
@@ -313,7 +316,7 @@ def _save_report(
         print(f"\n================ PHASE 21 UNSEEN JUDGE SUMMARY: {args.model.upper()} ================", flush=True)
         for t in sorted(summary.keys()):
             print(f"\n--- {t.upper()} (crystal anchor {ip_key}={cryst_anchor.get(t)}) ---", flush=True)
-            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x"):
+            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x", "MedChem-BRICS-3x", "MedChem-BRICS-4x"):
                 s = summary[t].get(p)
                 if not s:
                     continue

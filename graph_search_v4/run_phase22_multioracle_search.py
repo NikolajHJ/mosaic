@@ -98,9 +98,11 @@ def fuse_multioracle_score(arm: str, os_map: dict[str, float], clash_both: bool 
 
     if arm == "v415_bz_px_cfgnina":
         g_px = 0.15 + 0.85 * min(1.0, max(0.0, px / 0.65))
-        g_cfg = 0.35 + 0.65 * min(1.0, max(0.0, cfg / 0.72))
+        # v4.15.1: pocket-gated & gently weighted physics refinement multiplier (prevents r1/s20 steric jitter
+        # from wrecking GP smoothness while still rewarding physically favorable, non-clashing induced-fit poses)
+        g_cfg = 0.70 + 0.30 * min(1.0, max(0.0, cfg / 0.75))
         if clash_both:
-            g_cfg *= 0.50
+            g_cfg *= 0.75
         return round(bz * g_px * g_cfg, 5)
 
     if arm in ("v415_bz_px_of3", "v415_bz_px_of3_cfgnina"):
@@ -108,9 +110,9 @@ def fuse_multioracle_score(arm: str, os_map: dict[str, float], clash_both: bool 
         g_of3 = (0.15 + 0.85 * min(1.0, max(0.0, of3 / 0.65))) ** 0.65
         base = bz * g_px * g_of3
         if arm == "v415_bz_px_of3_cfgnina":
-            g_cfg = 0.40 + 0.60 * min(1.0, max(0.0, cfg / 0.72))
+            g_cfg = 0.72 + 0.28 * min(1.0, max(0.0, cfg / 0.75))
             if clash_both:
-                g_cfg *= 0.55
+                g_cfg *= 0.75
             base *= g_cfg
         return round(base, 5)
 
@@ -119,9 +121,9 @@ def fuse_multioracle_score(arm: str, os_map: dict[str, float], clash_both: bool 
         g_ch = (0.15 + 0.85 * min(1.0, max(0.0, ch / 0.65))) ** 0.65
         base = bz * g_px * g_ch
         if arm == "v415_bz_px_chai1_cfgnina":
-            g_cfg = 0.40 + 0.60 * min(1.0, max(0.0, cfg / 0.72))
+            g_cfg = 0.72 + 0.28 * min(1.0, max(0.0, cfg / 0.75))
             if clash_both:
-                g_cfg *= 0.55
+                g_cfg *= 0.75
             base *= g_cfg
         return round(base, 5)
 
@@ -324,7 +326,7 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
         cfg_res = oex.score_cofolded_gnina_batch(
             list({k: (k, sp, s) for k, sp, s in cfg_items}.values()),
             args.run_dir / "waves_cfgnina" / f"w{wave:02d}",
-            cache_dir=cfg_cache, do_minimize=False, workers=4,
+            cache_dir=cfg_cache, do_minimize=True, workers=4,
         ) if cfg_items else {}
 
         # Fuse active oracle signals & record archive
@@ -352,14 +354,29 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                 clash_both = False
                 cfg_scores, cfg_vinas, cfg_cnns = [], [], []
                 if "cofold_gnina" in orcs:
-                    for tag_k in [f"bz|{pk}|{int(use_pkt)}", f"px|{pk}", f"of3|{pk}", f"ch|{pk}"]:
+                    tag_inpkt = [
+                        (f"bz|{pk}|{int(use_pkt)}", float(bz.get("in_pocket_atom_frac") or 0.0)),
+                        (f"px|{pk}", float(pxd.get("px_in_pocket_frac") or 0.0)),
+                        (f"of3|{pk}", float(of3d.get("in_pocket_atom_frac") or 0.0)),
+                        (f"ch|{pk}", float(chd.get("in_pocket_atom_frac") or 0.0)),
+                    ]
+                    for tag_k, in_p in tag_inpkt:
                         g = cfg_res.get(tag_k)
                         if g and g.get("ok"):
-                            cfg_scores.append(float(g["cofold_gnina_score"]))
-                            cfg_vinas.append(float(g["raw_vina"]))
-                            cfg_cnns.append(float(g["raw_cnn_score"]))
+                            # v4.15.1: pocket-gate Co-Folded GNINA so off-pocket sites (e.g. KRAS GDP site)
+                            # can NEVER emit high CNN scores, and prefer locally minimized Vina/CNN with drift guard
+                            pkt_w = min(1.0, max(0.0, in_p / 0.60))
+                            v_use = float(g["min_vina"]) if g.get("min_vina") is not None else float(g["raw_vina"])
+                            c_use = float(g["min_cnn_score"]) if g.get("min_cnn_score") is not None else float(g["raw_cnn_score"])
+                            drift = float(g.get("min_rmsd_A") or 0.0)
+                            drift_w = 1.0 if drift <= 1.5 else max(0.40, 1.0 - 0.30 * (drift - 1.5))
+                            v_norm = min(1.0, max(0.0, (-v_use - 3.0) / 8.0))
+                            sc_clean = pkt_w * drift_w * (0.55 * c_use + 0.45 * v_norm)
+                            cfg_scores.append(sc_clean)
+                            cfg_vinas.append(v_use)
+                            cfg_cnns.append(c_use)
                     os_map["cofold_gnina"] = round(statistics.mean(cfg_scores), 5) if cfg_scores else 0.0
-                    clash_both = bool(len(cfg_vinas) >= 2 and all(v > 0.0 for v in cfg_vinas))
+                    clash_both = bool(len(cfg_vinas) >= 2 and all(v > -2.0 for v in cfg_vinas))
 
                 fs = fuse_multioracle_score(arm, os_map, clash_both=clash_both)
                 tot, mc, prof = orc.compute_total_objective(fs, smi)
