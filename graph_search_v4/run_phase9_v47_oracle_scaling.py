@@ -574,7 +574,15 @@ def build_p9_eval_items(
                 for rk, ent in enumerate(p2.select_top_k_diverse(pool_108, k=3, max_tan=0.65), 1):
                     items.append({"key": f"{t}_{arm}_N108_1s_top{rk}", "target": t, "arm": f"{arm}_N108_1s", "budget": 108, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
                 max_w = max(int(e["wave"]) for e in ev)
-                if max_w >= 11:
+                for m_wave in (17, 26, 35):
+                    if max_w >= m_wave:
+                        n_m = (m_wave + 1) * 12
+                        sub_m = [e for e in ev if int(e["wave"]) <= m_wave]
+                        blind_m = [e for e in sub_m if not e.get("used_pkt", False)]
+                        pool_m = blind_m if blind_m else sub_m
+                        for rk, ent in enumerate(p2.select_top_k_diverse(pool_m, k=3, max_tan=0.65), 1):
+                            items.append({"key": f"{t}_{arm}_N{n_m}_1s_top{rk}", "target": t, "arm": f"{arm}_N{n_m}_1s", "budget": n_m, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
+                if max_w >= 11 and max_w not in (17, 26, 35):
                     n_tot = (max_w + 1) * 12
                     blind_all = [e for e in ev if not e.get("used_pkt", False)]
                     pool_all = blind_all if blind_all else ev

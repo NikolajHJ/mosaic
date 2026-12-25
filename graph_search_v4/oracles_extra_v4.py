@@ -462,7 +462,15 @@ def score_openfold3_batch(
                 "sequence": assets[t]["sequence"],
             }
             if has_msa and msa_p is not None:
-                prot_chain["main_msa_file_paths"] = [str(msa_p.resolve())]
+                # OpenFold3 selects main MSAs by resolved file stem in aln_order (copy real file, not symlink!)
+                msa_copy_dir = work_dir / "msa_of3" / t
+                msa_copy_dir.mkdir(parents=True, exist_ok=True)
+                msa_copy = msa_copy_dir / "colabfold_main.a3m"
+                if msa_copy.is_symlink():
+                    msa_copy.unlink()
+                if not msa_copy.exists():
+                    shutil.copy2(msa_p.resolve(), msa_copy)
+                prot_chain["main_msa_file_paths"] = [str(msa_copy.resolve())]
             queries[cid] = {
                 "chains": [
                     prot_chain,

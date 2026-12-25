@@ -890,6 +890,61 @@ def main() -> None:
                 lines.append(f"- **`MedChem-BRICS` vs {nm_b} (`n = 12` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
         lines.append("")
 
+    # 18. Phase 20: External 7th-Superfamily Generalization (4zzn ERK2 Kinase) & 2x Budget Scaling (36EN N=216)
+    p20b_fp = RES / "phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json"
+    if p20b_fp.exists():
+        d20b = json.loads(p20b_fp.read_text())["evaluations"]
+        by20b: dict[str, list[dict]] = defaultdict(list)
+        for r in d20b:
+            by20b[r["arm"]].append(r)
+        lines.extend([
+            "## Table 18A: Phase 20B (`v4.14 MedChem-BRICS`) `2×` Budget Scaling on Cryptic KRas Switch-II (`36EN` Seed 0, `N = 96 -> 108 -> 216`)",
+            "",
+            "| Budget / Reference | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for arm in ("crystal", "v414_medchem_brics_N96_1s", "v414_medchem_brics_N108_1s", "v414_medchem_brics_N216_1s"):
+            rs = by20b.get(arm)
+            if not rs:
+                continue
+            nov_s = "ref" if arm == "crystal" else f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+            lines.append(
+                f"| `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_aff_val'), '+.2f')}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+            )
+        lines.append("")
+
+    p20a_fp = RES / "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json"
+    if p20a_fp.exists():
+        d20a = json.loads(p20a_fp.read_text())["evaluations"]
+        by20a: dict[str, list[dict]] = defaultdict(list)
+        for r in d20a:
+            by20a[r["arm"]].append(r)
+        lines.extend([
+            "## Table 18B: Phase 20A Zero-Tuning External Generalization on Unseen 7th Superfamily (`4ZZN` Human ERK2 Kinase, 338 aa)",
+            "",
+            "| Arm (`216` Dual-MSA co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for arm in ("crystal", "molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s", "v410_1gp_dual_N108_1s", "v414_medchem_brics_N108_1s"):
+            rs = by20a.get(arm)
+            if not rs:
+                continue
+            nov_s = "ref" if arm == "crystal" else f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+            lines.append(
+                f"| `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_aff_val'), '+.2f')}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+            )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

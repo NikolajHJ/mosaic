@@ -398,3 +398,12 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 - **`MedChem-BRICS` vs `MolPAL-GP` (`n = 12` exact two-sided Wilcoxon):** BZ_MSA `+0.130` (`9/12`, `p = 0.0161`); AffP `+0.086` (`8/12`, `p = 0.0923`); PX_MSA `+0.123` (`10/12`, `p = 0.0093`); Vina `-0.681` (`7/12`, `p = 0.0640`).
 - **`MedChem-BRICS` vs `Graph-GA` (`n = 12` exact two-sided Wilcoxon):** BZ_MSA `+0.094` (`9/12`, `p = 0.1099`); AffP `+0.078` (`7/12`, `p = 0.2036`); PX_MSA `+0.066` (`8/12`, `p = 0.0771`); CNN `+0.104` (`10/12`, `p = 0.0210`); Ertl SA `-0.404` (`9/12`, `p = 0.0425`); MMFF94 ΔE `-8.544` (`9/12`, `p = 0.0269`).
 - **`MedChem-BRICS` vs `v410_1gp_dual` (`n = 12` exact two-sided Wilcoxon):** BZ_MSA `-0.049` (`6/12`, `p = 0.5693`); PX_MSA `-0.006` (`8/12`, `p = 0.7910`); Vina `-0.756` (`6/12`, `p = 0.3394`); Ertl SA `-0.362` (`8/12`, `p = 0.1099`); MMFF94 ΔE `-4.974` (`9/12`, `p = 0.2036`).
+
+## Table 18A: Phase 20B (`v4.14 MedChem-BRICS`) `2×` Budget Scaling on Cryptic KRas Switch-II (`36EN` Seed 0, `N = 96 -> 108 -> 216`)
+
+| Budget / Reference | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `crystal` | 0.785 | 0.827 (0.821, -1.61, 1.00) | 0.755 (0.94, 1.00) | 1.00 | 24.5 | -12.13 / 0.921 | 0.55 / 3.67 | ref |
+| `v414_medchem_brics_N96_1s` | 0.372 | 0.451 (0.370, +0.90, 0.72) | 0.441 (0.89, 1.00) | 0.83 | 13.5 | -10.14 / 0.509 | 0.64 / 2.66 | 67% |
+| `v414_medchem_brics_N108_1s` | 0.372 | 0.451 (0.370, +0.90, 0.72) | 0.441 (0.89, 1.00) | 0.83 | 13.5 | -10.14 / 0.509 | 0.64 / 2.66 | 67% |
+| `v414_medchem_brics_N216_1s` | 0.229 | 0.682 (0.726, +0.18, 1.00) | 0.609 (0.97, 1.00) | 1.00 | 17.9 | -11.08 / 0.508 | 0.64 / 2.91 | 100% |

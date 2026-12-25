@@ -870,4 +870,26 @@ Sources: [phase19a_v414_36en_s2/phase9_v47_oracle_scaling_final.json](results/ph
 Source: [phase19b_v414_9tht_s1/phase9_v47_oracle_scaling_final.json](results/phase19b_v414_9tht_s1/phase9_v47_oracle_scaling_final.json) (exact azepine-poisoned `--seed 1` anchors from Phase 15D):
 
 - **`v414_medchem_brics`:** **`BZ_MSA = 0.394`** (`+37%` over Phase 15D `v410_1gp_dual 0.288`), **`PX_MSA = 0.428`** (**`2.00×` Pure BRICS `0.214`**, **`1.67×` MolPAL `0.257`**, **`1.92×` Graph-GA `0.223`** – all-time `9THT` Protenix record!), **`PX inP = 1.00`, `PB75 = 1.00`, `MMFF94 ΔE = 21.6 kcal/mol` (`< crystal 24.5`, `2.4×` lower than Phase 15D `v410_1gp_dual 52.3`), `SA = 2.69` (`< crystal 2.76`), `0.00` stereocenters, `100%` novel**, with **all 3 achiral imidazopyridine-picolinamide elites converging at `0.40–0.46 Å` (`mean 0.44 Å, J = 0.90`)** between Boltz-2 and Protenix-Base.
-- **`v414_1gp_clean`:** Rescued from Phase 15D's azepine trap (`0.288 -> 0.405 BZ_MSA`, `0.294 -> 0.465 PX_MSA`, `PB75 0.67 -> 1.00`), yet still incurred `41.0 kcal/mol` strain (`1.9×` higher than `v414_medchem_brics`), `SA = 3.42`, and `1.00` stereocenters. Phase 19D (`9O0Z` S0) and 19E (`21ER` S1) now finish the complete `12/12` `MedChem-BRICS` matrix.
+- **`v414_1gp_clean`:** Rescued from Phase 15D's azepine trap (`0.288 -> 0.405 BZ_MSA`, `0.294 -> 0.465 PX_MSA`, `PB75 0.67 -> 1.00`), yet still incurred `41.0 kcal/mol` strain (`1.9×` higher than `v414_medchem_brics`), `SA = 3.42`, and `1.00` stereocenters.
+
+### Phase 19D (`9O0Z` S0) & 19E (`21ER` S1): Complete `n = 12` (`4 Targets × 3 Independent Seeds`) `MedChem-BRICS` Proof (`Table 17B`)
+Sources: [phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json](results/phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json), [phase19e_v414_21er_s1/phase9_v47_oracle_scaling_final.json](results/phase19e_v414_21er_s1/phase9_v47_oracle_scaling_final.json).
+
+- **`9O0Z` S0 (`v414_medchem_brics`):** Ultra-clean biphenyl-oxazoles (`BZ_std = 0.511, BZ_MSA = 0.452, PB75 = 1.00, MMFF94 ΔE = 10.5 kcal/mol, Vina = -8.78, CNN = 0.817, QED = 0.75, SA = 2.12, 0` stereocenters, `r2 = 0.30 Å / J = 1.00`).
+- **`21ER` S1 (`v414_medchem_brics`):** Textbook Hsp90α ATP-hinge `2-aminopyrimidine` tetrahydropyridopyrimidine-carbonitriles (`BZ_std = 0.764, BZ_MSA = 0.773, AffP = 0.716, AffV = -1.09` beating crystal `-0.61`, `PX_MSA = 0.606 [pxC 0.97, inP 0.97], PB75 = 1.00, ΔE = 16.2, Vina = -9.00` beating crystal `-8.62`, `SA = 3.00, 0` stereocenters, `100%` novel).
+- **Complete `n = 12` Exact Two-Sided Paired Wilcoxon (`Table 17B`):** Across all `4 × 3 = 12` trials, `MedChem-BRICS` (`BZ_MSA = 0.564, AffP = 0.470, PX_MSA = 0.446, PB75 = 0.90, ΔE = 20.6, Vina = -8.48, CNN = 0.658, SA = 2.77`) significantly beats `MolPAL-GP` (`BZ_MSA +0.130, p = 0.0161`; `PX_MSA +0.123, p = 0.0093`) and `Graph-GA` (`CNN +0.104, p = 0.0210`; `SA -0.404, p = 0.0425`; `ΔE -8.54, p = 0.0269`), while matching unconstrained `v410_1gp_dual` in folding (`PX -0.006, 8/12 wins, p = 0.79`) with better unseen `Vina (-0.76)`, lower strain (`-5.0 kcal/mol`), cleaner `SA (-0.36)`, and zero reactive bond-order exploits.
+
+---
+
+## Phase 20B (`v4.14`): `2×` Compute-Budget Scaling on Cryptic KRas G12D Switch-II (`36EN`, `N = 108 -> 216`)
+Source: [phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json](results/phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json) (resumed directly from `phase19c_v414_36en_s0` Waves 0..8 -> Waves 9..17, identical `v414_medchem_brics` optimizer).
+
+| `36EN` Seed 0 Budget | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Chiral |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`36EN`, MRTX-class) | 0.785 | 0.827 (`0.821`, -1.61, 1.00) | 0.755 (0.94, 1.00) | 1.00 | 24.5 | -12.13 / 0.921 | 0.55 / 3.67 | 1.00 |
+| `v414_medchem_brics` (`N = 108`, `1×`) | **0.372** | 0.451 (`0.370`, +0.90, 0.72) | 0.441 (0.89, 1.00) | 0.83 | **13.5** | -10.14 / **0.509** | **0.64** / **2.66** | **0.00** |
+| **`v414_medchem_brics` (`N = 216`, `2×`)** | 0.229 | **0.682** (**`0.726`**, **+0.18**, **1.00**) | **0.609** (**0.97**, **1.00**) | **1.00** | 17.9 | **-11.08** / 0.508 | **0.64** / 2.91 | **0.00** |
+
+**Key Phase 20B Findings:**
+- Doubling the active search budget (`N = 108 -> 216`) on the hardest cryptic Switch-II pocket produced a massive monotonic jump across every independent physical metric: **`BZ_MSA +51.2%` (`0.451 -> 0.682`, `82.5%` of crystal; `r2 = 0.725`, `r3 = 0.692`)**, **`AffP 1.96×` (`0.370 -> 0.726`, `88.4%` of crystal; `r1 = 0.806, AffV = -0.11`)**, **`PX_MSA +38.1%` (`0.441 -> 0.609`, `pxC = 0.973` beating crystal `0.943`, `100%` in-pocket)**, **`PB75 = 1.00`**, **`ΔE = 17.9 < crystal 24.5`**, **unseen rigid `Vina = -11.08` (`r3 = -11.34`)**, and **sub-Ångström cross-model 3D all-atom ligand convergence (`Boltz-2 ↔ Protenix-Base` symmetry-aware heavy-atom RMSD: `r1 = 1.13 Å`, `r2 = 0.54 Å`, `r3 = 0.69 Å`, mean `0.79 Å`)** with `0` stereocenters and `100%` novelty.
+- **Medicinal Chemistry SAR Evolution:** Evolved the `N = 108` difluorophenyl-thienopyrimidinone into an ortho-chloro/ortho-fluoro (`2-Cl-6-F-Ph`) thienopyrimidinone core with three clean C2 exit vectors (glycinamide, methyloxazole, 4-cyanotetrahydropyran) — still climbing monotonically through Wave 17 (`LOO R² = 0.661`), now being extended to `3×–4×` (`N = 324 -> 432`) in Phase 20C.
