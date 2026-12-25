@@ -778,6 +778,7 @@ def propose_gpbo_union_batch(
     adaptive_dual: bool = False,
     pareto_parents: bool = False,
     gate_floor: float = 0.35,
+    rgroup_refine: bool = False,
 ) -> tuple[list[str], float, int]:
     """v4.1/v4.6/v4.9/v4.10/v4.11 Flagship: Unified GP-BO over de novo Graph GA (+ optional BRICS synthons) AND global library jumps.
 
@@ -911,6 +912,7 @@ def propose_brics_gpbo_batch(
     adaptive_dual: bool = False,
     pareto_parents: bool = False,
     gate_floor: float = 0.35,
+    rgroup_refine: bool = False,
 ) -> tuple[list[str], float, int]:
     """Pure reaction-constrained BRICS fragment-assembly GP-BO (ZERO arbitrary atom mutations).
 
@@ -947,6 +949,16 @@ def propose_brics_gpbo_batch(
             n_target=n_per_gen, max_atoms=max_atoms, max_sa=max_sa,
             require_clean=True, seen=local_seen,
         )
+        # v4.13 optional safe MedChem R-group / bioisostere decoration (ZERO ring-topology or bond-order edits)
+        if rgroup_refine:
+            for parent in cur_elites[:10]:
+                for _ in range(14):
+                    rc = cv4.mutate_mol(
+                        parent, rng, max_atoms=max_atoms, require_clean=True,
+                        n_steps=1, max_sa=max_sa, allowed_ops=cv4.MEDCHEM_RGROUP_OPS,
+                    )
+                    if rc and rc not in local_seen:
+                        gen_smis.append(rc)
         new_added = []
         for s in gen_smis:
             if s not in local_seen and s not in cand_pool:

@@ -222,6 +222,18 @@ def main():
         composite_dual=True, adaptive_dual=True, pareto_parents=True, gate_floor=0.15,
     )
     assert len(u411_batch) == 6 and len(b411_batch) == 4, "v4.11 Pareto + LOO-adaptive batches failed"
+    # v4.13: non-aromatic >=7-ring >=2 double-bond strain guard (0/10k ZINC FP, JQ1 safe) + MedChem-BRICS R-group refinement
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC=C1C=NN=C(N)C(Sc2nnc(Nc3ccc(C)c(CC)c3)s2)=C1")) == "", "v4.13 strained 7-ring triene must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CCc1cc(Nc2nnc(SC3=NC(CC(C)C)=CON=C3N)s2)ccc1C")) == "", "v4.13 strained 7-ring diene must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("Cc1sc2c(c1C)C(c1ccc(Cl)cc1)=N[C@@H](CC(=O)OC(C)(C)C)c1nnc(C)n1-2")) != "", "v4.13 must allow real benzodiazepine (+)-JQ1"
+    rg_m = cv4.mutate_mol("c1ccc(S(=O)(=O)Nc2ccc(Cl)cc2)cc1", random.Random(42), max_sa=3.6, allowed_ops=cv4.MEDCHEM_RGROUP_OPS)
+    assert rg_m != "" and cv4.alert_counts(rg_m) == (0, 0), f"v4.13 MEDCHEM_RGROUP_OPS failed: {rg_m}"
+    b413_batch, _, _ = opt.propose_brics_gpbo_batch(
+        dual_evals, lib_smis, lx2, lx3, lxp, lmc, set(eval_smis), 4, random.Random(42),
+        n_generations=1, n_per_gen=30, n_global_min=1, max_sa=3.5,
+        composite_dual=False, pareto_parents=True, gate_floor=0.15, rgroup_refine=True,
+    )
+    assert len(b413_batch) == 4 and len(set(b413_batch)) == 4 and all(s not in eval_smis for s in b413_batch), "v4.13 MedChem-BRICS batch failed"
     print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), DualGP-BRICS (r2={db_r2:.3f}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace

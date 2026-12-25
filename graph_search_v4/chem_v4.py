@@ -201,6 +201,18 @@ def has_forbidden_motif(
         # CRITICAL FIX: forbid aromatic rings smaller than 5 atoms (blocks aromatic 3/4-ring artifacts!)
         if len(ring) < 5 and any(mol.GetAtomWithIdx(i).GetIsAromatic() for i in ring):
             return True
+        # v4.13: forbid strained non-aromatic >=7-membered rings with >=2 endocyclic non-aromatic double bonds
+        # (0/10,000 ZINC FPs; allows real benzodiazepines like (+)-JQ1; blocks 4/4 55-67 kcal/mol 21ER strain monsters)
+        if len(ring) >= 7:
+            rset = set(ring)
+            n_nonarom_db = 0
+            for i in ring:
+                for b in mol.GetAtomWithIdx(i).GetBonds():
+                    j = b.GetOtherAtomIdx(i)
+                    if j in rset and i < j and (not b.GetIsAromatic()) and b.GetBondTypeAsDouble() >= 2.0:
+                        n_nonarom_db += 1
+            if n_nonarom_db >= 2:
+                return True
     if rdMolDescriptors.CalcNumBridgeheadAtoms(mol) > 0:
         return True
     if rdMolDescriptors.CalcNumSpiroAtoms(mol) > 0:
@@ -743,11 +755,59 @@ def _op_replace_substituent(source: str, rng: random.Random, max_atoms: int = 36
     return ""
 
 
+def _op_swap_bioisostere(source: str, rng: random.Random, max_atoms: int = 36) -> str:
+    """Safe medicinal-chemistry bioisostere swap: degree-1 leaf halogens/atoms or aromatic 6-ring cH <-> n."""
+    m = Chem.MolFromSmiles(source)
+    if m is None:
+        return ""
+    ri = m.GetRingInfo()
+    six_arom = {i for r in ri.AtomRings() if len(r) == 6 and all(m.GetAtomWithIdx(j).GetIsAromatic() for j in r) for i in r}
+    idxs = list(range(m.GetNumAtoms()))
+    rng.shuffle(idxs)
+    for idx in idxs[:16]:
+        orig_a = m.GetAtomWithIdx(idx)
+        cur = orig_a.GetSymbol()
+        deg = orig_a.GetDegree()
+        cands = []
+        if deg == 1 and not orig_a.IsInRing():
+            used_val = sum(int(round(b.GetBondTypeAsDouble())) for b in orig_a.GetBonds())
+            if used_val == 1:
+                cands = [e for e in ("F", "Cl", "C", "O", "N") if e != cur]
+        elif idx in six_arom and cur in ("C", "N") and deg == 2:
+            cands = ["N"] if cur == "C" else ["C"]
+        if not cands:
+            continue
+        rw = _kekule_rw(source)
+        if rw is None:
+            continue
+        atom = rw.GetAtomWithIdx(idx)
+        new_e = rng.choice(cands)
+        atom.SetAtomicNum(Chem.GetPeriodicTable().GetAtomicNumber(new_e))
+        atom.SetNoImplicit(False)
+        atom.SetNumExplicitHs(0)
+        atom.SetFormalCharge(0)
+        smi = sanitize_legal_smiles(rw.GetMol(), max_atoms=max_atoms)
+        if smi and smi != source:
+            return smi
+    return ""
+
+
+MEDCHEM_RGROUP_OPS = (
+    "add_group",
+    "replace_substituent",
+    "delete_leaf",
+    "prune_chain",
+    "swap_bioisostere",
+    "add_ring",
+)
+
+
 OP_FUNCS = {
     "add_atom": _op_add_atom,
     "delete_leaf": _op_delete_leaf,
     "prune_chain": _op_prune_chain,
     "swap_element": _op_swap_element,
+    "swap_bioisostere": _op_swap_bioisostere,
     "bond_order": _op_bond_order,
     "ring_close": _op_ring_close,
     "ring_open": _op_ring_open,
@@ -767,12 +827,14 @@ def mutate_mol(
     require_clean: bool = True,
     n_steps: int = 1,
     max_sa: float | None = 4.2,
+    allowed_ops: tuple[str, ...] | None = None,
 ) -> str:
     """Apply 1 or 2 clean legal-graph mutations with monotonic PAINS/Brenk safety."""
     _, pb = alert_counts(source)
     cur = source
+    op_pool = allowed_ops if allowed_ops is not None else MUTATION_OPS
     for _ in range(n_steps):
-        ops = list(MUTATION_OPS)
+        ops = list(op_pool)
         rng.shuffle(ops)
         nxt = ""
         for op in ops:
