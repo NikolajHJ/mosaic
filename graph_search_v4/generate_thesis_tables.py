@@ -544,6 +544,21 @@ def main() -> None:
                 f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
                 f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
             )
+        if len(g16_rows) == 8:
+            for arm_k, lbl in [
+                ("v413_medchem_brics_N108_1s", "**`v413_medchem_brics` 4-TARGET MEAN**"),
+                ("v413_1gp_clean_N108_1s", "**`v413_1gp_clean` 4-TARGET MEAN**"),
+            ]:
+                sub = [rs for _, _, a, rs in g16_rows if a == arm_k]
+                m4 = lambda k: statistics.mean(_mean(rs, k) for rs in sub)
+                lines.append(
+                    f"| **MEAN** | 4/4 | {lbl} | {m4('blind_ipsae'):.3f} | "
+                    f"**{m4('msa_bz_ipsae'):.3f}** ({m4('msa_bz_aff_prob'):.3f}, {m4('msa_bz_in_pkt'):.2f}) | "
+                    f"**{m4('px_msa_pkt_ipsae'):.3f}** ({m4('px_msa_contact_prob'):.2f}, **{m4('px_msa_in_pkt'):.2f}**) | "
+                    f"{m4('msa_bz_pb'):.2f} | **{m4('msa_bz_mmff_strain'):.1f}** | "
+                    f"{m4('vina_2s_mean'):+.2f} / {m4('cnn_score_2s'):.3f} | "
+                    f"{m4('qed'):.2f} / {m4('ertl_sa'):.2f} | 100% |"
+                )
         lines.append("")
 
     out_md = RES / "thesis_synthesis_tables.md"

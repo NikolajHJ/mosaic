@@ -693,3 +693,21 @@ Source: [phase15d_s1_9tht/phase9_v47_oracle_scaling_final.json](results/phase15d
 - **`v410_1gp_dual` vs `MolPAL-GP` (exact two-sided paired Wilcoxon, `n = 8`):** **`AffP +0.115` (`7/8` wins, `p = 0.0234`)**, **`PX_MSA +0.092` (`7/8` wins, `p = 0.0234`)**, `BZ_MSA +0.127` (`6/8` wins, `p = 0.0547`), `BZ_std +0.098` (`6/8` wins), unseen `Vina -0.42 kcal/mol` (`6/8` wins).
 - **`v410_1gp_dual` vs zero-GP `Graph-GA`:** **`BZ_std +0.109` (`p = 0.0391`)**, **`AffP +0.105` (`7/8` wins, `p = 0.0234`)**, `BZ_MSA +0.140`, unseen `Vina -1.27 kcal/mol`, unseen `CNN +0.128`.
 - **Pure `BRICS` vs zero-GP `Graph-GA`:** **`MMFF94 ΔE -11.6 kcal/mol` (`8/8` wins, `p = 0.0078`)**, **unseen `CNN +0.201` (`7/8` wins, `p = 0.0156`)**, **`Ertl SA -0.70` (`7/8` wins, `p = 0.0156`)**, while also outperforming `MolPAL-GP` on `BZ_MSA` (`+0.085`, `7/8` wins), `SA` (`2.49 vs 2.56`), strain (`19.4 vs 20.9`), and `CNN` (`0.753 vs 0.720`). Seed 2 (`Phase 17A–D`) now expands the benchmark to `n = 12` paired trials with `v413_medchem_brics`.
+
+---
+
+## Phase 16D (`v4.13`): Completing the `4/4` `MedChem-BRICS` Suite on `9THT` (NUDT5, Seed 0) & Architectural Verdict
+Source: [phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json](results/phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json) (exact same `--seed 0` Wave-0 anchors as Phase 14; completes all four `2026-12-16` post-cutoff targets for `v4.13`, `0/0` PAINS/Brenk, `100%` novel).
+
+| Arm (`9THT` Seed 0, identical `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`9THT`, 2026 NUDT5) | 0.250 | 0.556 (`0.575`, -1.21) | 0.782 (`0.97`, 1.00) | 1.00 | 24.5 | -7.42 / 0.739 | 0.44 / 2.76 | – |
+| `v412_brics_1gp` (Pure BRICS, P14 ref) | 0.171 | 0.463 (`0.212`, -0.07) | 0.181 (`0.58`, 0.93) | **0.83** | 23.5 | -5.72 / **0.759** | **0.79** / **2.59** | 100% |
+| `v410_1gp_dual` (Hybrid `1-GP`, P14 ref) | **0.490** | **0.629** (`0.324`, -0.83) | 0.300 (`0.71`, 0.93) | 0.67 | 27.5 | -6.01 / 0.570 | 0.70 / 3.21 | 100% |
+| `v413_1gp_clean` (`1-GP` + Pareto) | 0.224 | 0.377 (`0.431`, -0.71) | 0.251 (`0.61`, 0.79) | 0.67 | 32.1* | -5.71 / 0.581 | 0.75 / 3.13 | 100% |
+| **`v413_medchem_brics` (BRICS + Safe R-Groups)** | 0.198 | **0.566** (`0.381`, **-1.51**) | **0.302** (**`0.71`**, **1.00**) | 0.50* | **19.9** | **-6.92** / 0.525 | 0.64 / 3.21 | **100%** |
+
+*\*Honest caveats: `v413_medchem_brics` had `PB75 = 0.50` in NUDT5's tight cleft (`r2` hit `BZ_MSA 0.697, J = 0.92, dE 19.0` with minor vdW contact; `r1` passed `PB75 1.00`), while `v413_1gp_clean r2` created a `57.6 kcal/mol` fused 3-ring heterocycle.*
+
+### Complete `4/4` `v4.13` Architectural Comparison (Matched Anchors Across `36EN` S1, `21ER` S0, `9O0Z` S1, `9THT` S0)
+- **`v413_medchem_brics` (Parsimonious Recommended Default — BRICS + Safe R-Groups, `0` Ring/Bond-Order Edits):** **`4/4` wins over Pure BRICS** (`BZ_MSA 0.637 vs 0.503` **`+27%`**, `PX_MSA 0.419 vs 0.379`, `PX inP = 1.00` on `12/12` elites, `Vina -8.50 vs -7.58`, beats `Vina-500 -8.41` with zero Vina), beats matched `v410_1gp_dual` (`0.637 vs 0.612`) and `v413_1gp_clean` (`0.637 vs 0.635`), cuts conformational strain **`2.5×` below `v413_1gp_clean` (`18.4` vs `46.9 kcal/mol`**, below the experimental crystals' `21.4 kcal/mol`), and eliminates **100% of bond-order whack-a-mole artifacts (`0/12` vs `102.1 kcal/mol` quinodimethanes & `57.6 kcal/mol` fused heterocycles)** at `SA = 2.68` and `100%` novelty.
