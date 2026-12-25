@@ -322,7 +322,11 @@ def main():
     ap.add_argument("--output-json", required=True)
     ap.add_argument("--msa-dir", default=os.environ.get("APTS_MSA_DIR", "/work3/s224177/stitching_mol_20261219/v2/msas"))
     ap.add_argument("--batch-size", type=int, default=10)
+    ap.add_argument("--save-pdb-dir", default="", help="Optional directory to persist co-folded Boltz-2+MSA PDBs for downstream induced-fit GNINA audits")
     args = ap.parse_args()
+    save_pdb_dir = Path(args.save_pdb_dir) if args.save_pdb_dir else None
+    if save_pdb_dir is not None:
+        save_pdb_dir.mkdir(parents=True, exist_ok=True)
 
     t0 = time.time()
     rows = json.loads(Path(args.panel_json).read_text())
@@ -372,6 +376,8 @@ def main():
                 for it in chunk:
                     pbp = proot / it["key"] / f"{it['key']}_model_0.pdb"
                     if pbp.exists():
+                        if save_pdb_dir is not None:
+                            shutil.copy2(pbp, save_pdb_dir / f"{tgt}_{it['key']}_bz_model_0.pdb")
                         rec_b = parse_boltz_pdb(pbp, pkt_1b)
                         rec_b.update(audit_pdb_pb75_strain(pbp, it["smiles"]))
                         bz_res[it["key"]] = rec_b

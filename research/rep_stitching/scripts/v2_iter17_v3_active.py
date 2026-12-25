@@ -181,6 +181,7 @@ class UnifiedStitchModel:
         bank: dict,
         trunks_px: Optional[dict] = None,
         helper_trunks: Optional[list[tuple[str, dict, int]]] = None,
+        helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
         fit_device: Optional[torch.device] = None,
     ):
         dev = fit_device or torch.device("cpu")
@@ -251,6 +252,8 @@ class UnifiedStitchModel:
         bidx_all = trunks["bank_indices"]
 
         # Select anchors according to view_mode
+        pos_px = None
+        n_bz_views = 0
         if self.view_mode in ("dual_bz_px", "dual_ml3_px", "dual_ml3_pxml3"):
             assert trunks_px is not None, f"{self.view_mode} requires --trunks-px-pt"
             ok_px = trunks_px["ok_mask"].numpy()
@@ -263,7 +266,9 @@ class UnifiedStitchModel:
             v_bz = extract_ml3_views(trunks, pbz, self.layers) if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3") else extract_trunk_views(trunks, pbz, include_c_mean=True)
             v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
             v_tr = v_bz + v_px
+            n_bz_views = len(v_bz)
             pos = pbz
+            pos_px = ppx
         elif self.view_mode == "multilayer":
             pos = select_anchor_positions(trunks, "rand", self.n_a)
             tr_bidx = [bidx_all[p] for p in pos]
@@ -495,13 +500,20 @@ class UnifiedStitchModel:
 
             prior_feat = str(arm_cfg.get("prior_feat", "slig"))
             self.prior_feat = prior_feat
-            use_ml3_h = self.view_mode == "multilayer"
-            sl_layer_lists = [[] for _ in (self.layers if use_ml3_h else [0])]
+            is_dual_zmean = (prior_feat == "dual_zmean")
+            use_ml3_h = (self.view_mode == "multilayer") or is_dual_zmean
+            if is_dual_zmean:
+                assert self.view_mode == "dual_ml3_pxml3" and trunks_px is not None and helper_px_trunks, (
+                    "prior_feat=dual_zmean requires view_mode=dual_ml3_pxml3, --trunks-px-pt, and --helper-px-trunks"
+                )
+                sl_layer_lists = [[] for _ in range(len(self.layers) + len(self.px_layers))]
+            else:
+                sl_layer_lists = [[] for _ in (self.layers if use_ml3_h else [0])]
             b_chunks = []
             helper_per_prot = []
             helper_full_ccas = []
             def _extract_prior_feat(src_dict: dict, idx_pos: list[int]) -> torch.Tensor:
-                if prior_feat == "zmean":
+                if prior_feat in ("zmean", "dual_zmean"):
                     zp = src_dict["z_pl"][idx_pos].float()
                     k_pkt = zp.shape[1] // 256
                     return zp.reshape(len(idx_pos), k_pkt, 256).mean(dim=1)
@@ -509,6 +521,40 @@ class UnifiedStitchModel:
 
             for hname, trh, h_max in helper_trunks:
                 ok_h = trh["ok_mask"].numpy()
+                if is_dual_zmean:
+                    if hname not in helper_px_trunks:
+                        print(f"    [WARN] dual_zmean helper {hname} missing in --helper-px-trunks; skipping.", flush=True)
+                        continue
+                    trh_px, h_max_px = helper_px_trunks[hname]
+                    ok_hpx = trh_px["ok_mask"].numpy()
+                    smi2hbz = {s: i for i, s in enumerate(trh["smiles"]) if ok_h[i]}
+                    hpairs = [
+                        (smi2hbz[trh_px["smiles"][p]], p)
+                        for p in trh_px["rand_10k_union_pos"]
+                        if ok_hpx[p] and trh_px["smiles"][p] in smi2hbz and trh_px["smiles"][p] not in excl
+                    ][: min(h_max, h_max_px)]
+                    if not hpairs:
+                        print(f"    [WARN] dual_zmean helper {hname} has 0 disjoint paired rows; skipping.", flush=True)
+                        continue
+                    h_pbz = [a for a, _ in hpairs]
+                    h_ppx = [b for _, b in hpairs]
+                    hbidx = [trh_px["bank_indices"][b] for b in h_ppx]
+                    h_views_this = []
+                    for j, li in enumerate(self.layers):
+                        sl = _extract_prior_feat(trh["layers"][li], h_pbz)
+                        sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
+                        sl_layer_lists[j].append(sl)
+                        h_views_this.append(sl)
+                    off_px = len(self.layers)
+                    for j, li in enumerate(self.px_layers):
+                        sl = _extract_prior_feat(trh_px["layers"][li], h_ppx)
+                        sl = (sl - sl.mean(0, keepdim=True)) / max(float((sl - sl.mean(0)).pow(2).sum(1).mean().sqrt()), 1e-6)
+                        sl_layer_lists[off_px + j].append(sl)
+                        h_views_this.append(sl)
+                    b_chunks.append(B_50k_sp[hbidx])
+                    helper_per_prot.append((h_views_this, B_50k_sp[hbidx]))
+                    continue
+
                 hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:h_max]
                 if not hpos:
                     print(f"    [WARN] helper {hname} has 0 disjoint rows after excluding target+val ({len(excl)} smis); skipping.", flush=True)
@@ -569,8 +615,29 @@ class UnifiedStitchModel:
 
             t_sl_views = []
             self.sl_specs = []
-            v_off_in_layer = 0 if prior_feat == "zmean" else 2
-            if use_ml3_h:
+            v_off_in_layer = 0 if prior_feat in ("zmean", "dual_zmean") else 2
+            if is_dual_zmean:
+                for j, li in enumerate(self.layers):
+                    v_idx = 3 * j
+                    off = int(sum(self.X_sp.view_dims[:v_idx]))
+                    dim = int(self.X_sp.view_dims[v_idx])
+                    sc_x = float(self.X_sp.size[v_idx])
+                    sl_tr = _extract_prior_feat(trunks["layers"][li], pos).to(dev)
+                    mu_t = sl_tr.mean(0, keepdim=True)
+                    sc_t = max(float((sl_tr - mu_t).pow(2).sum(1).mean().sqrt()), 1e-6)
+                    t_sl_views.append((sl_tr - mu_t) / sc_t)
+                    self.sl_specs.append((off, dim, sc_x, mu_t, sc_t))
+                for j, li in enumerate(self.px_layers):
+                    v_idx = n_bz_views + 3 * j
+                    off = int(sum(self.X_sp.view_dims[:v_idx]))
+                    dim = int(self.X_sp.view_dims[v_idx])
+                    sc_x = float(self.X_sp.size[v_idx])
+                    sl_tr = _extract_prior_feat(trunks_px["layers"][li], pos_px).to(dev)
+                    mu_t = sl_tr.mean(0, keepdim=True)
+                    sc_t = max(float((sl_tr - mu_t).pow(2).sum(1).mean().sqrt()), 1e-6)
+                    t_sl_views.append((sl_tr - mu_t) / sc_t)
+                    self.sl_specs.append((off, dim, sc_x, mu_t, sc_t))
+            elif use_ml3_h:
                 for j, li in enumerate(self.layers):
                     v_idx = 3 * j + v_off_in_layer
                     off = int(sum(self.X_sp.view_dims[:v_idx]))
@@ -929,14 +996,14 @@ class UnifiedStitchModel:
         return z
 
     def _u_to_slig_space(self, U_cat: torch.Tensor) -> torch.Tensor:
-        """Extract single-layer or multi-layer prior feature slice(s) (s_lig or pocket-mean z_pl) from U_cat and map to Slig_space."""
+        """Extract single-layer or multi-layer prior feature slice(s) (s_lig, pocket-mean z_pl, or dual BZ+PX zmean) from U_cat and map to Slig_space."""
         prior_feat = getattr(self, "prior_feat", "slig")
         specs = getattr(self, "sl_specs", None)
         if specs:
             vs = []
             for off, dim, sc_x, mu_t, sc_t in specs:
                 sl_raw = U_cat[:, off : off + dim] * float(sc_x)
-                if prior_feat == "zmean":
+                if prior_feat in ("zmean", "dual_zmean"):
                     sl_raw = sl_raw.reshape(len(U_cat), dim // 256, 256).mean(dim=1)
                 vs.append((sl_raw - mu_t.to(U_cat.device)) / float(sc_t))
             A_sl = self.Slig_space.transform(vs, apply_fresh=False)
@@ -944,7 +1011,7 @@ class UnifiedStitchModel:
                 A_sl = self.place_adapter(A_sl)
             return A_sl
         sl_raw = U_cat[:, self.sl_offset : self.sl_offset + self.sl_dim] * float(self.X_sp.size[2])
-        if prior_feat == "zmean":
+        if prior_feat in ("zmean", "dual_zmean"):
             sl_raw = sl_raw.reshape(len(U_cat), self.sl_dim // 256, 256).mean(dim=1)
         sl_n = (sl_raw - self.mu_sl_t) / self.sc_sl_t
         A_sl = self.Slig_space.transform([sl_n], apply_fresh=False)
@@ -1767,6 +1834,7 @@ def run_v3_arm(
     boltz_msa_dir: str = "",
     boltz_msa_path: Optional[str] = None,
     pocket_idx: Optional[list[int]] = None,
+    helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
@@ -1791,7 +1859,7 @@ def run_v3_arm(
         print(f"    loaded in {time.time()-t0:.2f}s | meta={model.meta}", flush=True)
     else:
         print(f"\n>>> FITTING StitchV3 arm={arm_label} (type={arm_cfg['bridge_type']}, view={view_mode}, dec={arm_cfg.get('decode_mode')}, gp={gp_opt}) ...", flush=True)
-        model = UnifiedStitchModel(arm_cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, fit_device=torch.device("cpu"))
+        model = UnifiedStitchModel(arm_cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=torch.device("cpu"))
         print(f"    fitted in {time.time()-t0:.1f}s | meta={model.meta}", flush=True)
 
     # Optional COATI-ellipsoid barrier context (only if gp_opt == 'ellipsoid_multi')
@@ -2194,7 +2262,8 @@ def main():
     ap.add_argument("--bank-pt", required=True)
     ap.add_argument("--trunks-pt", required=True)
     ap.add_argument("--trunks-px-pt", default=None, help="Optional Protenix Base wide_trunks.pt for dual_bz_px view mode")
-    ap.add_argument("--helper-trunks", nargs="*", default=[], help="Optional helper trunks as name:path:max_n for 2-protein priors")
+    ap.add_argument("--helper-trunks", nargs="*", default=[], help="Optional helper trunks as name:path:max_n for cross-protein priors")
+    ap.add_argument("--helper-px-trunks", nargs="*", default=[], help="Optional matching Protenix ML3 helper trunks as name:path:max_n for dual_zmean priors")
     ap.add_argument("--arms-json", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", default="v3_run")
@@ -2221,6 +2290,10 @@ def main():
     for spec in args.helper_trunks:
         hname, hpath, hmax = spec.split(":")
         helper_trunks.append((hname, torch.load(Path(hpath), map_location="cpu", weights_only=False), int(hmax)))
+    helper_px_trunks = {}
+    for spec in args.helper_px_trunks:
+        hname, hpath, hmax = spec.split(":")
+        helper_px_trunks[hname] = (torch.load(Path(hpath), map_location="cpu", weights_only=False), int(hmax))
 
     arm_specs = json.loads(Path(args.arms_json).read_text())
 
@@ -2234,7 +2307,7 @@ def main():
                 print(f"  [SKIP] {aname} already prefitted", flush=True)
                 continue
             ta = time.time()
-            m = UnifiedStitchModel(cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, fit_device=dev)
+            m = UnifiedStitchModel(cfg, trunks, bank, trunks_px=trunks_px, helper_trunks=helper_trunks, helper_px_trunks=helper_px_trunks, fit_device=dev)
             m.to_cpu_slim()
             tmp_p = prefit_p.with_suffix(".pt.tmp")
             torch.save(m, tmp_p)
@@ -2291,6 +2364,7 @@ def main():
             work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
             rounds=args.rounds, per_round=args.per_round,
             boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
+            helper_px_trunks=helper_px_trunks,
         )
         all_panel.extend(p_entries)
         all_summaries.append(summ)
