@@ -1305,6 +1305,93 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
+        if dm == "unified_orthoshell":
+            # Zero-hyperparameter, 100% bank-free, generator-agnostic Exact Orthogonal-Shell Bayes Completion
+            # + Local Bayes-Kalman Geodesic Refinement — ALL 4 blocks live on the exact auto-detected tighter
+            # generator shell ||Z - c_sph|| = r_sph (origin shell on COATI, mean shell on Gaussian VAEs):
+            #   Given Bayes posterior mean m_act = mu_y + (E[Z|X_q] - mu_y) @ P_act, never radially stretch m_act
+            #   past 1.0x amplitude; instead fill the exact Pythagorean squared-norm deficit
+            #   sqrt(max(r_sph^2 - ||m_act - c_sph||^2, 0)) along an orthogonal conditional-Gaussian posterior
+            #   residual eps_perp ~ N(0, Sigma_{Y|X}) inside P_act (pulling radially back to r_sph only if ||d_m|| > r_sph).
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior"), f"{dm} requires knee_cca, multiridge_cca, pooled_cov_prior, or multiridge_stacked_prior"
+            mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
+            use_origin_sphere = bool(getattr(self, "y_sphere_is_origin", True))
+            c_sph = torch.zeros_like(mu_y) if use_origin_sphere else mu_y
+            r_sph = float(r0_shell) if use_origin_sphere else float(getattr(self, "y_centered_r0", 6.337))
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj = self.mr_stacked
+                X_q = self.u_to_xspace(U_opt)
+                X_sl_q = self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "knee_cca":
+                kcca_obj = self.kcca
+                X_q = self.u_to_xspace(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj = self.mrcca
+                X_q = self.u_to_xspace(U_opt)
+            else:
+                kcca_obj = self.pooled_cca
+                X_q = self._u_to_slig_space(U_opt)
+
+            m_raw = (kcca_obj.predict_coati(X_q, X_sl_q, mode="mean") if X_sl_q is not None else kcca_obj.predict_coati(X_q, mode="mean")).float()
+            m_act = mu_y + (m_raw - mu_y) @ P_act
+            d_m = m_act - c_sph
+            r_m = d_m.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            u_m = d_m / r_m
+            deficit = (r_sph * r_sph - r_m * r_m).clamp_min(0.0).sqrt()
+            over_shell = r_m > r_sph
+            m_clamped = torch.where(over_shell, c_sph + r_sph * u_m, m_act)
+
+            dZ_c = dZ_chem_raw.float() @ P_act
+
+            def _ortho_complete(add_chem: float = 0.0) -> torch.Tensor:
+                z_cg = (kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=1.0) if X_sl_q is not None else kcca_obj.cond_gauss_coati(X_q, beta=1.0)).float()
+                eps = (z_cg - m_raw) @ P_act
+                if add_chem > 0.0:
+                    eps = eps + add_chem * dZ_c
+                eps_perp = eps - (eps * u_m).sum(dim=1, keepdim=True) * u_m
+                eps_hat = eps_perp / eps_perp.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                return m_clamped + deficit * eps_hat
+
+            Z_os0 = _ortho_complete(add_chem=0.0)
+            Z_os1 = _ortho_complete(add_chem=0.30)
+
+            z_c = Z_anc_r - c_sph
+            r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            u_c = z_c / r_c
+            kh = float(self.cfg.get("kalman_h", 0.60))
+            if X_sl_q is not None:
+                dZ_f = (kcca_obj.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
+            else:
+                dZ_f = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
+            rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
+
+            def _os_okg_step(dZ_dir: torch.Tensor, scale_mult: float) -> torch.Tensor:
+                v_tan = dZ_dir - (dZ_dir * u_c).sum(dim=1, keepdim=True) * u_c
+                v_norm = v_tan.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                v_hat = v_tan / v_norm
+                rel_mag = (v_norm / v_norm.mean().clamp_min(1e-6)).clamp(min=0.35, max=1.80)
+                theta = (scale_mult * z_step_scale * rel_mag / r_c).clamp(max=1.25)
+                return c_sph + r_c * (torch.cos(theta) * u_c + torch.sin(theta) * v_hat)
+
+            Z_props = _combine_blocks([Z_os0, Z_os1, _os_okg_step(dZ_comb, 0.65), _os_okg_step(dZ_comb, 1.15)])
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
+                "mean_rm_rel": round(float((r_m / r_sph).mean().item()), 3),
+                "sphere_center": "origin" if use_origin_sphere else "mean",
+                "unified_orthoshell": True,
+                "bank_free": True,
+            }
+
         if dm == "cond_gauss":
             # 100% pure training-free, bank-free, softmax-free analytical Conditional-Gaussian posterior sampling!
             assert self.bridge_type == "knee_cca", "cond_gauss requires knee_cca"
