@@ -1845,6 +1845,130 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_m, Z_m + 0.25 * dZ_chem_raw, Z_m + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_ma": round(float(Z_m.norm(dim=1).mean().item() / 7.392), 3)}
 
+        if dm == "euclid_kalman":
+            # 100% geometry-free, sphere-free, bank-free, training-free Euclidean Bayes-Kalman anchored on folded leads!
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior", "zeroshot_prior"), f"{dm} requires a CCA bridge"
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj, X_q, X_sl_q = self.mr_stacked, self.u_to_xspace(U_opt), self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj, X_q = self.mrcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "knee_cca":
+                kcca_obj, X_q = self.kcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "zeroshot_prior":
+                kcca_obj, X_q = self.mr_zeroshot, self._u_to_slig_space(U_opt)
+            else:
+                kcca_obj, X_q = self.pooled_cca, self._u_to_slig_space(U_opt)
+            hs = [float(x) for x in self.cfg.get("kalman_hs", [0.35, 0.65, 1.00])]
+            def _lk(hv: float) -> torch.Tensor:
+                if X_sl_q is not None:
+                    return kcca_obj.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=hv).float()
+                return kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=hv).float()
+            Z1, Z2, Z3 = _lk(hs[0]), _lk(hs[1]), _lk(hs[2])
+            dZ_c = dZ_chem_raw.float() @ P_act
+            Z4 = Z2 + 0.30 * dZ_c
+            Z_props = _combine_blocks([Z1, Z2, Z3, Z4])
+            return Z_props, {
+                "rel_norm_ek": round(float(Z2.norm(dim=1).mean().item() / max(r0_shell, 1e-6)), 3),
+                "step_norm_ek": round(float((Z2 - Z_anc_r).norm(dim=1).mean().item()), 3),
+                "euclid_kalman": True,
+                "bank_free": True,
+            }
+
+        if dm == "euclid_diff_kalman":
+            # 100% geometry-free, sphere-free, bank-free, bias-free Differential Bayes-Kalman Euclidean displacement!
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior", "zeroshot_prior"), f"{dm} requires a CCA bridge"
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            kh = float(self.cfg.get("kalman_h", 0.65))
+            if self.bridge_type == "multiridge_stacked_prior":
+                dZ_f = self.mr_stacked.diff_kalman_coati(self.u_to_xspace(U_opt), self._u_to_slig_space(U_opt), self.u_to_xspace(U_anc_r), self._u_to_slig_space(U_anc_r), h=kh).float() @ P_act
+            elif self.bridge_type == "multiridge_cca":
+                dZ_f = self.mrcca.diff_kalman_coati(self.u_to_xspace(U_opt), self.u_to_xspace(U_anc_r), h=kh).float() @ P_act
+            elif self.bridge_type == "knee_cca":
+                dZ_f = self.kcca.diff_kalman_coati(self.u_to_xspace(U_opt), self.u_to_xspace(U_anc_r), h=kh).float() @ P_act
+            elif self.bridge_type == "zeroshot_prior":
+                dZ_f = self.mr_zeroshot.diff_kalman_coati(self._u_to_slig_space(U_opt), self._u_to_slig_space(U_anc_r), h=kh).float() @ P_act
+            else:
+                dZ_f = self.pooled_cca.diff_kalman_coati(self._u_to_slig_space(U_opt), self._u_to_slig_space(U_anc_r), h=kh).float() @ P_act
+            dZ_c = dZ_chem_raw.float() @ P_act
+            rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_f / rms_f) + 0.50 * (dZ_c / rms_c)
+            dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+            vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+            dZ_f_u = dZ_f / rms_f
+            vn_f = dZ_f_u.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            dZ_f_step = dZ_f_u * (vn_f.clamp(min=0.35, max=2.20) / vn_f)
+            blks = [
+                Z_anc_r + (0.45 * z_step_scale) * dZ_step,
+                Z_anc_r + (0.85 * z_step_scale) * dZ_step,
+                Z_anc_r + (1.30 * z_step_scale) * dZ_step,
+                Z_anc_r + (0.85 * z_step_scale) * dZ_f_step,
+            ]
+            Z_props = _combine_blocks(blks)
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_f.norm(dim=1).mean().item()), 3),
+                "euclid_diff_kalman": True,
+                "bank_free": True,
+            }
+
+        if dm == "euclid_cov_post":
+            # 100% geometry-free, sphere-free, bank-free Euclidean Empirical-Covariance Global+Local Posterior:
+            # Global blocks draw from exact conditional-Gaussian N(E[Z|X], beta^2 * Sigma_{Y|X}) with ZERO sphere
+            # projection; local blocks apply exact Euclidean Bayes-Kalman anchored on folded leads Z_anc.
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior", "zeroshot_prior"), f"{dm} requires a CCA bridge"
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj, X_q, X_sl_q = self.mr_stacked, self.u_to_xspace(U_opt), self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj, X_q = self.mrcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "knee_cca":
+                kcca_obj, X_q = self.kcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "zeroshot_prior":
+                kcca_obj, X_q = self.mr_zeroshot, self._u_to_slig_space(U_opt)
+            else:
+                kcca_obj, X_q = self.pooled_cca, self._u_to_slig_space(U_opt)
+            cg_beta = float(self.cfg.get("cg_beta", 0.75))
+            dZ_c = dZ_chem_raw.float() @ P_act
+            if X_sl_q is not None:
+                Z_g0 = kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=cg_beta).float()
+                Z_g1 = kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=cg_beta).float() + 0.30 * dZ_c
+                Z_l0 = kcca_obj.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=0.50).float() + 0.25 * dZ_c
+                Z_l1 = kcca_obj.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=0.90).float() + 0.35 * dZ_c
+            else:
+                Z_g0 = kcca_obj.cond_gauss_coati(X_q, beta=cg_beta).float()
+                Z_g1 = kcca_obj.cond_gauss_coati(X_q, beta=cg_beta).float() + 0.30 * dZ_c
+                Z_l0 = kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=0.50).float() + 0.25 * dZ_c
+                Z_l1 = kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=0.90).float() + 0.35 * dZ_c
+            Z_props = _combine_blocks([Z_g0, Z_g1, Z_l0, Z_l1])
+            return Z_props, {
+                "rel_norm_g": round(float(Z_g0.norm(dim=1).mean().item() / max(r0_shell, 1e-6)), 3),
+                "rel_norm_l": round(float(Z_l0.norm(dim=1).mean().item() / max(r0_shell, 1e-6)), 3),
+                "euclid_cov_post": True,
+                "bank_free": True,
+            }
+
         if dm in ("local_delta", "local_delta_magpres"):
             dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
