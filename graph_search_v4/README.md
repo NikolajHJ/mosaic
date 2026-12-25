@@ -710,4 +710,43 @@ Source: [phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json](results/phase1
 *\*Honest caveats: `v413_medchem_brics` had `PB75 = 0.50` in NUDT5's tight cleft (`r2` hit `BZ_MSA 0.697, J = 0.92, dE 19.0` with minor vdW contact; `r1` passed `PB75 1.00`), while `v413_1gp_clean r2` created a `57.6 kcal/mol` fused 3-ring heterocycle.*
 
 ### Complete `4/4` `v4.13` Architectural Comparison (Matched Anchors Across `36EN` S1, `21ER` S0, `9O0Z` S1, `9THT` S0)
-- **`v413_medchem_brics` (Parsimonious Recommended Default — BRICS + Safe R-Groups, `0` Ring/Bond-Order Edits):** **`4/4` wins over Pure BRICS** (`BZ_MSA 0.637 vs 0.503` **`+27%`**, `PX_MSA 0.419 vs 0.379`, `PX inP = 1.00` on `12/12` elites, `Vina -8.50 vs -7.58`, beats `Vina-500 -8.41` with zero Vina), beats matched `v410_1gp_dual` (`0.637 vs 0.612`) and `v413_1gp_clean` (`0.637 vs 0.635`), cuts conformational strain **`2.5×` below `v413_1gp_clean` (`18.4` vs `46.9 kcal/mol`**, below the experimental crystals' `21.4 kcal/mol`), and eliminates **100% of bond-order whack-a-mole artifacts (`0/12` vs `102.1 kcal/mol` quinodimethanes & `57.6 kcal/mol` fused heterocycles)** at `SA = 2.68` and `100%` novelty.
+- **`v413_medchem_brics` (Parsimonious Recommended Default – BRICS + Safe R-Groups, `0` Ring/Bond-Order Edits):** **`4/4` wins over Pure BRICS** (`BZ_MSA 0.637 vs 0.503` **`+27%`**, `PX_MSA 0.419 vs 0.379`, `PX inP = 1.00` on `12/12` elites, `Vina -8.50 vs -7.58`, beats `Vina-500 -8.41` with zero Vina), beats matched `v410_1gp_dual` (`0.637 vs 0.612`) and `v413_1gp_clean` (`0.637 vs 0.635`), cuts conformational strain **`2.5×` below `v413_1gp_clean` (`18.4` vs `46.9 kcal/mol`**, below the experimental crystals' `21.4 kcal/mol`), and eliminates **100% of bond-order whack-a-mole artifacts (`0/12` vs `102.1 kcal/mol` quinodimethanes & `57.6 kcal/mol` fused heterocycles)** at `SA = 2.68` and `100%` novelty.
+
+---
+
+## Co-Folded Induced-Fit GNINA Cross-Model Audit (Zero-GPU Validation, `204/204` Complexes)
+Source: [audit_cofolded_gnina.py](audit_cofolded_gnina.py), [results/audit_cofolded_gnina/cofolded_gnina_p16_audit.json](results/audit_cofolded_gnina/cofolded_gnina_p16_audit.json). Evaluates raw (`--score_only`, zero relaxation) and locally minimized (`--minimize`, recording unaligned heavy-atom `ΔR`) `GNINA` Vina + `CNNscore` directly on the co-folded 3D `Boltz-2 + MSA` PDBs and independent `Protenix-Base + MSA` mmCIFs (with exact SMILES bond orders assigned onto co-folded heavy atoms via RDKit `AssignBondOrdersFromTemplate`, `100%` `bond_order_ok`) against the co-folded experimental crystals on the exact same protocol:
+
+| Target | Arm (`N108`) | Rigid `Vina` / `CNN` | Boltz-2 Co-Fold Raw (`Vina`/`CNN`) | Boltz-2 Co-Fold Min (`Vina`/`CNN`, `ΔR`) | Protenix Co-Fold Raw (`Vina`/`CNN`) | Protenix Co-Fold Min (`Vina`/`CNN`, `ΔR`) |
+|---|---|---:|---:|---:|---:|---:|
+| `21er` | Crystal (`21ER`) | -8.62 / 0.926 | -8.98 / 0.935 | -9.37 / 0.952 (`0.32 Å`) | -9.27 / 0.930 | -9.63 / 0.937 (`0.34 Å`) |
+| `21er` | `molpal_dual_v410` | -7.85 / 0.867 | -6.49 / 0.710 | -7.53 / 0.737 (`1.15 Å`) | **+2.35** / 0.372 | -6.41 / 0.701 (`1.58 Å`) |
+| `21er` | **`v413_medchem_brics`** | **-9.19** / 0.764 | **-9.15** / **0.927** | **-9.74** / **0.943** (`0.47 Å`) | **-8.59** / **0.923** | **-9.36** / **0.939** (`0.41 Å`) |
+| `9o0z` | Crystal (`9O0Z`) | -12.60 / 0.823 | -10.29 / 0.547 | -11.56 / 0.801 (`1.38 Å`) | -11.96 / 0.799 | -13.66 / 0.855 (`0.71 Å`) |
+| `9o0z` | `v413_1gp_clean` (*exploit!*) | -9.91 / 0.769 | -9.43 / **0.973*** | -9.92 / 0.966 (`0.65 Å`) | -5.92 / **0.467*** | -8.99 / **0.606*** (`0.74 Å`) |
+| `9o0z` | **`v413_medchem_brics`** | -9.38 / **0.810** | -8.40 / 0.824 | -9.37 / **0.962** (`0.56 Å`) | **-7.78** / **0.711** | **-9.19** / **0.859** (`0.74 Å`) |
+| `36en` | Crystal (`36EN`) | -12.13 / 0.921 | -10.29 / 0.965 | -11.12 / 0.958 (`0.64 Å`) | -11.45 / 0.977 | -12.23 / 0.986 (`0.35 Å`) |
+| `36en` | **`v413_1gp_clean`** | -7.92 / 0.573 | **-6.81** / 0.588 | **-8.68** / **0.776** (`0.70 Å`) | -1.39 / **0.809** | -7.67 / **0.821** (`r1=0.959 / 0.30 Å`) |
+| `36en` | `v413_medchem_brics` | -8.51 / 0.478 | -5.17 / 0.411 | -6.28 / 0.621 (`0.92 Å`) | -5.12 / 0.536 | -7.93 / 0.602 (`1.68 Å`) |
+| `9tht` | Crystal (`9THT`) | -7.42 / 0.739 | -6.59 / 0.970 | -7.17 / 0.952 (`0.96 Å`) | -6.77 / 0.984 | -7.51 / 0.983 (`0.45 Å`) |
+| `9tht` | `v410_1gp_dual` | -6.01 / 0.570 | **-5.27** / **0.803** | **-6.13** / **0.840** (`0.76 Å`) | -4.10 / 0.406 | -5.82 / 0.560 (`1.06 Å`) |
+| `9tht` | `v413_medchem_brics` | **-6.92** / 0.525 | -3.70 / 0.578 | -4.92 / 0.597 (`1.04 Å`) | -3.26 / 0.402 | -5.29 / 0.464 (`1.37 Å`) |
+
+**Key Co-Folded Induced-Fit Audit Findings:**
+1. **Cross-Model Co-Folded GNINA Immediately Exposes Single-Oracle Adversarial Exploits:** On `9O0Z`, `v413_1gp_clean`'s `102.1 kcal/mol` quinodimethanes fooled Boltz-2 (`raw CNN 0.973`) yet collapsed in Protenix-Base (`raw CNN 0.467`, `r1/r2 = 0.318/0.397`), whereas reaction-valid `v413_medchem_brics` beat the co-folded `9O0Z` crystal in **both** co-folders (`BZ min CNN 0.962 vs 0.801`, `PX min CNN 0.859 vs 0.855`; `r3` hit `0.976 / 0.989`).
+2. **Crystal-Matching Physical Poses on `21ER` & Induced-Fit Proof on `36EN`:** All three `21ER` `v413_medchem_brics` elites hit **`0.915–0.971` raw CNN** (`min 0.943 / 0.939`, `-9.74 / -9.36 kcal/mol` at `0.41–0.47 Å` drift – matching the co-folded crystal's `0.952 / 0.937`, while `MolPAL-GP` suffered a `+2.35 kcal/mol` raw steric clash in Protenix). On cryptic KRAS Switch-II (`36EN`), `v413_1gp_clean r1` (`0.15 Å` cross-model agreement) jumped from `0.525` in rigid crystal docking to **`0.932 raw / 0.959 min CNN` (`-8.83 kcal/mol`, `0.30 Å` drift)** inside its co-folded Protenix-Base induced-fit pocket.
+
+---
+
+## Phase 17A (`v4.13`): Seed-2 Replication on `36EN` (KRAS G12D Switch-II)
+Source: [phase17a_s2_36en/phase9_v47_oracle_scaling_final.json](results/phase17a_s2_36en/phase9_v47_oracle_scaling_final.json) (independent `--seed 2` Wave-0 ZINC anchors on `36EN`, identical `216` Dual-MSA co-folds; first of four Seed-2 runs expanding the paired benchmark to `n = 12`).
+
+| Arm (`36EN` Seed 2, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Chiral | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`36EN`, MRTX1133) | 0.785 | 0.827 (`0.821`, 1.00) | 0.755 (`0.98`, 1.00) | 1.00 | 24.5 | -12.13 / 0.921 | 0.55 / 3.67 | 1.00 | – |
+| `molpal_dual_v410` (Library BO) | **0.435** | 0.395 (`0.180`, 0.94) | 0.194 (`0.54`, 0.67) | 0.67 | 44.5 | -8.49 / **0.653** | **0.74** / **2.53** | **0.00** | 0% |
+| `ga_dual_v410` (Zero-GP GA) | 0.283 | 0.432 (`0.257`, 0.97) | 0.339 (`0.86`, **1.00**) | 0.50 | 25.1 | -7.81 / 0.379 | 0.62 / 3.30 | 1.00 | 100% |
+| `v410_1gp_dual` (Hybrid `1-GP`)* | 0.304 | **0.625*** (**`0.543`**, **1.00**) | **0.574*** (**`0.95`**, 0.99) | **0.83** | 35.2* | -2.92 / 0.472 | 0.66 / 3.04 | **0.00** | 100% |
+| **`v413_medchem_brics` (Clean BRICS+R)** | 0.315 | 0.318 (`0.134`, 0.99) | 0.329 (`0.82`, 0.98) | **0.83** | **23.9** | **-9.70** / 0.456 | 0.62 / 2.65 | **0.00** | **100%** |
+
+*\*Honest chemical audit & algorithmic diagnosis: `v410_1gp_dual` dominated `36EN` Seed 2 in raw folding scores (`0.625` / `0.574`, `r3 = 0.61 Å` 3D), yet SMILES inspection caught that `_op_bond_order` again invented bis-exocyclic thiazolidinone-methylene Michael acceptors (`=c1sc(=C...)c(=O)n1-Ar`, strain `35.2 kcal/mol`, rigid `Vina -2.92`) closely related to the `9O0Z` `=c1ncoc1=C` artifact. By contrast, `v413_medchem_brics` generated clean, achiral fluorinated bipyridyl-ethyl-sulfonamides (`r1 = 0.445 BZ / 0.338 PX / 1.26 Å / J = 0.85`, lowest strain `23.9 < crystal 24.5`, strongest unseen `Vina -9.70`), beating `MolPAL-GP` on `PX_MSA` (`1.70×`), `PX inP` (`0.98 vs 0.67`), `PB75` (`0.83 vs 0.67`), and strain (`23.9 vs 44.5`). Trajectory diagnosis revealed why `v413_medchem_brics` trailed on Seed 2 (`0.318` vs `0.488` on Seed 1): on cryptic Switch-II, no Wave-0 anchor hit (`best = 0.093`), leaving fixed `n_global_min = 3` waiting until Wave 5 (`w5:0.128 -> w8:0.217`) to find a clean scaffold – motivating an adaptive cold-start ZINC exploration quota when `best < 0.15`.*

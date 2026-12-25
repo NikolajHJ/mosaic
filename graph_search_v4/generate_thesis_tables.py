@@ -561,6 +561,146 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 12. Phase 17 (Seed 2) & Exact n = 12 (4 Targets x 3 Independent Seeds) Paired Wilcoxon Synthesis
+    p17_files = [
+        ("36en", RES / "phase17a_s2_36en/phase9_v47_oracle_scaling_final.json"),
+        ("9o0z", RES / "phase17b_s2_9o0z/phase9_v47_oracle_scaling_final.json"),
+        ("21er", RES / "phase17c_s2_21er/phase9_v47_oracle_scaling_final.json"),
+        ("9tht", RES / "phase17d_s2_9tht/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g17: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    avail_s2 = []
+    for t, fp in p17_files:
+        if fp.exists():
+            avail_s2.append(t)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"].endswith("_N108_1s") or r["arm"] == "crystal":
+                    g17[(t, r["arm"])].append(r)
+    if avail_s2:
+        lines.extend([
+            f"## Table 12: Phase 17 Seed-2 Replication (`{len(avail_s2)}/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)",
+            "",
+            "| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t in avail_s2:
+            for arm in ("molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s", "v410_1gp_dual_N108_1s", "v413_medchem_brics_N108_1s"):
+                rs = g17.get((t, arm), [])
+                if not rs:
+                    continue
+                nov_s = f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+                lines.append(
+                    f"| `{t}` | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                    f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                    f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                    f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+                )
+        if len(avail_s2) == 4 and len(avail_s1) == 4:
+            def _exact_wilcoxon_12(xs: list[float], ys: list[float]) -> tuple[float, int, int]:
+                diffs = [x - y for x, y in zip(xs, ys) if abs(x - y) > 1e-9]
+                n = len(diffs)
+                if n == 0:
+                    return 1.0, 0, 0
+                order = sorted(range(n), key=lambda i: abs(diffs[i]))
+                ranks = [0.0] * n
+                for rk, idx in enumerate(order, 1):
+                    ranks[idx] = float(rk)
+                w_obs = sum(ranks[i] for i in range(n) if diffs[i] > 0)
+                w_min = min(w_obs, n * (n + 1) / 2.0 - w_obs)
+                cnt = sum(
+                    1 for mask in range(1 << n)
+                    if min(s := sum(ranks[i] for i in range(n) if (mask >> i) & 1), n * (n + 1) / 2.0 - s) <= w_min + 1e-9
+                )
+                return cnt / (1 << n), sum(1 for d in diffs if d > 0), n
+
+            def _get_pair12(sd: int, t: str, arm: str) -> list[dict]:
+                src = g12b if sd == 0 else (g15 if sd == 1 else g17)
+                rs = src.get((t, arm), [])
+                if not rs and arm == "brics_family":
+                    if sd == 2:
+                        rs = g17.get((t, "v413_medchem_brics_N108_1s"), [])
+                    elif sd == 1:
+                        rs = g15.get((t, "v412_brics_1gp_N108_1s"), [])
+                    else:
+                        rs = g12b.get((t, "v412_brics_1gp_N108_1s"), []) or g12b.get((t, "v411_pareto_brics_N108_1s"), []) or g12b.get((t, "v410_brics_dual_N108_1s"), [])
+                return rs
+
+            pairs12 = [(sd, t) for sd in (0, 1, 2) for t in ("36en", "9o0z", "21er", "9tht")]
+            lines.extend([
+                "",
+                "### Table 12B: Exact Paired `n = 12` (`4 Targets × 3 Independent Seeds`) Summary & Two-Sided Wilcoxon Signed-Rank Tests",
+                "",
+                "| Paradigm (`n = 12`) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            fam12: dict[str, dict[str, list[float]]] = {}
+            for lbl, arm in [
+                ("`molpal_dual_v410`", "molpal_dual_v410_N108_1s"),
+                ("`ga_dual_v410`", "ga_dual_v410_N108_1s"),
+                ("**`v410_1gp_dual`**", "v410_1gp_dual_N108_1s"),
+                ("**`brics_family` (`v4.10–v4.13`)**", "brics_family"),
+            ]:
+                vals = {k: [_mean(_get_pair12(sd, t, arm), k) for sd, t in pairs12] for k in (
+                    "blind_ipsae", "msa_bz_ipsae", "msa_bz_aff_prob", "px_msa_pkt_ipsae",
+                    "msa_bz_pb", "msa_bz_mmff_strain", "vina_2s_mean", "cnn_score_2s", "qed", "ertl_sa"
+                )}
+                fam12[arm] = vals
+                lines.append(
+                    f"| {lbl} | {statistics.mean(vals['blind_ipsae']):.3f} | {statistics.mean(vals['msa_bz_ipsae']):.3f} | "
+                    f"{statistics.mean(vals['msa_bz_aff_prob']):.3f} | {statistics.mean(vals['px_msa_pkt_ipsae']):.3f} | "
+                    f"{statistics.mean(vals['msa_bz_pb']):.2f} | {statistics.mean(vals['msa_bz_mmff_strain']):.1f} | "
+                    f"{statistics.mean(vals['vina_2s_mean']):+.2f} | {statistics.mean(vals['cnn_score_2s']):.3f} | "
+                    f"{statistics.mean(vals['qed']):.2f} | {statistics.mean(vals['ertl_sa']):.2f} |"
+                )
+            lines.append("")
+            for nm_a, a_k, nm_b, b_k, keys in [
+                ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`MolPAL-GP`", "molpal_dual_v410_N108_1s",
+                 [("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("PX_MSA", "px_msa_pkt_ipsae"), ("BZ_std", "blind_ipsae")]),
+                ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`Graph-GA`", "ga_dual_v410_N108_1s",
+                 [("BZ_std", "blind_ipsae"), ("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("PX_MSA", "px_msa_pkt_ipsae"), ("CNN", "cnn_score_2s")]),
+                ("`brics_family`", "brics_family", "`Graph-GA`", "ga_dual_v410_N108_1s",
+                 [("MMFF94 ΔE", "msa_bz_mmff_strain"), ("CNN", "cnn_score_2s"), ("Ertl SA", "ertl_sa"), ("BZ_MSA", "msa_bz_ipsae")]),
+            ]:
+                parts = []
+                for klbl, k in keys:
+                    p, w, n = _exact_wilcoxon_12(fam12[a_k][k], fam12[b_k][k])
+                    dlt = statistics.mean(fam12[a_k][k]) - statistics.mean(fam12[b_k][k])
+                    parts.append(f"{klbl} `{dlt:+.3f}` (`{w}/{n}`, `p = {p:.4f}`)")
+                lines.append(f"- **{nm_a} vs {nm_b} (`n = 12` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
+        lines.append("")
+
+    # 13. Co-Folded Induced-Fit GNINA Cross-Model Audit (Zero-GPU CPU Validation)
+    cg_fp = RES / "audit_cofolded_gnina/cofolded_gnina_p16_audit.json"
+    if cg_fp.exists():
+        cg = json.loads(cg_fp.read_text())
+        lines.extend([
+            "## Table 13: Co-Folded Induced-Fit GNINA Cross-Model Audit (Boltz-2 + MSA & Protenix-Base + MSA 3D Complexes vs Co-Folded Crystals)",
+            "",
+            "| Target | Arm (`N108`) | Rigid `Vina` / `CNN` | Boltz-2 Raw `Vina` / `CNN` | Boltz-2 Min `Vina` / `CNN` (`ΔR`) | Protenix Raw `Vina` / `CNN` | Protenix Min `Vina` / `CNN` (`ΔR`) |",
+            "|---|---|---:|---:|---:|---:|---:|",
+        ])
+        show_arms = [
+            "crystal", "molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s",
+            "v410_1gp_dual_N108_1s", "v412_brics_1gp_N108_1s",
+            "v413_1gp_clean_N108_1s", "v413_medchem_brics_N108_1s",
+        ]
+        for t in ("36en", "9o0z", "21er", "9tht"):
+            tmap = cg.get("summary_by_target_arm", {}).get(t, {})
+            for arm in show_arms:
+                s = tmap.get(arm)
+                if not s:
+                    continue
+                lines.append(
+                    f"| `{t}` | `{arm}` | {_fmt(s['rigid_vina'], '+.2f')} / {_fmt(s['rigid_cnn'])} | "
+                    f"{_fmt(s['bz_raw_vina'], '+.2f')} / {_fmt(s['bz_raw_cnn'])} | "
+                    f"{_fmt(s['bz_min_vina'], '+.2f')} / {_fmt(s['bz_min_cnn'])} (`{_fmt(s['bz_min_rmsd'], '.2f')} Å`) | "
+                    f"{_fmt(s['px_raw_vina'], '+.2f')} / {_fmt(s['px_raw_cnn'])} | "
+                    f"{_fmt(s['px_min_vina'], '+.2f')} / {_fmt(s['px_min_cnn'])} (`{_fmt(s['px_min_rmsd'], '.2f')} Å`) |"
+                )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
