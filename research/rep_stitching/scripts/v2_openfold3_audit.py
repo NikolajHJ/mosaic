@@ -203,6 +203,7 @@ def run_openfold3_batch(
     try:
         queries: dict[str, dict] = {}
         qid_map: dict[str, tuple[str, str]] = {}
+        msa_alias_map: dict[str, str] = {}
         for idx, (t, smi) in enumerate(pairs):
             qid = f"q_{idx:04d}_{t}"
             tinfo = tinfos[t]
@@ -213,7 +214,17 @@ def run_openfold3_batch(
                 "sequence": tinfo["seq"],
             }
             if msa_p is not None:
-                prot_chain["main_msa_file_paths"] = [str(msa_p)]
+                if t not in msa_alias_map:
+                    # OpenFold3 selects main MSAs strictly by file stem in aln_order (e.g. colabfold_main)
+                    md = work / f"msa_{t}"
+                    md.mkdir(parents=True, exist_ok=True)
+                    dst = md / "colabfold_main.a3m"
+                    try:
+                        os.symlink(msa_p.resolve(), dst)
+                    except OSError:
+                        shutil.copy2(msa_p, dst)
+                    msa_alias_map[t] = str(dst)
+                prot_chain["main_msa_file_paths"] = [msa_alias_map[t]]
             lig_chain: dict = {
                 "molecule_type": "ligand",
                 "chain_ids": ["B"],
@@ -266,19 +277,25 @@ def run_openfold3_batch(
 
         results: dict[tuple[str, str], dict] = {}
         logged_shape = False
+        if not any(out_dir.rglob("*_confidences_aggregated.json")):
+            print(f"[OF3] WARNING: no *_confidences_aggregated.json found under {out_dir}. Sample files: {[str(p) for p in list(out_dir.rglob('*'))[:15]]}", flush=True)
+            if proc.stdout:
+                print(f"[OF3] STDOUT tail:\n{proc.stdout[-800:]}", flush=True)
+            if proc.stderr:
+                print(f"[OF3] STDERR tail:\n{proc.stderr[-800:]}", flush=True)
         for qid, (t, smi) in qid_map.items():
             tinfo = tinfos[t]
             n_prot = len(tinfo["seq"])
-            sdir = out_dir / qid / f"seed_{seed}"
+            qdir = out_dir / qid
+            agg_files = sorted(qdir.rglob("*_confidences_aggregated.json")) if qdir.exists() else []
             # Select best sample if num_samples > 1 by sample_ranking_score
             best_res = None
             best_rank = -1e9
-            for s_idx in range(1, num_samples + 1):
-                pref = sdir / f"{qid}_seed_{seed}_sample_{s_idx}"
-                agg_p = Path(f"{pref}_confidences_aggregated.json")
+            for agg_p in agg_files:
+                pref = str(agg_p)[: -len("_confidences_aggregated.json")]
                 npz_p = Path(f"{pref}_confidences.npz")
                 cif_p = Path(f"{pref}_model.cif")
-                if not (agg_p.exists() and npz_p.exists() and cif_p.exists()):
+                if not (npz_p.exists() and cif_p.exists()):
                     continue
                 agg = json.loads(agg_p.read_text())
                 conf = np.load(npz_p)
@@ -311,7 +328,7 @@ def run_openfold3_batch(
                     best_res = cand
 
             if best_res is None:
-                results[(t, smi)] = {"of3_ok": False, "of3_err": f"missing_output_in_{sdir}"}
+                results[(t, smi)] = {"of3_ok": False, "of3_err": f"missing_output_in_{qdir}"}
             else:
                 cif_tmp = best_res.pop("_cif_tmp")
                 saved_cif = None

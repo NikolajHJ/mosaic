@@ -86,7 +86,7 @@ def extract_one_chai1_trunk(
             num_key_atoms=128,
             num_query_atoms=32,
         )
-        batch = collator([feature_context.to_feature_dict()])
+        batch = collator([feature_context])
         batch = move_data_to_device(batch, device=device)
 
         features = {name: feature for name, feature in batch["features"].items()}
