@@ -1,0 +1,43 @@
+[
+  {
+    "arm_name": "I52C_3ZME_01_MultiRidgeV2_OriginKalmanGeo",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "joint_nll",
+    "simplex_weights": true,
+    "use_tx_knee": true,
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "origin_kalman_geodesic",
+    "kalman_h": 0.60,
+    "gain_mode": "gain2",
+    "gp_opt": "exact_span_multi",
+    "rounds": 5,
+    "y_damping": "pop_knee",
+    "y_least": 1e-12,
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  },
+  {
+    "arm_name": "I52C_3ZME_02_MultiRidgeV2_UnifiedBayes",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "joint_nll",
+    "simplex_weights": true,
+    "use_tx_knee": true,
+    "view_mode": "multilayer",
+    "layers": [21, 42, 63],
+    "n_anchors": 1000,
+    "decode_mode": "unified_bayes",
+    "cg_betas": [0.0, 0.35],
+    "kalman_h": 0.60,
+    "gain_mode": "gain2",
+    "gp_opt": "exact_span_multi",
+    "rounds": 5,
+    "y_damping": "pop_knee",
+    "y_least": 1e-12,
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  }
+]

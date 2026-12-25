@@ -76,6 +76,7 @@ from v2_stitch_v3 import (
     KneeCCA,
     KneeRidgeBW,
     MultiRidgeCCA,
+    MultiRidgeStackedPrior,
     PlaceAdapter,
     StackedKneeCCA,
     extract_single_dict_views,
@@ -486,7 +487,7 @@ class UnifiedStitchModel:
             }
             return
 
-        if self.bridge_type in ("added_prior", "pooled_cov_prior", "stacked_pooled_cov", "trres_2prot", "hour11_seen"):
+        if self.bridge_type in ("added_prior", "pooled_cov_prior", "stacked_pooled_cov", "multiridge_stacked_prior", "trres_2prot", "hour11_seen"):
             assert helper_trunks and len(helper_trunks) >= 1, f"{self.bridge_type} requires helper trunks!"
             tgt_smis = {trunks["smiles"][p] for p in pos}
             val_smis = {trunks["smiles"][p] for p in trunks["val_500_union_pos"] if ok[p]}
@@ -542,13 +543,17 @@ class UnifiedStitchModel:
             h_sl_views = [torch.cat(lst, dim=0).to(dev) for lst in sl_layer_lists]
             B_prior = torch.cat(b_chunks, dim=0).to(dev)
             tot_sl_d = sum(v.shape[1] for v in h_sl_views)
+            sl_cap_default = 512 if self.bridge_type == "multiridge_stacked_prior" else 1536
+            sl_cap = min(int(arm_cfg.get("slig_cap", sl_cap_default)), tot_sl_d)
             self.Slig_space = GenerativeSpace(
-                h_sl_views, cap=min(1536, tot_sl_d),
+                h_sl_views, cap=sl_cap,
                 view_scale_mode=("per_block" if len(h_sl_views) > 1 else "per_coord"),
                 compute_fresh=False, compute_even=False, device=dev,
             )
             A_sl_prior = self.Slig_space.transform(h_sl_views, apply_fresh=False)
-            self.prior_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_prior, B_prior, y_exact_pop=True, allow_read_search=False)
+            self.prior_slig_cca = None
+            if self.bridge_type != "multiridge_stacked_prior" or bool(arm_cfg.get("place_adapt", False)):
+                self.prior_slig_cca = KneeCCA(self.Slig_space, self.Y_space, A_sl_prior, B_prior, y_exact_pop=(self.y_damping == "exact"), y_damping=self.y_damping, allow_read_search=False)
 
             t_sl_views = []
             self.sl_specs = []
@@ -582,7 +587,7 @@ class UnifiedStitchModel:
             self.mu_sl_t = self.sl_specs[0][3]
             self.sc_sl_t = self.sl_specs[0][4]
 
-            if self.bridge_type in ("pooled_cov_prior", "stacked_pooled_cov"):
+            if self.bridge_type in ("pooled_cov_prior", "stacked_pooled_cov", "multiridge_stacked_prior"):
                 # Claude LOG.md Point 12: Earlier domains are samples -> pour mean-centered helper covariances into the fit!
                 kx_s = self.Slig_space.axes.shape[1]
                 ky_s = B_tr_sp.shape[1]
@@ -602,6 +607,59 @@ class UnifiedStitchModel:
                     n_h_tot += len(Ah_c)
                 inv_h = 1.0 / float(len(helper_per_prot))
                 old_cov = (Cxx_o * inv_h, Cyy_o * inv_h, Cxy_o * inv_h)
+                if self.bridge_type == "multiridge_stacked_prior":
+                    old_betas = tuple(float(b) for b in arm_cfg.get("old_cov_betas", (0.0, 0.40, 0.80, 0.96, 1.0)))
+                    self.mr_prior = MultiRidgeCCA(
+                        self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp,
+                        y_damping=self.y_damping,
+                        allow_read_search=False,
+                        l1_reg=float(arm_cfg.get("l1_reg", 1e-4)),
+                        weight_mode=str(arm_cfg.get("weight_mode", "joint_nll")),
+                        B_strangers_sp=self.B_bank_sp,
+                        simplex_weights=bool(arm_cfg.get("simplex_weights", True)),
+                        use_tx_knee=bool(arm_cfg.get("use_tx_knee", True)),
+                        adaptive_rcap=bool(arm_cfg.get("adaptive_rcap", False)),
+                        old_cov=old_cov,
+                        old_cov_betas=old_betas,
+                        return_oof_cache=True,
+                        seed=3,
+                    )
+                    self.mr_tgt = MultiRidgeCCA(
+                        self.X_sp, self.Y_space, self.A_tr_sp, B_tr_sp,
+                        y_damping=self.y_damping,
+                        allow_read_search=self.allow_read_search,
+                        l1_reg=float(arm_cfg.get("l1_reg", 1e-4)),
+                        weight_mode=str(arm_cfg.get("weight_mode", "joint_nll")),
+                        B_strangers_sp=self.B_bank_sp,
+                        simplex_weights=bool(arm_cfg.get("simplex_weights", True)),
+                        use_tx_knee=bool(arm_cfg.get("use_tx_knee", True)),
+                        adaptive_rcap=bool(arm_cfg.get("adaptive_rcap", False)),
+                        use_near=bool(arm_cfg.get("use_near", False)),
+                        return_oof_cache=True,
+                        seed=3,
+                    )
+                    self.mr_stacked = MultiRidgeStackedPrior(
+                        self.mr_prior, self.mr_tgt,
+                        l1_reg=float(arm_cfg.get("l1_reg", 1e-4)),
+                        simplex_weights=bool(arm_cfg.get("simplex_weights", True)),
+                    )
+                    self.meta = {
+                        "bridge": "multiridge_stacked_prior",
+                        "n_helpers": len(helper_per_prot),
+                        "n_h_tot": n_h_tot,
+                        "w_prior": round(self.mr_stacked.w_prior, 4),
+                        "w_tgt": round(self.mr_stacked.w_tgt, 4),
+                        "raw_w_sum": round(self.mr_stacked.raw_w_sum, 4),
+                        "oof_joint_loss": round(self.mr_stacked.oof_joint_loss, 4),
+                        "oof_cond_nll": round(self.mr_stacked.oof_cond_nll, 3),
+                        "oof_mse": round(self.mr_stacked.oof_mse, 4),
+                        "prior_joint_loss": round(self.mr_prior.oof_joint_loss, 4),
+                        "tgt_joint_loss": round(self.mr_tgt.oof_joint_loss, 4),
+                        "prior_top_w": self.mr_prior.active_weights[:3],
+                        "tgt_top_w": self.mr_tgt.active_weights[:3],
+                        **(self.place_adapter.meta if getattr(self, "place_adapter", None) is not None else {}),
+                    }
+                    return
                 self.pooled_cca = KneeCCA(
                     self.Slig_space, self.Y_space, A_sl_tr, B_tr_sp,
                     y_exact_pop=(self.y_damping == "exact"),
@@ -762,7 +820,7 @@ class UnifiedStitchModel:
                     setattr(obj, k, v.to(cpu))
                 elif isinstance(v, GenerativeSpace):
                     v.to(cpu)
-                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA)):
+                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior)):
                     _mv(v)
                 elif isinstance(v, PlaceAdapter):
                     v.to(cpu)
@@ -779,7 +837,7 @@ class UnifiedStitchModel:
                     setattr(self, k, v.to(cpu))
             elif torch.is_tensor(v):
                 setattr(self, k, v.to(cpu))
-            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA)):
+            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior)):
                 _mv(v)
             elif isinstance(v, PlaceAdapter):
                 v.to(cpu)
@@ -854,6 +912,9 @@ class UnifiedStitchModel:
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
         if self.bridge_type == "multiridge_cca":
             return self.mrcca.predict_coati(X_q, mode=self.gain_mode).float()
+        if self.bridge_type == "multiridge_stacked_prior":
+            A_sl = self._u_to_slig_space(U_cat)
+            return self.mr_stacked.predict_coati(X_q, A_sl, mode=self.gain_mode).float()
         if self.bridge_type == "knee_ridge":
             return self.kridge.predict(X_q, use_bw=self.use_bw).float()
         if self.bridge_type == "stacked_pooled_cov":
@@ -1038,24 +1099,32 @@ class UnifiedStitchModel:
             r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
             u_c = z_c / r_c
             if dm in ("kalman_geodesic", "origin_kalman_geodesic", "diff_kalman_geodesic"):
-                assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior"), f"{dm} requires knee_cca, multiridge_cca, or pooled_cov_prior"
-                if self.bridge_type == "knee_cca":
-                    kcca_obj = self.kcca
-                    X_q = self.u_to_xspace(U_opt)
-                    X_anc_q = self.u_to_xspace(U_anc_r)
-                elif self.bridge_type == "multiridge_cca":
-                    kcca_obj = self.mrcca
-                    X_q = self.u_to_xspace(U_opt)
-                    X_anc_q = self.u_to_xspace(U_anc_r)
-                else:
-                    kcca_obj = self.pooled_cca
-                    X_q = self._u_to_slig_space(U_opt)
-                    X_anc_q = self._u_to_slig_space(U_anc_r)
+                assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior"), f"{dm} requires knee_cca, multiridge_cca, pooled_cov_prior, or multiridge_stacked_prior"
                 kh = float(self.cfg.get("kalman_h", 0.60))
-                if dm == "diff_kalman_geodesic":
-                    dZ_fold_raw = kcca_obj.diff_kalman_coati(X_q, X_anc_q, h=kh).float()
+                if self.bridge_type == "multiridge_stacked_prior":
+                    X_q = self.u_to_xspace(U_opt)
+                    X_sl_q = self._u_to_slig_space(U_opt)
+                    if dm == "diff_kalman_geodesic":
+                        dZ_fold_raw = self.mr_stacked.diff_kalman_coati(X_q, X_sl_q, self.u_to_xspace(U_anc_r), self._u_to_slig_space(U_anc_r), h=kh).float()
+                    else:
+                        dZ_fold_raw = (self.mr_stacked.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=kh) - Z_anc_r).float()
                 else:
-                    dZ_fold_raw = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
+                    if self.bridge_type == "knee_cca":
+                        kcca_obj = self.kcca
+                        X_q = self.u_to_xspace(U_opt)
+                        X_anc_q = self.u_to_xspace(U_anc_r)
+                    elif self.bridge_type == "multiridge_cca":
+                        kcca_obj = self.mrcca
+                        X_q = self.u_to_xspace(U_opt)
+                        X_anc_q = self.u_to_xspace(U_anc_r)
+                    else:
+                        kcca_obj = self.pooled_cca
+                        X_q = self._u_to_slig_space(U_opt)
+                        X_anc_q = self._u_to_slig_space(U_anc_r)
+                    if dm == "diff_kalman_geodesic":
+                        dZ_fold_raw = kcca_obj.diff_kalman_coati(X_q, X_anc_q, h=kh).float()
+                    else:
+                        dZ_fold_raw = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float()
             else:
                 dZ_fold_raw = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             dZ_f = dZ_fold_raw @ P_act
@@ -1089,7 +1158,7 @@ class UnifiedStitchModel:
             # (+ optional CenteredGeodesic local refinement in 'geom_unified'):
             # Projects ONLY the centered residual (Z - mu_Y) through smooth active subspace P_act_y onto
             # exact population centered shell r_c0, preserving mu_Y intact even under strong GP extrapolation!
-            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior"), f"{dm} requires knee_cca, multiridge_cca, or pooled_cov_prior"
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior"), f"{dm} requires knee_cca, multiridge_cca, pooled_cov_prior, or multiridge_stacked_prior"
             mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
             r_c0 = float(getattr(self, "y_centered_r0", 6.337))
             P_act = getattr(self, "P_act_y", None)
@@ -1099,7 +1168,12 @@ class UnifiedStitchModel:
                 _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
                 P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
             P_act = P_act.to(Z_anc_r.device)
-            if self.bridge_type == "knee_cca":
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj = self.mr_stacked
+                X_q = self.u_to_xspace(U_opt)
+                X_sl_q = self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "knee_cca":
                 kcca_obj = self.kcca
                 X_q = self.u_to_xspace(U_opt)
             elif self.bridge_type == "multiridge_cca":
@@ -1117,6 +1191,10 @@ class UnifiedStitchModel:
             cg_betas = [float(b) for b in self.cfg.get("cg_betas", [0.70, 0.85, 1.00])]
             assert len(cg_betas) == 3, f"cg_betas must have 3 floats, got {cg_betas}"
             def _cg_draw(b_val: float) -> torch.Tensor:
+                if X_sl_q is not None:
+                    if b_val <= 0.0:
+                        return kcca_obj.predict_coati(X_q, X_sl_q, mode="mean").float()
+                    return kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=b_val).float()
                 if b_val <= 0.0:
                     return kcca_obj.predict_coati(X_q, mode="mean").float()
                 return kcca_obj.cond_gauss_coati(X_q, beta=b_val).float()
@@ -1159,7 +1237,7 @@ class UnifiedStitchModel:
         if dm == "unified_bayes":
             # Single clean bank-free Bayesian decoder unifying Global Posterior (CenteredCG beta=0.0, 0.35)
             # + Local Bayes-Kalman Geodesic Refinement (OriginKalmanGeo scale=0.65, 1.15) under the exact same 4-block budget.
-            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior"), f"{dm} requires knee_cca, multiridge_cca, or pooled_cov_prior"
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior"), f"{dm} requires knee_cca, multiridge_cca, pooled_cov_prior, or multiridge_stacked_prior"
             mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
             r_c0 = float(getattr(self, "y_centered_r0", 6.337))
             P_act = getattr(self, "P_act_y", None)
@@ -1169,7 +1247,12 @@ class UnifiedStitchModel:
                 _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
                 P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
             P_act = P_act.to(Z_anc_r.device)
-            if self.bridge_type == "knee_cca":
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj = self.mr_stacked
+                X_q = self.u_to_xspace(U_opt)
+                X_sl_q = self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "knee_cca":
                 kcca_obj = self.kcca
                 X_q = self.u_to_xspace(U_opt)
             elif self.bridge_type == "multiridge_cca":
@@ -1184,8 +1267,12 @@ class UnifiedStitchModel:
                 return mu_y + zc * (r_c0 / zc.norm(dim=1, keepdim=True).clamp_min(1e-6))
 
             cg_b = [float(b) for b in self.cfg.get("cg_betas", [0.0, 0.35])]
-            Z_g0 = _proj_cs(kcca_obj.predict_coati(X_q, mode="mean").float() if cg_b[0] <= 0.0 else kcca_obj.cond_gauss_coati(X_q, beta=cg_b[0]).float())
-            Z_g1 = _proj_cs(kcca_obj.cond_gauss_coati(X_q, beta=cg_b[1]).float())
+            if X_sl_q is not None:
+                Z_g0 = _proj_cs(kcca_obj.predict_coati(X_q, X_sl_q, mode="mean").float() if cg_b[0] <= 0.0 else kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=cg_b[0]).float())
+                Z_g1 = _proj_cs(kcca_obj.cond_gauss_coati(X_q, X_sl_q, beta=cg_b[1]).float())
+            else:
+                Z_g0 = _proj_cs(kcca_obj.predict_coati(X_q, mode="mean").float() if cg_b[0] <= 0.0 else kcca_obj.cond_gauss_coati(X_q, beta=cg_b[0]).float())
+                Z_g1 = _proj_cs(kcca_obj.cond_gauss_coati(X_q, beta=cg_b[1]).float())
 
             use_origin_sphere = bool(getattr(self, "y_sphere_is_origin", True))
             c_sph = torch.zeros_like(mu_y) if use_origin_sphere else mu_y
@@ -1193,7 +1280,10 @@ class UnifiedStitchModel:
             r_c = z_c.norm(dim=1, keepdim=True).clamp_min(1e-6)
             u_c = z_c / r_c
             kh = float(self.cfg.get("kalman_h", 0.60))
-            dZ_f = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
+            if X_sl_q is not None:
+                dZ_f = (kcca_obj.lead_kalman_coati(X_q, X_sl_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
+            else:
+                dZ_f = (kcca_obj.lead_kalman_coati(X_q, Z_anc_r, h=kh) - Z_anc_r).float() @ P_act
             dZ_c = dZ_chem_raw.float() @ P_act
             rms_f = dZ_f.norm(dim=1).mean().clamp_min(1e-6)
             rms_c = dZ_c.norm(dim=1).mean().clamp_min(1e-6)
