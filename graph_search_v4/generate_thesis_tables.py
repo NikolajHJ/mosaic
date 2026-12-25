@@ -440,6 +440,74 @@ def main() -> None:
                         f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
                         f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
                     )
+        # Exact paired Wilcoxon signed-rank test across all completed (target, seed) pairs
+        if len(avail_s1) == 4:
+            def _exact_wilcoxon(xs: list[float], ys: list[float]) -> tuple[float, int, int]:
+                diffs = [x - y for x, y in zip(xs, ys) if abs(x - y) > 1e-9]
+                n = len(diffs)
+                if n == 0:
+                    return 1.0, 0, 0
+                order = sorted(range(n), key=lambda i: abs(diffs[i]))
+                ranks = [0.0] * n
+                for rk, idx in enumerate(order, 1):
+                    ranks[idx] = float(rk)
+                w_obs = sum(ranks[i] for i in range(n) if diffs[i] > 0)
+                w_min = min(w_obs, n * (n + 1) / 2.0 - w_obs)
+                cnt = sum(
+                    1 for mask in range(1 << n)
+                    if min(s := sum(ranks[i] for i in range(n) if (mask >> i) & 1), n * (n + 1) / 2.0 - s) <= w_min + 1e-9
+                )
+                return cnt / (1 << n), sum(1 for d in diffs if d > 0), n
+
+            def _get_pair(sd: int, t: str, arm: str) -> list[dict]:
+                src = g12b if sd == 0 else g15
+                rs = src.get((t, arm), [])
+                if not rs and sd == 0 and arm == "v412_brics_1gp_N108_1s":
+                    rs = g12b.get((t, "v411_pareto_brics_N108_1s"), []) or g12b.get((t, "v410_brics_dual_N108_1s"), [])
+                return rs
+
+            pairs8 = [(sd, t) for sd in (0, 1) for t in avail_s1]
+            lines.extend([
+                "",
+                "### Table 10B: Exact Paired `n = 8` (`4 Targets × 2 Seeds`) Summary & Two-Sided Wilcoxon Signed-Rank Tests",
+                "",
+                "| Paradigm (`n = 8`) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            fam_vals: dict[str, dict[str, list[float]]] = {}
+            for lbl, arm in [
+                ("`molpal_dual_v410`", "molpal_dual_v410_N108_1s"),
+                ("`ga_dual_v410`", "ga_dual_v410_N108_1s"),
+                ("**`v410_1gp_dual`**", "v410_1gp_dual_N108_1s"),
+                ("**`pure_brics` (`v4.10–v4.12`)**", "v412_brics_1gp_N108_1s"),
+            ]:
+                vals = {k: [_mean(_get_pair(sd, t, arm), k) for sd, t in pairs8] for k in (
+                    "blind_ipsae", "msa_bz_ipsae", "msa_bz_aff_prob", "px_msa_pkt_ipsae",
+                    "msa_bz_pb", "msa_bz_mmff_strain", "vina_2s_mean", "cnn_score_2s", "qed", "ertl_sa"
+                )}
+                fam_vals[arm] = vals
+                lines.append(
+                    f"| {lbl} | {statistics.mean(vals['blind_ipsae']):.3f} | {statistics.mean(vals['msa_bz_ipsae']):.3f} | "
+                    f"{statistics.mean(vals['msa_bz_aff_prob']):.3f} | {statistics.mean(vals['px_msa_pkt_ipsae']):.3f} | "
+                    f"{statistics.mean(vals['msa_bz_pb']):.2f} | {statistics.mean(vals['msa_bz_mmff_strain']):.1f} | "
+                    f"{statistics.mean(vals['vina_2s_mean']):+.2f} | {statistics.mean(vals['cnn_score_2s']):.3f} | "
+                    f"{statistics.mean(vals['qed']):.2f} | {statistics.mean(vals['ertl_sa']):.2f} |"
+                )
+            lines.append("")
+            for nm_a, a_k, nm_b, b_k, keys in [
+                ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`MolPAL-GP`", "molpal_dual_v410_N108_1s",
+                 [("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("PX_MSA", "px_msa_pkt_ipsae"), ("BZ_std", "blind_ipsae")]),
+                ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", "`Graph-GA`", "ga_dual_v410_N108_1s",
+                 [("BZ_std", "blind_ipsae"), ("BZ_MSA", "msa_bz_ipsae"), ("AffP", "msa_bz_aff_prob"), ("CNN", "cnn_score_2s")]),
+                ("`pure_brics`", "v412_brics_1gp_N108_1s", "`Graph-GA`", "ga_dual_v410_N108_1s",
+                 [("MMFF94 ΔE", "msa_bz_mmff_strain"), ("CNN", "cnn_score_2s"), ("Ertl SA", "ertl_sa"), ("BZ_MSA", "msa_bz_ipsae")]),
+            ]:
+                parts = []
+                for klbl, k in keys:
+                    p, w, n = _exact_wilcoxon(fam_vals[a_k][k], fam_vals[b_k][k])
+                    dlt = statistics.mean(fam_vals[a_k][k]) - statistics.mean(fam_vals[b_k][k])
+                    parts.append(f"{klbl} `{dlt:+.3f}` (`p = {p:.4f}`)")
+                lines.append(f"- **{nm_a} vs {nm_b} (`n = 8` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
         lines.append("")
 
     # 11. Phase 16 (v4.13): Clean MedChem-BRICS & 1-GP + Pareto + bad_unsat7 Mechanistic Ablation

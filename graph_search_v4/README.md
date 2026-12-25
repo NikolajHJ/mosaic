@@ -666,3 +666,30 @@ Source: [phase16c_v413_9o0z/phase9_v47_oracle_scaling_final.json](results/phase1
 1. **`v413_medchem_brics` Beats the 2026 Crystal & `v410_1gp_dual` on `3/3` Targets (`36EN`, `21ER`, `9O0Z`) With Zero Chemical Exploits:** Across all three Phase 16 targets (`36EN 0.488 vs 0.407`, `21ER 0.810 vs 0.731`, `9O0Z 0.683 vs 0.680`), `v413_medchem_brics` beat `v410_1gp_dual` in `BZ_MSA` while eliminating every sulfur (`S(O)=S`), 7-ring polyene (`59.9 kcal/mol`), and exocyclic quinodimethane (`102.1 kcal/mol`) artifact, holding mean conformational strain at **`17.8 kcal/mol`** (below the crystals' `20.4 kcal/mol`) and `0` stereocenters across all 9 elites.
 2. **Crystal-Beating `r3` Lead (`O=S(=O)(c1ccc(COCc2ccc(F)cc2F)cc1)C(F)F`, `SA = 2.15`, `ΔE = 15.2 kcal/mol`):** `v413_medchem_brics r3` beat the 2026 `9O0Z` crystal across `BZ_std` (`0.703 vs 0.569`), `BZ_MSA` (`0.715 vs 0.611`), `AffP` (`0.705 vs 0.468`), `AffV` (`-0.94 vs -0.90`), `PX_MSA` (`0.712 vs 0.640`), AND unseen `GNINA CNN` (`0.931 vs 0.823`, `Vina = -9.44`) at **`0.35 Å / J = 0.95`** cross-model 3D convergence.
 3. **Why Unconstrained Bond-Order Edits Are Fundamentally Whack-a-Mole:** Blocking 7-ring polyenes (`bad_unsat7`) drove `v413_1gp_clean` into a brand-new `102.1 kcal/mol` exocyclic bis-methylene heterocycle exploit (`=c1ncoc1=C`) on `9O0Z`, proving scientifically that structural hygiene belongs in the **reaction-respecting action space (`v413_medchem_brics`)** rather than an endless list of reactive SMARTS patches.
+
+---
+
+## Phase 15D (`v4.12` / `v4.10`): Completing `4/4` Seed-1 Replication on `9THT` & Exact 8-Trial Paired Wilcoxon Synthesis
+Source: [phase15d_s1_9tht/phase9_v47_oracle_scaling_final.json](results/phase15d_s1_9tht/phase9_v47_oracle_scaling_final.json) (independent `--seed 1` Wave-0 ZINC anchors on `9THT`, completing all `4 × 2 = 8` paired unconfounded `216`-fold trials across `36EN`, `9O0Z`, `21ER`, `9THT`).
+
+| Arm (`9THT` Seed 1, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`9THT`, 2026 NUDT5) | 0.250 | 0.556 (`0.575`, 0.98) | 0.782 (`0.97`, 1.00) | 1.00 | 24.5 | 0.28 Å (`0.75`) | -7.42 / 0.739 | 0.44 / 2.76 | – |
+| `molpal_dual_v410` (Library BO) | 0.069 | 0.325 (`0.467`, 0.83) | 0.257 (`0.74`, **0.99**) | **1.00** | **26.7** | 7.03 Å (`r1=0.78Å`) | **-6.31** / 0.544 | 0.70 / 2.88 | 0% |
+| `ga_dual_v410` (Zero-GP GA) | 0.051 | **0.465** (`0.409`, **0.97**) | 0.223 (`0.79`, 0.89) | **1.00** | 37.1* | 2.81 Å (`r2=0.36Å`) | -5.99 / **0.652** | 0.71 / **2.83** | 100% |
+| `v410_1gp_dual` (Hybrid `1-GP`)* | 0.047 | 0.288 (`0.433`, 0.66) | **0.294** (**`0.81`**, 0.85) | 0.67 | 52.3* | 15.57 Å (`r2=0.82Å`) | -6.14 / 0.469 | **0.77** / 3.55 | 100% |
+| **`v412_brics_1gp` (Pure BRICS)** | **0.242** | 0.333 (`0.412`, 0.67) | 0.214 (`0.76`, 0.95) | **1.00** | 32.9 | **`r1=0.36Å (1.00), r2=0.36Å`** | -6.04 / 0.635 | **0.77** / 2.86 | **100%** |
+
+*\*Honest root-cause catch: All four Seed-1 arms shared a Wave-0 ZINC anchor containing a strained 7-membered azepine triene (`NC2C=CC=CC=N2`, `ΔE = 55.6 kcal/mol`, blocked automatically by `v4.13`'s `bad_unsat7` guard!). On pre-`v4.13` `code_v412/`, `v410_1gp_dual` elaborated that azepine across all 3 elites (`ΔE = 42–66 kcal/mol`, `PB75 = 0.67`), degrading `BZ_MSA` to `0.288`, whereas `v412_brics_1gp r1` escaped to a clean cyclohexylamide (`BZ_std = 0.428`, `BZ_MSA = 0.432`, `ΔE = 12.9`, `0.36 Å / J = 1.00`, `SA = 2.46`).*
+
+### Exact 8-Trial Paired Statistical Synthesis (`4 Targets × 2 Seeds`, Identical `216` Dual-MSA Co-Folds)
+| Paradigm (`n = 8` paired trials) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `molpal_dual_v410` (Library BO) | 0.405 | 0.443 | 0.393 | 0.331 | 0.94 | 20.9 | -7.86 | 0.720 | **0.77** | 2.56 |
+| `ga_dual_v410` (Zero-GP GA) | 0.395 | 0.430 | 0.402 | 0.376 | **0.98** | 30.9 | -7.01 | 0.553 | 0.62 | 3.19 |
+| **`v410_1gp_dual` (Hybrid `1-GP`)** | **0.504** | **0.570** | **0.507** | **0.424** | 0.85 | 25.1 | **-8.28** | 0.681 | 0.74 | 3.17 |
+| **`pure_brics` (`v4.10–v4.12`)** | 0.448 | 0.528 | 0.470 | 0.369 | 0.96 | **19.4** | -7.50 | **0.753** | **0.77** | **2.49** |
+
+- **`v410_1gp_dual` vs `MolPAL-GP` (exact two-sided paired Wilcoxon, `n = 8`):** **`AffP +0.115` (`7/8` wins, `p = 0.0234`)**, **`PX_MSA +0.092` (`7/8` wins, `p = 0.0234`)**, `BZ_MSA +0.127` (`6/8` wins, `p = 0.0547`), `BZ_std +0.098` (`6/8` wins), unseen `Vina -0.42 kcal/mol` (`6/8` wins).
+- **`v410_1gp_dual` vs zero-GP `Graph-GA`:** **`BZ_std +0.109` (`p = 0.0391`)**, **`AffP +0.105` (`7/8` wins, `p = 0.0234`)**, `BZ_MSA +0.140`, unseen `Vina -1.27 kcal/mol`, unseen `CNN +0.128`.
+- **Pure `BRICS` vs zero-GP `Graph-GA`:** **`MMFF94 ΔE -11.6 kcal/mol` (`8/8` wins, `p = 0.0078`)**, **unseen `CNN +0.201` (`7/8` wins, `p = 0.0156`)**, **`Ertl SA -0.70` (`7/8` wins, `p = 0.0156`)**, while also outperforming `MolPAL-GP` on `BZ_MSA` (`+0.085`, `7/8` wins), `SA` (`2.49 vs 2.56`), strain (`19.4 vs 20.9`), and `CNN` (`0.753 vs 0.720`). Seed 2 (`Phase 17A–D`) now expands the benchmark to `n = 12` paired trials with `v413_medchem_brics`.

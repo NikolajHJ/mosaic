@@ -211,7 +211,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `9tht` | `v411_pareto_brics_N108_1s` | 0.242 | 0.455 (0.307, 0.98) | 0.358 (0.80, 0.99) | 0.83 | 33.9 | -6.70 / 0.592 | 0.62 / 3.02 | 100% |
 | `9tht` | `v412_brics_1gp_N108_1s` | 0.171 | 0.463 (0.212, 0.93) | 0.181 (0.58, 0.93) | 0.83 | 23.5 | -5.72 / 0.759 | 0.79 / 2.59 | 100% |
 
-## Table 10: Multi-Seed Unconfounded Replication (`Seeds 0 & 1`, Completed Targets: `36en`, `9o0z`, `21er`, Identical `216` Dual-MSA Co-Folds)
+## Table 10: Multi-Seed Unconfounded Replication (`Seeds 0 & 1`, Completed Targets: `36en`, `9o0z`, `21er`, `9tht`, Identical `216` Dual-MSA Co-Folds)
 
 | Target | Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
 |---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -239,6 +239,27 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `21er` | 1 | `v410_1gp_dual_N108_1s` | 0.750 | 0.804 (0.721, 0.99) | 0.561 (0.93, 1.00) | 0.83 | 6.4 | -8.69 / 0.880 | 0.77 / 2.30 | 100% |
 | `21er` | 0 | `v411_pareto_brics_N108_1s (S0 ref)` | 0.628 | 0.693 (0.656, 0.98) | 0.681 (0.98, 1.00) | 1.00 | 9.7 | -7.02 / 0.833 | 0.86 / 2.27 | 67% |
 | `21er` | 1 | `v412_brics_1gp_N108_1s` | 0.782 | 0.841 (0.771, 1.00) | 0.686 (0.98, 1.00) | 1.00 | 11.7 | -8.52 / 0.860 | 0.76 / 2.79 | 100% |
+| `9tht` | 0 | `molpal_dual_v410_N108_1s` | 0.112 | 0.078 (0.187, 0.43) | 0.131 (0.54, 0.95) | 0.83 | 17.3 | -5.21 / 0.724 | 0.83 / 2.63 | 0% |
+| `9tht` | 1 | `molpal_dual_v410_N108_1s` | 0.069 | 0.325 (0.467, 0.83) | 0.257 (0.74, 0.99) | 1.00 | 26.7 | -6.31 / 0.544 | 0.70 / 2.88 | 0% |
+| `9tht` | 0 | `ga_dual_v410_N108_1s` | 0.114 | 0.152 (0.266, 0.43) | 0.243 (0.61, 0.86) | 1.00 | 25.2 | -6.43 / 0.507 | 0.54 / 3.01 | 67% |
+| `9tht` | 1 | `ga_dual_v410_N108_1s` | 0.051 | 0.465 (0.409, 0.97) | 0.223 (0.79, 0.89) | 1.00 | 37.1 | -5.99 / 0.652 | 0.71 / 2.83 | 100% |
+| `9tht` | 0 | `v410_1gp_dual_N108_1s` | 0.490 | 0.629 (0.324, 0.91) | 0.300 (0.71, 0.93) | 0.67 | 27.5 | -6.01 / 0.570 | 0.70 / 3.21 | 100% |
+| `9tht` | 1 | `v410_1gp_dual_N108_1s` | 0.047 | 0.288 (0.433, 0.66) | 0.294 (0.81, 0.85) | 0.67 | 52.3 | -6.14 / 0.469 | 0.77 / 3.55 | 100% |
+| `9tht` | 0 | `v412_brics_1gp_N108_1s` | 0.171 | 0.463 (0.212, 0.93) | 0.181 (0.58, 0.93) | 0.83 | 23.5 | -5.72 / 0.759 | 0.79 / 2.59 | 100% |
+| `9tht` | 1 | `v412_brics_1gp_N108_1s` | 0.242 | 0.333 (0.412, 0.67) | 0.214 (0.76, 0.95) | 1.00 | 32.9 | -6.04 / 0.635 | 0.77 / 2.86 | 100% |
+
+### Table 10B: Exact Paired `n = 8` (`4 Targets × 2 Seeds`) Summary & Two-Sided Wilcoxon Signed-Rank Tests
+
+| Paradigm (`n = 8`) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `molpal_dual_v410` | 0.405 | 0.443 | 0.393 | 0.331 | 0.94 | 20.9 | -7.86 | 0.720 | 0.77 | 2.56 |
+| `ga_dual_v410` | 0.395 | 0.430 | 0.402 | 0.376 | 0.98 | 30.9 | -7.01 | 0.553 | 0.62 | 3.19 |
+| **`v410_1gp_dual`** | 0.504 | 0.570 | 0.507 | 0.424 | 0.85 | 25.1 | -8.28 | 0.681 | 0.74 | 3.17 |
+| **`pure_brics` (`v4.10–v4.12`)** | 0.467 | 0.529 | 0.469 | 0.359 | 0.96 | 19.6 | -7.31 | 0.749 | 0.77 | 2.51 |
+
+- **`v410_1gp_dual` vs `MolPAL-GP` (`n = 8` exact two-sided Wilcoxon):** BZ_MSA `+0.127` (`p = 0.0547`); AffP `+0.115` (`p = 0.0234`); PX_MSA `+0.092` (`p = 0.0234`); BZ_std `+0.098` (`p = 0.1094`).
+- **`v410_1gp_dual` vs `Graph-GA` (`n = 8` exact two-sided Wilcoxon):** BZ_std `+0.109` (`p = 0.0391`); BZ_MSA `+0.140` (`p = 0.1094`); AffP `+0.105` (`p = 0.0234`); CNN `+0.128` (`p = 0.0781`).
+- **`pure_brics` vs `Graph-GA` (`n = 8` exact two-sided Wilcoxon):** MMFF94 ΔE `-11.396` (`p = 0.0078`); CNN `+0.196` (`p = 0.0156`); Ertl SA `-0.687` (`p = 0.0156`); BZ_MSA `+0.100` (`p = 0.1953`).
 
 ## Table 11: Phase 16 (`v4.13`) Clean `MedChem-BRICS` (Safe R-Groups, `0` Ring/Bond Edits) & `1-GP + Pareto + bad_unsat7` (`216` Dual-MSA Co-Folds)
 
