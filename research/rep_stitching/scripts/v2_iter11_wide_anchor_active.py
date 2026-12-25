@@ -101,6 +101,15 @@ def is_clean_drug(smi: str, excl: set, pcat, bcat, medchem_mode: str = "standard
     if medchem_mode == "lead_like":
         if not (250.0 <= mw <= 415.0) or ha < 16 or ha > 32:
             return None
+    elif medchem_mode == "clean":
+        if not (270.0 <= mw <= 465.0) or ha < 18 or ha > 35:
+            return None
+        if float(Descriptors.MolLogP(m)) > 5.0:
+            return None
+        if int(Descriptors.NumRotatableBonds(m)) > 8:
+            return None
+        if len(Chem.FindMolChiralCenters(m, includeUnassigned=True)) > 2:
+            return None
     else:
         if not (310.0 <= mw <= 490.0) or ha < 20 or ha > 38:
             return None
@@ -115,8 +124,9 @@ def is_clean_drug(smi: str, excl: set, pcat, bcat, medchem_mode: str = "standard
             return None
     sa = float(sascorer.calculateScore(m))
     qed = float(QED.qed(m))
-    min_qed = 0.55 if medchem_mode == "lead_like" else 0.42
-    if sa > 3.70 or qed < min_qed:
+    min_qed = 0.55 if medchem_mode == "lead_like" else (0.50 if medchem_mode == "clean" else 0.42)
+    max_sa = 3.55 if medchem_mode == "clean" else 3.70
+    if sa > max_sa or qed < min_qed:
         return None
     return {"smiles": can, "mw": round(mw, 1), "qed": round(qed, 3), "sa": round(sa, 2)}
 
@@ -183,7 +193,7 @@ def compute_pkt_occ_pdb(pdb_path: Path, pocket_idx: Sequence[int], cutoff: float
     return round(float(len(hit_res & pkt_set)) / float(len(hit_res)), 4)
 
 
-def check_3d_pass(pdb_path: Path) -> bool:
+def check_3d_pass(pdb_path: Path, vdw_scale: float = 0.65) -> bool:
     prot, lig = [], []
     for line in pdb_path.read_text().splitlines():
         if line.startswith("ATOM"):
@@ -196,11 +206,12 @@ def check_3d_pass(pdb_path: Path) -> bool:
                 lig.append((el, float(line[30:38]), float(line[38:46]), float(line[46:54])))
     if not lig:
         return False
+    sc2 = float(vdw_scale) ** 2
     for el1, x1, y1, z1 in lig:
         r1 = VDW_RADII.get(el1, 1.7)
         for el2, x2, y2, z2 in prot:
             r2 = VDW_RADII.get(el2, 1.7)
-            if (x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2 < (0.65 * (r1 + r2)) ** 2:
+            if (x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2 < sc2 * ((r1 + r2) ** 2):
                 return False
     return True
 
@@ -524,12 +535,14 @@ def fold_batch_boltz2_blind(
     pocket_idx: Optional[Sequence[int]] = None,
     require_pkt_ipsae: bool = False,
     require_pkt_occ: bool = False,
+    require_g3_75: bool = False,
 ) -> list[dict]:
     todo = [
         s for s in smis
         if s not in fold_cache
         or (require_pkt_ipsae and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_ipsae" not in fold_cache[s])
         or (require_pkt_occ and pocket_idx is not None and fold_cache[s].get("ok") and "pkt_occ" not in fold_cache[s])
+        or (require_g3_75 and fold_cache[s].get("ok") and "g3_75" not in fold_cache[s])
     ]
     if todo:
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
@@ -577,7 +590,8 @@ def fold_batch_boltz2_blind(
                     "iptm": round(float(cf.get("iptm", 0.0)), 4),
                     "aff_prob": round(float(af.get("affinity_probability_binary", 0.0)), 4),
                     "aff_val": round(float(af.get("affinity_pred_value", 0.0)), 4),
-                    "g3": check_3d_pass(pdb_p),
+                    "g3": check_3d_pass(pdb_p, vdw_scale=0.65),
+                    "g3_75": check_3d_pass(pdb_p, vdw_scale=0.75),
                     "qed": round(float(QED.qed(m)), 3),
                     "sa": round(float(sascorer.calculateScore(m)), 2),
                     "mw": round(float(Descriptors.MolWt(m)), 1),
@@ -719,7 +733,21 @@ def run_diag_grid(args):
 # Mode 2: Active Closed-Loop Pocket-Space Binder Design (Exclusive-Process Safe!)
 # ---------------------------------------------------------------------------
 
-def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_cold: int = 30, extra_seed_json: Optional[str] = None, msa_path: Optional[str] = None, pocket_idx: Optional[Sequence[int]] = None, require_pkt_ipsae: bool = False, require_pkt_occ: bool = False) -> tuple[list[dict], set[str]]:
+def load_cold_seeds(
+    target: str,
+    seq: str,
+    work_dir: Path,
+    fold_cache: dict,
+    n_cold: int = 30,
+    extra_seed_json: Optional[str] = None,
+    msa_path: Optional[str] = None,
+    pocket_idx: Optional[Sequence[int]] = None,
+    require_pkt_ipsae: bool = False,
+    require_pkt_occ: bool = False,
+    run_seed: int = 0,
+    bank_smiles: Optional[Sequence[str]] = None,
+    require_g3_75: bool = False,
+) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
     pj = json.loads((fdir / "pocket.json").read_text())
@@ -729,33 +757,65 @@ def load_cold_seeds(target: str, seq: str, work_dir: Path, fold_cache: dict, n_c
             if m is not None:
                 excl.add(Chem.MolToSmiles(m, canonical=True, isomericSmiles=False))
 
-    # Reuse exact existing cold seeds if provided (100% matched comparison with Iter 9!)
-    if extra_seed_json and Path(extra_seed_json).exists():
+    # Reuse exact existing cold seeds if provided (only for run_seed == 0 unless explicitly intended)
+    if int(run_seed) == 0 and extra_seed_json and Path(extra_seed_json).exists():
         rows = json.loads(Path(extra_seed_json).read_text())
         for r in rows:
             fold_cache[r["smiles"]] = r
-        return [r for r in rows if r.get("ok")], excl
+        ok_rows = [r for r in rows if r.get("ok")]
+        if require_g3_75 and any("g3_75" not in r for r in ok_rows):
+            res = fold_batch_boltz2_blind(
+                seq, [r["smiles"] for r in ok_rows], work_dir, fold_cache, seed=17, rec=3, steps=25,
+                msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
+                require_pkt_occ=require_pkt_occ, require_g3_75=True,
+            )
+            return [r for r in res if r.get("ok")], excl
+        return ok_rows, excl
 
     p1 = fdir / "pilot1_molecules.json"
     if not p1.exists():
         p1 = COATI_DIR / "pilot1_molecules.json"
+    pilot_smis: list[str] = []
     if p1.exists():
         raw = json.loads(p1.read_text())
-        smis = []
         for r in raw:
             s = r.get("smiles") if isinstance(r, dict) else r
             if s:
                 m = Chem.MolFromSmiles(s)
                 if m is not None:
                     can = Chem.MolToSmiles(m, canonical=True, isomericSmiles=False)
-                    if can not in excl and can not in smis:
-                        smis.append(can)
-            if len(smis) >= n_cold:
-                break
-    else:
-        raise FileNotFoundError(f"No pilot1_molecules.json at {p1} and no --cold-seeds-json given")
+                    if can not in excl and can not in pilot_smis:
+                        pilot_smis.append(can)
 
-    res = fold_batch_boltz2_blind(seq, smis, work_dir, fold_cache, seed=17, rec=3, steps=25, msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae, require_pkt_occ=require_pkt_occ)
+    if int(run_seed) == 0:
+        if not pilot_smis:
+            raise FileNotFoundError(f"No pilot1_molecules.json at {p1} and no --cold-seeds-json given")
+        smis = pilot_smis[:n_cold]
+    else:
+        assert bank_smiles is not None and len(bank_smiles) >= n_cold * 5, "run_seed > 0 requires bank_smiles to draw independent Wave-0 seeds"
+        pcat, bcat = build_cats()
+        used = set(excl) | set(pilot_smis[:n_cold])
+        # Disjoint deterministic random draw per run_seed (1, 2, ...) from the unpaired ZINC bank
+        rng = np.random.RandomState(202600 + 7919 * int(run_seed))
+        # Partition bank indices deterministically by seed bucket so seeds 1 and 2 never collide
+        n_b = len(bank_smiles)
+        perm = rng.permutation(n_b)
+        smis = []
+        for idx in perm:
+            if (int(idx) % 5) != (int(run_seed) % 5):
+                continue
+            info = is_clean_drug(str(bank_smiles[int(idx)]), used, pcat, bcat, medchem_mode="standard")
+            if info is not None:
+                smis.append(info["smiles"])
+                used.add(info["smiles"])
+                if len(smis) >= n_cold:
+                    break
+
+    res = fold_batch_boltz2_blind(
+        seq, smis, work_dir, fold_cache, seed=17 + 100 * int(run_seed), rec=3, steps=25,
+        msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
+        require_pkt_occ=require_pkt_occ, require_g3_75=require_g3_75,
+    )
     return [r for r in res if r.get("ok")], excl
 
 

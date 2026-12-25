@@ -240,9 +240,9 @@ class UnifiedStitchModel:
         _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
         self.P_act_y = ((_Vy * _wy[None, :]) @ _Vy.T).float()
 
-        # Build exact unpaired COATI Space on fit_device (supports optional generator-agnostic var_keep & y_least)
+        # Build exact unpaired generator Space on fit_device (supports 256-d COATI, 512-d CDDD, 256-d LOL-BO!)
         self.Y_space = GenerativeSpace(
-            [Z_50k], cap=256, least=self.y_least, var_keep=self.y_var_keep, view_scale_mode="per_coord",
+            [Z_50k], cap=int(Z_50k.shape[1]), least=self.y_least, var_keep=self.y_var_keep, view_scale_mode="per_coord",
             compute_fresh=False, compute_even=False, device=dev,
         )
         self.B_bank_sp = self.Y_space.transform([self.Z_bank_raw], apply_fresh=False)
@@ -1789,7 +1789,7 @@ class UnifiedStitchModel:
             Z_props = torch.cat([Z_m, Z_m + 0.25 * dZ_chem_raw, Z_m + 0.50 * dZ_chem_raw], dim=0)
             return Z_props, {"rel_norm_ma": round(float(Z_m.norm(dim=1).mean().item() / 7.392), 3)}
 
-        if dm == "local_delta_magpres":
+        if dm in ("local_delta", "local_delta_magpres"):
             dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
             rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
@@ -1835,6 +1835,7 @@ def run_v3_arm(
     boltz_msa_path: Optional[str] = None,
     pocket_idx: Optional[list[int]] = None,
     helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
+    run_seed: int = 0,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
@@ -1842,8 +1843,11 @@ def run_v3_arm(
     use_pkt_occ = bool(arm_cfg.get("use_pkt_occ", False))
     use_dual_active = bool(arm_cfg.get("use_dual_active", False))
     medchem_mode = str(arm_cfg.get("medchem_mode", "standard"))
+    vdw_scale = float(arm_cfg.get("vdw_scale", 0.65))
+    require_g3_75 = vdw_scale >= 0.74
     diverse_top5 = bool(arm_cfg.get("diverse_top5", False))
-    w_qed = float(arm_cfg.get("w_qed", 0.75 if medchem_mode == "lead_like" else 0.35))
+    w_qed_def = 0.75 if medchem_mode == "lead_like" else (0.50 if medchem_mode == "clean" else 0.35)
+    w_qed = float(arm_cfg.get("w_qed", w_qed_def))
     gp_opt = str(arm_cfg.get("gp_opt", "exact_span_multi"))
     diverse_starts = bool(arm_cfg.get("diverse_starts", True))
     max_radius = float(arm_cfg.get("max_radius", 2.0))
@@ -1908,7 +1912,8 @@ def run_v3_arm(
     def _score_row_J(rc: dict, px_r: Optional[dict] = None) -> float:
         ips_obj = float(rc.get("pkt_ipsae", rc["ipsae"])) if use_pkt_ipsae else float(rc["ipsae"])
         occ_arg = float(rc.get("pkt_occ", 1.0)) if use_pkt_occ else None
-        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff, pkt_occ=occ_arg, w_qed=w_qed)
+        g3_use = bool(rc.get("g3_75", rc["g3"])) if require_g3_75 else bool(rc["g3"])
+        j_val = balanced_objective(ips_obj, rc["aff_prob"], rc["aff_val"], rc["qed"], rc["sa"], g3_use, c_aff=c_aff, pkt_occ=occ_arg, w_qed=w_qed)
         if use_dual_active:
             if px_r is None:
                 j_val -= 2.5
@@ -1924,7 +1929,7 @@ def run_v3_arm(
                 rc["px_active_pkt_occ"] = round(float(px_r.get("px3d_pkt_occ", 0.0)), 4)
         return float(j_val)
 
-    cold_px_map = _px_score_map([r["smiles"] for r in cold_rows], seed_q=17)
+    cold_px_map = _px_score_map([r["smiles"] for r in cold_rows], seed_q=17 + 100 * int(run_seed))
     folded = []
     for r in cold_rows:
         rc = dict(r)
@@ -2070,7 +2075,7 @@ def run_v3_arm(
         from v2_iter11_wide_anchor_active import coati_decode_batch, is_clean_drug
         rn = Z_props.norm(dim=1, keepdim=True).clamp_min(1e-6)
         Zb = Z_props * (rn.clamp(min=n_lo, max=n_hi) / rn)
-        torch.manual_seed(1000 * rd + abs(hash(arm_label)) % 997)
+        torch.manual_seed(1000 * rd + 100000 * int(run_seed) + abs(hash(arm_label)) % 997)
         seen_d, cands, fps_d = set(), [], []
         dec_passes = [
             (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
@@ -2142,10 +2147,11 @@ def run_v3_arm(
                 break
 
         new_rows = fold_batch_boltz2_blind(
-            seq, chosen, work_dir, fold_cache, seed=17 + rd, rec=3, steps=25,
-            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae, require_pkt_occ=use_pkt_occ,
+            seq, chosen, work_dir, fold_cache, seed=17 + 100 * int(run_seed) + rd, rec=3, steps=25,
+            msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
+            require_pkt_occ=use_pkt_occ, require_g3_75=require_g3_75,
         )
-        rd_px_map = _px_score_map(chosen, seed_q=17 + rd)
+        rd_px_map = _px_score_map(chosen, seed_q=17 + 100 * int(run_seed) + rd)
         rd_ips, rd_pips, rd_occ, rd_ap, rd_av, rd_g3, rd_J = [], [], [], [], [], [], []
         for r in new_rows:
             excl_arm.add(r["smiles"])
@@ -2271,6 +2277,7 @@ def main():
     ap.add_argument("--n-cold-seeds", type=int, default=30)
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--per-round", type=int, default=10)
+    ap.add_argument("--seed", type=int, default=0, help="Independent run seed (0=default pilot1 cold seeds; 1,2,...=disjoint ZINC Wave-0 seeds & RNG offsets)")
     ap.add_argument("--boltz-msa-dir", default="", help="Optional directory containing <target>.a3m for MSA-conditioned Boltz-2 trunks & active folding")
     args = ap.parse_args()
 
@@ -2336,13 +2343,15 @@ def main():
 
     any_pkt = any(bool(c.get("use_pkt_ipsae", False)) for c in arm_specs)
     any_occ = any(bool(c.get("use_pkt_occ", False)) for c in arm_specs)
+    any_g3_75 = any(float(c.get("vdw_scale", 0.65)) >= 0.74 for c in arm_specs)
     cold_rows, excl_base = load_cold_seeds(
         args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
         extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
         pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
+        run_seed=int(args.seed), bank_smiles=bank.get("smiles"), require_g3_75=any_g3_75,
     )
     fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
-    print(f"[STITCH-V3 ACTIVE] target={args.target} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
+    print(f"[STITCH-V3 ACTIVE] target={args.target} seed={args.seed} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
 
     enc, tok, embed_fn = load_coati(device="cpu")
     pcat, bcat = build_cats()
@@ -2364,7 +2373,7 @@ def main():
             work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
             rounds=args.rounds, per_round=args.per_round,
             boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
-            helper_px_trunks=helper_px_trunks,
+            helper_px_trunks=helper_px_trunks, run_seed=int(args.seed),
         )
         all_panel.extend(p_entries)
         all_summaries.append(summ)
