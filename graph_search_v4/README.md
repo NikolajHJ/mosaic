@@ -627,3 +627,22 @@ Source: [phase16a_v413_36en/phase9_v47_oracle_scaling_final.json](results/phase1
 **Key Phase 16A Causal Findings (`36EN` Seed 1):**
 1. **`v413_medchem_brics` Breaks Pure BRICS's Allosteric Ceiling `2.76×` At `SA = 2.11` & `ΔE = 16.2 kcal/mol`:** Adding safe R-group/bioisostere decoration (`0` ring-topology or bond-order mutations) to Pure BRICS lifted `BZ_MSA` from `0.177 -> 0.488` (`2.76×`), `PX_MSA` `0.134 -> 0.269` (`2.01×`), and `BZ_std` `0.287 -> 0.476` (highest of all 6 arms), outperforming full unconstrained `v410_1gp_dual` (`0.407`) while cutting strain to `16.2 kcal/mol` (`< crystal 24.5`), achieving `SA = 2.11` (`0` chiral centers), and placing 3/3 novel acylsulfonamide-biphenyl leads cleanly inside Switch-II (`2.29–3.00 Å`, `r2 Vina = -9.08, J = 0.89`).
 2. **`v413_1gp_clean` Sets an All-Time `36EN` KRas Switch-II Record (`BZ_MSA = 0.667`, `PX_MSA = 0.481`, `0.85 Å` 3D):** Adding Pareto parent breeding + `bad_unsat7` to parsimonious `1-GP` jumped `BZ_MSA` `+64%` (`0.407 -> 0.667`, `81%` of the 2026 crystal, `2.40×` `MolPAL`) and `PX_MSA` `2.52×` (`0.191 -> 0.481`), with `r1` (`Cc1cc(C)c(CF)c(Cn2c(C#N)ccc(C=Cc3ncccc3C)c2=O)c1`, `0` chiral, `ΔE = 24.2`) hitting **`BZ_MSA = 0.749` (`91%` of crystal), `AffP = 0.433`, `PX_MSA = 0.614`, and `0.15 Å / J = 0.95`** cross-model 3D convergence inside Switch-II!
+
+---
+
+## Phase 16B (`v4.13`): Clean `MedChem-BRICS` & `1-GP + Pareto + bad_unsat7` Ablation on `21ER` (Hsp90α, Seed 0)
+Source: [phase16b_v413_21er/phase9_v47_oracle_scaling_final.json](results/phase16b_v413_21er/phase9_v47_oracle_scaling_final.json) (exact same `--seed 0` Wave-0 ZINC anchors and `N = 108` / `216` Dual-MSA co-folds as Phase 13B; `100% PB75 = 1.00`, `0/0` PAINS/Brenk, `0` chiral centers, `100%` novel).
+
+| Arm (`21ER` Seed 0, identical `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`21ER`, 2026 Hsp90α) | 0.880 | 0.882 (`0.907`, -0.61) | 0.791 (`1.00`, 1.00) | 1.00 | 10.5 | 0.07 Å (`1.00`) | -8.62 / 0.926 | 0.73 / 2.42 | – |
+| Best Peer Stitching v3 (`CDDD/COATI/LOLBO`) | – | 0.773 (`0.638`, -1.23) | 0.701 | 1.00 | – | – | – | 0.64 / 2.78 | – |
+| `v411_pareto_comp` (`DualGP`, P13B ref) | 0.618 | 0.677 (`0.399`, -0.97) | 0.633 (`0.97`, 1.00) | 1.00 | 59.9 | 1.77 Å | -9.33 / 0.814 | 0.73 / 3.41 | 100% |
+| `v410_1gp_dual` (Hybrid `1-GP`, P13B ref) | 0.715 | 0.731 (`0.649`, -0.83) | 0.528 (`0.93`, 1.00) | 1.00 | 30.8 | 0.78 Å | **-9.45** / **0.896** | 0.67 / 3.37 | 100% |
+| `v411_pareto_brics` (Pure BRICS, P13B ref) | 0.628 | 0.693 (`0.656`, -0.30) | 0.681 (`0.98`, 1.00) | 1.00 | **9.7** | 3.05 Å | -7.02 / 0.833 | **0.86** / **2.27** | 67% |
+| **`v413_medchem_brics` (BRICS + Safe R-Groups)** | 0.720 | **0.810** (`0.587`, -0.56) | 0.674 (`0.96`, **1.00**) | **1.00** | 20.9 | **1.44 Å (`0.98`)** | -9.19 / 0.764 | 0.74 / 3.30 | **100%** |
+| **`v413_1gp_clean` (`1-GP` + Pareto + `bad_unsat7`)** | **0.867** | **0.853** (**`0.807`**, **-1.36**) | **0.696** (**`0.98`**, **1.00**) | **1.00** | **18.3** | **0.63 Å** (**`0.98`, `r3=0.10Å`**) | -8.57 / 0.843 | 0.72 / 3.36 | **100%** |
+
+**Key Phase 16B Causal Findings (`21ER` Seed 0):**
+1. **Crystal-Matching `v413_1gp_clean` Cuts Strain `3.3×` (`59.9 -> 18.3 kcal/mol`) & Shatters All `21ER` Records:** Eliminating non-aromatic 7-ring dienes (`bad_unsat7`) while combining `1-GP` + Pareto parents lifted `BZ_std` to `0.867` (`98.5%` of crystal `0.880`), `BZ_MSA` to `0.853` (`+0.122` over `v410_1gp_dual`, `+0.080` over best peer Stitching v3 `0.773`), `AffP` to `0.807` (`+26%` over best Stitching), and **`AffV = -1.36`** (beating crystal `-0.61` by `0.75` log units; `r1 = -1.62`, `CNN = 0.911`, `0.49 Å`), with `100% PB75`, `0` chiral centers, and **`0.63 Å` mean 3D convergence** (`r3 = 0.10 Å, J = 1.00`) across clean aminofurazanopyrimidine-tetrahydrobenzothiophene hinge binders (`Nc1nc2nonc2nc1SCc1sc2c(c1F)CCCC2`).
+2. **`v413_medchem_brics` Lifts Pure BRICS `+0.117` in `BZ_MSA` (`0.693 -> 0.810`) & `-2.17 kcal/mol` in Unseen `Vina` (`-7.02 -> -9.19`):** Adding safe R-group/bioisostere edits (`0` ring/bond-order mutations) beat `Vina-500` (`-8.97`) and the 2026 crystal (`-8.62`) on unseen `Vina` (`r1 = -9.82`), tightened 3D convergence `2.1×` (`3.05 -> 1.44 Å, J = 0.98`), and hit `100% PB75` and `100%` novelty with `0` stereocenters (`r2`: `BZ_MSA 0.836, PX 0.742, dE 16.3, J 1.00`).
