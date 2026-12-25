@@ -761,6 +761,31 @@ def main() -> None:
             lines.append(f"| `{st}` | " + " | ".join(cells) + f" | `{on_bz - off_bz:+.3f}` | `{on_px - off_px:+.3f}` |")
         lines.append("")
 
+    # 16. Complete Structural Novelty, Bemis-Murcko Scaffold Invention & Hygiene Audit (18 Phases)
+    nv_fp = RES / "audit_novelty_diversity/novelty_diversity_audit.json"
+    if nv_fp.exists():
+        nv = json.loads(nv_fp.read_text())
+        smap = nv.get("summary_by_arm", {})
+        lines.extend([
+            f"## Table 16: Structural Novelty, Bemis-Murcko Scaffold Invention & MedChem Hygiene Audit (vs ZINC-10k `{nv['n_zinc_murcko']}` Scaffolds)",
+            "",
+            "| Arm (`N108`) | Trials (Elites) | Exact Novel | Nearest-ZINC `Tan` | Novel Murcko Scaffolds | Top-3 Internal Div | Crystal `Tan` | Unspec Chiral | PAINS / Brenk |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for arm in [
+            "molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s", "v410_1gp_dual_N108_1s",
+            "v412_brics_1gp_N108_1s", "v413_1gp_clean_N108_1s", "v413_medchem_brics_N108_1s",
+        ]:
+            s = smap.get(arm)
+            if not s:
+                continue
+            lines.append(
+                f"| `{arm}` | {s['n_trials']} ({s['n_elites']}) | {s['exact_novel_pct']:.1f}% | "
+                f"{s['nn_zinc_mean']:.3f} | **{s['murcko_novel_pct']:.1f}%** | {s['internal_diversity']:.3f} | "
+                f"{s['tanimoto_crystal']:.3f} | {s['mean_unspec_chiral']:.2f} | {s['pains_total']} / {s['brenk_total']} |"
+            )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

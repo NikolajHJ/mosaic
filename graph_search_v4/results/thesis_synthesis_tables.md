@@ -365,3 +365,14 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `9o0z` | 0.218 / 0.110 | **0.683 / 0.432** | 0.543 / 0.073 | 0.057 / 0.234 | `+0.410` | `+0.293` |
 | `21er` | 0.402 / 0.216 | 0.564 / 0.418 | **0.810 / 0.673** | 0.155 / 0.224 | `+0.437` | `+0.387` |
 | `9tht` | 0.123 / 0.104 | 0.297 / 0.534 | 0.347 / 0.323 | **0.566 / 0.302** | `+0.310` | `-0.018` |
+
+## Table 16: Structural Novelty, Bemis-Murcko Scaffold Invention & MedChem Hygiene Audit (vs ZINC-10k `7689` Scaffolds)
+
+| Arm (`N108`) | Trials (Elites) | Exact Novel | Nearest-ZINC `Tan` | Novel Murcko Scaffolds | Top-3 Internal Div | Crystal `Tan` | Unspec Chiral | PAINS / Brenk |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `molpal_dual_v410_N108_1s` | 12 (36) | 0.0% | 1.000 | **0.0%** | 0.826 | 0.112 | 0.53 | 0 / 0 |
+| `ga_dual_v410_N108_1s` | 12 (36) | 97.2% | 0.353 | **86.1%** | 0.730 | 0.113 | 0.69 | 0 / 0 |
+| `v410_1gp_dual_N108_1s` | 14 (42) | 100.0% | 0.389 | **66.7%** | 0.511 | 0.117 | 0.57 | 0 / 0 |
+| `v412_brics_1gp_N108_1s` | 5 (15) | 93.3% | 0.482 | **46.7%** | 0.611 | 0.113 | 0.27 | 0 / 0 |
+| `v413_1gp_clean_N108_1s` | 4 (12) | 100.0% | 0.385 | **83.3%** | 0.510 | 0.128 | 0.25 | 0 / 0 |
+| `v413_medchem_brics_N108_1s` | 10 (30) | 100.0% | 0.379 | **90.0%** | 0.516 | 0.124 | 0.37 | 0 / 0 |
