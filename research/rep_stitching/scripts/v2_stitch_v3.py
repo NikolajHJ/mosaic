@@ -2227,6 +2227,10 @@ class MultiRidgeCCA:
         n_strangers: int = 2048,
         simplex_weights: bool = True,
         use_tx_knee: bool = True,
+        adaptive_rcap: bool = False,
+        use_near: bool = False,
+        near_k: int = 256,
+        near_asked: int = 600,
     ):
         dev = A_tr.device
         self.x_space = x_space
@@ -2235,6 +2239,10 @@ class MultiRidgeCCA:
         self.weight_mode = str(weight_mode)
         self.simplex_weights = bool(simplex_weights)
         self.use_tx_knee = bool(use_tx_knee)
+        self.adaptive_rcap = bool(adaptive_rcap)
+        self.use_near = bool(use_near)
+        self.near_k = int(near_k)
+        self.near_asked = int(near_asked)
         A = A_tr.to(dev, DTYPE64)
         B = B_tr.to(dev, DTYPE64)
         n, kx = A.shape
@@ -2242,6 +2250,7 @@ class MultiRidgeCCA:
         self.n = n
         self.kx = kx
         self.ky = ky
+        self.r_cap = min(0.995, math.sqrt(max(1.0 - 1.0 / float(max(n, 2)), 0.0))) if self.adaptive_rcap else 0.98
         self.mu_a = A.mean(0, keepdim=True)
         self.mu_b = B.mean(0, keepdim=True)
 
@@ -2278,7 +2287,7 @@ class MultiRidgeCCA:
         reads_to_try = list(range(len(x_space.reads))) if (allow_read_search and len(x_space.reads) > 1 and n < 10 * kx) else [0]
         txs = (1.0, INF) if self.use_tx_knee else (INF,)
         cxs = tuple(float(c) for c in (cx_grid if cx_grid is not None else self.MIX_CX))
-        cys = tuple(float(c) for c in (cy_grid if cy_grid is not None else (self.MIX_CY if y_damping == "pop_knee" else (0.0,))))
+        cys = tuple(float(c) for c in (cy_grid if cy_grid is not None else (self.MIX_CY if y_damping in ("pop_knee", "sample") else (0.0,))))
 
         # Precompute per-(fold, read_x, tx) principal span of variance-damped X once (fast!)
         span_cache: dict[tuple[int, int, float], tuple[torch.Tensor, torch.Tensor]] = {}
@@ -2308,30 +2317,52 @@ class MultiRidgeCCA:
                     G_out = G if R is None else (R.to(dev, DTYPE64) @ G)
                     span_cache[(f, r_idx, tx)] = (G_out, e[keep])
 
-        # Precompute Y-side diagonal pop_knee weights
+        # Precompute Y-side whitening basis:
+        # - 'exact'    : identity (un-damped population C_yy = I)
+        # - 'pop_knee' : diagonal smooth knee on 50k population variances (zero hard dim cutoff)
+        # - 'sample'   : smooth knee on paired C_yy (zero hard dim cutoff + finite-sample C_yy/C_xy error cancellation, Point 135)
         var_y = y_space.reads[0][0].to(dev, DTYPE64)
         ky_knee = _knee(var_y, INF, n)
         ey_knee = ky_knee * ky_knee
         ey_mean = float(ey_knee.mean().item())
         gy_map: dict[float, torch.Tensor] = {}
-        for cy in cys:
-            if y_damping == "exact":
-                gy_map[cy] = torch.ones(ky, dtype=DTYPE64, device=dev)
-            else:
-                gy_map[cy] = ky_knee * (ey_knee + cy * ey_mean).clamp_min(1e-30).rsqrt()
+        span_y_cache: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+        if y_damping == "sample":
+            for f in range(FOLDS + 1):
+                Cyy = C_tr[f][1]
+                My = ky_knee[:, None] * Cyy * ky_knee[None, :]
+                My = 0.5 * (My + My.T)
+                ey, Vy = torch.linalg.eigh(My)
+                keep_y = ey > 1e-9 * ey[-1].clamp_min(1e-30)
+                span_y_cache[f] = (ky_knee[:, None] * Vy[:, keep_y], ey[keep_y])
+        else:
+            for cy in cys:
+                if y_damping == "exact":
+                    gy_map[cy] = torch.ones(ky, dtype=DTYPE64, device=dev)
+                else:
+                    gy_map[cy] = ky_knee * (ey_knee + cy * ey_mean).clamp_min(1e-30).rsqrt()
 
-        # Precompute G_span^T @ Cxy once per (f, r_idx, tx) -> each (cx, cy) SVD is just a tiny ky x ky eigh!
+        # Precompute G_span^T @ Cxy (and @ Gy_span if y_damping=='sample') once per (f, r_idx, tx)
         proj_xy_cache: dict[tuple[int, int, float], torch.Tensor] = {}
         for (f, r_idx, tx), (G_out, _) in span_cache.items():
-            proj_xy_cache[(f, r_idx, tx)] = G_out.T @ C_tr[f][2]  # [rx, ky]
+            pxy = G_out.T @ C_tr[f][2]  # [rx, ky]
+            if y_damping == "sample":
+                pxy = pxy @ span_y_cache[f][0]  # [rx, ry]
+            proj_xy_cache[(f, r_idx, tx)] = pxy
 
         def _dirs(f: int, r_idx: int, tx: float, cx: float, cy: float):
             G_out, e_x = span_cache[(f, r_idx, tx)]
             tr_x = float(e_x.sum().item()) / float(kx)
             gx = (e_x + cx * tr_x).clamp_min(1e-30).rsqrt()
-            gy = gy_map[cy]
-            K = gx[:, None] * proj_xy_cache[(f, r_idx, tx)] * gy[None, :]  # [rx, ky]
-            Gt = 0.5 * (K.T @ K + (K.T @ K).T)  # [ky, ky] (256 x 256!)
+            if y_damping == "sample":
+                Gy_out, e_y = span_y_cache[f]
+                tr_y = float(e_y.sum().item()) / float(ky)
+                gy = (e_y + cy * tr_y).clamp_min(1e-30).rsqrt()
+            else:
+                Gy_out = None
+                gy = gy_map[cy]
+            K = gx[:, None] * proj_xy_cache[(f, r_idx, tx)] * gy[None, :]  # [rx, ry]
+            Gt = 0.5 * (K.T @ K + (K.T @ K).T)  # [ry, ry] (<= 256 x 256!)
             ev, V = torch.linalg.eigh(Gt)
             keep = ev > 1e-7 * ev[-1].clamp_min(1e-30)
             ev = ev[keep].flip(0)
@@ -2339,7 +2370,7 @@ class MultiRidgeCCA:
             s = ev.clamp_min(1e-30).sqrt()
             U = (K @ V) / s[None, :]
             P = G_out @ (gx[:, None] * U)
-            Q = gy[:, None] * V
+            Q = (Gy_out @ (gy[:, None] * V)) if Gy_out is not None else (gy[:, None] * V)
             P = P / P.norm(dim=0, keepdim=True).clamp_min(1e-12)
             Q = Q / Q.norm(dim=0, keepdim=True).clamp_min(1e-12)
             return P, Q
@@ -2386,7 +2417,7 @@ class MultiRidgeCCA:
             cand_tot_own.append(tot)
             for f, (P, Q) in enumerate(dirs_f):
                 v_f = (tot - own[f]) / (1.0 - W_fold[f])
-                rf = _pool_decreasing(v_f[2] / (v_f[0].clamp_min(0.0) * v_f[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, 0.98)
+                rf = _pool_decreasing(v_f[2] / (v_f[0].clamp_min(0.0) * v_f[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, self.r_cap)
                 mk = max(1, int((rf > 1e-3).sum().item()))
                 rk = rf[:mk]
                 Pf, Qf = P[:, :mk], Q[:, :mk]
@@ -2526,22 +2557,25 @@ class MultiRidgeCCA:
         er, Vr = torch.linalg.eigh(0.5 * (C_res_s + C_res_s.T))
         self.L_res_y = ((Vr * er.clamp_min(0.0).sqrt()[None, :]) @ Vr.T).float()
 
-        # Combine surviving full-data closed forms into ONE exact Gaussian link (M [kx, ky], N_y [ky, ky])
+        # Combine surviving full-data closed forms into ONE exact Gaussian link (M [kx, ky], N_y [ky, ky], F_x root of N_x)
         M_tot = torch.zeros((kx, ky), dtype=DTYPE64, device=dev)
         Ny_tot = torch.zeros((ky, ky), dtype=DTYPE64, device=dev)
+        Fx_cols = []
         active_weights = []
         for k in keep_idx:
             ak = float(a_opt[k].item())
             r_idx, tx, cx, cy = specs[k]
             P_full, Q_full = _dirs(FOLDS, r_idx, tx, cx, cy)
             tot = cand_tot_own[k]
-            r_full = _pool_decreasing(tot[2] / (tot[0].clamp_min(0.0) * tot[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, 0.98)
+            r_full = _pool_decreasing(tot[2] / (tot[0].clamp_min(0.0) * tot[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, self.r_cap)
             mk = min(P_full.shape[1], max(1, int((r_full > 1e-3).sum().item())))
             rk = r_full[:mk]
             Pf, Qf = P_full[:, :mk], Q_full[:, :mk]
             inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
             M_tot += ak * ((Pf * (rk * inv1mr2)[None, :]) @ Qf.T)
             Ny_tot += ak * ((Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T)
+            if self.use_near:
+                Fx_cols.append(Pf * (math.sqrt(ak) * rk * inv1mr2.sqrt())[None, :])
             active_weights.append({"r": int(r_idx), "tx": ("inf" if tx == INF else tx), "cx": cx, "cy": cy, "a": round(ak, 4), "r1": round(float(rk[0].item()), 3)})
 
         Ny_tot = 0.5 * (Ny_tot + Ny_tot.T)
@@ -2552,6 +2586,152 @@ class MultiRidgeCCA:
         # Precompute exact posterior linear map W_mean = M @ (I + N_y)^{-1}
         P_post = eye_y + Ny_tot + 1e-6 * eye_y
         self.W_mean = torch.linalg.solve(P_post, M_tot.T).T.float()  # [kx, ky]
+
+        # Optional closed-form cross-fold local GP residual (`Near`, fin_v39.py Point 136):
+        # 100% bank-free, softmax-free, training-free local nonlinear bending in the bridge's exact N_x Fisher metric!
+        # Guard: requires n > 1.25 * kx (avoids simplex saturation when X_sp has rank n-1) AND uses strictly
+        # fold-held-out Fisher metrics F_f (fitted ONLY on fold != f) during (v, noise) calibration -> zero leakage!
+        self.near_enabled = False
+        self.near_told = 0.0
+        self.near_at = None
+        self.near_root = None
+        self.near_P = None
+        self.near_E = None
+        if self.use_near and Fx_cols and n > int(1.25 * kx):
+            def _compact_root(cols: list[torch.Tensor]) -> torch.Tensor:
+                F_cat = torch.cat(cols, dim=1)  # [kx, m_tot]
+                # Exact thin SVD via tiny m_tot x m_tot Gram (or F_cat directly if compact)
+                if F_cat.shape[1] <= 192:
+                    return F_cat.float()
+                U_f, s_f, _ = torch.linalg.svd(F_cat, full_matrices=False)
+                keep_f = s_f > 1e-4 * s_f[0].clamp_min(1e-30)
+                return (U_f[:, keep_f] * s_f[keep_f][None, :]).float()
+
+            # 1) Exact 5-fold OOF linear residuals E_oof_all [n, ky] AND fold-held-out Fisher roots root_f
+            A_c = A - self.mu_a
+            B_c = B - self.mu_b
+            E_oof_all = torch.zeros_like(B_c)
+            Ny_f_all = [torch.zeros((ky, ky), dtype=DTYPE64, device=dev) for _ in range(FOLDS)]
+            M_f_all = [torch.zeros((kx, ky), dtype=DTYPE64, device=dev) for _ in range(FOLDS)]
+            Fx_f_cols = [[] for _ in range(FOLDS)]
+            for k in keep_idx:
+                ak = float(a_opt[k].item())
+                r_idx, tx, cx, cy = specs[k]
+                dirs_f = [_dirs(f, r_idx, tx, cx, cy) for f in range(FOLDS)]
+                m_min = min(P.shape[1] for P, _ in dirs_f)
+                dirs_f = [(P[:, :m_min], Q[:, :m_min]) for P, Q in dirs_f]
+                tot = cand_tot_own[k]
+                for f, ((P, Q), (Cxx, Cyy, Cxy)) in enumerate(zip(dirs_f, C_va)):
+                    own_f = W_fold[f] * torch.stack([((Cxx @ P) * P).sum(0), ((Cyy @ Q) * Q).sum(0), ((Cxy @ Q) * P).sum(0)])
+                    v_f = (tot - own_f) / (1.0 - W_fold[f])
+                    rf = _pool_decreasing(v_f[2] / (v_f[0].clamp_min(0.0) * v_f[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, self.r_cap)
+                    mk = max(1, int((rf > 1e-3).sum().item()))
+                    rk = rf[:mk]
+                    Pf, Qf = P[:, :mk], Q[:, :mk]
+                    inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+                    M_f_all[f] += ak * ((Pf * (rk * inv1mr2)[None, :]) @ Qf.T)
+                    Ny_f_all[f] += ak * ((Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T)
+                    Fx_f_cols[f].append(Pf * (math.sqrt(ak) * rk * inv1mr2.sqrt())[None, :])
+            for f in range(FOLDS):
+                idx_f = torch.nonzero(fold == f).squeeze(1)
+                P_f = eye_y + 0.5 * (Ny_f_all[f] + Ny_f_all[f].T) + 1e-6 * eye_y
+                L_f = torch.linalg.cholesky(P_f)
+                W_f = torch.cholesky_solve(M_f_all[f].T, L_f).T
+                E_oof_all[idx_f] = B_c[idx_f] - A_c[idx_f] @ W_f
+
+            E_near = E_oof_all.float()  # [n, ky]
+            A_cf = A_c.float()
+            # 2) Strict cross-fold calibration using fold-held-out Fisher metric P_f = A_c @ root_f (ZERO metric leakage!)
+            Vy_s = (y_space.V.double() * y_space.var.sqrt()[None, :]).float().to(dev)
+            gen_q = torch.Generator().manual_seed(seed)
+            n_ask = min(self.near_asked, n)
+            q_idx = torch.randperm(n, generator=gen_q)[:n_ask].to(dev)
+            many = min(self.near_k, int(min((fold != f).sum().item() for f in range(FOLDS))))
+            far_list = []
+            for f in range(FOLDS):
+                qf = q_idx[fold[q_idx] == f]
+                if len(qf) == 0:
+                    continue
+                root_f = _compact_root(Fx_f_cols[f])
+                Pf_all = A_cf @ root_f  # [n, d_nx_f] computed strictly with fold-f-excluded metric!
+                Pf_sq = Pf_all.square().sum(1)
+                mask_same = (fold == f)
+                for r in qf.split(32):
+                    pr = Pf_all[r]
+                    D = (pr.square().sum(1)[:, None] + Pf_sq[None, :] - 2.0 * pr @ Pf_all.T).clamp_min(0.0)
+                    D = D.masked_fill(mask_same[None, :], float("inf"))
+                    d_top, k_top = D.topk(many, dim=1, largest=False)
+                    p_nb = Pf_all[k_top]
+                    D_nb = torch.cdist(p_nb, p_nb, p=2.0).square()
+                    far_list.append((r, d_top, k_top, D_nb))
+            unit = float(torch.cat([d[:, 0] for _, d, _, _ in far_list]).median().item())
+            unit = max(unit, 1e-6)
+            v_grid = [unit * (4.0 ** p) for p in range(6)]
+            noise_grid = [0.03, 0.3, 3.0, 30.0, 300.0]
+            eye_k = torch.eye(many, dtype=torch.float32, device=dev)
+            told_err: dict[tuple[float, float], float] = {}
+            for r, d_top, k_top, D_nb in far_list:
+                E_nb = E_near[k_top]  # [b, many, ky]
+                E_true = E_near[r]
+                for v_val in v_grid:
+                    K_base = (-D_nb / (2.0 * v_val)).exp()
+                    k_vec = (-d_top / (2.0 * v_val)).exp()[:, :, None]
+                    for ns_val in noise_grid:
+                        L_k = torch.linalg.cholesky(K_base + float(ns_val) * eye_k[None, :, :])
+                        w_k = torch.cholesky_solve(k_vec, L_k)[:, :, 0]
+                        pred_e = torch.einsum("nk,nkd->nd", w_k, E_nb)
+                        miss = (E_true - pred_e) @ Vy_s.T
+                        told_err[(v_val, ns_val)] = told_err.get((v_val, ns_val), 0.0) + float(miss.square().sum().item())
+            zero_err = float(((E_near[q_idx] @ Vy_s.T).square().sum()).item())
+            best_at = min(told_err, key=told_err.get)
+            told_frac = 1.0 - told_err[best_at] / max(zero_err, 1e-12)
+            self.near_told = float(told_frac)
+            self.near_at = (float(best_at[0]), float(best_at[1]))
+            if told_frac > 1e-4:
+                root_x = _compact_root(Fx_cols)
+                self.near_enabled = True
+                self.near_root = root_x
+                self.near_P = (A_cf @ root_x)
+                self.near_E = E_near
+                # Tighten L_res_y to post-Near strictly out-of-fold residuals!
+                E_post_list = []
+                v_b, ns_b = self.near_at
+                for r, d_top, k_top, D_nb in far_list:
+                    K_mat = (-D_nb / (2.0 * v_b)).exp() + float(ns_b) * eye_k[None, :, :]
+                    w_k = torch.cholesky_solve((-d_top / (2.0 * v_b)).exp()[:, :, None], torch.linalg.cholesky(K_mat))[:, :, 0]
+                    E_post_list.append((E_near[r] - torch.einsum("nk,nkd->nd", w_k, E_near[k_top])).double())
+                Ep = torch.cat(E_post_list, dim=0)
+                Ep_c = Ep - Ep.mean(0, keepdim=True)
+                C_rp = 0.5 * ((Ep_c.T @ Ep_c) / float(max(len(Ep_c) - 1, 1)))
+                C_rp = C_rp + C_rp.T
+                C_rp_s = (1.0 - reg_r) * C_rp + reg_r * torch.diag(C_rp.diagonal().clamp_min(1e-6))
+                erp, Vrp = torch.linalg.eigh(0.5 * (C_rp_s + C_rp_s.T))
+                self.L_res_y = ((Vrp * erp.clamp_min(0.0).sqrt()[None, :]) @ Vrp.T).float()
+
+    @torch.no_grad()
+    def near_residual_y(self, X_sp: torch.Tensor) -> torch.Tensor:
+        """Exact closed-form local GP residual correction in Y_space (returns 0 if Near auto-disabled)."""
+        if not getattr(self, "near_enabled", False) or self.near_P is None:
+            return torch.zeros((X_sp.shape[0], self.ky), dtype=torch.float32, device=X_sp.device)
+        dev = X_sp.device
+        mu_a = self.mu_a.float().to(dev)
+        root_x = self.near_root.to(dev)
+        P_nb_all = self.near_P.to(dev)
+        E_nb_all = self.near_E.to(dev)
+        v_val, ns_val = self.near_at
+        many = min(self.near_k, len(P_nb_all))
+        eye_k = torch.eye(many, dtype=torch.float32, device=dev)
+        P_sq = P_nb_all.square().sum(1)
+        outs = []
+        Q_all = (X_sp.float() - mu_a) @ root_x
+        for q in Q_all.split(32):
+            D = (q.square().sum(1)[:, None] + P_sq[None, :] - 2.0 * q @ P_nb_all.T).clamp_min(0.0)
+            d_top, k_top = D.topk(many, dim=1, largest=False)
+            p_nb = P_nb_all[k_top]
+            K_mat = (-torch.cdist(p_nb, p_nb, p=2.0).square() / (2.0 * v_val)).exp() + float(ns_val) * eye_k[None, :, :]
+            w_k = torch.cholesky_solve((-d_top / (2.0 * v_val)).exp()[:, :, None], torch.linalg.cholesky(K_mat))[:, :, 0]
+            outs.append(torch.einsum("nk,nkd->nd", w_k, E_nb_all[k_top]))
+        return torch.cat(outs, dim=0)
 
     @torch.no_grad()
     def linear_map_in_space(self, mode: str = "mean") -> torch.Tensor:
@@ -2568,7 +2748,10 @@ class MultiRidgeCCA:
     def predict_y_space(self, X_sp: torch.Tensor, mode: str = "mean") -> torch.Tensor:
         dev = X_sp.device
         W = self.linear_map_in_space(mode).to(dev)
-        return self.mu_b.float().to(dev) + (X_sp.float() - self.mu_a.float().to(dev)) @ W
+        y_lin = self.mu_b.float().to(dev) + (X_sp.float() - self.mu_a.float().to(dev)) @ W
+        if getattr(self, "near_enabled", False):
+            y_lin = y_lin + self.near_residual_y(X_sp)
+        return y_lin
 
     @torch.no_grad()
     def predict_coati(self, X_sp: torch.Tensor, mode: str = "mean") -> torch.Tensor:
@@ -2595,6 +2778,9 @@ class MultiRidgeCCA:
         P_h = eye_y + h2 * Ny + 1e-6 * eye_y
         rhs = h2 * (((X_sp.double() - mu_a.double()) @ M) - ((s0 - mu_b.double()) @ Ny))
         dy = torch.linalg.solve(P_h, rhs.T).T
+        if getattr(self, "near_enabled", False):
+            # Add local nonlinear residual smoothly weighted by local prior trust h^2 / (1 + h^2)
+            dy = dy + (h2 / (1.0 + h2)) * self.near_residual_y(X_sp).double()
         return self.y_space.unmap_single_view((s0 + dy).float())
 
     @torch.no_grad()
