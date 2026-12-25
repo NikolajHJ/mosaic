@@ -54,6 +54,9 @@ DEFAULT_RESULT_SPECS = [
     # DBMol benchmark targets (Seed 0)
     ("S0", "2p15full", "phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json"),
     ("S0", "3zmefull", "phase18b_v413_3zme/phase9_v47_oracle_scaling_final.json"),
+    # 2x Budget scaling (36EN N=216) & External 7th Superfamily (4ZZN ERK2 Kinase)
+    ("S0", "36en", "phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json"),
+    ("S0", "4zzn", "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json"),
 ]
 
 CANONICAL_ARM_MAP = {
@@ -63,6 +66,7 @@ CANONICAL_ARM_MAP = {
     "v410_1gp_dual_N108_1s": "v410_1gp_dual",
     "v413_medchem_brics_N108_1s": "MedChem-BRICS",
     "v414_medchem_brics_N108_1s": "MedChem-BRICS",
+    "v414_medchem_brics_N216_1s": "MedChem-BRICS-2x",
 }
 
 
@@ -309,7 +313,7 @@ def _save_report(
         print(f"\n================ PHASE 21 UNSEEN JUDGE SUMMARY: {args.model.upper()} ================", flush=True)
         for t in sorted(summary.keys()):
             print(f"\n--- {t.upper()} (crystal anchor {ip_key}={cryst_anchor.get(t)}) ---", flush=True)
-            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS"):
+            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x"):
                 s = summary[t].get(p)
                 if not s:
                     continue
