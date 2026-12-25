@@ -251,6 +251,7 @@ def run_v47_search(
     arm_filter: set[str] | None = None,
     run_seed: int = 0,
     no_w8_confirm: bool = False,
+    n_waves_override: int = 0,
 ) -> None:
     """Run Phase 9-12 search: Waves 0..7 (N=96) + Wave 8 (either 2-seed elite confirmation OR 9th active search wave when `no_w8_confirm=True`, N=108)."""
     global _G_LIB
@@ -286,7 +287,7 @@ def run_v47_search(
     pxb_msa_cache = shared_cache / "protenix_base_search_msa_cache"
     batch_size = 12
 
-    n_search_waves = 9 if no_w8_confirm else 8
+    n_search_waves = int(n_waves_override) if int(n_waves_override) > 0 else (9 if no_w8_confirm else 8)
     for wave in range(0, n_search_waves):
         if all(any(w["wave"] == wave for w in st["wave_stats"]) for st in runs.values()):
             continue
@@ -567,10 +568,18 @@ def build_p9_eval_items(
                 for rk, ent in enumerate(p2.select_top_k_diverse(conf, k=3, max_tan=0.65), 1):
                     items.append({"key": f"{t}_{arm}_N108_2s_top{rk}", "target": t, "arm": f"{arm}_N108_2s", "budget": 108, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
             elif any(e["wave"] >= 8 for e in ev):
-                blind_all = [e for e in ev if not e.get("used_pkt", False)]
-                pool_all = blind_all if blind_all else ev
-                for rk, ent in enumerate(p2.select_top_k_diverse(pool_all, k=3, max_tan=0.65), 1):
+                sub108 = [e for e in ev if e["wave"] <= 8]
+                blind_108 = [e for e in sub108 if not e.get("used_pkt", False)]
+                pool_108 = blind_108 if blind_108 else sub108
+                for rk, ent in enumerate(p2.select_top_k_diverse(pool_108, k=3, max_tan=0.65), 1):
                     items.append({"key": f"{t}_{arm}_N108_1s_top{rk}", "target": t, "arm": f"{arm}_N108_1s", "budget": 108, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
+                max_w = max(int(e["wave"]) for e in ev)
+                if max_w >= 11:
+                    n_tot = (max_w + 1) * 12
+                    blind_all = [e for e in ev if not e.get("used_pkt", False)]
+                    pool_all = blind_all if blind_all else ev
+                    for rk, ent in enumerate(p2.select_top_k_diverse(pool_all, k=3, max_tan=0.65), 1):
+                        items.append({"key": f"{t}_{arm}_N{n_tot}_1s_top{rk}", "target": t, "arm": f"{arm}_N{n_tot}_1s", "budget": n_tot, "rank": rk, "smi": ent["smi"], "std_tpl": std_tpl})
     return items
 
 
@@ -586,6 +595,7 @@ def main() -> None:
     ap.add_argument("--arms", type=str, default="")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-w8-confirm", action="store_true", help="Use Wave 8 as a 9th active search wave (N=108) instead of 2-seed confirmation")
+    ap.add_argument("--n-waves", type=int, default=0, help="Optional override for total search waves (e.g. 18 for N=216 budget scaling)")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
     t_list = [x.strip() for x in args.targets.split(",") if x.strip()]
@@ -595,7 +605,7 @@ def main() -> None:
         run_msa_crystal_diagnostic(args.p9_dir, args.shared_cache, args.fix_dirs, args.msa_dir)
         return
     if args.mode == "search_gpu":
-        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter, run_seed=args.seed, no_w8_confirm=args.no_w8_confirm)
+        run_v47_search(args.p9_dir, args.shared_cache, args.zinc, args.fix_dirs, args.msa_dir, targets=t_list, arm_filter=arm_filter, run_seed=args.seed, no_w8_confirm=args.no_w8_confirm, n_waves_override=args.n_waves)
         return
 
     assets = p4.load_assets(args.fix_dirs, t_list)
