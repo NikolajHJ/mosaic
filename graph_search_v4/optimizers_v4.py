@@ -575,8 +575,29 @@ def propose_graph_ga_batch(
 # ---------------------------------------------------------------------------
 
 def _pareto_parent_sets(evaluated: list[dict], k_each: int = 5) -> tuple[list[str], list[str], list[str]]:
-    """Return (top_fused, top_bz, top_px) parent lists to prevent single-oracle parent-pool starvation."""
+    """Return `(top_fused, top_primary, top_aux_union)` parent lists across 2 or M active oracles.
+
+    Prevents single-oracle parent-pool starvation: when entries carry `oracle_scores: dict[str, float]`
+    (v4.15 multi-oracle search with Boltz-2 / Protenix / OpenFold3 / Chai-1 / Co-Folded GNINA), collects
+    top elites per oracle cleanly while staying 100% backward compatible with `(bz_fold_score, pxt_fold_score)`.
+    """
     top_fused = [e["smi"] for e in sorted(evaluated, key=lambda e: e["total_score"], reverse=True)[:k_each]]
+    # Generalized M-oracle path (v4.15)
+    if evaluated and isinstance(evaluated[0].get("oracle_scores"), dict) and len(evaluated[0]["oracle_scores"]) >= 2:
+        names = list(evaluated[0]["oracle_scores"].keys())
+        per_orc: list[list[str]] = []
+        for nm in names:
+            top_nm = [
+                e["smi"] for e in sorted(
+                    evaluated,
+                    key=lambda e: float((e.get("oracle_scores") or {}).get(nm, 0.0)) * float(e.get("m_chem", 1.0)),
+                    reverse=True,
+                )[:k_each]
+            ]
+            per_orc.append(top_nm)
+        top_a = per_orc[0]
+        top_b = list(dict.fromkeys(s for lst in per_orc[1:] for s in lst))[: max(k_each, 2 * k_each)]
+        return top_fused, top_a, top_b
     has_dual = all(e.get("bz_fold_score") is not None and e.get("pxt_fold_score") is not None for e in evaluated)
     if not has_dual:
         return top_fused, [], []

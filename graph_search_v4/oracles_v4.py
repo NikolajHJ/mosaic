@@ -355,6 +355,7 @@ def score_boltz_mixed_batch(
     struct_gate: bool = True,
     strict_ipsae_gate: bool = False,
     ipsae_ramp: float = 0.65,
+    require_struct: bool = False,
 ) -> dict[tuple, dict]:
     """Run ONE single batched seeded Boltz-2 call mixing pocket-conditioned, blind, templated, and MSA YAMLs!
 
@@ -391,9 +392,15 @@ def score_boltz_mixed_batch(
         if rp.exists():
             d = json.loads(rp.read_text())
             if d.get("status") == "ok":
-                d["fold_score"] = compute_boltz_fold_score(d, struct_gate=struct_gate, strict_ipsae_gate=strict_ipsae_gate, ipsae_ramp=ipsae_ramp)
-                out[raw_item] = d
-                continue
+                sp = d.get("struct_path")
+                cached_pdb = cache_dir / cid / "model.pdb"
+                if (not sp or not Path(sp).exists()) and cached_pdb.exists():
+                    d["struct_path"] = str(cached_pdb)
+                    sp = str(cached_pdb)
+                if (not require_struct) or (sp and Path(sp).exists()):
+                    d["fold_score"] = compute_boltz_fold_score(d, struct_gate=struct_gate, strict_ipsae_gate=strict_ipsae_gate, ipsae_ramp=ipsae_ramp)
+                    out[raw_item] = d
+                    continue
         if cid not in todo:
             a = assets[t]
             write_boltz_yaml(
@@ -472,6 +479,12 @@ def score_boltz_mixed_batch(
                     res["fold_score"] = compute_boltz_fold_score(res, struct_gate=struct_gate, strict_ipsae_gate=strict_ipsae_gate, ipsae_ramp=ipsae_ramp)
             cdir = cache_dir / cid
             cdir.mkdir(exist_ok=True, parents=True)
+            if res.get("status") == "ok" and pdirs:
+                pdb_list = list(pdirs[0].glob("*_model_0.pdb"))
+                if pdb_list:
+                    dst_pdb = cdir / "model.pdb"
+                    shutil.copy2(pdb_list[0], dst_pdb)
+                    res["struct_path"] = str(dst_pdb)
             (cdir / "result.json").write_text(json.dumps(res, indent=2))
             out[raw_item] = res
     return out
@@ -513,6 +526,7 @@ def score_protenix_batch(
     seed: int = 17,
     cache_dir: Path | None = None,
     msa_dir: Path | None = None,
+    require_struct: bool = False,
 ) -> dict[str, dict]:
     """Run ONE batched Protenix call (checkpoint loaded once) with optional caching, MSA & pocket_ipSAE."""
     if not items:
@@ -539,8 +553,14 @@ def score_protenix_batch(
             if cp.exists():
                 d = json.loads(cp.read_text())
                 if d.get("px_status") == "ok":
-                    results[key] = d
-                    continue
+                    sp = d.get("struct_path")
+                    cached_cif = cache_dir / cid / "model.cif"
+                    if (not sp or not Path(sp).exists()) and cached_cif.exists():
+                        d["struct_path"] = str(cached_cif)
+                        sp = str(cached_cif)
+                    if (not require_struct) or (sp and Path(sp).exists()):
+                        results[key] = d
+                        continue
         todo_meta[key] = (px_nm, cid, t, smi)
         if px_nm in seen_px:
             continue
@@ -632,11 +652,18 @@ def score_protenix_batch(
                     "px_in_pocket_frac": in_pkt_f,
                 }
                 d["fold_score"] = compute_protenix_fold_score(d)
-                results[key] = d
+                cif_src = pdir / f"{px_nm}_sample_0.cif"
                 if cache_dir is not None:
                     cdir = cache_dir / cid
                     cdir.mkdir(exist_ok=True, parents=True)
+                    if cif_src.exists():
+                        dst_cif = cdir / "model.cif"
+                        shutil.copy2(cif_src, dst_cif)
+                        d["struct_path"] = str(dst_cif)
                     (cdir / "result.json").write_text(json.dumps(d, indent=2))
+                elif cif_src.exists():
+                    d["struct_path"] = str(cif_src)
+                results[key] = d
             except Exception as e:
                 results[key] = {"px_status": "failed", "px_reason": str(e)[:140], "fold_score": 0.0}
     return results
