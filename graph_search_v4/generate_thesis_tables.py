@@ -397,6 +397,51 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 10. Phase 15 (v4.12): Multi-Seed Paired Unconfounded Statistical Comparison (Seeds 0 & 1 across all 4 targets)
+    s1_files = [
+        ("36en", RES / "phase15a_s1_36en/phase9_v47_oracle_scaling_final.json"),
+        ("9o0z", RES / "phase15b_s1_9o0z/phase9_v47_oracle_scaling_final.json"),
+        ("21er", RES / "phase15c_s1_21er/phase9_v47_oracle_scaling_final.json"),
+        ("9tht", RES / "phase15d_s1_9tht/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g15: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    avail_s1 = []
+    for t, fp in s1_files:
+        if fp.exists():
+            avail_s1.append(t)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"].endswith("_N108_1s"):
+                    g15[(t, r["arm"])].append(r)
+    if avail_s1:
+        lines.extend([
+            f"## Table 10: Multi-Seed Unconfounded Replication (`Seeds 0 & 1`, Completed Targets: `{'`, `'.join(avail_s1)}`, Identical `216` Dual-MSA Co-Folds)",
+            "",
+            "| Target | Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        s1_arms = ["molpal_dual_v410_N108_1s", "ga_dual_v410_N108_1s", "v410_1gp_dual_N108_1s", "v412_brics_1gp_N108_1s"]
+        for t in avail_s1:
+            for arm in s1_arms:
+                for seed_lbl, src in [("0", g12b), ("1", g15)]:
+                    rs = src.get((t, arm), [])
+                    if not rs and seed_lbl == "0" and arm == "v412_brics_1gp_N108_1s":
+                        rs = g12b.get((t, "v411_pareto_brics_N108_1s"), []) or g12b.get((t, "v410_brics_dual_N108_1s"), [])
+                        lbl_arm = f"{rs[0]['arm']} (S0 ref)" if rs else arm
+                    else:
+                        lbl_arm = arm
+                    if not rs:
+                        continue
+                    nov_s = f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+                    lines.append(
+                        f"| `{t}` | {seed_lbl} | `{lbl_arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                        f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                        f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                        f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                        f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                        f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+                    )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
