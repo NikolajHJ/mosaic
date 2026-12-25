@@ -234,6 +234,13 @@ def main():
         composite_dual=False, pareto_parents=True, gate_floor=0.15, rgroup_refine=True,
     )
     assert len(b413_batch) == 4 and len(set(b413_batch)) == 4 and all(s not in eval_smis for s in b413_batch), "v4.13 MedChem-BRICS batch failed"
+    # v4.14: zero-FP S=S / hemithioacetal-sulfoxide + same-5-ring bis-exocyclic-alkene guard (allows sunitinib-like single-exo)
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("O=S(=S)c1ccccc1")) == "", "v4.14 S=S thiosulfinic acid must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(=O)OC(C)S(=O)c1ccccc1")) == "", "v4.14 hemithioacetal-sulfoxide must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(Cl)=c1ncoc1=C")) == "", "v4.14 9O0Z bis-exocyclic quinodimethane must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("CC(C#N)=c1sc(=Cc2ccc(C)cc2C)c(=O)n1-c1c(C)ccc(CF)c1C")) == "", "v4.14 36EN S2 bis-exocyclic thiazolidinone must be blocked"
+    assert cv4.sanitize_legal_smiles(Chem.MolFromSmiles("O=c1oc2ccccc2n1Cc1ccc(F)cc1")) != "", "v4.14 must allow clean benzoxazolone"
+    assert not cv4.has_forbidden_motif(Chem.MolFromSmiles("O=C1SC(=O)N(c2ccc(F)cc2)C1")), "v4.14 must allow 5-ring exocyclic carbonyls (=O), blocking only bis-exo =C"
     print(f"[PASS 5] Graph GA, MolPAL-GP (r2={mp_r2:.3f}), GPBO-Union (r2={un_r2:.3f}, pool={un_n}), BRICS-GPBO+Portfolio (r2={br_r2:.3f}, pool={br_n}), DualGP-BRICS (r2={db_r2:.3f}), Union+BRICS (pool={ub_n}), anti-hack ({fs_hack:.3f} vs {fs_real:.3f}), v4.4 strict-ipSAE ({fs_drift:.3f} vs {fs_solid:.3f}), v4.7.1 pxUnscaled ({px_gdp_trap:.3f} < {px_msa_med:.3f} < {px_msa_cryst:.3f}) all PASS!")
 
     # 6. Test PDB audit if any PDB exists in /workspace

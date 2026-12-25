@@ -102,6 +102,8 @@ FORBIDDEN_SMARTS_STR = (
     "C1=CC=CCC1",                          # unstable non-aromatic 1,3-cyclohexadiene (0/10000 ZINC, 0/8 crystals)
     "C1=CC=CC1",                           # reactive Diels-Alder cyclopentadiene (0/10000 ZINC, 0/8 crystals; caught 21ER P12A dE=36.3)
     "[CX4]([OX2H1])[F,Cl,Br,I]",           # unstable gem-haloalcohol hydrate (0/10000 ZINC, 0/8 crystals; caught 9THT P12A C(O)(F)F)
+    "[#16]=[#16]",                         # thiosulfinic acid / S=S double bond artifact (0/10000 ZINC; caught 9O0Z P15B r2)
+    "[#8]-[#6;X4]-[#16](=[#8])",           # unstable hemithioacetal-sulfoxide (0/10000 ZINC; caught 9O0Z P15B GA dE=71.1)
 )
 FORBIDDEN_PATTERNS = tuple(Chem.MolFromSmarts(s) for s in FORBIDDEN_SMARTS_STR)
 
@@ -212,6 +214,23 @@ def has_forbidden_motif(
                     if j in rset and i < j and (not b.GetIsAromatic()) and b.GetBondTypeAsDouble() >= 2.0:
                         n_nonarom_db += 1
             if n_nonarom_db >= 2:
+                return True
+        # v4.14: forbid >=2 exocyclic =C double bonds on the same 5-membered ring (<=0.05% ZINC FP; allows
+        # single-exocyclic drugs like sunitinib, blocks 102 kcal/mol 9O0Z quinodimethanes & 36EN S2 bis-exocyclic rhodanine variants)
+        if len(ring) == 5:
+            rset = set(ring)
+            n_exo_c = 0
+            for i in ring:
+                for b in mol.GetAtomWithIdx(i).GetBonds():
+                    j = b.GetOtherAtomIdx(i)
+                    if (
+                        j not in rset
+                        and (not b.GetIsAromatic())
+                        and b.GetBondTypeAsDouble() >= 2.0
+                        and mol.GetAtomWithIdx(j).GetAtomicNum() == 6
+                    ):
+                        n_exo_c += 1
+            if n_exo_c >= 2:
                 return True
     if rdMolDescriptors.CalcNumBridgeheadAtoms(mol) > 0:
         return True

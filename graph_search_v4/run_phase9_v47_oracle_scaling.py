@@ -71,6 +71,9 @@ P9_ARMS = [
     # v4.13: Clean MedChem-BRICS (BRICS + safe R-group/bioisostere edits only, 0 ring/bond-order mutations) + 7-ring strain guard
     ("v413_medchem_brics", "boltz_pxbase_msa_v410", False),
     ("v413_1gp_clean", "boltz_pxbase_msa_v410", True),
+    # v4.14: Adaptive cold-start ZINC exploration (6/12 global hops when best<0.15) + zero-FP S=S / hemithio / bis-exo-5ring guards
+    ("v414_medchem_brics", "boltz_pxbase_msa_v410", False),
+    ("v414_1gp_clean", "boltz_pxbase_msa_v410", True),
 ]
 
 _G_LIB = None
@@ -108,8 +111,9 @@ def _propose_worker(task: tuple) -> tuple:
     use_pkt = bool(is_bz and wave == 1 and need_pkt_w1)
     use_comp = arm.startswith("v49_") or arm in ("v410_comp_dual", "v410_brics_dual", "v411_pareto_comp", "v411_pareto_brics")
     use_adapt = arm.startswith("v411_")
-    use_pareto = arm.startswith("v411_") or arm.startswith("v412_") or arm.startswith("v413_")
-    use_rgroup = (arm == "v413_medchem_brics")
+    use_pareto = arm.startswith("v411_") or arm.startswith("v412_") or arm.startswith("v413_") or arm.startswith("v414_")
+    use_rgroup = arm in ("v413_medchem_brics", "v414_medchem_brics")
+    use_cold_adapt = (arm == "v414_medchem_brics")
     brics_max_sa = 3.5 if use_rgroup else 3.3
     g_floor = 0.15 if omode == "boltz_pxbase_msa_v410" else 0.35
     n_gmin = 4 if len(evals) < 60 else 2
@@ -133,9 +137,11 @@ def _propose_worker(task: tuple) -> tuple:
                 composite_dual=use_comp, adaptive_dual=use_adapt, pareto_parents=use_pareto, gate_floor=g_floor,
             )
         else:
+            w2_blind_best = max((float(e.get("total_score", 0.0)) for e in evals if not e.get("used_pkt", False)), default=0.0)
+            w2_ng = min(5 if (use_cold_adapt and w2_blind_best < 0.15) else 3, rem // 2)
             new_batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
                 evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
-                seen, rem, rng, n_global_min=min(3, rem // 2), max_sa=brics_max_sa,
+                seen, rem, rng, n_global_min=w2_ng, max_sa=brics_max_sa,
                 composite_dual=use_comp, adaptive_dual=use_adapt, pareto_parents=use_pareto,
                 gate_floor=g_floor, rgroup_refine=use_rgroup,
             )
@@ -171,9 +177,11 @@ def _propose_worker(task: tuple) -> tuple:
             composite_dual=use_comp, adaptive_dual=use_adapt, pareto_parents=use_pareto, gate_floor=g_floor,
         )
     else:
+        best_obs = max((float(e.get("total_score", 0.0)) for e in gp_evals), default=0.0)
+        n_g_eff = max(n_gmin, batch_size // 2) if (use_cold_adapt and best_obs < 0.15) else n_gmin
         batch, loo_r2, _ = opt.propose_brics_gpbo_batch(
             gp_evals, lib_smis, lib_x2, lib_x3, lib_xp, lib_mchem,
-            s_mask, batch_size, rng, n_global_min=n_gmin, max_sa=brics_max_sa,
+            s_mask, batch_size, rng, n_global_min=n_g_eff, max_sa=brics_max_sa,
             composite_dual=use_comp, adaptive_dual=use_adapt, pareto_parents=use_pareto,
             gate_floor=g_floor, rgroup_refine=use_rgroup,
         )
@@ -592,7 +600,7 @@ def main() -> None:
 
     assets = p4.load_assets(args.fix_dirs, t_list)
     items = build_p9_eval_items(args.p9_dir, assets, targets=t_list, arm_filter=arm_filter)
-    use_v410_eval = bool(arm_filter and all(("v410" in a or "v411" in a or "v412" in a or "v413" in a) for a in arm_filter))
+    use_v410_eval = bool(arm_filter and all(("v410" in a or "v411" in a or "v412" in a or "v413" in a or "v414" in a) for a in arm_filter))
     ho_bz = args.shared_cache / ("heldout_blind_hf_cache_v410" if use_v410_eval else "heldout_blind_hf_cache")
     ho_px_msa = args.shared_cache / "heldout_protenix_base_msa_v47_cache"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
