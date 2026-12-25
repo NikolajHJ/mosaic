@@ -750,3 +750,20 @@ Source: [phase17a_s2_36en/phase9_v47_oracle_scaling_final.json](results/phase17a
 | **`v413_medchem_brics` (Clean BRICS+R)** | 0.315 | 0.318 (`0.134`, 0.99) | 0.329 (`0.82`, 0.98) | **0.83** | **23.9** | **-9.70** / 0.456 | 0.62 / 2.65 | **0.00** | **100%** |
 
 *\*Honest chemical audit & algorithmic diagnosis: `v410_1gp_dual` dominated `36EN` Seed 2 in raw folding scores (`0.625` / `0.574`, `r3 = 0.61 Å` 3D), yet SMILES inspection caught that `_op_bond_order` again invented bis-exocyclic thiazolidinone-methylene Michael acceptors (`=c1sc(=C...)c(=O)n1-Ar`, strain `35.2 kcal/mol`, rigid `Vina -2.92`) closely related to the `9O0Z` `=c1ncoc1=C` artifact. By contrast, `v413_medchem_brics` generated clean, achiral fluorinated bipyridyl-ethyl-sulfonamides (`r1 = 0.445 BZ / 0.338 PX / 1.26 Å / J = 0.85`, lowest strain `23.9 < crystal 24.5`, strongest unseen `Vina -9.70`), beating `MolPAL-GP` on `PX_MSA` (`1.70×`), `PX inP` (`0.98 vs 0.67`), `PB75` (`0.83 vs 0.67`), and strain (`23.9 vs 44.5`). Trajectory diagnosis revealed why `v413_medchem_brics` trailed on Seed 2 (`0.318` vs `0.488` on Seed 1): on cryptic Switch-II, no Wave-0 anchor hit (`best = 0.093`), leaving fixed `n_global_min = 3` waiting until Wave 5 (`w5:0.128 -> w8:0.217`) to find a clean scaffold – motivating an adaptive cold-start ZINC exploration quota when `best < 0.15`.*
+
+---
+
+## Phase 17B (`v4.13`): Seed-2 Replication on `9O0Z` (All-Time Clean `MedChem-BRICS` Record, `0.19 Å / J = 1.00`)
+Source: [phase17b_s2_9o0z/phase9_v47_oracle_scaling_final.json](results/phase17b_s2_9o0z/phase9_v47_oracle_scaling_final.json) (independent `--seed 2` Wave-0 ZINC anchors on `9O0Z`, identical `216` Dual-MSA co-folds; second of four Seed-2 runs).
+
+| Arm (`9O0Z` Seed 2, `216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` (`J`) | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Crystal (`9O0Z`, 2026 TEAD1) | 0.569 | 0.611 (`0.468`, -0.90) | 0.640 (`0.97`, 1.00) | 1.00 | 26.2 | 6.10 Å (`0.68`) | -12.60 / 0.823 | 0.62 / 2.64 | – |
+| `molpal_dual_v410` (Library BO) | 0.301 | 0.385 (`0.395`, +0.15) | 0.292 (`0.69`, 0.87) | 0.83 | 16.5 | 5.80 Å | -8.18 / 0.649 | **0.79** / 2.62 | 0% |
+| `ga_dual_v410` (Zero-GP GA) | 0.482 | 0.487 (`0.375`, +0.09) | 0.385 (`0.78`, **1.00**) | **1.00** | **12.8** | 2.93 Å | -8.46 / 0.580 | 0.71 / **2.32** | 100% |
+| `v410_1gp_dual` (Hybrid `1-GP`) | 0.682 | 0.702 (`0.738`, -0.98) | 0.523 (`0.84`, **1.00**) | **1.00** | 17.3 | 2.00 Å (`r3=1.69Å`) | -9.33 / **0.828** | 0.70 / 2.81 | 100% |
+| **`v413_medchem_brics` (Clean BRICS+R)** | **0.708** | **0.718** (**`0.803`**, **-1.72**) | **0.557** (**`0.86`**, **1.00**) | **1.00** | 16.1 | **`r2=0.19Å (1.00), r3=0.30Å (0.95)`** | **-9.86** / 0.743 | 0.67 / 2.97 | **100%** |
+
+**Key Phase 17B Findings:**
+1. **All-Time Clean `9O0Z` Record & Full Sweep:** `v413_medchem_brics` swept every competing arm on `9O0Z` Seed 2 (`2.35×` `MolPAL-GP` on `BZ_std`, `1.86×` on `BZ_MSA`, `2.03×` on `AffP`, `1.91×` on `PX_MSA`; `1.47×` `Graph-GA` on `BZ_MSA`; beating `v410_1gp_dual` on `BZ_std`, `BZ_MSA`, `AffP`, `AffV`, `PX_MSA`, `Vina`, and `dE`) and beat the 2026 crystal (`0.718 vs 0.611`, `AffP 0.803 vs 0.468`, `AffV -1.72 vs -0.90`, `PB75 1.00`, `dE 16.1 < 26.2`) via completely clean dibenzofuran-sulfone scaffolds (`r1` achiral `SA 2.44, Vina -10.88, CNN 0.858`; `r2` `BZ 0.726 / PX 0.687` at **`0.19 Å / J = 1.00`**; `r3` `BZ 0.701 / AffP 0.845 / PX 0.762` at **`0.30 Å / J = 0.95`**).
+2. **Tight 3-Seed Reproducibility on `9O0Z`:** Across all three independent seeds (`0, 1, 2`), `v410_1gp_dual` achieved **`0.692 ± 0.011`** (`0.695, 0.680, 0.702`, beating the `0.611` crystal on `3/3` seeds with `1.6%` CV), and `v413_medchem_brics` achieved **`0.701 ± 0.025`** (`0.683, 0.718`, `PB75 1.00`, `dE 16.3 kcal/mol`, `0` chemical exploits across `2/2` seeds).

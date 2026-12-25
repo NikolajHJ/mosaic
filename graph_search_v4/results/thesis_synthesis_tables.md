@@ -276,7 +276,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | **MEAN** | 4/4 | **`v413_medchem_brics` 4-TARGET MEAN** | 0.504 | **0.637** (0.481, 0.95) | **0.419** (0.78, **1.00**) | 0.83 | **18.3** | -8.50 / 0.644 | 0.68 / 2.68 | 100% |
 | **MEAN** | 4/4 | **`v413_1gp_clean` 4-TARGET MEAN** | 0.526 | **0.635** (0.582, 0.92) | **0.436** (0.78, **0.95**) | 0.88 | **46.9** | -8.03 / 0.691 | 0.69 / 3.23 | 100% |
 
-## Table 12: Phase 17 Seed-2 Replication (`1/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
+## Table 12: Phase 17 Seed-2 Replication (`2/4` Targets, `v4.13` `MedChem-BRICS` Included, `216` Dual-MSA Co-Folds)
 
 | Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -284,6 +284,10 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `36en` | `ga_dual_v410_N108_1s` | 0.283 | 0.432 (0.257, 0.97) | 0.339 (0.68, 1.00) | 0.50 | 25.1 | -7.81 / 0.379 | 0.62 / 3.30 | 100% |
 | `36en` | `v410_1gp_dual_N108_1s` | 0.304 | 0.625 (0.543, 0.99) | 0.574 (0.93, 0.99) | 0.83 | 35.2 | -2.92 / 0.472 | 0.66 / 3.04 | 100% |
 | `36en` | `v413_medchem_brics_N108_1s` | 0.315 | 0.318 (0.134, 0.97) | 0.329 (0.76, 0.98) | 0.83 | 23.9 | -9.70 / 0.456 | 0.62 / 2.65 | 100% |
+| `9o0z` | `molpal_dual_v410_N108_1s` | 0.301 | 0.385 (0.395, 1.00) | 0.292 (0.66, 0.87) | 0.83 | 16.5 | -8.18 / 0.649 | 0.79 / 2.62 | 0% |
+| `9o0z` | `ga_dual_v410_N108_1s` | 0.482 | 0.487 (0.375, 1.00) | 0.385 (0.79, 1.00) | 1.00 | 12.8 | -8.46 / 0.580 | 0.71 / 2.32 | 100% |
+| `9o0z` | `v410_1gp_dual_N108_1s` | 0.682 | 0.702 (0.738, 1.00) | 0.523 (0.92, 1.00) | 1.00 | 17.3 | -9.33 / 0.828 | 0.70 / 2.81 | 100% |
+| `9o0z` | `v413_medchem_brics_N108_1s` | 0.708 | 0.718 (0.803, 1.00) | 0.557 (0.89, 1.00) | 1.00 | 16.1 | -9.86 / 0.743 | 0.67 / 2.97 | 100% |
 
 ## Table 13: Co-Folded Induced-Fit GNINA Cross-Model Audit (Boltz-2 + MSA & Protenix-Base + MSA 3D Complexes vs Co-Folded Crystals)
 
