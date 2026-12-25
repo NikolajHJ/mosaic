@@ -510,6 +510,9 @@ class UnifiedStitchModel:
             for hname, trh, h_max in helper_trunks:
                 ok_h = trh["ok_mask"].numpy()
                 hpos = [p for p in trh["rand_10k_union_pos"] if ok_h[p] and trh["smiles"][p] not in excl][:h_max]
+                if not hpos:
+                    print(f"    [WARN] helper {hname} has 0 disjoint rows after excluding target+val ({len(excl)} smis); skipping.", flush=True)
+                    continue
                 hbidx = [trh["bank_indices"][p] for p in hpos]
                 h_views_this = []
                 if use_ml3_h and "layers" in trh:
