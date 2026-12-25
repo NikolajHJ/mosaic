@@ -1,0 +1,98 @@
+[
+  {
+    "src_target": "36en",
+    "rank": 1,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "CCCNC(=O)c1ccc2c(c1)CCN(C(=O)c1cc(-c3cccc(Cl)c3F)[nH]n1)C2",
+    "qed": 0.624,
+    "sa": 2.52
+  },
+  {
+    "src_target": "36en",
+    "rank": 2,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "CCCC(=O)N1CCc2ccc(CNC(=O)c3cc(-c4cccc(Cl)c4F)[nH]n3)cc2C1",
+    "qed": 0.576,
+    "sa": 2.59
+  },
+  {
+    "src_target": "36en",
+    "rank": 3,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "COCCN1CCCC(C(=O)c2cc(-c3ccc(-c4ncccc4Cl)c(F)c3)[nH]n2)C1",
+    "qed": 0.546,
+    "sa": 3.12
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 1,
+    "arm": "StitchV4_Final_DualBzPx1L_UnifiedBayes_Clean_R8",
+    "smiles": "CNC1=C(C#N)CCC(=Cc2ccc(C)c(SC)c2)C=C1",
+    "qed": 0.837,
+    "sa": 3.47
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 2,
+    "arm": "StitchV4_Final_DualBzPx1L_UnifiedBayes_Clean_R8",
+    "smiles": "CNC1=C(C#N)CCC(SCc2ccc(C)c(C)c2)CC1",
+    "qed": 0.89,
+    "sa": 3.46
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 3,
+    "arm": "StitchV4_Final_DualBzPx1L_UnifiedBayes_Clean_R8",
+    "smiles": "CNC1=C(C#N)CCC(=Cc2ccc(SC)c(C)c2)CC1",
+    "qed": 0.824,
+    "sa": 3.21
+  },
+  {
+    "src_target": "21er",
+    "rank": 1,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#Cc1ccc(C2C(C(N)=O)=Cc3c(-c4ccc(Cl)cc4O)cccc32)cc1",
+    "qed": 0.689,
+    "sa": 3.14
+  },
+  {
+    "src_target": "21er",
+    "rank": 2,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#Cc1ccc(C2Cc3c(ccc4c(Cl)cc(Cl)cc4c3=O)C=C2C(N)=O)cc1",
+    "qed": 0.657,
+    "sa": 3.27
+  },
+  {
+    "src_target": "21er",
+    "rank": 3,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#Cc1ccc(C2C(=O)c3ccc(-c4cc(Cl)ccc4O)cc3C=C2C(N)=O)cc1",
+    "qed": 0.661,
+    "sa": 3.14
+  },
+  {
+    "src_target": "9tht",
+    "rank": 1,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#CC1=C(N)Oc2ncnc(-c3ccccc3)c2C1c1ccc(S(N)(=O)=O)c(O)c1",
+    "qed": 0.575,
+    "sa": 3.28
+  },
+  {
+    "src_target": "9tht",
+    "rank": 2,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#CC1=C(N)Oc2ncnc(-c3ccc(S(N)(=O)=O)cc3)c2C1c1ccc(O)cc1",
+    "qed": 0.575,
+    "sa": 3.15
+  },
+  {
+    "src_target": "9tht",
+    "rank": 3,
+    "arm": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R8",
+    "smiles": "N#CC1=C(N)Oc2ncnc(C#N)c2C1c1ccc(OCc2ccccc2)cc1",
+    "qed": 0.737,
+    "sa": 3.05
+  }
+]
