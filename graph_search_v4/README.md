@@ -767,3 +767,23 @@ Source: [phase17b_s2_9o0z/phase9_v47_oracle_scaling_final.json](results/phase17b
 **Key Phase 17B Findings:**
 1. **All-Time Clean `9O0Z` Record & Full Sweep:** `v413_medchem_brics` swept every competing arm on `9O0Z` Seed 2 (`2.35×` `MolPAL-GP` on `BZ_std`, `1.86×` on `BZ_MSA`, `2.03×` on `AffP`, `1.91×` on `PX_MSA`; `1.47×` `Graph-GA` on `BZ_MSA`; beating `v410_1gp_dual` on `BZ_std`, `BZ_MSA`, `AffP`, `AffV`, `PX_MSA`, `Vina`, and `dE`) and beat the 2026 crystal (`0.718 vs 0.611`, `AffP 0.803 vs 0.468`, `AffV -1.72 vs -0.90`, `PB75 1.00`, `dE 16.1 < 26.2`) via completely clean dibenzofuran-sulfone scaffolds (`r1` achiral `SA 2.44, Vina -10.88, CNN 0.858`; `r2` `BZ 0.726 / PX 0.687` at **`0.19 Å / J = 1.00`**; `r3` `BZ 0.701 / AffP 0.845 / PX 0.762` at **`0.30 Å / J = 0.95`**).
 2. **Tight 3-Seed Reproducibility on `9O0Z`:** Across all three independent seeds (`0, 1, 2`), `v410_1gp_dual` achieved **`0.692 ± 0.011`** (`0.695, 0.680, 0.702`, beating the `0.611` crystal on `3/3` seeds with `1.6%` CV), and `v413_medchem_brics` achieved **`0.701 ± 0.025`** (`0.683, 0.718`, `PB75 1.00`, `dE 16.3 kcal/mol`, `0` chemical exploits across `2/2` seeds).
+
+---
+
+## Phase 18A & 18B (`v4.13`): Published `DBMol` (`2P15full`, `3ZMEfull`) & Peer Stitching v3 Head-to-Head (`19×` Lower Budget)
+Sources: [phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json](results/phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json), [phase18b_v413_3zme/phase9_v47_oracle_scaling_final.json](results/phase18b_v413_3zme/phase9_v47_oracle_scaling_final.json) (`N = 108` = `216` Dual-MSA folds vs `2,000+` in `DBMol` arXiv:2607; zero crystal templates during search).
+
+| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Chiral | 3D `pktLigC` (`J`) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `2p15full` | Crystal (`2P15`) | 0.833 | 0.904 (`0.966`, -2.70) | 0.856 (0.97) | 0.50 | 19.4 | -11.76 / 0.784 | 0.54 / 4.05 | 5.00 | 0.14 Å |
+| `2p15full` | Peer Stitching v3 best (`CDDD/COATI/LOL-BO`) | – | 0.782 (`0.729`, –) | – | – | – | – | 0.53 / 3.34 | – | – |
+| `2p15full` | `v410_1gp_dual` (Hybrid `1-GP`) | 0.449 | 0.798 (`0.715`, -0.33) | **0.754** (**1.00**) | **1.00** | **10.4** | -8.48 / 0.623 | 0.66 / 2.83 | **0.67** | `0.08–0.22 Å` |
+| `2p15full` | **`v413_medchem_brics` (Clean BRICS+R)** | **0.578** | **0.808** (**`0.774`**, **-1.20**) | 0.698 (**1.00**) | **1.00** | 12.6 | **-9.80** / **0.874** | **0.76** / **2.75** | 1.00 | **`r3=0.07Å (0.92)`** |
+| `3zmefull` | Crystal (`3ZME`) | 0.363 | 0.648 (`0.442`, +1.01) | 0.456 (1.00) | 1.00 | 10.8 | -7.10 / 0.921 | 0.72 / 2.46 | 0.00 | – |
+| `3zmefull` | `v410_1gp_dual` (Hybrid `1-GP`) | **0.438** | **0.731** (`0.598`, -0.04) | 0.459 (**1.00**) | **1.00** | **8.7** | -6.20 / 0.757 | **0.90** / **3.26** | **0.00** | `J=1.00` |
+| `3zmefull` | **`v413_medchem_brics` (Clean BRICS+R)** | 0.319 | 0.630 (**`0.741`**, **-1.29**) | **0.538** (**1.00**) | **1.00** | 11.7 | **-7.79** / **0.841** | 0.72 / 3.35 | **0.00** | `J=0.98` |
+
+**Key Phase 18A/18B Findings:**
+1. **`2P15full` Phenolic SERM Rediscovery & Peer Sweep (`0.07 Å` 3D Convergence):** `v413_medchem_brics` independently rediscovered textbook estrogen-receptor phenolic tetrahydroquinolines purely from sequence-only co-folding (`r3 = Oc1cccc(CC(c2cccc(F)c2)N2CCCc3ccccc32)c1`, `BZ 0.810`, `AffV -1.34`, `Vina -10.57`, `CNN 0.855`, **`0.07 Å` cross-model 3D agreement**; `r2` `AffP 0.830`, `CNN 0.935`), beating all 13 peer Stitching v3 (`CDDD/COATI/LOL-BO`) arms (`0.808 vs max 0.782`, `QED 0.76 vs 0.53`, `SA 2.75 vs 3.34`), beating the crystal on unseen `GNINA CNN` (`0.874 vs 0.784`), `PB75` (`1.00 vs 0.50`), and strain (`12.6 vs 19.4`), at `19×` fewer folds than `DBMol`.
+2. **`3ZMEfull` Multi-Metric Crystal Beat (`0` Stereocenters, `PB75 = 1.00`):** `v413_medchem_brics` beat the `3ZME` crystal across `AffP` (`0.741 vs 0.442`, `1.68×`), `AffV` (`-1.29 vs +1.01`), unseen `Protenix-Base + MSA` (`0.538 vs 0.456`), and unseen `Vina` (`-7.79 vs -7.10`) with `0` stereocenters and `11.7 kcal/mol` strain, while `v410_1gp_dual` also beat the crystal cleanly on `BZ_MSA` (`0.731 vs 0.648`, `BZ_std 0.438 vs 0.363`, `QED 0.90`, `dE 8.7`).
+3. **Zero-GPU Structural Novelty & Bemis-Murcko Scaffold Audit (`6` Trials / `18` Elites vs ZINC-10k):** `v413_medchem_brics` achieved **`83.3%` novel Bemis-Murcko scaffolds** vs all 7,689 ZINC-10k scaffolds (`NN-ZINC = 0.399`, `TanCryst = 0.122`, internal diversity `0.556`; `9O0Z` S2 = `100%` novel scaffolds at `NN-ZINC = 0.277`), matching unconstrained `Graph-GA` (`83.3%`) while surpassing `v410_1gp_dual` (`53.3%`) and Pure BRICS (`46.7%`).

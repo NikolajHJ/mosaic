@@ -701,6 +701,63 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 14. Phase 18A/18B (v4.13) on DBMol Benchmarks (2P15full, 3ZMEfull)
+    p18_files = [
+        ("2p15full", RES / "phase18a_v413_2p15/phase9_v47_oracle_scaling_final.json"),
+        ("3zmefull", RES / "phase18b_v413_3zme/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g18_rows = []
+    for t, fp in p18_files:
+        if fp.exists():
+            by_a: dict[str, list[dict]] = defaultdict(list)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"] == "crystal" or r["arm"].endswith("_N108_1s"):
+                    by_a[r["arm"]].append(r)
+            for arm in ("crystal", "v410_1gp_dual_N108_1s", "v413_medchem_brics_N108_1s"):
+                if arm in by_a:
+                    g18_rows.append((t, arm, by_a[arm]))
+    if g18_rows:
+        lines.extend([
+            "## Table 14: Phase 18A/18B (`v4.13`) on Published `DBMol` Benchmarks (`2P15full`, `3ZMEfull`, `216` Dual-MSA Co-Folds = `19×` Fewer Folds)",
+            "",
+            "| Target | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t, arm, rs in g18_rows:
+            lines.append(
+                f"| `{t}` | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_aff_val'), '+.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} |"
+            )
+        lines.append("")
+
+    # 15. Phase 18C (v4.13) Template-Free 4x4 Selectivity Matrix
+    p18c_fp = RES / "phase18c_v413_sel/phase18c_v413_selectivity_4x4.json"
+    if p18c_fp.exists():
+        s18 = json.loads(p18c_fp.read_text())
+        tgts = s18["targets"]
+        mat = s18["matrix_top3_mean"]
+        lines.extend([
+            "## Table 15: Phase 18C (`v413_medchem_brics`) Template-Free `4×4` Cross-Target Pocket Selectivity (Top-3 Mean, Zero Selectivity Penalty)",
+            "",
+            f"- **Boltz-2 + MSA (`2-seed`):** `{s18['n_pos_bz_mean_off']}/{s18['n_ligands']}` positive on-vs-off elites, mean `ΔipSAE = {s18['mean_delta_bz_ipsae_mean_off']:+.3f}`, mean `ΔAffP = {s18['mean_delta_bz_affp_mean_off']:+.3f}`.",
+            f"- **Protenix-Base + MSA (unseen):** `{s18['n_pos_px_mean_off']}/{s18['n_ligands']}` positive on-vs-off elites, mean `ΔPX_ipSAE = {s18['mean_delta_px_ipsae_mean_off']:+.3f}`.",
+            "",
+            "| Designed Target | " + " | ".join(f"`{t}` (BZ / PX)" for t in tgts) + " | `ΔBZ_meanOff` | `ΔPX_meanOff` |",
+            "|---|" + "---:|" * len(tgts) + "---:|---:|",
+        ])
+        for st in tgts:
+            on_bz = mat[st][st]["bz_msa_ipsae"]
+            off_bz = statistics.mean(mat[st][et]["bz_msa_ipsae"] for et in tgts if et != st)
+            on_px = mat[st][st]["px_msa_pkt_ipsae"]
+            off_px = statistics.mean(mat[st][et]["px_msa_pkt_ipsae"] for et in tgts if et != st)
+            cells = [f"{'**' if et == st else ''}{mat[st][et]['bz_msa_ipsae']:.3f} / {mat[st][et]['px_msa_pkt_ipsae']:.3f}{'**' if et == st else ''}" for et in tgts]
+            lines.append(f"| `{st}` | " + " | ".join(cells) + f" | `{on_bz - off_bz:+.3f}` | `{on_px - off_px:+.3f}` |")
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
