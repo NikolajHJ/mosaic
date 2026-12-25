@@ -1,0 +1,31 @@
+[
+  {
+    "arm_name": "StitchV4_Final_DualML3_UnifiedBayes_Clean_R17",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "joint_nll",
+    "simplex_weights": true,
+    "use_tx_knee": true,
+    "use_near": false,
+    "view_mode": "dual_ml3_pxml3",
+    "layers": [21, 42, 63],
+    "px_layers": [15, 31, 47],
+    "n_anchors": 1000,
+    "decode_mode": "unified_bayes",
+    "kalman_h": 0.60,
+    "gain_mode": "gain2",
+    "gp_opt": "exact_span_multi",
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "use_dual_active": true,
+    "medchem_mode": "clean",
+    "vdw_scale": 0.75,
+    "diverse_top5": true,
+    "rounds": 17,
+    "snapshot_rounds": [5, 8, 12],
+    "y_damping": "pop_knee",
+    "y_least": 1e-12,
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  }
+]
