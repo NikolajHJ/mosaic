@@ -1,6 +1,6 @@
 [
   {
-    "arm_name": "StitchV4_Final_DualBzPx1L_OriginShell_Clean_R8",
+    "arm_name": "StitchV4_Final_DualBzPx1L_UnifiedBayes_Clean_R8",
     "bridge_type": "multiridge_cca",
     "weight_mode": "joint_nll",
     "simplex_weights": true,
@@ -9,7 +9,7 @@
     "view_mode": "dual_ml3_px",
     "layers": [21, 42, 63],
     "n_anchors": 1500,
-    "decode_mode": "unified_originshell",
+    "decode_mode": "unified_bayes",
     "kalman_h": 0.60,
     "gain_mode": "gain2",
     "gp_opt": "exact_span_multi",

@@ -21,7 +21,7 @@
     "interleave_props": true
   },
   {
-    "arm_name": "Showdown_02_StitchV4_MRv2_OriginShell_Clean",
+    "arm_name": "Showdown_02_StitchV4_MRv2_UnifiedBayes_Clean",
     "bridge_type": "multiridge_cca",
     "weight_mode": "joint_nll",
     "simplex_weights": true,
@@ -30,7 +30,7 @@
     "view_mode": "multilayer",
     "layers": [21, 42, 63],
     "n_anchors": 1000,
-    "decode_mode": "unified_originshell",
+    "decode_mode": "unified_bayes",
     "kalman_h": 0.60,
     "gain_mode": "gain2",
     "gp_opt": "exact_span_multi",
