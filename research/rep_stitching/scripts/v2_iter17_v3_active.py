@@ -438,11 +438,13 @@ class UnifiedStitchModel:
                 weight_mode=str(arm_cfg.get("weight_mode", "joint_nll")),
                 B_strangers_sp=self.B_bank_sp,
                 simplex_weights=bool(arm_cfg.get("simplex_weights", True)),
+                use_tx_knee=bool(arm_cfg.get("use_tx_knee", True)),
             )
             self.meta = {
                 "bridge": "multiridge_cca",
                 "weight_mode": self.mrcca.weight_mode,
                 "simplex_weights": self.mrcca.simplex_weights,
+                "use_tx_knee": self.mrcca.use_tx_knee,
                 "y_damping": self.y_damping,
                 "y_dims": int(self.Y_space.V.shape[1]),
                 "n_active": len(self.mrcca.active_weights),

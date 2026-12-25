@@ -2206,7 +2206,7 @@ class MultiRidgeCCA:
            y_out = s0 + (I + h^2 N_y)^{-1} h^2 ( (x - mu_a) M - (s0 - mu_b) N_y ).
     """
 
-    MIX_CX = (0.01, 0.1, 1.0, 10.0, 100.0)
+    MIX_CX = (0.1, 1.0, 10.0, 100.0)
     MIX_CY = (0.1, 1.0, 10.0, 100.0)
 
     @torch.no_grad()
@@ -2226,6 +2226,7 @@ class MultiRidgeCCA:
         B_strangers_sp: Optional[torch.Tensor] = None,
         n_strangers: int = 2048,
         simplex_weights: bool = True,
+        use_tx_knee: bool = True,
     ):
         dev = A_tr.device
         self.x_space = x_space
@@ -2233,6 +2234,7 @@ class MultiRidgeCCA:
         self.y_damping = y_damping
         self.weight_mode = str(weight_mode)
         self.simplex_weights = bool(simplex_weights)
+        self.use_tx_knee = bool(use_tx_knee)
         A = A_tr.to(dev, DTYPE64)
         B = B_tr.to(dev, DTYPE64)
         n, kx = A.shape
@@ -2274,35 +2276,37 @@ class MultiRidgeCCA:
             probe.append(idx)
 
         reads_to_try = list(range(len(x_space.reads))) if (allow_read_search and len(x_space.reads) > 1 and n < 10 * kx) else [0]
+        txs = (1.0, INF) if self.use_tx_knee else (INF,)
         cxs = tuple(float(c) for c in (cx_grid if cx_grid is not None else self.MIX_CX))
         cys = tuple(float(c) for c in (cy_grid if cy_grid is not None else (self.MIX_CY if y_damping == "pop_knee" else (0.0,))))
 
-        # Precompute per-(fold, read_x) principal span of variance-weighted X once (fast!)
-        span_cache: dict[tuple[int, int], tuple[torch.Tensor, torch.Tensor]] = {}
+        # Precompute per-(fold, read_x, tx) principal span of variance-damped X once (fast!)
+        span_cache: dict[tuple[int, int, float], tuple[torch.Tensor, torch.Tensor]] = {}
         for f in range(FOLDS + 1):
             Cxx = C_tr[f][0]
             idx_tr = torch.nonzero(fold != f).squeeze(1) if f < FOLDS else None
             n_sub = len(idx_tr) if idx_tr is not None else n
             for r_idx in reads_to_try:
                 var, R = x_space.reads[r_idx]
-                k_vec = _knee(var.to(dev, DTYPE64), INF, n)
-                if n_sub >= 0.7 * len(k_vec):
-                    Ct = Cxx if R is None else (R.to(dev, DTYPE64).T @ Cxx @ R.to(dev, DTYPE64))
-                    M_mat = k_vec[:, None] * Ct * k_vec[None, :]
-                    M_mat = 0.5 * (M_mat + M_mat.T)
-                    e, V = torch.linalg.eigh(M_mat)
-                    keep = e > 1e-9 * e[-1].clamp_min(1e-30)
-                    G = k_vec[:, None] * V[:, keep]
-                else:
-                    X_sub = A if idx_tr is None else A[idx_tr]
-                    Z = (X_sub - X_sub.mean(0, keepdim=True)) / math.sqrt(float(len(X_sub)))
-                    Z = (Z if R is None else Z @ R.to(dev, DTYPE64)) * k_vec[None, :]
-                    G_row = 0.5 * (Z @ Z.T + (Z @ Z.T).T)
-                    e, U = torch.linalg.eigh(G_row)
-                    keep = e > 1e-9 * e[-1].clamp_min(1e-30)
-                    G = k_vec[:, None] * (Z.T @ (U[:, keep] / e[keep].sqrt()[None, :]))
-                G_out = G if R is None else (R.to(dev, DTYPE64) @ G)
-                span_cache[(f, r_idx)] = (G_out, e[keep])
+                for tx in txs:
+                    k_vec = _knee(var.to(dev, DTYPE64), tx, n)
+                    if n_sub >= 0.7 * len(k_vec):
+                        Ct = Cxx if R is None else (R.to(dev, DTYPE64).T @ Cxx @ R.to(dev, DTYPE64))
+                        M_mat = k_vec[:, None] * Ct * k_vec[None, :]
+                        M_mat = 0.5 * (M_mat + M_mat.T)
+                        e, V = torch.linalg.eigh(M_mat)
+                        keep = e > 1e-9 * e[-1].clamp_min(1e-30)
+                        G = k_vec[:, None] * V[:, keep]
+                    else:
+                        X_sub = A if idx_tr is None else A[idx_tr]
+                        Z = (X_sub - X_sub.mean(0, keepdim=True)) / math.sqrt(float(len(X_sub)))
+                        Z = (Z if R is None else Z @ R.to(dev, DTYPE64)) * k_vec[None, :]
+                        G_row = 0.5 * (Z @ Z.T + (Z @ Z.T).T)
+                        e, U = torch.linalg.eigh(G_row)
+                        keep = e > 1e-9 * e[-1].clamp_min(1e-30)
+                        G = k_vec[:, None] * (Z.T @ (U[:, keep] / e[keep].sqrt()[None, :]))
+                    G_out = G if R is None else (R.to(dev, DTYPE64) @ G)
+                    span_cache[(f, r_idx, tx)] = (G_out, e[keep])
 
         # Precompute Y-side diagonal pop_knee weights
         var_y = y_space.reads[0][0].to(dev, DTYPE64)
@@ -2316,17 +2320,17 @@ class MultiRidgeCCA:
             else:
                 gy_map[cy] = ky_knee * (ey_knee + cy * ey_mean).clamp_min(1e-30).rsqrt()
 
-        # Precompute G_span^T @ Cxy once per (f, r_idx) -> each (cx, cy) SVD is just a tiny ky x ky eigh!
-        proj_xy_cache: dict[tuple[int, int], torch.Tensor] = {}
-        for (f, r_idx), (G_out, _) in span_cache.items():
-            proj_xy_cache[(f, r_idx)] = G_out.T @ C_tr[f][2]  # [rx, ky]
+        # Precompute G_span^T @ Cxy once per (f, r_idx, tx) -> each (cx, cy) SVD is just a tiny ky x ky eigh!
+        proj_xy_cache: dict[tuple[int, int, float], torch.Tensor] = {}
+        for (f, r_idx, tx), (G_out, _) in span_cache.items():
+            proj_xy_cache[(f, r_idx, tx)] = G_out.T @ C_tr[f][2]  # [rx, ky]
 
-        def _dirs(f: int, r_idx: int, cx: float, cy: float):
-            G_out, e_x = span_cache[(f, r_idx)]
+        def _dirs(f: int, r_idx: int, tx: float, cx: float, cy: float):
+            G_out, e_x = span_cache[(f, r_idx, tx)]
             tr_x = float(e_x.sum().item()) / float(kx)
             gx = (e_x + cx * tr_x).clamp_min(1e-30).rsqrt()
             gy = gy_map[cy]
-            K = gx[:, None] * proj_xy_cache[(f, r_idx)] * gy[None, :]  # [rx, ky]
+            K = gx[:, None] * proj_xy_cache[(f, r_idx, tx)] * gy[None, :]  # [rx, ky]
             Gt = 0.5 * (K.T @ K + (K.T @ K).T)  # [ky, ky] (256 x 256!)
             ev, V = torch.linalg.eigh(Gt)
             keep = ev > 1e-7 * ev[-1].clamp_min(1e-30)
@@ -2348,8 +2352,8 @@ class MultiRidgeCCA:
             s_idx = torch.randperm(len(B_strangers_sp), generator=gen_s)[:k_s]
             B_far = (B_strangers_sp[s_idx].to(dev, DTYPE64) - self.mu_b)
 
-        # Build all candidate (r_idx, cx, cy) links with exact 5-fold OOF params
-        specs = [(r_idx, cx, cy) for r_idx in reads_to_try for cx in cxs for cy in cys]
+        # Build all candidate (r_idx, tx, cx, cy) links with exact 5-fold OOF params
+        specs = [(r_idx, tx, cx, cy) for r_idx in reads_to_try for tx in txs for cx in cxs for cy in cys]
         n_cand = len(specs)
         fold_B = [(B[probe[f]] - self.mu_b) for f in range(FOLDS)]
         fold_A = [(A[probe[f]] - self.mu_a) for f in range(FOLDS)]
@@ -2364,8 +2368,8 @@ class MultiRidgeCCA:
         fold_T_far = [[] for _ in range(FOLDS)] if (self.weight_mode == "joint_nll" and B_far is not None) else None
         cand_tot_own = []
 
-        for r_idx, cx, cy in specs:
-            dirs_f = [_dirs(f, r_idx, cx, cy) for f in range(FOLDS)]
+        for r_idx, tx, cx, cy in specs:
+            dirs_f = [_dirs(f, r_idx, tx, cx, cy) for f in range(FOLDS)]
             m_min = min(P.shape[1] for P, _ in dirs_f)
             dirs_f = [(P[:, :m_min], Q[:, :m_min]) for P, Q in dirs_f]
             own = []
@@ -2460,8 +2464,12 @@ class MultiRidgeCCA:
             w_raw = v_param.detach().clamp(-20.0, 5.0).exp()
             self.oof_joint_loss = float(_joint_loss(w_raw).item())
             self.raw_w_sum = float(w_raw.sum().item())
-            # Exact simplex normalization (sum(a_k) = 1.0) guarantees zero precision over-counting!
-            a_opt = w_raw / w_raw.sum().clamp_min(1e-12) if self.simplex_weights else w_raw
+            # Upper-only clamp (<= 1.0): prevents precision over-counting while preserving natural joint-NLL
+            # temperature damping (raw_w_sum ~ 0.63-0.67) at N = 10,000+ instead of amplifying it upward!
+            if self.simplex_weights and self.raw_w_sum > 1.0:
+                a_opt = w_raw / max(self.raw_w_sum, 1e-12)
+            else:
+                a_opt = w_raw
         else:
             v_param = torch.full((n_cand,), math.log(1.0 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
             opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=60, line_search_fn="strong_wolfe")
@@ -2524,8 +2532,8 @@ class MultiRidgeCCA:
         active_weights = []
         for k in keep_idx:
             ak = float(a_opt[k].item())
-            r_idx, cx, cy = specs[k]
-            P_full, Q_full = _dirs(FOLDS, r_idx, cx, cy)
+            r_idx, tx, cx, cy = specs[k]
+            P_full, Q_full = _dirs(FOLDS, r_idx, tx, cx, cy)
             tot = cand_tot_own[k]
             r_full = _pool_decreasing(tot[2] / (tot[0].clamp_min(0.0) * tot[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()).clamp(0.0, 0.98)
             mk = min(P_full.shape[1], max(1, int((r_full > 1e-3).sum().item())))
@@ -2534,7 +2542,7 @@ class MultiRidgeCCA:
             inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
             M_tot += ak * ((Pf * (rk * inv1mr2)[None, :]) @ Qf.T)
             Ny_tot += ak * ((Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T)
-            active_weights.append({"r": int(r_idx), "cx": cx, "cy": cy, "a": round(ak, 4), "r1": round(float(rk[0].item()), 3)})
+            active_weights.append({"r": int(r_idx), "tx": ("inf" if tx == INF else tx), "cx": cx, "cy": cy, "a": round(ak, 4), "r1": round(float(rk[0].item()), 3)})
 
         Ny_tot = 0.5 * (Ny_tot + Ny_tot.T)
         self.M = M_tot.float()        # [kx, ky]
