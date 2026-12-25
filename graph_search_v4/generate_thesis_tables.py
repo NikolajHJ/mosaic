@@ -890,21 +890,32 @@ def main() -> None:
                 lines.append(f"- **`MedChem-BRICS` vs {nm_b} (`n = 12` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
         lines.append("")
 
-    # 18. Phase 20: External 7th-Superfamily Generalization (4zzn ERK2 Kinase) & 2x Budget Scaling (36EN N=216)
+    # 18. Phase 20: External 7th-Superfamily Generalization (4zzn ERK2 Kinase) & 1x->4x Budget Scaling (36EN N=108->432)
+    p20c_fp = RES / "phase20c_v414_36en_n432/phase9_v47_oracle_scaling_final.json"
     p20b_fp = RES / "phase20b_v414_36en_n216/phase9_v47_oracle_scaling_final.json"
-    if p20b_fp.exists():
-        d20b = json.loads(p20b_fp.read_text())["evaluations"]
-        by20b: dict[str, list[dict]] = defaultdict(list)
-        for r in d20b:
-            by20b[r["arm"]].append(r)
+    scale_fp = p20c_fp if p20c_fp.exists() else p20b_fp
+    if scale_fp.exists():
+        d20s = json.loads(scale_fp.read_text())["evaluations"]
+        by20s: dict[str, list[dict]] = defaultdict(list)
+        for r in d20s:
+            by20s[r["arm"]].append(r)
+        is_4x = "v414_medchem_brics_N432_1s" in by20s
+        hdr_title = (
+            "## Table 18A: Phase 20B/20C (`v4.14 MedChem-BRICS`) `1× -> 4×` Budget Scaling on Cryptic KRas Switch-II (`36EN` Seed 0, `N = 96 -> 108 -> 216 -> 324 -> 432`)"
+            if is_4x else
+            "## Table 18A: Phase 20B (`v4.14 MedChem-BRICS`) `2×` Budget Scaling on Cryptic KRas Switch-II (`36EN` Seed 0, `N = 96 -> 108 -> 216`)"
+        )
         lines.extend([
-            "## Table 18A: Phase 20B (`v4.14 MedChem-BRICS`) `2×` Budget Scaling on Cryptic KRas Switch-II (`36EN` Seed 0, `N = 96 -> 108 -> 216`)",
+            hdr_title,
             "",
             "| Budget / Reference | `BZ_std` | `BZ_MSA` (`AffP`, `AffV`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
             "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ])
-        for arm in ("crystal", "v414_medchem_brics_N96_1s", "v414_medchem_brics_N108_1s", "v414_medchem_brics_N216_1s"):
-            rs = by20b.get(arm)
+        for arm in (
+            "crystal", "v414_medchem_brics_N96_1s", "v414_medchem_brics_N108_1s",
+            "v414_medchem_brics_N216_1s", "v414_medchem_brics_N324_1s", "v414_medchem_brics_N432_1s",
+        ):
+            rs = by20s.get(arm)
             if not rs:
                 continue
             nov_s = "ref" if arm == "crystal" else f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
@@ -943,6 +954,43 @@ def main() -> None:
                 f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
                 f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
             )
+        lines.append("")
+
+    # 19. Phase 22A (v4.15): Active Multi-Oracle In-Loop Co-Folded GNINA (Zero Extra GPU Cost)
+    p22_specs = [
+        ("9o0z", RES / "phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json", RES / "phase22a_9o0z_s0_cfgnina/phase22_v415_final.json"),
+        ("36en", RES / "phase19c_v414_36en_s0/phase9_v47_oracle_scaling_final.json", RES / "phase22a_36en_s0_cfgnina/phase22_v415_final.json"),
+    ]
+    p22_present = [(t, bfp, cfp) for t, bfp, cfp in p22_specs if bfp.exists() and cfp.exists()]
+    if p22_present:
+        lines.extend([
+            "## Table 19: Phase 22A (`v4.15`) In-Loop Template-Free Co-Folded GNINA (Zero Extra GPU Seconds, Seed 0, `N = 108`)",
+            "",
+            "| Target | Arm | `BZ_MSA` (`AffP`, `AffV`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen Rigid `Vina` / `CNN` | `BZ` Co-Fold `rawCNN` / `minCNN` | `BZ↔PX` RMSD | QED / SA |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t, bfp, cfp in p22_present:
+            b_evals = json.loads(bfp.read_text())["evaluations"]
+            c_evals = json.loads(cfp.read_text())["evaluations"]
+            for lbl, rs in [
+                ("`crystal`", [r for r in c_evals if r["arm"] == "crystal"]),
+                ("`v414_medchem_brics` (`BZ+PX`)", [r for r in b_evals if r["arm"] == "v414_medchem_brics_N108_1s"]),
+                ("`v415_bz_px_cfgnina` (`BZ+PX+cfGN`)", [r for r in c_evals if r["arm"] == "v415_bz_px_cfgnina"]),
+            ]:
+                if not rs:
+                    continue
+                rc_vals = [r["bz_cofold_gnina"]["raw_cnn_score"] for r in rs if isinstance(r.get("bz_cofold_gnina"), dict) and r["bz_cofold_gnina"].get("raw_cnn_score") is not None]
+                mc_vals = [r["bz_cofold_gnina"]["min_cnn_score"] for r in rs if isinstance(r.get("bz_cofold_gnina"), dict) and r["bz_cofold_gnina"].get("min_cnn_score") is not None]
+                rm_vals = [r["cross_model_rmsd_A"]["bz_vs_px"] for r in rs if isinstance(r.get("cross_model_rmsd_A"), dict) and r["cross_model_rmsd_A"].get("bz_vs_px") is not None]
+                cf_s = f"{statistics.mean(rc_vals):.3f} / {statistics.mean(mc_vals):.3f}" if (rc_vals and mc_vals) else "–"
+                rm_s = f"`{statistics.mean(rm_vals):.2f} Å`" if rm_vals else "–"
+                lines.append(
+                    f"| `{t}` | {lbl} | {_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_aff_val'), '+.2f')}) | "
+                    f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                    f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                    f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | {cf_s} | {rm_s} | "
+                    f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} |"
+                )
         lines.append("")
 
     out_md = RES / "thesis_synthesis_tables.md"

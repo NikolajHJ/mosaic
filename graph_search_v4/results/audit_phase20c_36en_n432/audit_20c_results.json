@@ -1,0 +1,332 @@
+[
+  {
+    "key": "crystal_36en",
+    "arm": "crystal",
+    "rank": 0,
+    "smi": "Cc1cc(N)nc(-c2cc3nc(OCC4CCCN4C)nc(N(C)C)c3cc2Cl)c1C(F)(F)F",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 24.23
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 25.56
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/shared_cache/heldout_blind_hf_cache_v410/36en_mb_f030607b267046e3/model.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -10.593,
+      "raw_cnn_score": 0.9688,
+      "raw_cnn_aff": 8.394,
+      "min_vina": -11.149,
+      "min_cnn_score": 0.9558,
+      "min_cnn_aff": 8.202,
+      "min_rmsd_A": 0.638,
+      "cofold_gnina_score": 0.96191
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N216_1s_top1",
+    "arm": "v414_medchem_brics_N216_1s",
+    "rank": 1,
+    "smi": "CNC(=O)CNC(=O)c1nc2sc(-c3c(F)cccc3Cl)cc2c(=O)[nH]1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 13.19
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 15.82
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20b_v414_36en_n216/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_70b5e8324838afb2/36en_mb_70b5e8324838afb2_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -7.908,
+      "raw_cnn_score": 0.9148,
+      "raw_cnn_aff": 6.833,
+      "min_vina": -8.759,
+      "min_cnn_score": 0.8673,
+      "min_cnn_aff": 6.8,
+      "min_rmsd_A": 0.638,
+      "cofold_gnina_score": 0.80934
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N216_1s_top2",
+    "arm": "v414_medchem_brics_N216_1s",
+    "rank": 2,
+    "smi": "Cc1nc(-c2nc3sc(-c4c(F)cccc4Cl)cc3c(=O)[nH]2)co1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 23.93
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 24.93
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20b_v414_36en_n216/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_ce555273dcb366b7/36en_mb_ce555273dcb366b7_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -10.788,
+      "raw_cnn_score": 0.9316,
+      "raw_cnn_aff": 7.315,
+      "min_vina": -11.241,
+      "min_cnn_score": 0.9723,
+      "min_cnn_aff": 7.327,
+      "min_rmsd_A": 0.355,
+      "cofold_gnina_score": 0.94626
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N216_1s_top3",
+    "arm": "v414_medchem_brics_N216_1s",
+    "rank": 3,
+    "smi": "N#CC1(c2nc3sc(-c4c(F)cccc4Cl)cc3c(=O)[nH]2)CCOCC1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 15.35
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 14.3
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20b_v414_36en_n216/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_ca516aab77ae3ec0/36en_mb_ca516aab77ae3ec0_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -9.199,
+      "raw_cnn_score": 0.8814,
+      "raw_cnn_aff": 7.283,
+      "min_vina": -10.444,
+      "min_cnn_score": 0.917,
+      "min_cnn_aff": 7.205,
+      "min_rmsd_A": 0.525,
+      "cofold_gnina_score": 0.84412
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N324_1s_top1",
+    "arm": "v414_medchem_brics_N324_1s",
+    "rank": 1,
+    "smi": "CC(C)(CNC(=O)c1nc2sc(-c3c(F)cccc3Cl)cc2c(=O)[nH]1)N1CCOCC1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": false,
+        "pb_failed_checks": null,
+        "strain": 16.55
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 22.29
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_b41a34e51892a5ba/36en_mb_b41a34e51892a5ba_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -8.844,
+      "raw_cnn_score": 0.8822,
+      "raw_cnn_aff": 7.526,
+      "min_vina": -10.181,
+      "min_cnn_score": 0.9143,
+      "min_cnn_aff": 7.505,
+      "min_rmsd_A": 0.581,
+      "cofold_gnina_score": 0.8291
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N324_1s_top2",
+    "arm": "v414_medchem_brics_N324_1s",
+    "rank": 2,
+    "smi": "CCN1CCN(C(=O)c2nc3sc(-c4c(F)cccc4Cl)cc3c(=O)[nH]2)C(C(C)=O)C1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": false,
+        "pb_failed_checks": null,
+        "strain": 29.28
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 27.45
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_0c040eacd6ca1074/36en_mb_0c040eacd6ca1074_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -7.782,
+      "raw_cnn_score": 0.8892,
+      "raw_cnn_aff": 7.635,
+      "min_vina": -9.971,
+      "min_cnn_score": 0.9253,
+      "min_cnn_aff": 7.648,
+      "min_rmsd_A": 1.221,
+      "cofold_gnina_score": 0.78719
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N324_1s_top3",
+    "arm": "v414_medchem_brics_N324_1s",
+    "rank": 3,
+    "smi": "O=C(NCC(=O)C(F)F)c1nc2sc(-c3c(F)cccc3Cl)cc2c(=O)[nH]1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 39.91
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 23.71
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_54c2a631cee8f57e/36en_mb_54c2a631cee8f57e_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -8.996,
+      "raw_cnn_score": 0.7625,
+      "raw_cnn_aff": 7.165,
+      "min_vina": -9.827,
+      "min_cnn_score": 0.7684,
+      "min_cnn_aff": 7.067,
+      "min_rmsd_A": 0.396,
+      "cofold_gnina_score": 0.75795
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N432_1s_top1",
+    "arm": "v414_medchem_brics_N432_1s",
+    "rank": 1,
+    "smi": "CC(C)(CNC(=O)c1nc2sc(-c3c(F)cccc3Cl)cc2c(=O)[nH]1)N1CCOCC1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": false,
+        "pb_failed_checks": null,
+        "strain": 16.55
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 22.29
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_b41a34e51892a5ba/36en_mb_b41a34e51892a5ba_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -8.844,
+      "raw_cnn_score": 0.8822,
+      "raw_cnn_aff": 7.526,
+      "min_vina": -10.181,
+      "min_cnn_score": 0.9143,
+      "min_cnn_aff": 7.505,
+      "min_rmsd_A": 0.581,
+      "cofold_gnina_score": 0.8291
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N432_1s_top2",
+    "arm": "v414_medchem_brics_N432_1s",
+    "rank": 2,
+    "smi": "Cc1cccc(Cl)c1-c1cc2c(=O)[nH]c(C(=O)NCC(C)N3CCOCC3)nc2s1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 17.35
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 15.01
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_442b9df8b940b29c/36en_mb_442b9df8b940b29c_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -8.982,
+      "raw_cnn_score": 0.9754,
+      "raw_cnn_aff": 7.881,
+      "min_vina": -9.97,
+      "min_cnn_score": 0.9797,
+      "min_cnn_aff": 7.891,
+      "min_rmsd_A": 0.406,
+      "cofold_gnina_score": 0.89572
+    },
+    "px_cofold_gnina": null
+  },
+  {
+    "key": "36en_v414_medchem_brics_N432_1s_top3",
+    "arm": "v414_medchem_brics_N432_1s",
+    "rank": 3,
+    "smi": "CC(C)(CNC(=O)C1=Nc2sc(-c3c(F)cccc3Cl)cc2C(=O)C1)N1CCOCC1",
+    "bz_vs_px_rmsd": {},
+    "pb_details": {
+      "sd42": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 14.22
+      },
+      "sd101": {
+        "pb_pass": true,
+        "pb_failed_checks": null,
+        "strain": 13.32
+      }
+    },
+    "bz_cofold_gnina": {
+      "ok": true,
+      "struct_path": "/work3/s224177/research_v4_20261222/phase20c_v414_36en_n432/heldout_bz_msa/bz_p9_msa_s42_r3_s50_sd42/boltz_out/boltz_results_yamls/predictions/36en_mb_67b0d93410cbfe92/36en_mb_67b0d93410cbfe92_model_0.pdb",
+      "bond_order_ok": true,
+      "raw_vina": -9.291,
+      "raw_cnn_score": 0.8121,
+      "raw_cnn_aff": 7.355,
+      "min_vina": -10.119,
+      "min_cnn_score": 0.9311,
+      "min_cnn_aff": 7.301,
+      "min_rmsd_A": 0.417,
+      "cofold_gnina_score": 0.8031
+    },
+    "px_cofold_gnina": null
+  }
+]
