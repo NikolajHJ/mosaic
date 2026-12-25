@@ -442,6 +442,42 @@ def main() -> None:
                     )
         lines.append("")
 
+    # 11. Phase 16 (v4.13): Clean MedChem-BRICS & 1-GP + Pareto + bad_unsat7 Mechanistic Ablation
+    p16_files = [
+        ("36en", "S1", RES / "phase16a_v413_36en/phase9_v47_oracle_scaling_final.json"),
+        ("21er", "S0", RES / "phase16b_v413_21er/phase9_v47_oracle_scaling_final.json"),
+        ("9o0z", "S1", RES / "phase16c_v413_9o0z/phase9_v47_oracle_scaling_final.json"),
+        ("9tht", "S0", RES / "phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g16_rows = []
+    for t, sd, fp in p16_files:
+        if fp.exists():
+            by_a: dict[str, list[dict]] = defaultdict(list)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"].endswith("_N108_1s"):
+                    by_a[r["arm"]].append(r)
+            for arm in ("v413_medchem_brics_N108_1s", "v413_1gp_clean_N108_1s"):
+                if arm in by_a:
+                    g16_rows.append((t, sd, arm, by_a[arm]))
+    if g16_rows:
+        lines.extend([
+            "## Table 11: Phase 16 (`v4.13`) Clean `MedChem-BRICS` (Safe R-Groups, `0` Ring/Bond Edits) & `1-GP + Pareto + bad_unsat7` (`216` Dual-MSA Co-Folds)",
+            "",
+            "| Target | Anchor Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t, sd, arm, rs in g16_rows:
+            nov_s = f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+            lines.append(
+                f"| `{t}` | {sd} | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+            )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

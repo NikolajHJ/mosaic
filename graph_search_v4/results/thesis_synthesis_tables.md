@@ -239,3 +239,10 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `21er` | 1 | `v410_1gp_dual_N108_1s` | 0.750 | 0.804 (0.721, 0.99) | 0.561 (0.93, 1.00) | 0.83 | 6.4 | -8.69 / 0.880 | 0.77 / 2.30 | 100% |
 | `21er` | 0 | `v411_pareto_brics_N108_1s (S0 ref)` | 0.628 | 0.693 (0.656, 0.98) | 0.681 (0.98, 1.00) | 1.00 | 9.7 | -7.02 / 0.833 | 0.86 / 2.27 | 67% |
 | `21er` | 1 | `v412_brics_1gp_N108_1s` | 0.782 | 0.841 (0.771, 1.00) | 0.686 (0.98, 1.00) | 1.00 | 11.7 | -8.52 / 0.860 | 0.76 / 2.79 | 100% |
+
+## Table 11: Phase 16 (`v4.13`) Clean `MedChem-BRICS` (Safe R-Groups, `0` Ring/Bond Edits) & `1-GP + Pareto + bad_unsat7` (`216` Dual-MSA Co-Folds)
+
+| Target | Anchor Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `36en` | S1 | `v413_medchem_brics_N108_1s` | 0.476 | 0.488 (0.267, 0.98) | 0.269 (0.65, 1.00) | 0.83 | 16.2 | -8.51 / 0.478 | 0.64 / 2.11 | 100% |
+| `36en` | S1 | `v413_1gp_clean_N108_1s` | 0.358 | 0.667 (0.333, 0.99) | 0.481 (0.85, 1.00) | 0.83 | 35.2 | -7.92 / 0.573 | 0.67 / 3.05 | 100% |
