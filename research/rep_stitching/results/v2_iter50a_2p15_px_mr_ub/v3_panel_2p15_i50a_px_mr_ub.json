@@ -1,0 +1,122 @@
+[
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_01_MultiRidge_JointNLL_CenteredCG_Cal",
+    "rank": 1,
+    "smiles": "CC(c1ncccc1C(F)(F)F)N1CCOCC1CCc1ccccc1",
+    "J_px": 5.402900000000001,
+    "active_px_ipsae": 0.7361,
+    "active_px_plddt": 0.9244,
+    "qed": 0.781,
+    "sa": 3.29,
+    "mw": 364.4
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_01_MultiRidge_JointNLL_CenteredCG_Cal",
+    "rank": 2,
+    "smiles": "CC(C)C1CNCCN1C(C)COc1ccccc1C(F)(F)F",
+    "J_px": 5.16545,
+    "active_px_ipsae": 0.7292,
+    "active_px_plddt": 0.8849,
+    "qed": 0.895,
+    "sa": 3.32,
+    "mw": 330.4
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_01_MultiRidge_JointNLL_CenteredCG_Cal",
+    "rank": 3,
+    "smiles": "CC(c1nccc2ccccc12)N1CCOCCC1C(F)(F)F",
+    "J_px": 5.065250000000001,
+    "active_px_ipsae": 0.6816,
+    "active_px_plddt": 0.8779,
+    "qed": 0.836,
+    "sa": 3.44,
+    "mw": 324.3
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_01_MultiRidge_JointNLL_CenteredCG_Cal",
+    "rank": 4,
+    "smiles": "CC(N1CCOC(Cc2ccccc2)C1)N1CCC1c1ccccc1",
+    "J_px": 5.03875,
+    "active_px_ipsae": 0.6238,
+    "active_px_plddt": 0.8687,
+    "qed": 0.827,
+    "sa": 3.36,
+    "mw": 336.5
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_01_MultiRidge_JointNLL_CenteredCG_Cal",
+    "rank": 5,
+    "smiles": "CC(c1cnc2ccccc2c1)N1CCOCC1C(F)(F)F",
+    "J_px": 5.01145,
+    "active_px_ipsae": 0.7197,
+    "active_px_plddt": 0.8695,
+    "qed": 0.848,
+    "sa": 3.34,
+    "mw": 310.3
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_02_MultiRidge_JointNLL_UnifiedBayes",
+    "rank": 1,
+    "smiles": "CC(CN1CCNCC1C(F)(F)F)Oc1nccc2ccccc12",
+    "J_px": 5.257149999999999,
+    "active_px_ipsae": 0.7705,
+    "active_px_plddt": 0.8891,
+    "qed": 0.929,
+    "sa": 3.49,
+    "mw": 339.4
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_02_MultiRidge_JointNLL_UnifiedBayes",
+    "rank": 2,
+    "smiles": "CC(COc1ncnc2ccccc12)CN1CCNCC1C(F)(F)F",
+    "J_px": 5.147600000000001,
+    "active_px_ipsae": 0.7212,
+    "active_px_plddt": 0.8808,
+    "qed": 0.894,
+    "sa": 3.51,
+    "mw": 354.4
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_02_MultiRidge_JointNLL_UnifiedBayes",
+    "rank": 3,
+    "smiles": "CC(C)c1c(N2CCOC(c3ccccc3)C2Cc2cccnc2)ncnc1C(F)(F)F",
+    "J_px": 5.119549999999999,
+    "active_px_ipsae": 0.7639,
+    "active_px_plddt": 0.8863,
+    "qed": 0.543,
+    "sa": 3.66,
+    "mw": 442.5
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_02_MultiRidge_JointNLL_UnifiedBayes",
+    "rank": 4,
+    "smiles": "CC(C)c1c(C#N)ncnc1N1CCOc2ccccc2C1c1ccccc1",
+    "J_px": 5.0693,
+    "active_px_ipsae": 0.6946,
+    "active_px_plddt": 0.8788,
+    "qed": 0.681,
+    "sa": 3.11,
+    "mw": 370.5
+  },
+  {
+    "target": "2P15",
+    "arm": "I50A_2P15_PX_02_MultiRidge_JointNLL_UnifiedBayes",
+    "rank": 5,
+    "smiles": "CC(C)c1c(C#N)ncn1N1CCOc2ccccc2C1c1ccccc1",
+    "J_px": 5.0493,
+    "active_px_ipsae": 0.7027,
+    "active_px_plddt": 0.897,
+    "qed": 0.71,
+    "sa": 3.33,
+    "mw": 358.4
+  }
+]
