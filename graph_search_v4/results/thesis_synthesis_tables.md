@@ -376,3 +376,11 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `v412_brics_1gp_N108_1s` | 5 (15) | 93.3% | 0.482 | **46.7%** | 0.611 | 0.113 | 0.27 | 0 / 0 |
 | `v413_1gp_clean_N108_1s` | 4 (12) | 100.0% | 0.385 | **83.3%** | 0.510 | 0.128 | 0.25 | 0 / 0 |
 | `v413_medchem_brics_N108_1s` | 10 (30) | 100.0% | 0.379 | **90.0%** | 0.516 | 0.124 | 0.37 | 0 / 0 |
+
+## Table 17: Phase 19 (`v4.14`) Adaptive Cold-Start Exploration & Hygiene Ablation (`216` Dual-MSA Co-Folds)
+
+| Target | Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |
+|---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `36en` | S2 | `v414_medchem_brics_N108_1s` | 0.307 | 0.329 (0.169, 0.99) | 0.314 (0.81, 1.00) | 0.67 | 26.1 | -9.95 / 0.761 | 0.76 / 2.55 | 100% |
+| `36en` | S2 | `v414_1gp_clean_N108_1s` | 0.362 | 0.261 (0.161, 0.42) | 0.263 (0.64, 1.00) | 0.33 | 24.9 | -9.80 / 0.352 | 0.70 / 3.25 | 100% |
+| `36en` | S0 | `v414_medchem_brics_N108_1s` | 0.372 | 0.451 (0.370, 0.72) | 0.441 (0.89, 1.00) | 0.83 | 13.5 | -10.14 / 0.509 | 0.64 / 2.66 | 67% |

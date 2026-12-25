@@ -786,6 +786,110 @@ def main() -> None:
             )
         lines.append("")
 
+    # 17. Phase 19 (v4.14): Adaptive Cold-Start & Full 12/12 MedChem-BRICS Matrix
+    p19_specs = [
+        ("36en", "S2", RES / "phase19a_v414_36en_s2/phase9_v47_oracle_scaling_final.json"),
+        ("9tht", "S1", RES / "phase19b_v414_9tht_s1/phase9_v47_oracle_scaling_final.json"),
+        ("36en", "S0", RES / "phase19c_v414_36en_s0/phase9_v47_oracle_scaling_final.json"),
+        ("9o0z", "S0", RES / "phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json"),
+        ("21er", "S1", RES / "phase19e_v414_21er_s1/phase9_v47_oracle_scaling_final.json"),
+    ]
+    g19_rows = []
+    g19_map: dict[tuple[int, str], list[dict]] = {}
+    for t, sd_lbl, fp in p19_specs:
+        if fp.exists():
+            sd_int = int(sd_lbl[1:])
+            by_a: dict[str, list[dict]] = defaultdict(list)
+            for r in json.loads(fp.read_text())["evaluations"]:
+                if r["arm"].endswith("_N108_1s"):
+                    by_a[r["arm"]].append(r)
+            for arm in ("v414_medchem_brics_N108_1s", "v414_1gp_clean_N108_1s"):
+                if arm in by_a:
+                    g19_rows.append((t, sd_lbl, arm, by_a[arm]))
+            if "v414_medchem_brics_N108_1s" in by_a:
+                g19_map[(sd_int, t)] = by_a["v414_medchem_brics_N108_1s"]
+    if g19_rows:
+        lines.extend([
+            "## Table 17: Phase 19 (`v4.14`) Adaptive Cold-Start Exploration & Hygiene Ablation (`216` Dual-MSA Co-Folds)",
+            "",
+            "| Target | Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`pxC`, `inP`) | `PB75` | `MMFF94 ΔE` | Unseen `Vina` / `CNN` | QED / SA | Novel |",
+            "|---|:---:|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t, sd_lbl, arm, rs in g19_rows:
+            nov_s = f"{100.0 * sum(1 for x in rs if x.get('novel_vs_zinc')) / len(rs):.0f}%"
+            lines.append(
+                f"| `{t}` | {sd_lbl} | `{arm}` | {_fmt(_mean(rs, 'blind_ipsae'))} | "
+                f"{_fmt(_mean(rs, 'msa_bz_ipsae'))} ({_fmt(_mean(rs, 'msa_bz_aff_prob'))}, {_fmt(_mean(rs, 'msa_bz_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'px_msa_pkt_ipsae'))} ({_fmt(_mean(rs, 'px_msa_contact_prob'), '.2f')}, {_fmt(_mean(rs, 'px_msa_in_pkt'), '.2f')}) | "
+                f"{_fmt(_mean(rs, 'msa_bz_pb'), '.2f')} | {_fmt(_mean(rs, 'msa_bz_mmff_strain'), '.1f')} | "
+                f"{_fmt(_mean(rs, 'vina_2s_mean'), '+.2f')} / {_fmt(_mean(rs, 'cnn_score_2s'))} | "
+                f"{_fmt(_mean(rs, 'qed'), '.2f')} / {_fmt(_mean(rs, 'ertl_sa'), '.2f')} | {nov_s} |"
+            )
+        # Check if full 12/12 MedChem-BRICS matrix (v4.13/v4.14) is complete across (S0,S1,S2) x (36en,9o0z,21er,9tht)
+        mc_map: dict[tuple[int, str], list[dict]] = {}
+        for t, sd_lbl, fp in p16_files:
+            if fp.exists():
+                sd_int = int(sd_lbl[1:])
+                rs = [r for r in json.loads(fp.read_text())["evaluations"] if r["arm"] == "v413_medchem_brics_N108_1s"]
+                if rs:
+                    mc_map[(sd_int, t)] = rs
+        for t in avail_s2:
+            rs = g17.get((t, "v413_medchem_brics_N108_1s"), [])
+            if rs:
+                mc_map[(2, t)] = rs
+        # Upgrade any (seed, target) where v4.14 ran (19A upgrades 36en S2; 19B-E fill 9tht S1, 36en S0, 9o0z S0, 21er S1)
+        for k19, rs19 in g19_map.items():
+            mc_map[k19] = rs19
+        pairs12 = [(sd, t) for sd in (0, 1, 2) for t in ("36en", "9o0z", "21er", "9tht")]
+        if all(p in mc_map for p in pairs12) and len(avail_s2) == 4 and len(avail_s1) == 4:
+            def _w12(xs: list[float], ys: list[float]) -> tuple[float, int, int]:
+                diffs = [x - y for x, y in zip(xs, ys) if abs(x - y) > 1e-9]
+                n = len(diffs)
+                if n == 0:
+                    return 1.0, 0, 0
+                order = sorted(range(n), key=lambda i: abs(diffs[i]))
+                ranks = [0.0] * n
+                for rk, idx in enumerate(order, 1):
+                    ranks[idx] = float(rk)
+                w_obs = sum(ranks[i] for i in range(n) if diffs[i] > 0)
+                w_min = min(w_obs, n * (n + 1) / 2.0 - w_obs)
+                cnt = sum(
+                    1 for mask in range(1 << n)
+                    if min(s := sum(ranks[i] for i in range(n) if (mask >> i) & 1), n * (n + 1) / 2.0 - s) <= w_min + 1e-9
+                )
+                return cnt / (1 << n), sum(1 for d in diffs if d > 0), n
+
+            mc_vals = {k: [_mean(mc_map[(sd, t)], k) for sd, t in pairs12] for k in (
+                "blind_ipsae", "msa_bz_ipsae", "msa_bz_aff_prob", "px_msa_pkt_ipsae",
+                "msa_bz_pb", "msa_bz_mmff_strain", "vina_2s_mean", "cnn_score_2s", "qed", "ertl_sa"
+            )}
+            lines.extend([
+                "",
+                "### Table 17B: Complete `n = 12` (`4 Targets × 3 Seeds`) `MedChem-BRICS` (`v4.13/v4.14`) Exact Paired Wilcoxon vs All Baselines",
+                "",
+                "| Paradigm (`n = 12`) | `BZ_std` | `BZ_MSA` | `AffP` | `PX_MSA` | `PB75` | `MMFF94 ΔE` | Unseen `Vina` | Unseen `CNN` | `QED` | `SA` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+                f"| **`MedChem-BRICS` (`v4.13/v4.14`)** | {statistics.mean(mc_vals['blind_ipsae']):.3f} | **{statistics.mean(mc_vals['msa_bz_ipsae']):.3f}** | "
+                f"**{statistics.mean(mc_vals['msa_bz_aff_prob']):.3f}** | **{statistics.mean(mc_vals['px_msa_pkt_ipsae']):.3f}** | "
+                f"**{statistics.mean(mc_vals['msa_bz_pb']):.2f}** | **{statistics.mean(mc_vals['msa_bz_mmff_strain']):.1f}** | "
+                f"**{statistics.mean(mc_vals['vina_2s_mean']):+.2f}** | **{statistics.mean(mc_vals['cnn_score_2s']):.3f}** | "
+                f"{statistics.mean(mc_vals['qed']):.2f} | **{statistics.mean(mc_vals['ertl_sa']):.2f}** |",
+                "",
+            ])
+            for nm_b, b_k, keys in [
+                ("`MolPAL-GP`", "molpal_dual_v410_N108_1s", [("BZ_MSA", "msa_bz_ipsae", True), ("AffP", "msa_bz_aff_prob", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("Vina", "vina_2s_mean", False)]),
+                ("`Graph-GA`", "ga_dual_v410_N108_1s", [("BZ_MSA", "msa_bz_ipsae", True), ("AffP", "msa_bz_aff_prob", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("CNN", "cnn_score_2s", True), ("Ertl SA", "ertl_sa", False), ("MMFF94 ΔE", "msa_bz_mmff_strain", False)]),
+                ("`v410_1gp_dual`", "v410_1gp_dual_N108_1s", [("BZ_MSA", "msa_bz_ipsae", True), ("PX_MSA", "px_msa_pkt_ipsae", True), ("Vina", "vina_2s_mean", False), ("Ertl SA", "ertl_sa", False), ("MMFF94 ΔE", "msa_bz_mmff_strain", False)]),
+            ]:
+                parts = []
+                for klbl, k, hb in keys:
+                    p, wp, n = _w12(mc_vals[k], fam12[b_k][k])
+                    dlt = statistics.mean(mc_vals[k]) - statistics.mean(fam12[b_k][k])
+                    wins = wp if hb else (n - wp)
+                    parts.append(f"{klbl} `{dlt:+.3f}` (`{wins}/{n}`, `p = {p:.4f}`)")
+                lines.append(f"- **`MedChem-BRICS` vs {nm_b} (`n = 12` exact two-sided Wilcoxon):** " + "; ".join(parts) + ".")
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

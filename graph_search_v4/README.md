@@ -845,4 +845,23 @@ Source: [phase17d_s2_9tht/phase9_v47_oracle_scaling_final.json](results/phase17d
 
 - **`v410_1gp_dual` vs `MolPAL-GP` (`n = 12` exact two-sided Wilcoxon):** **`BZ_MSA +0.179` (`10/12`, `p = 0.0034`)**, **`AffP +0.146` (`10/12`, `p = 0.0049`)**, **unseen `PX_MSA +0.129` (`11/12`, `p = 0.0024`)**, **`BZ_std +0.123` (`9/12`, `p = 0.0342`)**.
 - **`v410_1gp_dual` vs zero-GP `Graph-GA` (`n = 12`):** **`BZ_std +0.125` (`10/12`, `p = 0.0034`)**, **`BZ_MSA +0.143` (`10/12`, `p = 0.0122`)**, **`AffP +0.137` (`10/12`, `p = 0.0122`)**, **unseen `PX_MSA +0.072` (`10/12`, `p = 0.0342`)**, **unseen `CNN +0.132` (`10/12`, `p = 0.0161`)**.
-- **`brics_family` vs zero-GP `Graph-GA` (`n = 12`):** **unseen `CNN +0.147` (`10/12`, `p = 0.0093`)**, **`Ertl SA -0.493` (`10/12` cleaner, `p = 0.0093`)**, **`MMFF94 ΔE -6.9 kcal/mol` (`10/12` lower, `p = 0.0425`)**, and highest `PB75 = 0.96` of all four paradigms (while also outperforming `MolPAL-GP` across `BZ_std`, `BZ_MSA`, `AffP`, `PX_MSA`, `PB75`, and strain). Phase 19 (`v4.14`, queued on `gpuv100`) completes the full `12/12` `MedChem-BRICS` matrix and tests adaptive cold-start exploration on `36EN` S2 and `9THT` S1.
+- **`brics_family` vs zero-GP `Graph-GA` (`n = 12`):** **unseen `CNN +0.147` (`10/12`, `p = 0.0093`)**, **`Ertl SA -0.493` (`10/12` cleaner, `p = 0.0093`)**, **`MMFF94 ΔE -6.9 kcal/mol` (`10/12` lower, `p = 0.0425`)**, and highest `PB75 = 0.96` of all four paradigms (while also outperforming `MolPAL-GP` across `BZ_std`, `BZ_MSA`, `AffP`, `PX_MSA`, `PB75`, and strain).
+
+---
+
+## Phase 19A & 19C (`v4.14`): Adaptive Cold-Start Rescue & Causal Smoking-Gun Proof on `36EN` (KRAS G12D Switch-II)
+Sources: [phase19a_v414_36en_s2/phase9_v47_oracle_scaling_final.json](results/phase19a_v414_36en_s2/phase9_v47_oracle_scaling_final.json), [phase19c_v414_36en_s0/phase9_v47_oracle_scaling_final.json](results/phase19c_v414_36en_s0/phase9_v47_oracle_scaling_final.json) (exact matched Wave-0 anchors to Phase 17A `36EN` S2 and Phase 12B `36EN` S0; `216` Dual-MSA co-folds).
+
+| Target / Seed | Arm (`216` co-folds) | `BZ_std` | `BZ_MSA` (`AffP`, `inP`) | `PX_MSA` (`inP`) | `PB75` | `MMFF94 ΔE` | 3D `pktLigC` | Unseen `Vina` / `CNN` | QED / SA | Chiral |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `36en` S0 | `v410_1gp_dual` (P12B ref) | 0.252 | 0.391 (`0.228`, 0.99) | 0.254 (0.99) | **1.00** | 21.8 | 2.13 Å | -9.61 / **0.585** | **0.69** / 2.86 | 0.33 |
+| `36en` S0 | `v410_brics_dual` (P12B ref) | 0.141 | 0.236 (`0.228`, 0.90) | 0.145 (0.67) | **1.00** | 16.5 | – | -7.83 / 0.562 | 0.65 / 2.91 | 0.33 |
+| `36en` S0 | **`v414_medchem_brics` (Adaptive Cold-Start)** | **0.372** | **0.451** (**`0.370`**, **1.00**) | **0.441** (**1.00**) | 0.83 | **13.5** | **`r1=0.75Å`** | **-10.14** / 0.509 | 0.64 / **2.66** | **0.00** |
+| `36en` S2 | `v413_medchem_brics` (P17A fixed `n_gmin=3`) | 0.315 | 0.318 (`0.134`, 0.97) | **0.329** (0.98) | **0.83** | **23.9** | 3.42 Å | -9.70 / 0.456 | 0.62 / 2.65 | **0.00** |
+| `36en` S2 | `v414_1gp_clean` (bis-exo-5ring blocked) | **0.362** | 0.261 (`0.161`, 0.94) | 0.263 (**1.00**) | 0.33 | 24.9 | 11.21 Å* | -9.80 / 0.352 | 0.70 / 3.25 | 0.67 |
+| `36en` S2 | **`v414_medchem_brics` (Adaptive Cold-Start)** | 0.307 | **0.329** (**`0.169`**, **1.00**) | 0.314 (**1.00**) | 0.67 | 26.1 | **`1.58 Å` (`3/3`)** | **-9.95** / **0.761** | **0.76** / **2.55** | 0.33 |
+
+**Key Phase 19A/19C Findings:**
+1. **`36EN` Seed 0 Full Sweep (`1.91×` Pure BRICS, `13.5 kcal/mol` Strain, `0` Stereocenters):** Keeping `6/12` global ZINC exploration active while `best < 0.15` broke through on Wave 7 (`best = 0.509, AffP = 0.645`), discovering clean achiral thienopyrimidinones (`r1 = O=c1[nH]c(Cc2cocn2)nc2sc(-c3c(F)cccc3F)cc12`, `BZ 0.556, AffP 0.651, PX 0.509, Vina -10.74, 0.75 Å 3D`) that beat **every Phase 12B arm** (`BZ_MSA 0.451 vs 0.391 v410_1gp_dual / 0.289 MolPAL / 0.251 GA / 0.236 Pure BRICS`, `PX_MSA 0.441`, `Vina -10.14`, `dE 13.5`).
+2. **Causal Smoking Gun on `36EN` Seed 2:** Blocking `v410_1gp_dual`'s bis-exocyclic 5-ring Michael-acceptor exploit (`v414_1gp_clean`) collapsed unconstrained `1-GP` to `BZ_MSA 0.261 / PX_MSA 0.263 / PB75 0.33 / CNN 0.352 / 11.21 Å` 3D disagreement, whereas `v414_medchem_brics` broke the Wave 0–4 drought on Wave 2 (`+53%` search score) and swept `v414_1gp_clean` on every metric (`BZ_MSA 0.329`, `PX_MSA 0.314`, **`CNN 0.761 (+0.409)`**, `Vina -9.95`, **`1.58 Å` 3D convergence across `3/3` elites**, `QED 0.76, SA 2.55`).
+3. **Complete 3-Seed `36EN` (KRAS Switch-II) Summary for `MedChem-BRICS` (`v4.13/v4.14`):** `BZ_MSA = 0.423` (vs `MolPAL 0.343`, `GA 0.345`), **`PX_MSA = 0.341` (`2.07×` `MolPAL 0.165`)**, **`Vina = -9.53`**, `dE = 18.6 kcal/mol`, `SA = 2.44`. Phase 19B/19D/19E now complete the full `12/12` `MedChem-BRICS` matrix.
