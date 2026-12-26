@@ -490,13 +490,14 @@ def score_openfold3_batch(
         q_json.write_text(json.dumps({"seeds": [int(seed)], "queries": queries}, indent=2))
 
         sm = _detect_gpu_sm()
-        # V100 (sm_70): fp16 overflows AF3 attention -> NaN coords; use OpenFold3's default 32-true + no Triton!
+        # V100 (sm_70): fp16 overflows AF3 attention -> NaN coords; use OpenFold3's default 32-true.
+        # On Ampere/Ada (sm>=80), use bf16-mixed for speed, but keep use_triton_triangle_kernels=false
+        # because PyTorch 2.7.1 / Triton 3.3 raises CompilationError inside OF3's legacy _attn_fwd_inner kernel.
         if sm >= 80:
             precision = os.environ.get("V4_OF3_PRECISION", "bf16-mixed")
-            use_triton = True
         else:
             precision = os.environ.get("V4_OF3_PRECISION", "32-true")
-            use_triton = False
+        use_triton = False
 
         runner_yml = work_dir / "runner.yml"
         runner_yml.write_text(
