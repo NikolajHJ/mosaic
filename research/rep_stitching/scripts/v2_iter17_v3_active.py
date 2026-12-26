@@ -2022,6 +2022,71 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
+        if dm == "euclid_energy_hybrid":
+            # 100% geometry-free, sphere-free, bank-free, training-free Exact-Energy Conditional-Gaussian Hybrid:
+            # Fixes V5B's sqrt(d) anisotropic overshoot by clamping y_mean to the exact explained-signal energy
+            # sqrt(tr(I - Sigma_res)) and upper-clamping unmapped global samples to the exact target RMS radius
+            # sqrt(tr(Sigma_Z)) around mu_Z (upper-only: never stretches interior Gaussian vectors outward).
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior", "zeroshot_prior"), f"{dm} requires a CCA bridge"
+            mu_y = self.mu_coati.float().reshape(1, -1).to(Z_anc_r.device)
+            rms_z = math.sqrt(max(float(torch.trace(self.Sigma_coati).item()), 1e-12))
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            # 1) Local Euclidean delta blocks (identical to local_delta)
+            dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+            rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+            dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+            vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+            Z_l0 = Z_anc_r + (0.55 * z_step_scale) * dZ_step
+            Z_l1 = Z_anc_r + (1.05 * z_step_scale) * dZ_step
+            # 2) Exact-energy upper-clamped conditional-Gaussian global blocks
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj, X_q, X_sl_q = self.mr_stacked, self.u_to_xspace(U_opt), self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj, X_q = self.mrcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "knee_cca":
+                kcca_obj, X_q = self.kcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "zeroshot_prior":
+                kcca_obj, X_q = self.mr_zeroshot, self._u_to_slig_space(U_opt)
+            else:
+                kcca_obj, X_q = self.pooled_cca, self._u_to_slig_space(U_opt)
+            y_mean = (kcca_obj.predict_y_space(X_q, X_sl_q, mode="mean") if X_sl_q is not None else kcca_obj.predict_y_space(X_q, mode="mean")).float()
+            L_res = kcca_obj.L_res_y.to(y_mean.device)
+            ky_eff = float(max(y_mean.shape[1], 1))
+            tr_res = float((L_res * L_res).sum().item())
+            tr_sig = max(ky_eff - tr_res, 1.0)
+            r_sig = y_mean.norm(dim=1, keepdim=True) / math.sqrt(tr_sig)
+            sig_cap = float(self.cfg.get("sig_cap", 1.05))
+            y_clamped = y_mean * (sig_cap / r_sig.clamp_min(1e-6)).clamp(max=1.0)
+            cg_beta = float(self.cfg.get("cg_beta", 0.65))
+            z_cap = float(self.cfg.get("z_cap", 1.05))
+            Z_g0_raw = kcca_obj.y_space.unmap_single_view(y_clamped + cg_beta * (torch.randn_like(y_clamped) @ L_res)).float()
+            Z_g1_raw = kcca_obj.y_space.unmap_single_view(y_clamped + cg_beta * (torch.randn_like(y_clamped) @ L_res)).float() + 0.30 * (dZ_chem_raw.float() @ P_act)
+            def _upper_energy_clamp(Zg: torch.Tensor) -> torch.Tensor:
+                dz = Zg - mu_y
+                rz = dz.norm(dim=1, keepdim=True) / max(rms_z, 1e-6)
+                return mu_y + dz * (z_cap / rz.clamp_min(1e-6)).clamp(max=1.0)
+            Z_g0 = _upper_energy_clamp(Z_g0_raw)
+            Z_g1 = _upper_energy_clamp(Z_g1_raw)
+            Z_props = _combine_blocks([Z_l0, Z_l1, Z_g0, Z_g1])
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_fold.norm(dim=1).mean().item()), 3),
+                "sig_r_raw": round(float(r_sig.mean().item()), 3),
+                "rel_norm_g_raw": round(float((Z_g0_raw - mu_y).norm(dim=1).mean().item() / max(rms_z, 1e-6)), 3),
+                "rel_norm_g": round(float((Z_g0 - mu_y).norm(dim=1).mean().item() / max(rms_z, 1e-6)), 3),
+                "euclid_energy_hybrid": True,
+                "bank_free": True,
+            }
+
         if dm in ("local_delta", "local_delta_magpres"):
             dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
