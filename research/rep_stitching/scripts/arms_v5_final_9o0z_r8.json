@@ -1,0 +1,30 @@
+[
+  {
+    "arm_name": "StitchV5_Final_DualBzPx1L_R8",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "cond_nll",
+    "simplex_weights": false,
+    "adaptive_rcap": true,
+    "use_tx_knee": true,
+    "use_near": false,
+    "view_mode": "dual_ml3_px",
+    "layers": [21, 42, 63],
+    "n_anchors": 1500,
+    "decode_mode": "local_delta",
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "use_dual_active": true,
+    "medchem_mode": "clean",
+    "vdw_scale": 0.75,
+    "diverse_top5": true,
+    "rounds": 8,
+    "snapshot_rounds": [5],
+    "y_damping": "sample",
+    "y_least": 1e-12,
+    "use_full_bank": true,
+    "cov_noise": true,
+    "interleave_props": true
+  }
+]

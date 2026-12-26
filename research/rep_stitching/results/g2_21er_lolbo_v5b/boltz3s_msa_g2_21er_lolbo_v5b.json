@@ -1,0 +1,308 @@
+{
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "summary": {
+    "21er": {
+      "V5B_FreeMR_CondNLL_MahalHybrid": {
+        "n": 5,
+        "ipsae_3s": 0.7777,
+        "ipsae_seed_sd": 0.0097,
+        "aff_prob_3s": 0.6031,
+        "aff_val_3s": -0.5578,
+        "pkt_jacc_3s": 0.5792,
+        "geom_pass_3s_pct": 100.0
+      }
+    }
+  },
+  "rows": [
+    {
+      "ok": true,
+      "smiles": "CCCC1c2ccccc2C(=O)C1NC(=O)c1cccc(O)c1C(=O)O",
+      "ipsae": 0.867,
+      "pkt_ipsae": 0.8146,
+      "pkt_occ": 0.875,
+      "iptm": 0.9884,
+      "aff_prob": 0.7347,
+      "aff_val": -0.9132,
+      "g3": true,
+      "g3_75": true,
+      "qed": 0.767,
+      "sa": 3.29,
+      "mw": 353.4,
+      "J": -1.108824877401482,
+      "round": 5,
+      "target": "21er",
+      "arm": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "role": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "name": "21er_V5B_FreeMR_CondNLL_MahalHybrid_top1",
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.8553,
+          "iptm": 0.9879,
+          "aff_prob": 0.737,
+          "aff_val": -0.8259,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.8646,
+          "iptm": 0.9883,
+          "aff_prob": 0.7328,
+          "aff_val": -0.8031,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.8672,
+          "iptm": 0.9886,
+          "aff_prob": 0.731,
+          "aff_val": -0.8007,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.8624,
+      "ipsae_3s_sd": 0.0063,
+      "aff_prob_3s_mean": 0.7336,
+      "aff_val_3s_mean": -0.8099,
+      "pkt_jacc_3s_mean": 0.5,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "ok": true,
+      "smiles": "CCCC1c2ccccc2C(=O)C1NC(=O)c1ccc(O)c(Cl)c1",
+      "ipsae": 0.7863,
+      "pkt_ipsae": 0.7638,
+      "pkt_occ": 0.8235,
+      "iptm": 0.9842,
+      "aff_prob": 0.7068,
+      "aff_val": -0.6643,
+      "g3": true,
+      "g3_75": true,
+      "qed": 0.884,
+      "sa": 3.15,
+      "mw": 343.8,
+      "J": -1.2541525470547576,
+      "round": 4,
+      "target": "21er",
+      "arm": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "role": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "name": "21er_V5B_FreeMR_CondNLL_MahalHybrid_top2",
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.7839,
+          "iptm": 0.9819,
+          "aff_prob": 0.6875,
+          "aff_val": -0.7095,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.7333
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.7948,
+          "iptm": 0.9849,
+          "aff_prob": 0.6969,
+          "aff_val": -0.6165,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6667
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.789,
+          "iptm": 0.9848,
+          "aff_prob": 0.6895,
+          "aff_val": -0.7325,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6667
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.7892,
+      "ipsae_3s_sd": 0.0055,
+      "aff_prob_3s_mean": 0.6913,
+      "aff_val_3s_mean": -0.6862,
+      "pkt_jacc_3s_mean": 0.6889,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "ok": true,
+      "smiles": "CCCC1C(=O)NN(C(=O)c2ccc(Cl)c(Cl)c2)c2ccccc21",
+      "ipsae": 0.8495,
+      "pkt_ipsae": 0.7802,
+      "pkt_occ": 0.75,
+      "iptm": 0.9825,
+      "aff_prob": 0.4278,
+      "aff_val": -0.47,
+      "g3": true,
+      "g3_75": true,
+      "qed": 0.869,
+      "sa": 3.02,
+      "mw": 363.2,
+      "J": -1.831254613793334,
+      "round": 2,
+      "target": "21er",
+      "arm": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "role": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "name": "21er_V5B_FreeMR_CondNLL_MahalHybrid_top3",
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.8259,
+          "iptm": 0.9815,
+          "aff_prob": 0.4164,
+          "aff_val": -0.3692,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.8444,
+          "iptm": 0.9835,
+          "aff_prob": 0.4213,
+          "aff_val": -0.4413,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5882
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.8143,
+          "iptm": 0.9801,
+          "aff_prob": 0.4293,
+          "aff_val": -0.3253,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5294
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.8282,
+      "ipsae_3s_sd": 0.0152,
+      "aff_prob_3s_mean": 0.4223,
+      "aff_val_3s_mean": -0.3786,
+      "pkt_jacc_3s_mean": 0.5392,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "ok": true,
+      "smiles": "CCCC(Nc1ccccc1NC(=O)c1ccc(Cl)c(O)c1)C(=O)O",
+      "ipsae": 0.644,
+      "pkt_ipsae": 0.5617,
+      "pkt_occ": 0.7333,
+      "iptm": 0.9511,
+      "aff_prob": 0.5772,
+      "aff_val": -1.009,
+      "g3": true,
+      "g3_75": true,
+      "qed": 0.597,
+      "sa": 2.53,
+      "mw": 362.8,
+      "J": -1.8776154093062047,
+      "round": 3,
+      "target": "21er",
+      "arm": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "role": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "name": "21er_V5B_FreeMR_CondNLL_MahalHybrid_top4",
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.6445,
+          "iptm": 0.9505,
+          "aff_prob": 0.5323,
+          "aff_val": -0.8746,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.5
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.6616,
+          "iptm": 0.9541,
+          "aff_prob": 0.5699,
+          "aff_val": -1.007,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.4706
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.6629,
+          "iptm": 0.9535,
+          "aff_prob": 0.5607,
+          "aff_val": -0.9781,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.4706
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.6563,
+      "ipsae_3s_sd": 0.0103,
+      "aff_prob_3s_mean": 0.5543,
+      "aff_val_3s_mean": -0.9532,
+      "pkt_jacc_3s_mean": 0.4804,
+      "geom_pass_3s_pct": 100.0
+    },
+    {
+      "ok": true,
+      "smiles": "CCN(C(N)=O)C(=O)c1c(O)cccc1-c1cc(Cl)ccc1C",
+      "ipsae": 0.7439,
+      "pkt_ipsae": 0.7049,
+      "pkt_occ": 0.8824,
+      "iptm": 0.9757,
+      "aff_prob": 0.6273,
+      "aff_val": -0.0133,
+      "g3": true,
+      "g3_75": true,
+      "qed": 0.901,
+      "sa": 2.48,
+      "mw": 332.8,
+      "J": -1.9365546792431152,
+      "round": 1,
+      "target": "21er",
+      "arm": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "role": "V5B_FreeMR_CondNLL_MahalHybrid",
+      "name": "21er_V5B_FreeMR_CondNLL_MahalHybrid_top5",
+      "per_seed": {
+        "42": {
+          "ok": true,
+          "ipsae": 0.7656,
+          "iptm": 0.9781,
+          "aff_prob": 0.6343,
+          "aff_val": -0.0044,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6875
+        },
+        "43": {
+          "ok": true,
+          "ipsae": 0.7453,
+          "iptm": 0.9777,
+          "aff_prob": 0.6078,
+          "aff_val": 0.0339,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6875
+        },
+        "44": {
+          "ok": true,
+          "ipsae": 0.7467,
+          "iptm": 0.9764,
+          "aff_prob": 0.5996,
+          "aff_val": 0.0878,
+          "geom_pass": true,
+          "pkt_jacc_exp": 0.6875
+        }
+      },
+      "n_seeds_ok": 3,
+      "ipsae_3s_mean": 0.7525,
+      "ipsae_3s_sd": 0.0113,
+      "aff_prob_3s_mean": 0.6139,
+      "aff_val_3s_mean": 0.0391,
+      "pkt_jacc_3s_mean": 0.6875,
+      "geom_pass_3s_pct": 100.0
+    }
+  ],
+  "elapsed_s": 272.1
+}
