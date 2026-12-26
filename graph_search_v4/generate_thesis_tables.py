@@ -1203,12 +1203,20 @@ def main() -> None:
                 def _am(k):
                     vs = [x[k] for x in rows_f if x.get(k) is not None]
                     return statistics.mean(vs) if vs else None
+                n_ch = sum(1 for x in rows_f if x.get("ch") is not None)
+                ch_s = _fmt(_am("ch"))
+                if n_ch and n_ch < len(rows_f):
+                    ch_s = f"{ch_s} ({n_ch}/{len(rows_f)})"
                 lines.append(
                     f"| {flbl} ({len(rows_f)}/4) | {_fmt(_am('bz'))} ({_fmt(_am('af'))}) | {_fmt(_am('px'))} | "
-                    f"{_fmt(_am('of3'))} | {_fmt(_am('ch'))} | {_fmt(_am('pb'), '.2f')} / {_fmt(_am('de'), '.1f')} | "
+                    f"{_fmt(_am('of3'))} | {ch_s} | {_fmt(_am('pb'), '.2f')} / {_fmt(_am('de'), '.1f')} | "
                     f"{_fmt(_am('vi'), '+.2f')} / {_fmt(_am('cn'))} | {_fmt(_am('qd'), '.2f')} / {_fmt(_am('sa'), '.2f')} |"
                 )
-            lines.append("")
+            lines.extend([
+                "",
+                "*Honesty note on `Chai-1` (`Table 22 / 22B`):* `v4.17` `Chai-1 = 0.647 (3/4)` covers `36EN`, `9O0Z`, and `21ER` (matching 3-target means: `crystal 0.672`, `2-AF3 0.581`, `v4.15 3-AF3 0.506`, `OF3+PX 0.603`, `v4.16 0.647`; `9THT` `v4.17` will be batched into our next high-util Chai-1 run). On cryptic `36EN`, blind `Chai-1` defaults to the KRas GDP site (`inP = 0.09` even on the crystal; `inP = 0.0` on `v4.16`, `OF3+PX`, and `v4.17`, whereas `v4.15 3-AF3 rk1` and `Phase 20C N=324/432` reached `inP = 0.98–1.00` inside Switch-II). On `9THT`, strictly unseen `Chai-1` (`0.589`, `inP = 0.96`, `0.26–0.97 Å` to `OF3`/`PX` on `3/3` elites) independently confirmed `ZERO-Boltz-2 (OF3+PX)` inside the true pocket despite `Boltz-2` placing all 3 elites `23.3 Å` away.",
+                "",
+            ])
 
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))

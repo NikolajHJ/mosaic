@@ -149,9 +149,11 @@ def _preproc_boltz_on_cpu(
     yamls = sorted(ydir.glob("*.yaml"))
     if not yamls:
         return
+    from rdkit import Chem
     from rdkit.Chem import AllChem, Descriptors
     from boltz.main import check_inputs, process_inputs
 
+    Chem.SetDefaultPickleProperties(Chem.PropertyPickleOptions.AllProps)
     _orig_embed = AllChem.EmbedMolecule
 
     def _embed_seeded(mol, *a, **kw):
@@ -181,7 +183,10 @@ def _preproc_boltz_on_cpu(
             boltz2=True,
             preprocessing_threads=max(1, int(threads)),
         )
-    print(f"  [CPU BOLTZ PREP] Processed {len(yamls)} YAMLs into {out_dir / 'processed'} in {time.monotonic() - t0:.1f}s", flush=True)
+    n_rec = len(list((out_dir / "processed" / "records").glob("*.json")))
+    print(f"  [CPU BOLTZ PREP] Processed {n_rec}/{len(yamls)} YAMLs into {out_dir / 'processed'} in {time.monotonic() - t0:.1f}s", flush=True)
+    if n_rec == 0:
+        raise RuntimeError(f"Boltz CPU preprocessing produced 0/{len(yamls)} records in {out_dir / 'processed' / 'records'}!")
 
 
 def _stage_chai_cpu_prep(chai_tasks: list[dict], chai_dir: Path) -> None:
