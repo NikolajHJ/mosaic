@@ -989,7 +989,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
     chai_msa_root = Path(camp.get("chai_msa_root", str(oex.CHAI_MSA_ROOT)))
     all_targets = sorted({r["target"] for r in camp["runs"]})
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
-    need_strain = any(r["arm"].startswith(("v416_", "v417_")) for r in camp["runs"])
+    need_strain = any(r["arm"].startswith(("v416_", "v417_", "v418_")) for r in camp["runs"])
 
     t0 = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
@@ -1066,15 +1066,16 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 if bz.get("status") == "ok":
                     bz["fold_score"] = orc.compute_boltz_fold_score(bz, struct_gate=True, strict_ipsae_gate=True, ipsae_ramp=0.50)
                 os_map["boltz2"] = float(bz.get("fold_score", 0.0))
+            strict_3 = arm.startswith("v418_")
             if "protenix" in orcs:
                 _, cid = px_cache_ids(t, smi, px_c["model_name"], px_c["cycles"], px_c["steps"], px_c["seed"], has_msa)
                 pxd = _read_json(px_cache / cid / "result.json")
-                os_map["protenix"] = orc.compute_protenix_fold_score(pxd)
+                os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
             if "openfold3" in orcs:
                 cid = of3_cache_id(t, smi, of3_c["recycles"], of3_c["steps"], of3_c["seed"], has_msa)
                 of3d = _read_json(of3_cache / cid / "result.json")
                 if of3d.get("of3_status") == "ok":
-                    of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d)
+                    of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3)
                 os_map["openfold3"] = float(of3d.get("fold_score", 0.0))
             if "chai1" in orcs:
                 cid = chai_cache_id(t, smi, ch_c["recycles"], ch_c["steps"], ch_c["seed"], has_ch_msa)
@@ -1084,7 +1085,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 os_map["chai1"] = float(chd.get("fold_score", 0.0))
 
             mean_strain = None
-            if arm.startswith(("v416_", "v417_")):
+            if arm.startswith(("v416_", "v417_", "v418_")):
                 strains = []
                 for od in (bz, of3d, chd):
                     if not od:

@@ -268,7 +268,7 @@ def compute_consensus_fold_score(bz_fold: float, px_tiny_fold: float) -> float:
     return round(float(bz_fold * px_gate), 5)
 
 
-def compute_protenix_fold_score(px: dict) -> float:
+def compute_protenix_fold_score(px: dict, *, strict_ipsae_gate: bool = False) -> float:
     """Clean, unscaled [0, 1] Protenix folding-physics score (future-proof across No-MSA & MSA regimes).
 
     v4.7.1 fix: Removed legacy Phase-2B single-sequence caps (`/0.70`, `/0.30`, `3.0*d0_2A`) which
@@ -276,6 +276,8 @@ def compute_protenix_fold_score(px: dict) -> float:
     (`pLDDT 87–95`). Uses natural bounded [0, 1] physical quantities (`pocket_ipSAE`, `contact_prob`,
     `ipTM`) gated by 3D `px_in_pocket_frac` so both weak (No-MSA) and strong (MSA) oracles retain
     full dynamic range up to crystal-grade binders (`~0.87–0.91`).
+    v4.18 (`strict_ipsae_gate=True`): gates `contact_prob` and `ipTM` by TRUE Dunbrack `pocket_ipSAE`
+    to eliminate the ~0.40 score floor when `px_pocket_ipsae` is near zero.
     """
     if px.get("px_status") != "ok":
         return 0.0
@@ -283,13 +285,17 @@ def compute_protenix_fold_score(px: dict) -> float:
     cont = min(1.0, max(0.0, float(px.get("px_contact_prob", 0.0))))
     raw_p_ipsae = min(1.0, max(0.0, float(px.get("px_pocket_ipsae", 0.0))))
     d0_2 = min(1.0, max(0.0, float(px.get("px_ipsae_d0_2A", 0.0))))
-    # True Dunbrack pocket_ipSAE dominates; smooth 0.5*d0_2A floor avoids flat zero in weak No-MSA regime
-    p_ipsae_eff = max(raw_p_ipsae, 0.50 * d0_2)
     pkt_gate = min(1.0, max(0.10, cont / 0.12))
     in_pkt = px.get("px_in_pocket_frac")
     if in_pkt is not None:
         pkt_gate *= min(1.0, max(0.05, float(in_pkt) / 0.65))
-    raw = 0.50 * p_ipsae_eff + 0.30 * cont + 0.20 * iptm
+    if strict_ipsae_gate:
+        s_term = 0.80 * raw_p_ipsae + 0.20 * d0_2
+        conf_gate = min(1.0, max(0.15, (raw_p_ipsae + 0.15 * d0_2) / 0.50))
+        raw = 0.65 * s_term + conf_gate * (0.20 * cont + 0.15 * iptm)
+    else:
+        p_ipsae_eff = max(raw_p_ipsae, 0.50 * d0_2)
+        raw = 0.50 * p_ipsae_eff + 0.30 * cont + 0.20 * iptm
     return round(float(pkt_gate * raw), 5)
 
 

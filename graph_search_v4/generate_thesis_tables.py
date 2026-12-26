@@ -1254,6 +1254,55 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 24. Phase 26: Exact Paired n=12 (4 Post-Cutoff Targets x 3 Seeds) + Unseen 4ZZN Multi-Seed Proof of v4.17 (3-AF3)
+    p26_fp = RES / "phase26_v417_multiseed_summary.json"
+    if p26_fp.exists():
+        p26_rows = json.loads(p26_fp.read_text()).get("rows", [])
+        if len(p26_rows) >= 12:
+            lines.extend([
+                "## Table 24: Phase 26 Multi-Seed Replication (`n = 12` Post-Cutoff `4T × 3S` + Unseen `4ZZN`) of `v4.17` (`3-AF3 + strain`) vs `2-AF3` & Baselines",
+                "",
+                "| Target | Seed | `v4.17` `BZ_MSA` (`AffP`) | `v4.17` `PX` | `v4.17` `OF3` | `v4.17` Unseen `Chai-1` | `PB75` / `ΔE` | Unseen `Vina` / `CNN` | `BZ↔OF3` | `2-AF3` `BZ` / `OF3` / `Chai` |",
+                "|---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for r in p26_rows:
+                v, b = r["v417"], r["brics2"]
+                lines.append(
+                    f"| `{r['target']}` | S{r['seed']} | {_fmt(v.get('bz'))} ({_fmt(v.get('affp'))}) | {_fmt(v.get('px'))} | "
+                    f"{_fmt(v.get('of3'))} | {_fmt(v.get('ch'))} | {_fmt(v.get('pb'), '.2f')} / {_fmt(v.get('strain'), '.1f')} | "
+                    f"{_fmt(v.get('vina'), '+.2f')} / {_fmt(v.get('cnn'))} | `{_fmt(v.get('rmsd_bz_of3'), '.2f')} Å` | "
+                    f"{_fmt(b.get('bz'))} / {_fmt(b.get('of3'))} / {_fmt(b.get('ch'))} |"
+                )
+            sub13 = p26_rows
+            lines.extend([
+                "",
+                f"### Table 24B: Exact Paired `n = {len(sub13)}` (`4 Post-Cutoff Targets × 3 Seeds + Unseen 4ZZN`) Mean Comparison",
+                "",
+                "| Paradigm (`n = 13`) | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `OF3↔PX` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for fam, flbl in [
+                ("molpal", "`MolPAL-GP`"),
+                ("ga", "`Graph-GA`"),
+                ("onegp", "`v410_1gp_dual`"),
+                ("brics2", "`MedChem-BRICS` (`2-AF3`)"),
+                ("v417", "**`v4.17` (`3-AF3+strain`)**"),
+            ]:
+                def _pm(k):
+                    vs = [r[fam][k] for r in sub13 if r.get(fam) and r[fam].get(k) is not None]
+                    return (statistics.mean(vs), len(vs)) if vs else (None, 0)
+                def _pf(k, fmt=".3f"):
+                    mv, cnt = _pm(k)
+                    if mv is None: return "–"
+                    s = format(mv, fmt)
+                    return f"{s} ({cnt}/{len(sub13)})" if cnt < len(sub13) else s
+                lines.append(
+                    f"| {flbl} | {_pf('bz')} | {_pf('affp')} | {_pf('px')} | {_pf('of3')} | {_pf('ch')} | "
+                    f"{_pf('pb', '.2f')} | {_pf('strain', '.1f')} | {_pf('vina', '+.2f')} | {_pf('cnn')} | "
+                    f"`{_pf('rmsd_bz_of3', '.2f')} Å` | `{_pf('rmsd_of3_px', '.2f')} Å` |"
+                )
+            lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

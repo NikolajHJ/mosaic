@@ -437,15 +437,19 @@ def compute_complex_ligand_rmsd(
 # OpenFold3 Adapter (openfold3==0.5.1, OpenBind-0 Checkpoint)
 # ---------------------------------------------------------------------------
 
-def compute_openfold3_fold_score(of3: dict) -> float:
-    """Bounded [0, 1] OpenFold3 folding-physics score (zero medchem, zero Vina)."""
+def compute_openfold3_fold_score(of3: dict, *, strict_ipsae_gate: bool = False) -> float:
+    """Bounded [0, 1] OpenFold3 folding-physics score (zero medchem, zero Vina).
+
+    v4.18 (`strict_ipsae_gate=True`): gates `of3_iptm` and `of3_ranking_score` by TRUE Dunbrack
+    `of3_pocket_ipsae` so ipTM-inflated misses (`pkt_ipSAE < 0.15`, `ipTM 0.68-0.88`) no longer
+    receive an inflated ~0.45 score floor, doubling signal-to-noise dynamic range on unseen Chai-1.
+    """
     if of3.get("of3_status") != "ok":
         return 0.0
     raw_p = min(1.0, max(0.0, float(of3.get("of3_pocket_ipsae") or 0.0)))
     soft_p = min(1.0, max(0.0, float(of3.get("of3_soft_pocket_ipsae") or raw_p)))
     iptm = min(1.0, max(0.0, float(of3.get("of3_iptm") or 0.0)))
     rank_s = min(1.0, max(0.0, float(of3.get("of3_ranking_score") or iptm)))
-    p_eff = max(raw_p, 0.50 * soft_p)
     in_pkt = float(of3.get("in_pocket_atom_frac") or 0.0)
     pkt_gate = min(1.0, max(0.05, in_pkt / 0.65))
     geom_gate = 1.0
@@ -456,7 +460,13 @@ def compute_openfold3_fold_score(of3: dict) -> float:
         geom_gate *= 0.65
     if of3.get("of3_has_clash"):
         geom_gate *= 0.70
-    raw = 0.55 * p_eff + 0.30 * iptm + 0.15 * rank_s
+    if strict_ipsae_gate:
+        s_term = 0.80 * raw_p + 0.20 * soft_p
+        conf_gate = min(1.0, max(0.15, (raw_p + 0.15 * soft_p) / 0.50))
+        raw = 0.65 * s_term + conf_gate * (0.25 * iptm + 0.10 * rank_s)
+    else:
+        p_eff = max(raw_p, 0.50 * soft_p)
+        raw = 0.55 * p_eff + 0.30 * iptm + 0.15 * rank_s
     return round(float(pkt_gate * geom_gate * raw), 5)
 
 

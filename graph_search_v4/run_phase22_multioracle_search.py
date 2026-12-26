@@ -95,6 +95,10 @@ ARM_SPECS: dict[str, dict] = {
         "oracles": ["boltz2", "protenix", "chai1"],
         "unseen_judges": ["openfold3", "cofold_gnina", "rigid_gnina"],
     },
+    "v418_strict3_strain": {
+        "oracles": ["boltz2", "protenix", "openfold3"],
+        "unseen_judges": ["chai1", "cofold_gnina", "rigid_gnina"],
+    },
 }
 
 _G_LIB = None
@@ -171,9 +175,10 @@ def fuse_multioracle_score(
             g_strain = max(0.55, 1.0 - 0.012 * (float(mean_strain_kcal) - 25.0))
         return round(mean_3 * g_med * g_min * g_strain, 5)
 
-    if arm in ("v417_mult3_strain", "v417_mult3_chai1_strain"):
-        # v4.17: combines v4.15's winning strict multiplicative 3-AF3 gate with v4.16's MMFF94 strain guard
-        third = of3 if arm == "v417_mult3_strain" else ch
+    if arm in ("v417_mult3_strain", "v417_mult3_chai1_strain", "v418_strict3_strain"):
+        # v4.17/v4.18: strict multiplicative 3-AF3 gate + MMFF94 strain guard
+        # (v4.18 additionally applies strict Dunbrack pocket_ipSAE gating inside PX & OF3 fold scores)
+        third = of3 if arm in ("v417_mult3_strain", "v418_strict3_strain") else ch
         g_px = (0.15 + 0.85 * min(1.0, max(0.0, px / 0.65))) ** 0.65
         g_3 = (0.15 + 0.85 * min(1.0, max(0.0, third / 0.65))) ** 0.65
         g_strain = 1.0
