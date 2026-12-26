@@ -87,6 +87,14 @@ ARM_SPECS: dict[str, dict] = {
         "oracles": ["boltz2", "protenix", "chai1"],
         "unseen_judges": ["openfold3", "cofold_gnina", "rigid_gnina"],
     },
+    "v417_mult3_strain": {
+        "oracles": ["boltz2", "protenix", "openfold3"],
+        "unseen_judges": ["chai1", "cofold_gnina", "rigid_gnina"],
+    },
+    "v417_mult3_chai1_strain": {
+        "oracles": ["boltz2", "protenix", "chai1"],
+        "unseen_judges": ["openfold3", "cofold_gnina", "rigid_gnina"],
+    },
 }
 
 _G_LIB = None
@@ -162,6 +170,16 @@ def fuse_multioracle_score(
         if mean_strain_kcal is not None and mean_strain_kcal > 25.0:
             g_strain = max(0.55, 1.0 - 0.012 * (float(mean_strain_kcal) - 25.0))
         return round(mean_3 * g_med * g_min * g_strain, 5)
+
+    if arm in ("v417_mult3_strain", "v417_mult3_chai1_strain"):
+        # v4.17: combines v4.15's winning strict multiplicative 3-AF3 gate with v4.16's MMFF94 strain guard
+        third = of3 if arm == "v417_mult3_strain" else ch
+        g_px = (0.15 + 0.85 * min(1.0, max(0.0, px / 0.65))) ** 0.65
+        g_3 = (0.15 + 0.85 * min(1.0, max(0.0, third / 0.65))) ** 0.65
+        g_strain = 1.0
+        if mean_strain_kcal is not None and mean_strain_kcal > 25.0:
+            g_strain = max(0.55, 1.0 - 0.012 * (float(mean_strain_kcal) - 25.0))
+        return round(bz * g_px * g_3 * g_strain, 5)
 
     raise ValueError(f"Unknown arm: {arm}")
 
@@ -309,7 +327,7 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
             cache_dir=px_cache, msa_dir=args.msa_dir, require_struct=need_px_struct,
         ) if px_items else {}
 
-        need_strain_search = any(a.startswith("v416_") for _, a in runs)
+        need_strain_search = any(a.startswith(("v416_", "v417_")) for _, a in runs)
         of3_res = oex.score_openfold3_batch(
             list({k: (k, t, s) for k, t, s in of3_items}.values()), assets,
             args.run_dir / "waves_of3" / f"w{wave:02d}",
@@ -406,7 +424,7 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                     clash_both = bool(len(cfg_vinas) >= 2 and all(v > -2.0 for v in cfg_vinas))
 
                 mean_strain = None
-                if arm.startswith("v416_"):
+                if arm.startswith(("v416_", "v417_")):
                     strains = []
                     for od, sp_key in [(bz, "struct_path"), (of3d, "struct_path"), (chd, "struct_path")]:
                         if not od:
