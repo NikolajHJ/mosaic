@@ -242,10 +242,31 @@ def run_openfold3_batch(
         qjson_p.write_text(json.dumps({"seeds": [seed], "queries": queries}, indent=2))
 
         presets = ["predict", "low_mem"] if low_mem else ["predict"]
+        # Detect GPU compute capability so V100 (sm_70) uses fp32 (32-true) and disables
+        # legacy Triton triangle kernels (which fail under PyTorch 2.6/2.7 Triton 3.2/3.3).
+        sm = 0
+        try:
+            import torch
+            if torch.cuda.is_available():
+                maj, mn = torch.cuda.get_device_capability(0)
+                sm = maj * 10 + mn
+        except Exception:
+            pass
+        precision = os.environ.get("OF3_PRECISION", "bf16-mixed" if sm >= 80 else "32-true")
+        use_triton = os.environ.get("OF3_USE_TRITON", "0") in ("1", "true", "True")
         runner_p = work / "runner.yml"
         runner_p.write_text(
+            "pl_trainer_args:\n"
+            "  accelerator: gpu\n"
+            f"  precision: {precision}\n"
+            "  devices: 1\n"
             "model_update:\n"
             f"  presets: {json.dumps(presets)}\n"
+            "  custom:\n"
+            "    settings:\n"
+            "      memory:\n"
+            "        eval:\n"
+            f"          use_triton_triangle_kernels: {'true' if use_triton else 'false'}\n"
             "output_writer_settings:\n"
             "  structure_format: cif\n"
             "  full_confidence_output_format: npz\n"
