@@ -1,0 +1,32 @@
+[
+  {
+    "arm_name": "StitchV5_CoFGN_DualML3_R8",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "cond_nll",
+    "simplex_weights": false,
+    "y_damping": "sample",
+    "y_least": 1e-12,
+    "use_tx_knee": true,
+    "adaptive_rcap": true,
+    "use_near": false,
+    "view_mode": "dual_ml3_pxml3",
+    "layers": [21, 42, 63],
+    "px_layers": [15, 31, 47],
+    "n_anchors": 1500,
+    "decode_mode": "local_delta",
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "cov_noise": true,
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "use_dual_active": true,
+    "use_cofold_gnina": true,
+    "w_cofold_gnina": 0.75,
+    "w_cofold_vina": 0.08,
+    "medchem_mode": "clean",
+    "vdw_scale": 0.75,
+    "diverse_top5": true,
+    "rounds": 8,
+    "snapshot_rounds": [5]
+  }
+]

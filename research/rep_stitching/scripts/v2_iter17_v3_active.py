@@ -173,10 +173,21 @@ def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, w
     return cache
 
 
-def extract_chai1_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_recycles: int = 1) -> dict:
+def extract_chai1_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_recycles: int = 1, chai1_worker=None) -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
     todo = [s for s in smis if s not in cache]
     if todo:
+        if chai1_worker is not None:
+            chai1_worker.call({
+                "cmd": "trunks",
+                "target": target,
+                "smiles": todo,
+                "n_recycles": int(n_recycles),
+                "msa_dir": str(CHAI_MSA_DIR),
+                "cache_pt": str(cache_pt),
+            }, timeout=1800.0)
+            cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+            return cache
         req_p = work_dir / f"chreq_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
         cmd = [
@@ -2173,6 +2184,7 @@ def run_v3_arm(
     trunks_chai1: Optional[dict] = None,
     boltz_worker=None,
     px_worker=None,
+    chai1_worker=None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
@@ -2264,25 +2276,39 @@ def run_v3_arm(
             return {}
         todo_c = [s for s in smis_q if s not in ch_fold_cache]
         if todo_c:
-            hid = hashlib.md5(("".join(todo_c) + str(seed_q)).encode()).hexdigest()[:10]
-            in_p = work_dir / f"chfold_in_{hid}.json"
-            out_p = work_dir / f"chfold_out_{hid}.json"
-            in_p.write_text(json.dumps([{"target": target, "arm": "active", "smiles": s} for s in todo_c]))
-            cmd = [
-                str(CHAI1_PY), "-u", str(HERE / "v2_chai1_audit.py"),
-                "--panel-json", str(in_p), "--output-json", str(out_p),
-                "--msa-dir", str(CHAI_MSA_DIR), "--n-recycles", "2", "--n-timesteps", "50", "--seed", str(seed_q),
-            ]
-            proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
-            in_p.unlink(missing_ok=True)
-            if proc.returncode == 0 and out_p.exists():
-                res_d = json.loads(out_p.read_text())
-                for row in res_d.get("rows", []):
-                    ch_fold_cache[row["smiles"]] = row
+            if chai1_worker is not None:
+                resp = chai1_worker.call({
+                    "cmd": "fold",
+                    "target": target,
+                    "smiles": todo_c,
+                    "n_recycles": 2,
+                    "n_timesteps": 50,
+                    "seed": int(seed_q),
+                    "msa_dir": str(CHAI_MSA_DIR),
+                }, timeout=1800.0)
+                for s, row in resp.get("rows", {}).items():
+                    ch_fold_cache[s] = row
                 ch_fold_cache_p.write_text(json.dumps(ch_fold_cache, indent=2) + "\n")
             else:
-                print(f"[CHAI1 ACTIVE WARN rc={proc.returncode}] {proc.stderr[-300:]}", flush=True)
-            out_p.unlink(missing_ok=True)
+                hid = hashlib.md5(("".join(todo_c) + str(seed_q)).encode()).hexdigest()[:10]
+                in_p = work_dir / f"chfold_in_{hid}.json"
+                out_p = work_dir / f"chfold_out_{hid}.json"
+                in_p.write_text(json.dumps([{"target": target, "arm": "active", "smiles": s} for s in todo_c]))
+                cmd = [
+                    str(CHAI1_PY), "-u", str(HERE / "v2_chai1_audit.py"),
+                    "--panel-json", str(in_p), "--output-json", str(out_p),
+                    "--msa-dir", str(CHAI_MSA_DIR), "--n-recycles", "2", "--n-timesteps", "50", "--seed", str(seed_q),
+                ]
+                proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
+                in_p.unlink(missing_ok=True)
+                if proc.returncode == 0 and out_p.exists():
+                    res_d = json.loads(out_p.read_text())
+                    for row in res_d.get("rows", []):
+                        ch_fold_cache[row["smiles"]] = row
+                    ch_fold_cache_p.write_text(json.dumps(ch_fold_cache, indent=2) + "\n")
+                else:
+                    print(f"[CHAI1 ACTIVE WARN rc={proc.returncode}] {proc.stderr[-300:]}", flush=True)
+                out_p.unlink(missing_ok=True)
         return {s: ch_fold_cache[s] for s in smis_q if s in ch_fold_cache and ch_fold_cache[s].get("chai1_ok")}
 
     def _score_row_J(rc: dict, px_r: Optional[dict] = None, ch_r: Optional[dict] = None) -> float:
@@ -2340,12 +2366,12 @@ def run_v3_arm(
         tc_bz, tc_px, tc_ml, tc_ch = {}, {}, {}, {}
         px_msa_dir = boltz_msa_dir or str(MSA_DIR)
         if view_mode == "chai1":
-            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
+            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1, chai1_worker=chai1_worker)
         elif view_mode == "tri_ml3_px_chai1":
             tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir, boltz_worker=boltz_worker)
             use_px_ml3 = (trunks_px is not None and "layers" in trunks_px)
             tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt if use_px_ml3 else px_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers if use_px_ml3 else None, px_worker=px_worker, msa_dir=px_msa_dir)
-            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
+            tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1, chai1_worker=chai1_worker)
         elif view_mode in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3"):
             tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir, boltz_worker=boltz_worker)
             if view_mode == "dual_ml3_px":
@@ -2788,12 +2814,14 @@ def main():
 
     boltz_worker = None
     px_worker = None
+    chai1_worker = None
     if args.resident_workers:
         bz_args = ["--offload-idle", args.offload_idle]
         if args.no_kernels:
             bz_args.append("--no-kernels")
         boltz_worker = ResidentWorkerClient("boltz-res", BOLTZ_PY, HERE / "v2_boltz_resident_worker.py", extra_args=bz_args)
         px_worker = ResidentWorkerClient("px-res", PROTENIX_PY, HERE / "v2_protenix_resident_worker.py", extra_args=["--offload-idle", args.offload_idle])
+        chai1_worker = ResidentWorkerClient("chai1-res", CHAI1_PY, HERE / "v2_chai1_resident_worker.py")
 
     try:
         if any_boltz_act:
@@ -2861,7 +2889,7 @@ def main():
                 rounds=args.rounds, per_round=args.per_round,
                 boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
                 helper_px_trunks=helper_px_trunks, run_seed=int(args.seed), trunks_chai1=trunks_chai1,
-                boltz_worker=boltz_worker, px_worker=px_worker,
+                boltz_worker=boltz_worker, px_worker=px_worker, chai1_worker=chai1_worker,
             )
             all_panel.extend(p_entries)
             all_summaries.append(summ)
@@ -2873,6 +2901,8 @@ def main():
             boltz_worker.close()
         if px_worker is not None:
             px_worker.close()
+        if chai1_worker is not None:
+            chai1_worker.close()
 
     print(f"\nALL_V3_ARMS_DONE tag={args.tag} ({len(all_summaries)} arms, {len(all_panel)} leads) in {time.time()-t0:.1f}s", flush=True)
 
