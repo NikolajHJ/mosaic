@@ -123,6 +123,8 @@ def fold_batch_protenix_3d(
     n_step: int = 25,
     seed: int = 17,
     require_pkt_occ: bool = False,
+    px_worker=None,
+    msa_dir: str = "",
 ) -> list[dict]:
     todo = [
         s for s in smis
@@ -130,6 +132,38 @@ def fold_batch_protenix_3d(
         or (require_pkt_occ and fold_cache[s].get("ok") and ("px3d_pkt_occ" not in fold_cache[s] or "px3d_pkt_ipsae" not in fold_cache[s]))
     ]
     if todo:
+        if px_worker is not None:
+            resp = px_worker.call({
+                "cmd": "fold",
+                "target": target,
+                "smiles": todo,
+                "n_cycle": int(n_cycle),
+                "n_step": int(n_step),
+                "seed": int(seed),
+                "msa_dir": str(msa_dir or MSA_DIR),
+            }, timeout=1800.0)
+            pcat, bcat = build_cats()
+            for s, r in resp.get("rows", {}).items():
+                info = is_clean_drug(s, set(), pcat, bcat) or {"qed": 0.5, "sa": 3.5, "mw": 350.0}
+                ok = bool(r.get("px3d_ok", False))
+                ips = float(r.get("px3d_ipsae", 0.0) or 0.0)
+                plddt = float(r.get("px3d_lig_plddt", 0.0) or 0.0)
+                clash = int(r.get("px3d_has_clash", 1) or 0)
+                fold_cache[s] = {
+                    "smiles": s,
+                    "ok": ok,
+                    "px3d_ipsae": ips,
+                    "px3d_pkt_ipsae": float(r.get("px3d_pkt_ipsae", ips) or 0.0),
+                    "px3d_pkt_occ": float(r.get("px3d_pkt_occ", 1.0) if r.get("px3d_pkt_occ") is not None else 1.0),
+                    "px3d_lig_plddt": plddt,
+                    "px3d_has_clash": clash,
+                    "px3d_iptm": float(r.get("px3d_iptm", 0.0) or 0.0),
+                    "qed": float(info["qed"]),
+                    "sa": float(info["sa"]),
+                    "mw": float(info["mw"]),
+                }
+            atomic_write(fold_cache_path, fold_cache)
+            return [fold_cache[s] for s in smis if s in fold_cache]
         tmp_panel = work_dir / f"pxfold_in_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         tmp_out = work_dir / f"pxfold_out_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         panel = [{"target": target.upper(), "arm": "active", "smiles": s} for s in todo]

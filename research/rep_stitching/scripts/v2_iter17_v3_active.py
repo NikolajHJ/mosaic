@@ -83,6 +83,8 @@ from v2_stitch_v3 import (
     extract_trunk_views,
 )
 
+from v2_resident_client import ResidentWorkerClient
+
 PROTENIX_PY = Path(os.environ.get("APTS_PROTENIX_PY", "/opt/venv-protenix/bin/python"))
 CHAI1_PY = Path(os.environ.get("APTS_CHAI1_PY", "/opt/venv-chai1/bin/python"))
 MSA_DIR = Path(os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
@@ -90,16 +92,36 @@ CHAI_MSA_DIR = Path(os.environ.get("APTS_CHAI_MSA_DIR", "/opt/rep_stitching_2026
 
 
 # ---------------------------------------------------------------------------
-# Multi-Layer & Protenix Subprocess Trunk Extractors (Zero CUDA Context Overlap)
+# Multi-Layer & Protenix Trunk Extractors (Resident Workers or Subprocess Fallback)
 # ---------------------------------------------------------------------------
 
-def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int], msa_dir: str = "") -> dict:
+def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int], msa_dir: str = "", boltz_worker=None) -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
     todo = [s for s in smis if s not in cache]
     if todo:
+        ext_layers = sorted(set(layers) | {21, 42, 63})
+        if boltz_worker is not None:
+            msa_path = None
+            if msa_dir:
+                cand = Path(msa_dir) / f"{target.lower()}.a3m"
+                if cand.exists() and cand.stat().st_size > 100:
+                    msa_path = str(cand.resolve())
+                else:
+                    raise FileNotFoundError(f"msa_dir specified but missing {cand}")
+            boltz_worker.call({
+                "cmd": "ml3_trunks",
+                "target": target,
+                "trunk_mode": trunk_mode,
+                "smiles": todo,
+                "layers": ext_layers,
+                "msa_path": msa_path,
+                "cache_pt": str(cache_pt),
+                "rec": 0,
+            }, timeout=1200.0)
+            cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+            return cache
         req_p = work_dir / f"ml3req_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
-        ext_layers = sorted(set(layers) | {21, 42, 63})
         cmd = [
             str(BOLTZ_PY), "-u", str(HERE / "v2_extract_multilayer_trunks.py"),
             "--mode", "single-cache", "--target", target, "--trunk-mode", trunk_mode,
@@ -116,16 +138,30 @@ def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str],
     return cache
 
 
-def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1, layers: Optional[list[int]] = None) -> dict:
+def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1, layers: Optional[list[int]] = None, px_worker=None, msa_dir: str = "") -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
     todo = [s for s in smis if s not in cache or (layers and "layers" not in cache[s])]
     if todo:
+        use_msa_dir = str(msa_dir or MSA_DIR)
+        if px_worker is not None:
+            px_worker.call({
+                "cmd": "trunks",
+                "target": target,
+                "smiles": todo,
+                "n_cycle": int(n_cycle),
+                "seed": 17,
+                "layers": [int(x) for x in layers] if layers else [],
+                "msa_dir": use_msa_dir,
+                "cache_pt": str(cache_pt),
+            }, timeout=1200.0)
+            cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+            return cache
         req_p = work_dir / f"pxreq_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
         cmd = [
             str(PROTENIX_PY), "-u", str(HERE / "v2_extract_wide_protenix_trunks.py"),
             "--mode", "single-cache", "--target", target, "--n-cycle", str(n_cycle),
-            "--msa-dir", str(MSA_DIR), "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
+            "--msa-dir", use_msa_dir, "--smiles-in", str(req_p), "--cache-pt", str(cache_pt),
         ]
         if layers:
             cmd.extend(["--layers", *[str(int(x)) for x in layers]])
@@ -2135,6 +2171,8 @@ def run_v3_arm(
     helper_px_trunks: Optional[dict[str, tuple[dict, int]]] = None,
     run_seed: int = 0,
     trunks_chai1: Optional[dict] = None,
+    boltz_worker=None,
+    px_worker=None,
 ) -> tuple[list[dict], dict]:
     t0 = time.time()
     arm_label = arm_cfg["arm_name"]
@@ -2214,7 +2252,11 @@ def run_v3_arm(
         if not use_dual_active or not smis_q:
             return {}
         from v2_iter15_protenix_wide_active import fold_batch_protenix_3d
-        rows_px = fold_batch_protenix_3d(target, smis_q, px_fold_cache_p, px_fold_cache, work_dir, n_cycle=2, n_step=25, seed=seed_q, require_pkt_occ=use_pkt_occ)
+        rows_px = fold_batch_protenix_3d(
+            target, smis_q, px_fold_cache_p, px_fold_cache, work_dir,
+            n_cycle=2, n_step=25, seed=seed_q, require_pkt_occ=use_pkt_occ,
+            px_worker=px_worker, msa_dir=boltz_msa_dir or str(MSA_DIR),
+        )
         return {r["smiles"]: r for r in rows_px if r.get("ok")}
 
     def _chai1_score_map(smis_q: list[str], seed_q: int = 42) -> dict:
@@ -2296,23 +2338,24 @@ def run_v3_arm(
 
     def _get_views_for_smis(smis: list[str]) -> tuple[dict, dict, dict, dict]:
         tc_bz, tc_px, tc_ml, tc_ch = {}, {}, {}, {}
+        px_msa_dir = boltz_msa_dir or str(MSA_DIR)
         if view_mode == "chai1":
             tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
         elif view_mode == "tri_ml3_px_chai1":
-            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
+            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir, boltz_worker=boltz_worker)
             use_px_ml3 = (trunks_px is not None and "layers" in trunks_px)
-            tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt if use_px_ml3 else px_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers if use_px_ml3 else None)
+            tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt if use_px_ml3 else px_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers if use_px_ml3 else None, px_worker=px_worker, msa_dir=px_msa_dir)
             tc_ch = extract_chai1_trunks_subprocess(target, smis, chai1_trunk_cache_pt, work_dir, n_recycles=1)
         elif view_mode in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3"):
-            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir)
+            tc_ml = extract_ml3_trunks_subprocess(target, trunk_mode, smis, ml3_trunk_cache_pt, work_dir, layers, msa_dir=boltz_msa_dir, boltz_worker=boltz_worker)
             if view_mode == "dual_ml3_px":
-                tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
+                tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1, px_worker=px_worker, msa_dir=px_msa_dir)
             elif view_mode == "dual_ml3_pxml3":
-                tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers)
+                tc_px = extract_px_trunks_subprocess(target, smis, px_ml3_trunk_cache_pt, work_dir, n_cycle=1, layers=px_layers, px_worker=px_worker, msa_dir=px_msa_dir)
         else:
-            tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir)
+            tc_bz = extract_trunks_subprocess(target, trunk_mode, smis, trunk_cache_pt, work_dir, boltz_worker=boltz_worker, msa_path=boltz_msa_path)
             if view_mode == "dual_bz_px":
-                tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1)
+                tc_px = extract_px_trunks_subprocess(target, smis, px_trunk_cache_pt, work_dir, n_cycle=1, px_worker=px_worker, msa_dir=px_msa_dir)
         return tc_bz, tc_px, tc_ml, tc_ch
 
     def _rows_to_u(smis: list[str], tc_bz: dict, tc_px: dict, tc_ml: dict, tc_ch: Optional[dict] = None) -> tuple[torch.Tensor, list[int]]:
@@ -2525,7 +2568,7 @@ def run_v3_arm(
                 seq, chosen, work_dir, fold_cache, seed=17 + 100 * int(run_seed) + rd, rec=3, steps=25,
                 msa_path=boltz_msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=use_pkt_ipsae,
                 require_pkt_occ=use_pkt_occ, require_g3_75=require_g3_75,
-                require_cofold_gnina=use_cofold_gnina,
+                require_cofold_gnina=use_cofold_gnina, boltz_worker=boltz_worker,
             )
         else:
             from rdkit.Chem import QED as _QED, Descriptors as _Desc
@@ -2670,6 +2713,10 @@ def main():
     ap.add_argument("--per-round", type=int, default=10)
     ap.add_argument("--seed", type=int, default=0, help="Independent run seed (0=default pilot1 cold seeds; 1,2,...=disjoint ZINC Wave-0 seeds & RNG offsets)")
     ap.add_argument("--boltz-msa-dir", default="", help="Optional directory containing <target>.a3m for MSA-conditioned Boltz-2 trunks & active folding")
+    ap.add_argument("--resident-workers", dest="resident_workers", action="store_true", default=True, help="Keep long-lived Boltz-2 & Protenix GPU workers alive across rounds (default ON)")
+    ap.add_argument("--no-resident-workers", dest="resident_workers", action="store_false", help="Disable resident GPU workers (legacy per-round subprocess reload)")
+    ap.add_argument("--no-kernels", action="store_true", help="Force disable Boltz-2 cuEquivariance kernels")
+    ap.add_argument("--offload-idle", choices=["auto", "true", "false"], default="auto", help="Move resident worker weights to CPU between calls for multi-job GPU packing")
     args = ap.parse_args()
 
     t0 = time.time()
@@ -2738,77 +2785,94 @@ def main():
     any_g3_75 = any(float(c.get("vdw_scale", 0.65)) >= 0.74 for c in arm_specs)
     any_cf_gnina = any(bool(c.get("use_cofold_gnina", False)) for c in arm_specs)
     any_boltz_act = any(bool(c.get("use_boltz_active", True)) for c in arm_specs)
-    if any_boltz_act:
-        cold_rows, excl_base = load_cold_seeds(
-            args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
-            extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
-            pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
-            run_seed=int(args.seed), bank_smiles=bank.get("smiles"), require_g3_75=any_g3_75,
-            require_cofold_gnina=any_cf_gnina,
-        )
-    else:
-        # Pure non-Boltz active cold seeds (e.g. standalone Chai-1 -> COATI with ZERO Boltz-2!)
-        from v2_iter11_wide_anchor_active import get_fixture_dir, COATI_DIR, sascorer as _sa
-        from rdkit.Chem import QED as _QED, Descriptors as _Desc
-        fdir = get_fixture_dir(args.target)
-        excl_base = set()
-        pj = json.loads((fdir / "pocket.json").read_text())
-        for k in ("crystal_smiles", "ligand_smiles", "smiles"):
-            if pj.get(k):
-                m_x = Chem.MolFromSmiles(pj[k])
-                if m_x is not None:
-                    excl_base.add(Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False))
-        p1 = fdir / "pilot1_molecules.json"
-        if not p1.exists():
-            p1 = COATI_DIR / "pilot1_molecules.json"
-        cold_rows = []
-        for r in json.loads(p1.read_text()):
-            s = r.get("smiles") if isinstance(r, dict) else r
-            m_x = Chem.MolFromSmiles(s) if s else None
-            if m_x is None:
-                continue
-            can = Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False)
-            if can in excl_base or any(x["smiles"] == can for x in cold_rows):
-                continue
-            cold_rows.append({
-                "ok": True, "smiles": can, "ipsae": 0.0, "aff_prob": 0.0, "aff_val": 0.0,
-                "g3": True, "g3_75": True,
-                "qed": round(float(_QED.qed(m_x)), 3),
-                "sa": round(float(_sa.calculateScore(m_x)), 2),
-                "mw": round(float(_Desc.MolWt(m_x)), 1),
-            })
-            if len(cold_rows) >= args.n_cold_seeds:
-                break
-    fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
-    print(f"[STITCH-V3 ACTIVE] target={args.target} seed={args.seed} msa={'ON' if boltz_msa_path else 'OFF'} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
 
-    enc, tok, embed_fn = load_coati(device="cpu")
-    pcat, bcat = build_cats()
-    mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+    boltz_worker = None
+    px_worker = None
+    if args.resident_workers:
+        bz_args = ["--offload-idle", args.offload_idle]
+        if args.no_kernels:
+            bz_args.append("--no-kernels")
+        boltz_worker = ResidentWorkerClient("boltz-res", BOLTZ_PY, HERE / "v2_boltz_resident_worker.py", extra_args=bz_args)
+        px_worker = ResidentWorkerClient("px-res", PROTENIX_PY, HERE / "v2_protenix_resident_worker.py", extra_args=["--offload-idle", args.offload_idle])
 
-    panel_p = out_dir / f"v3_panel_{args.tag}.json"
-    sum_p = out_dir / f"v3_summary_{args.tag}.json"
-    all_panel = json.loads(panel_p.read_text()) if panel_p.exists() else []
-    all_summaries = json.loads(sum_p.read_text()) if sum_p.exists() else []
-    done_arms = {s["arm"] for s in all_summaries}
-
-    for cfg in arm_specs:
-        if cfg["arm_name"] in done_arms:
-            print(f"[SKIP] {cfg['arm_name']} already completed", flush=True)
-            continue
-        p_entries, summ = run_v3_arm(
-            cfg, args.target, args.trunk_mode, seq, bank, trunks, trunks_px, helper_trunks,
-            cold_rows, excl_base, enc, tok, embed_fn, pcat, bcat, mfg,
-            work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
-            rounds=args.rounds, per_round=args.per_round,
-            boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
-            helper_px_trunks=helper_px_trunks, run_seed=int(args.seed), trunks_chai1=trunks_chai1,
-        )
-        all_panel.extend(p_entries)
-        all_summaries.append(summ)
-        panel_p.write_text(json.dumps(all_panel, indent=2) + "\n")
-        sum_p.write_text(json.dumps(all_summaries, indent=2) + "\n")
+    try:
+        if any_boltz_act:
+            cold_rows, excl_base = load_cold_seeds(
+                args.target, seq, work_dir, fold_cache, n_cold=args.n_cold_seeds,
+                extra_seed_json=args.cold_seeds_json, msa_path=boltz_msa_path,
+                pocket_idx=p_idx, require_pkt_ipsae=any_pkt, require_pkt_occ=any_occ,
+                run_seed=int(args.seed), bank_smiles=bank.get("smiles"), require_g3_75=any_g3_75,
+                require_cofold_gnina=any_cf_gnina, boltz_worker=boltz_worker,
+            )
+        else:
+            # Pure non-Boltz active cold seeds (e.g. standalone Chai-1 -> COATI with ZERO Boltz-2!)
+            from v2_iter11_wide_anchor_active import get_fixture_dir, COATI_DIR, sascorer as _sa
+            from rdkit.Chem import QED as _QED, Descriptors as _Desc
+            fdir = get_fixture_dir(args.target)
+            excl_base = set()
+            pj = json.loads((fdir / "pocket.json").read_text())
+            for k in ("crystal_smiles", "ligand_smiles", "smiles"):
+                if pj.get(k):
+                    m_x = Chem.MolFromSmiles(pj[k])
+                    if m_x is not None:
+                        excl_base.add(Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False))
+            p1 = fdir / "pilot1_molecules.json"
+            if not p1.exists():
+                p1 = COATI_DIR / "pilot1_molecules.json"
+            cold_rows = []
+            for r in json.loads(p1.read_text()):
+                s = r.get("smiles") if isinstance(r, dict) else r
+                m_x = Chem.MolFromSmiles(s) if s else None
+                if m_x is None:
+                    continue
+                can = Chem.MolToSmiles(m_x, canonical=True, isomericSmiles=False)
+                if can in excl_base or any(x["smiles"] == can for x in cold_rows):
+                    continue
+                cold_rows.append({
+                    "ok": True, "smiles": can, "ipsae": 0.0, "aff_prob": 0.0, "aff_val": 0.0,
+                    "g3": True, "g3_75": True,
+                    "qed": round(float(_QED.qed(m_x)), 3),
+                    "sa": round(float(_sa.calculateScore(m_x)), 2),
+                    "mw": round(float(_Desc.MolWt(m_x)), 1),
+                })
+                if len(cold_rows) >= args.n_cold_seeds:
+                    break
         fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
+        print(f"[STITCH-V3 ACTIVE] target={args.target} seed={args.seed} msa={'ON' if boltz_msa_path else 'OFF'} resident={args.resident_workers} | {len(cold_rows)} cold seeds | {len(arm_specs)} arms", flush=True)
+
+        enc, tok, embed_fn = load_coati(device="cpu")
+        pcat, bcat = build_cats()
+        mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+
+        panel_p = out_dir / f"v3_panel_{args.tag}.json"
+        sum_p = out_dir / f"v3_summary_{args.tag}.json"
+        all_panel = json.loads(panel_p.read_text()) if panel_p.exists() else []
+        all_summaries = json.loads(sum_p.read_text()) if sum_p.exists() else []
+        done_arms = {s["arm"] for s in all_summaries}
+
+        for cfg in arm_specs:
+            if cfg["arm_name"] in done_arms:
+                print(f"[SKIP] {cfg['arm_name']} already completed", flush=True)
+                continue
+            p_entries, summ = run_v3_arm(
+                cfg, args.target, args.trunk_mode, seq, bank, trunks, trunks_px, helper_trunks,
+                cold_rows, excl_base, enc, tok, embed_fn, pcat, bcat, mfg,
+                work_dir, trunk_cache_pt, px_trunk_cache_pt, ml3_trunk_cache_pt, fold_cache,
+                rounds=args.rounds, per_round=args.per_round,
+                boltz_msa_dir=boltz_msa_dir, boltz_msa_path=boltz_msa_path, pocket_idx=p_idx,
+                helper_px_trunks=helper_px_trunks, run_seed=int(args.seed), trunks_chai1=trunks_chai1,
+                boltz_worker=boltz_worker, px_worker=px_worker,
+            )
+            all_panel.extend(p_entries)
+            all_summaries.append(summ)
+            panel_p.write_text(json.dumps(all_panel, indent=2) + "\n")
+            sum_p.write_text(json.dumps(all_summaries, indent=2) + "\n")
+            fold_cache_p.write_text(json.dumps(fold_cache, indent=2) + "\n")
+    finally:
+        if boltz_worker is not None:
+            boltz_worker.close()
+        if px_worker is not None:
+            px_worker.close()
 
     print(f"\nALL_V3_ARMS_DONE tag={args.tag} ({len(all_summaries)} arms, {len(all_panel)} leads) in {time.time()-t0:.1f}s", flush=True)
 

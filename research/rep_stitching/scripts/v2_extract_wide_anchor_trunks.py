@@ -117,10 +117,48 @@ def preprocess_chunk(
     done_flag.write_text(json.dumps({"chunk_id": chunk_id, "n": len(smis), "id2s": id2s, "sec": round(time.time() - t0, 2)}))
 
 
-def load_boltz2_trunk_model(device: torch.device):
+def boltz_use_kernels(force_no_kernels: bool = False) -> bool:
+    """Enable Boltz-2 cuEquivariance kernels iff GPU SM >= 8.0 and cuequivariance ops are available.
+
+    Safe to call from CPU-only parent processes (queries nvidia-smi without creating a CUDA context
+    when CUDA is not yet initialized, preserving DTU HPC exclusive_process compatibility).
+    """
+    if force_no_kernels or os.environ.get("APTS_NO_KERNELS", "0") == "1":
+        return False
+    import importlib.util
+    import subprocess as _sp
+
+    if importlib.util.find_spec("cuequivariance_torch") is None:
+        return False
+    if importlib.util.find_spec("cuequivariance_ops_torch") is None:
+        return False
+    try:
+        if torch.cuda.is_initialized():
+            major, _ = torch.cuda.get_device_capability(0)
+        else:
+            out = _sp.check_output(
+                ["nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader"],
+                text=True,
+                timeout=5,
+            ).strip().splitlines()
+            if not out:
+                return False
+            major = int(out[0].strip().split(".")[0])
+        if major < 8:
+            return False
+        os.environ.setdefault("CUEQ_DEFAULT_CONFIG", "1")
+        os.environ.setdefault("CUEQ_DISABLE_AOT_TUNING", "1")
+        return True
+    except Exception:
+        return False
+
+
+def load_boltz2_trunk_model(device: torch.device, use_kernels: bool | None = None):
     from boltz.main import Boltz2DiffusionParams, BoltzSteeringParams, MSAModuleArgs, PairformerArgsV2
     from boltz.model.models.boltz2 import Boltz2
 
+    if use_kernels is None:
+        use_kernels = boltz_use_kernels() if device.type == "cuda" else False
     dp, pa = Boltz2DiffusionParams(), PairformerArgsV2()
     dp.step_scale = 1.5
     ma = MSAModuleArgs(subsample_msa=False, num_subsampled_msa=1024, use_paired_feature=True)
@@ -142,7 +180,7 @@ def load_boltz2_trunk_model(device: torch.device):
         map_location="cpu",
         diffusion_process_args=dataclasses.asdict(dp),
         ema=False,
-        use_kernels=False,
+        use_kernels=use_kernels,
         pairformer_args=dataclasses.asdict(pa),
         msa_args=dataclasses.asdict(ma),
         steering_args=dataclasses.asdict(sa),

@@ -7,7 +7,7 @@
     "adaptive_rcap": true,
     "use_tx_knee": true,
     "use_near": false,
-    "view_mode": "dual_ml3_px_ml3",
+    "view_mode": "dual_ml3_pxml3",
     "layers": [21, 42, 63],
     "px_layers": [15, 31, 47],
     "n_anchors": 1500,

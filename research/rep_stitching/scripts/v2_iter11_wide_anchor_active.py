@@ -51,7 +51,7 @@ from v2_wide_bridges import (
     participation_ratio,
     rebuild_bridge_from_state,
 )
-from v2_extract_wide_anchor_trunks import get_fixture_dir, load_target_meta
+from v2_extract_wide_anchor_trunks import boltz_use_kernels, get_fixture_dir, load_target_meta
 
 COATI_DIR = Path(os.environ.get("APTS_COATI_DIR", "/work3/s224177/stitching_mol_20261219/v2/coati_assets"))
 BOLTZ_BIN = Path(os.environ.get("APTS_BOLTZ_BIN", "/work3/s224177/overnight_20261217/scoring/envs/boltz/bin/boltz"))
@@ -504,10 +504,22 @@ def decode_clean_pool(
 # Single-GPU Subprocess Wrappers (Zero Concurrent CUDA Contexts!)
 # ---------------------------------------------------------------------------
 
-def extract_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path) -> dict:
+def extract_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, boltz_worker=None, msa_path: Optional[str] = None) -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
     todo = [s for s in smis if s not in cache]
     if todo:
+        if boltz_worker is not None:
+            boltz_worker.call({
+                "cmd": "single_trunks",
+                "target": target,
+                "trunk_mode": trunk_mode,
+                "smiles": todo,
+                "msa_path": msa_path,
+                "cache_pt": str(cache_pt),
+                "rec": 0,
+            }, timeout=1200.0)
+            cache = torch.load(cache_pt, map_location="cpu", weights_only=False)
+            return cache
         req_p = work_dir / f"req_{hashlib.md5((''.join(todo)).encode()).hexdigest()[:10]}.json"
         req_p.write_text(json.dumps(todo))
         cmd = [
@@ -582,6 +594,7 @@ def fold_batch_boltz2_blind(
     require_pkt_occ: bool = False,
     require_g3_75: bool = False,
     require_cofold_gnina: bool = False,
+    boltz_worker=None,
 ) -> list[dict]:
     todo = [
         s for s in smis
@@ -592,6 +605,22 @@ def fold_batch_boltz2_blind(
         or (require_cofold_gnina and fold_cache[s].get("ok") and "cofold_cnn" not in fold_cache[s])
     ]
     if todo:
+        if boltz_worker is not None:
+            resp = boltz_worker.call({
+                "cmd": "fold",
+                "seq": seq,
+                "smiles": todo,
+                "seed": int(seed),
+                "rec": int(rec),
+                "steps": int(steps),
+                "affinity_steps": int(steps),
+                "msa_path": msa_path,
+                "pocket_idx": [int(i) for i in pocket_idx] if pocket_idx is not None else None,
+                "require_cofold_gnina": bool(require_cofold_gnina),
+            }, timeout=1800.0)
+            for s, row in resp.get("rows", {}).items():
+                fold_cache[s] = row
+            return [fold_cache[s] for s in smis]
         bdir = Path(tempfile.mkdtemp(prefix="i11_fold_", dir=str(work_root)))
         yd, od = bdir / "yamls", bdir / "out"
         yd.mkdir()
@@ -614,9 +643,11 @@ def fold_batch_boltz2_blind(
             "--recycling_steps", str(rec), "--sampling_steps", str(steps),
             "--diffusion_samples", "1", "--sampling_steps_affinity", str(steps),
             "--diffusion_samples_affinity", "1", "--affinity_mw_correction",
-            "--seed", str(seed), "--no_kernels", "--output_format", "pdb",
+            "--seed", str(seed), "--output_format", "pdb",
             "--preprocessing-threads", "8", "--num_workers", "2", "--write_full_pae",
         ]
+        if not boltz_use_kernels():
+            cmd.append("--no_kernels")
         proc = subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
         if proc.returncode != 0:
             print(f"[boltz predict rc={proc.returncode}] {proc.stderr[-400:]}", flush=True)
@@ -796,6 +827,7 @@ def load_cold_seeds(
     bank_smiles: Optional[Sequence[str]] = None,
     require_g3_75: bool = False,
     require_cofold_gnina: bool = False,
+    boltz_worker=None,
 ) -> tuple[list[dict], set[str]]:
     fdir = get_fixture_dir(target)
     excl = set()
@@ -818,7 +850,7 @@ def load_cold_seeds(
                 seq, [r["smiles"] for r in ok_rows], work_dir, fold_cache, seed=17, rec=3, steps=25,
                 msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
                 require_pkt_occ=require_pkt_occ, require_g3_75=require_g3_75,
-                require_cofold_gnina=require_cofold_gnina,
+                require_cofold_gnina=require_cofold_gnina, boltz_worker=boltz_worker,
             )
             return [r for r in res if r.get("ok")], excl
         return ok_rows, excl
@@ -866,7 +898,7 @@ def load_cold_seeds(
         seq, smis, work_dir, fold_cache, seed=17 + 100 * int(run_seed), rec=3, steps=25,
         msa_path=msa_path, pocket_idx=pocket_idx, require_pkt_ipsae=require_pkt_ipsae,
         require_pkt_occ=require_pkt_occ, require_g3_75=require_g3_75,
-        require_cofold_gnina=require_cofold_gnina,
+        require_cofold_gnina=require_cofold_gnina, boltz_worker=boltz_worker,
     )
     return [r for r in res if r.get("ok")], excl
 

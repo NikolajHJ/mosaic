@@ -35,6 +35,7 @@ sys.path.insert(0, os.environ.get("APTS_ROOT", "/work3/s224177/stitching_mol_202
 
 from mypc_gpu_oracle_worker import BOLTZ_CACHE, atomic_write, get_pocket_json
 from mypc_heldout_boltz42_audit import BOLTZ_BIN
+from v2_extract_wide_anchor_trunks import boltz_use_kernels
 
 VDW_RADII = {"C": 1.70, "N": 1.55, "O": 1.52, "F": 1.47, "P": 1.80, "S": 1.80, "Cl": 1.75, "Br": 1.85, "I": 1.98, "B": 1.92, "Si": 2.10}
 
@@ -368,9 +369,11 @@ def main():
                     "--accelerator", "gpu", "--model", "boltz2",
                     "--recycling_steps", "3", "--sampling_steps", "50",
                     "--diffusion_samples", "1", "--seed", "42",
-                    "--no_kernels", "--output_format", "pdb",
+                    "--output_format", "pdb",
                     "--preprocessing-threads", "8", "--num_workers", "2",
                 ]
+                if not boltz_use_kernels():
+                    cmd.append("--no_kernels")
                 subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=1800)
                 proot = od / f"boltz_results_{yd.name}" / "predictions"
                 for it in chunk:
