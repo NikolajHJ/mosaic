@@ -73,6 +73,7 @@ def main() -> None:
             boltz_py, "-u", str(here / "mypc_3seed_boltz_capstone.py"),
             "--panel-json", str(panel_p), "--output-json", str(bz_p),
             "--msa-dir", str(args.msa_dir), "--seeds", *[str(s) for s in args.boltz_seeds],
+            "--resident-workers",
         ]
         subprocess.run(cmd_bz, check=True)
 

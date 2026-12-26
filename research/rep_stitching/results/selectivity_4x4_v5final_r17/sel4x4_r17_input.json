@@ -1,0 +1,98 @@
+[
+  {
+    "src_target": "36en",
+    "rank": 1,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2cn(-c3cccc(Cl)c3Cl)c(Cl)n2)nn1",
+    "qed": 0.54,
+    "sa": 3.09
+  },
+  {
+    "src_target": "36en",
+    "rank": 2,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2ncn(-c3cccc(Cl)c3Cl)c2Cl)c(=O)n1C",
+    "qed": 0.513,
+    "sa": 3.32
+  },
+  {
+    "src_target": "36en",
+    "rank": 3,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1nn(-c2ccccc2)cc1C(=O)Nc1ccnn(-c2nccc(Cl)c2Cl)c1=O",
+    "qed": 0.522,
+    "sa": 2.65
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 1,
+    "arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=NC(=C(C)c2ccc(C)c(C)c2)SC(C#N)=N1",
+    "qed": 0.773,
+    "sa": 3.45
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 2,
+    "arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=NC1",
+    "qed": 0.926,
+    "sa": 3.54
+  },
+  {
+    "src_target": "9o0z",
+    "rank": 3,
+    "arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=C(N)S1",
+    "qed": 0.881,
+    "sa": 3.47
+  },
+  {
+    "src_target": "21er",
+    "rank": 1,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC(=O)c1c[nH]c2c(c1=O)C(c1cccnc1)C(C(=O)c1ccc(C)c(Cl)c1)=C(N)O2",
+    "qed": 0.606,
+    "sa": 3.45
+  },
+  {
+    "src_target": "21er",
+    "rank": 2,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC1=C(C(=O)c2ccc(C)c(Cl)c2)C(c2coc3ccc(C)cc3c2=O)C(C(N)=O)=C(N)N1",
+    "qed": 0.507,
+    "sa": 3.3
+  },
+  {
+    "src_target": "21er",
+    "rank": 3,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1ccc2c(c1)C(=O)C=C2C(=O)n1cc(C)c(C(=O)c2ccc(Cl)c(C)c2)c1C(N)=O",
+    "qed": 0.603,
+    "sa": 2.97
+  },
+  {
+    "src_target": "9tht",
+    "rank": 1,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(ncn2CNS(=O)(=O)C2CCC(C(F)(F)F)CC2)n(C)c1=O",
+    "qed": 0.768,
+    "sa": 3.03
+  },
+  {
+    "src_target": "9tht",
+    "rank": 2,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(CNS(=O)(=O)NC3CCC(C4CC4)CC3)c[nH]c2n(C)c1=O",
+    "qed": 0.642,
+    "sa": 3.05
+  },
+  {
+    "src_target": "9tht",
+    "rank": 3,
+    "arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c(CNS(=O)(=O)N2CCC(C(C)(C)C)CC2)cn2c(N)cc(=O)nc12",
+    "qed": 0.714,
+    "sa": 3.17
+  }
+]
