@@ -79,12 +79,25 @@ ARM_SPECS: dict[str, dict] = {
         "oracles": ["chai1", "protenix"],
         "unseen_judges": ["boltz2", "openfold3", "cofold_gnina", "rigid_gnina"],
     },
+    "v416_sym3_af3": {
+        "oracles": ["boltz2", "protenix", "openfold3"],
+        "unseen_judges": ["chai1", "cofold_gnina", "rigid_gnina"],
+    },
+    "v416_sym3_chai1": {
+        "oracles": ["boltz2", "protenix", "chai1"],
+        "unseen_judges": ["openfold3", "cofold_gnina", "rigid_gnina"],
+    },
 }
 
 _G_LIB = None
 
 
-def fuse_multioracle_score(arm: str, os_map: dict[str, float], clash_both: bool = False) -> float:
+def fuse_multioracle_score(
+    arm: str,
+    os_map: dict[str, float],
+    clash_both: bool = False,
+    mean_strain_kcal: float | None = None,
+) -> float:
     """Clean, bounded, smooth multi-oracle fusion tailored to each arm's active oracle set."""
     bz = float(os_map.get("boltz2", 0.0))
     px = float(os_map.get("protenix", 0.0))
@@ -136,6 +149,19 @@ def fuse_multioracle_score(arm: str, os_map: dict[str, float], clash_both: bool 
         avg = 0.5 * (ch + px)
         g_min = 0.20 + 0.80 * min(1.0, max(0.0, min(ch, px) / 0.55))
         return round(avg * g_min, 5)
+
+    if arm in ("v416_sym3_af3", "v416_sym3_chai1"):
+        # v4.16: symmetric 2-of-3 / 3-of-3 consensus (eliminates single-oracle veto dead-zones on cryptic pockets
+        # while still suppressing single-oracle hallucination) + smooth MMFF94 conformational strain guard
+        third = of3 if arm == "v416_sym3_af3" else ch
+        s0, s1, s2 = sorted([bz, px, third])
+        mean_3 = (s0 + s1 + s2) / 3.0
+        g_med = 0.25 + 0.75 * min(1.0, max(0.0, s1 / 0.55))
+        g_min = 0.50 + 0.50 * min(1.0, max(0.0, s0 / 0.45))
+        g_strain = 1.0
+        if mean_strain_kcal is not None and mean_strain_kcal > 25.0:
+            g_strain = max(0.55, 1.0 - 0.012 * (float(mean_strain_kcal) - 25.0))
+        return round(mean_3 * g_med * g_min * g_strain, 5)
 
     raise ValueError(f"Unknown arm: {arm}")
 
@@ -283,12 +309,13 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
             cache_dir=px_cache, msa_dir=args.msa_dir, require_struct=need_px_struct,
         ) if px_items else {}
 
+        need_strain_search = any(a.startswith("v416_") for _, a in runs)
         of3_res = oex.score_openfold3_batch(
             list({k: (k, t, s) for k, t, s in of3_items}.values()), assets,
             args.run_dir / "waves_of3" / f"w{wave:02d}",
             cache_dir=of3_search_cache, msa_dir=args.msa_dir,
             recycles=args.of3_search_recycles, diffusion_steps=args.of3_search_steps, seed=17,
-            compute_strain=False,
+            compute_strain=need_strain_search,
         ) if of3_items else {}
 
         chai_res = oex.score_chai1_batch(
@@ -296,7 +323,7 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
             args.run_dir / "waves_chai" / f"w{wave:02d}",
             cache_dir=chai_search_cache,
             trunk_recycles=args.chai_search_recycles, diff_timesteps=args.chai_search_steps, seed=17,
-            compute_strain=False,
+            compute_strain=need_strain_search,
         ) if chai_items else {}
 
         # Optional in-loop Template-Free Co-Folded GNINA (CPU-only, ~4s/wave across 4 cores!)
@@ -378,7 +405,30 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                     os_map["cofold_gnina"] = round(statistics.mean(cfg_scores), 5) if cfg_scores else 0.0
                     clash_both = bool(len(cfg_vinas) >= 2 and all(v > -2.0 for v in cfg_vinas))
 
-                fs = fuse_multioracle_score(arm, os_map, clash_both=clash_both)
+                mean_strain = None
+                if arm.startswith("v416_"):
+                    strains = []
+                    for od, sp_key in [(bz, "struct_path"), (of3d, "struct_path"), (chd, "struct_path")]:
+                        if not od:
+                            continue
+                        st_v = od.get("mmff_strain_kcal")
+                        if st_v is None and od.get(sp_key):
+                            sp_p = Path(od[sp_key])
+                            if sp_p.exists():
+                                try:
+                                    pdb_p = sp_p if sp_p.suffix.lower() == ".pdb" else (sp_p.parent / "normalized.pdb")
+                                    if pdb_p.exists():
+                                        st_v = cv4.audit_complex_pdb(
+                                            pdb_p, smi, assets[t]["pocket_positions"], compute_strain=True
+                                        ).get("mmff_strain_kcal")
+                                except Exception:
+                                    st_v = None
+                        if st_v is not None:
+                            strains.append(float(st_v))
+                    if strains:
+                        mean_strain = round(statistics.mean(strains), 2)
+
+                fs = fuse_multioracle_score(arm, os_map, clash_both=clash_both, mean_strain_kcal=mean_strain)
                 tot, mc, prof = orc.compute_total_objective(fs, smi)
                 entry = {
                     "wave": wave, "used_pkt": use_pkt, "smi": smi,
@@ -390,13 +440,16 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                     "cofold_gnina_score": os_map.get("cofold_gnina"),
                     "cofold_raw_vina": round(statistics.mean(cfg_vinas), 2) if cfg_vinas else None,
                     "cofold_raw_cnn": round(statistics.mean(cfg_cnns), 3) if cfg_cnns else None,
+                    "search_strain_kcal": mean_strain,
                     "fold_score": fs, "m_chem": mc, "total_score": tot,
                     "pocket_ipsae": bz.get("pocket_ipsae"),
                     "aff_prob": bz.get("aff_prob"),
                     "in_pocket_atom_frac": bz.get("in_pocket_atom_frac"),
                     "px_in_pkt": pxd.get("px_in_pocket_frac"),
                     "of3_pkt_ipsae": of3d.get("of3_pocket_ipsae"),
+                    "of3_in_pkt": of3d.get("in_pocket_atom_frac"),
                     "chai_pkt_ipsae": chd.get("chai_pocket_ipsae"),
+                    "chai_in_pkt": chd.get("in_pocket_atom_frac"),
                     "qed": prof.get("qed", 0.0), "ertl_sa": prof.get("ertl_sa", 10.0),
                 }
                 st["evaluated"].append(entry)
@@ -407,10 +460,22 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                         deltas.append(float(pkt_by_smi[smi]["fold_score"]) - fs)
 
             if wave == 0 and "boltz2" in orcs:
-                w0_hits = sum(
-                    1 for e in st["evaluated"]
-                    if e["wave"] == 0 and (e.get("in_pocket_atom_frac") or 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
-                )
+                if arm.startswith("v416_"):
+                    # Trigger Boltz-2 Wave-1 pocket prompt ONLY if ALL active co-folding oracles miss blind at Wave 0
+                    w0_hits = sum(
+                        1 for e in st["evaluated"]
+                        if e["wave"] == 0 and (
+                            ((e.get("in_pocket_atom_frac") or 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10)
+                            or ((e.get("px_in_pkt") or 0.0) >= 0.50 and (e.get("pxt_fold_score") or 0.0) >= 0.20)
+                            or ((e.get("of3_in_pkt") or 0.0) >= 0.50 and (e.get("of3_fold_score") or 0.0) >= 0.20)
+                            or ((e.get("chai_in_pkt") or 0.0) >= 0.50 and (e.get("chai_fold_score") or 0.0) >= 0.20)
+                        )
+                    )
+                else:
+                    w0_hits = sum(
+                        1 for e in st["evaluated"]
+                        if e["wave"] == 0 and (e.get("in_pocket_atom_frac") or 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
+                    )
                 st["need_pkt_w1"] = (w0_hits < 3)
                 print(f"  [ADAPTIVE ENTRY {t}:{arm}] w0_blind_hits={w0_hits}/12 -> need_pkt_w1={st['need_pkt_w1']}", flush=True)
             if deltas and wave == 2 and st.get("need_pkt_w1", False):
