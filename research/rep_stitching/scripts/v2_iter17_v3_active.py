@@ -1969,6 +1969,59 @@ class UnifiedStitchModel:
                 "bank_free": True,
             }
 
+        if dm == "euclid_mahal_hybrid":
+            # 100% geometry-free, sphere-free, bank-free, training-free hybrid:
+            # 2 pure Euclidean local-delta blocks + 2 upper-only Mahalanobis-clamped conditional-Gaussian global jumps
+            # (never stretches interior Gaussian vectors upward; only clips GP boundary extrapolations > 1.0x Mahalanobis radius).
+            assert self.bridge_type in ("knee_cca", "multiridge_cca", "pooled_cov_prior", "multiridge_stacked_prior", "zeroshot_prior"), f"{dm} requires a CCA bridge"
+            P_act = getattr(self, "P_act_y", None)
+            if P_act is None:
+                _ey, _Vy = torch.linalg.eigh(0.5 * (self.Sigma_coati + self.Sigma_coati.T))
+                _ey = _ey.clamp_min(0.0)
+                _wy = _ey / (_ey + 1e-3 * _ey.mean().clamp_min(1e-12))
+                P_act = ((_Vy * _wy[None, :]) @ _Vy.T).float()
+            P_act = P_act.to(Z_anc_r.device)
+            # 1) Local Euclidean delta blocks (identical geometry-free formulation to local_delta)
+            dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+            rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+            rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
+            dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+            dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
+            vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
+            Z_l0 = Z_anc_r + (0.55 * z_step_scale) * dZ_step
+            Z_l1 = Z_anc_r + (1.05 * z_step_scale) * dZ_step
+            # 2) Upper-only Mahalanobis-clamped conditional-Gaussian global blocks in whitened y_space
+            X_sl_q = None
+            if self.bridge_type == "multiridge_stacked_prior":
+                kcca_obj, X_q, X_sl_q = self.mr_stacked, self.u_to_xspace(U_opt), self._u_to_slig_space(U_opt)
+            elif self.bridge_type == "multiridge_cca":
+                kcca_obj, X_q = self.mrcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "knee_cca":
+                kcca_obj, X_q = self.kcca, self.u_to_xspace(U_opt)
+            elif self.bridge_type == "zeroshot_prior":
+                kcca_obj, X_q = self.mr_zeroshot, self._u_to_slig_space(U_opt)
+            else:
+                kcca_obj, X_q = self.pooled_cca, self._u_to_slig_space(U_opt)
+            y_mean = (kcca_obj.predict_y_space(X_q, X_sl_q, mode="mean") if X_sl_q is not None else kcca_obj.predict_y_space(X_q, mode="mean")).float()
+            ky_eff = float(max(y_mean.shape[1], 1))
+            r_mahal = y_mean.norm(dim=1, keepdim=True) / math.sqrt(ky_eff)
+            mahal_cap = float(self.cfg.get("mahal_cap", 1.0))
+            shrink = (mahal_cap / r_mahal.clamp_min(1e-6)).clamp(max=1.0)
+            y_clamped = y_mean * shrink
+            cg_beta = float(self.cfg.get("cg_beta", 0.65))
+            L_res = kcca_obj.L_res_y.to(y_clamped.device)
+            Z_g0 = kcca_obj.y_space.unmap_single_view(y_clamped + cg_beta * (torch.randn_like(y_clamped) @ L_res)).float()
+            Z_g1 = kcca_obj.y_space.unmap_single_view(y_clamped + cg_beta * (torch.randn_like(y_clamped) @ L_res)).float() + 0.30 * (dZ_chem_raw.float() @ P_act)
+            Z_props = _combine_blocks([Z_l0, Z_l1, Z_g0, Z_g1])
+            return Z_props, {
+                "raw_dZ_norm": round(float(dZ_fold.norm(dim=1).mean().item()), 3),
+                "mahal_r_raw": round(float(r_mahal.mean().item()), 3),
+                "rel_norm_g": round(float(Z_g0.norm(dim=1).mean().item() / max(r0_shell, 1e-6)), 3),
+                "euclid_mahal_hybrid": True,
+                "bank_free": True,
+            }
+
         if dm in ("local_delta", "local_delta_magpres"):
             dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
             rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
