@@ -55,5 +55,8 @@ def _save_confidence_v4(self, data, prediction_save_dir, sample_name, seed, sort
 
 
 if __name__ == "__main__":
+    if os.environ.get("V4_PX_WORKERS"):
+        from configs import configs_inference as _px_cfg_inf
+        _px_cfg_inf.inference_configs["num_workers"] = int(os.environ["V4_PX_WORKERS"])
     with patch.object(DataDumper, "_save_confidence", _save_confidence_v4):
         protenix_cli()
