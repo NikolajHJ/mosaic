@@ -109,11 +109,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 36.83,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.7522,
+      "chai_iptm": 0.8187,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 30.34,
       "vina_2s_mean": -7.531,
       "cnn_score_2s": 0.5466,
       "bz_cofold_gnina": {
@@ -143,8 +143,11 @@
         "cofold_gnina_score": 0.34756
       },
       "cross_model_rmsd_A": {
+        "bz_vs_ch": 0.303,
         "bz_vs_of3": 2.315,
         "bz_vs_px": 1.249,
+        "ch_vs_of3": 2.411,
+        "ch_vs_px": 1.393,
         "of3_vs_px": 1.482
       },
       "qed": 0.7016,
@@ -185,11 +188,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 16.93,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.838,
+      "chai_iptm": 0.7877,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 18.41,
       "vina_2s_mean": -9.43,
       "cnn_score_2s": 0.8089,
       "bz_cofold_gnina": {
@@ -219,8 +222,11 @@
         "cofold_gnina_score": 0.8197
       },
       "cross_model_rmsd_A": {
+        "bz_vs_ch": 1.068,
         "bz_vs_of3": 2.59,
         "bz_vs_px": 2.73,
+        "ch_vs_of3": 3.247,
+        "ch_vs_px": 3.46,
         "of3_vs_px": 0.411
       },
       "qed": 0.7472,
@@ -261,11 +267,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 17.93,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.8228,
+      "chai_iptm": 0.7202,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 18.71,
       "vina_2s_mean": -8.572,
       "cnn_score_2s": 0.7665,
       "bz_cofold_gnina": {
@@ -295,8 +301,11 @@
         "cofold_gnina_score": 0.9362
       },
       "cross_model_rmsd_A": {
+        "bz_vs_ch": 1.408,
         "bz_vs_of3": 2.213,
         "bz_vs_px": 2.229,
+        "ch_vs_of3": 1.974,
+        "ch_vs_px": 2.017,
         "of3_vs_px": 0.386
       },
       "qed": 0.7529,

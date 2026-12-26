@@ -1278,8 +1278,8 @@ def main() -> None:
                 "",
                 f"### Table 24B: Exact Paired `n = {len(sub13)}` (`4 Post-Cutoff Targets × 3 Seeds + Unseen 4ZZN`) Mean Comparison",
                 "",
-                "| Paradigm (`n = 13`) | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `OF3↔PX` |",
-                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+                "| Paradigm (`n = 13`) | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `OF3↔PX` | `BZ↔Chai` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ])
             for fam, flbl in [
                 ("molpal", "`MolPAL-GP`"),
@@ -1296,12 +1296,21 @@ def main() -> None:
                     if mv is None: return "–"
                     s = format(mv, fmt)
                     return f"{s} ({cnt}/{len(sub13)})" if cnt < len(sub13) else s
+                def _pf_rmsd(k, fmt=".2f"):
+                    mv, cnt = _pm(k)
+                    if mv is None: return "–"
+                    s = f"`{format(mv, fmt)} Å`"
+                    return f"{s} ({cnt}/{len(sub13)})" if cnt < len(sub13) else s
                 lines.append(
                     f"| {flbl} | {_pf('bz')} | {_pf('affp')} | {_pf('px')} | {_pf('of3')} | {_pf('ch')} | "
                     f"{_pf('pb', '.2f')} | {_pf('strain', '.1f')} | {_pf('vina', '+.2f')} | {_pf('cnn')} | "
-                    f"`{_pf('rmsd_bz_of3', '.2f')} Å` | `{_pf('rmsd_of3_px', '.2f')} Å` |"
+                    f"{_pf_rmsd('rmsd_bz_of3')} | {_pf_rmsd('rmsd_of3_px')} | {_pf_rmsd('rmsd_bz_ch')} |"
                 )
-            lines.append("")
+            lines.extend([
+                "",
+                "*Exact paired two-sided Wilcoxon on strictly unseen `Chai-1` (`n = 12/13` excl. unjudged `9THT S0`; `n = 9/10` crystal-calibrated excl. `36EN`):* `v4.17` beats `MolPAL-GP` (`+0.133`, `11/12`, `p = 0.0049`; calibrated `+0.173`, `9/9`, `p = 0.0039`) and `Graph-GA` (`+0.138`, `11/12`, `p = 0.0093`; calibrated `+0.127`, `8/9`, `p = 0.0391`). Against `2-AF3 MedChem-BRICS`, `v4.17` leads `n = 12` (`0.580 vs 0.562`, `+0.018`, `7/12`, `p = 0.52`; `BZ↔Chai 4.97 vs 5.42 Å`) and tightens calibrated `BZ↔Chai` (`1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`), while calibrated `Chai-1` ties (`0.635 vs 0.650`, `4/9`, `p = 0.73`) specifically due to the two `ipTM`-leaked seeds (`9O0Z S2` `0.466` & `9THT S1` `0.513`) targeted by `v4.18` in Phase 27.",
+                "",
+            ])
 
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))

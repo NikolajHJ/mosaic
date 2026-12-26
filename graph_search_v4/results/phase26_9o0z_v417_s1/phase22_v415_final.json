@@ -105,11 +105,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 14.38,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.6498,
+      "chai_iptm": 0.5078,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 15.85,
       "vina_2s_mean": -7.51,
       "cnn_score_2s": 0.8508,
       "bz_cofold_gnina": {
@@ -139,8 +139,11 @@
         "cofold_gnina_score": 0.71103
       },
       "cross_model_rmsd_A": {
+        "bz_vs_ch": 0.539,
         "bz_vs_of3": 0.65,
         "bz_vs_px": 1.301,
+        "ch_vs_of3": 0.531,
+        "ch_vs_px": 1.377,
         "of3_vs_px": 1.438
       },
       "qed": 0.7549,
@@ -181,11 +184,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 24.19,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.6785,
+      "chai_iptm": 0.6579,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 14.4,
       "vina_2s_mean": -8.297,
       "cnn_score_2s": 0.8584,
       "bz_cofold_gnina": {
@@ -215,7 +218,9 @@
         "cofold_gnina_score": 0.33414
       },
       "cross_model_rmsd_A": {
-        "bz_vs_of3": 1.078
+        "bz_vs_ch": 0.972,
+        "bz_vs_of3": 1.078,
+        "ch_vs_of3": 1.097
       },
       "qed": 0.7549,
       "ertl_sa": 2.978,
@@ -255,11 +260,11 @@
       "of3_in_pkt": 1.0,
       "of3_pb75": true,
       "of3_strain": 24.5,
-      "chai_pkt_ipsae": null,
-      "chai_iptm": null,
-      "chai_in_pkt": null,
-      "chai_pb75": null,
-      "chai_strain": null,
+      "chai_pkt_ipsae": 0.5909,
+      "chai_iptm": 0.6753,
+      "chai_in_pkt": 1.0,
+      "chai_pb75": true,
+      "chai_strain": 28.01,
       "vina_2s_mean": -10.166,
       "cnn_score_2s": 0.8767,
       "bz_cofold_gnina": {
@@ -289,8 +294,11 @@
         "cofold_gnina_score": 0.8335
       },
       "cross_model_rmsd_A": {
+        "bz_vs_ch": 1.073,
         "bz_vs_of3": 0.917,
         "bz_vs_px": 3.758,
+        "ch_vs_of3": 1.439,
+        "ch_vs_px": 3.927,
         "of3_vs_px": 3.791
       },
       "qed": 0.7463,
