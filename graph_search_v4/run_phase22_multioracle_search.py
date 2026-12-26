@@ -429,7 +429,7 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                     clash_both = bool(len(cfg_vinas) >= 2 and all(v > -2.0 for v in cfg_vinas))
 
                 mean_strain = None
-                if arm.startswith(("v416_", "v417_")):
+                if arm.startswith(("v416_", "v417_", "v418_")):
                     strains = []
                     for od, sp_key in [(bz, "struct_path"), (of3d, "struct_path"), (chd, "struct_path")]:
                         if not od:
@@ -526,7 +526,14 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
         print(f"  [v4.15 WAVE {wave:02d} DONE in {time.monotonic() - tw:.0f}s]", flush=True)
 
 
-def build_eval_items(run_dir: Path, assets: dict[str, dict], t_list: list[str], arms: list[str]) -> list[dict]:
+def build_eval_items(
+    run_dir: Path,
+    assets: dict[str, dict],
+    t_list: list[str],
+    arms: list[str],
+    *,
+    max_wave: int | None = None,
+) -> list[dict]:
     prog = json.loads((run_dir / "search_progress_v415.json").read_text())
     items = []
     for t in t_list:
@@ -536,6 +543,8 @@ def build_eval_items(run_dir: Path, assets: dict[str, dict], t_list: list[str], 
             if k not in prog:
                 continue
             ev = prog[k]["evaluated"]
+            if max_wave is not None:
+                ev = [e for e in ev if int(e.get("wave", 0)) <= int(max_wave)]
             blind = [e for e in ev if not e.get("used_pkt", False)]
             pool = blind if blind else ev
             for rk, ent in enumerate(p2.select_top_k_diverse(pool, k=3, max_tan=0.65), 1):
@@ -584,15 +593,23 @@ def run_eval_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str]) -
         (args.run_dir / "eval_chai1_msa.json").write_text(json.dumps(ch_out, indent=2))
 
 
-def run_eval_cpu_and_finalize(args: argparse.Namespace, t_list: list[str], arms: list[str]) -> None:
+def run_eval_cpu_and_finalize(
+    args: argparse.Namespace,
+    t_list: list[str],
+    arms: list[str],
+    *,
+    checkpoint_tag: str = "",
+    max_wave: int | None = None,
+) -> None:
+    sfx = f"_{checkpoint_tag}" if checkpoint_tag else ""
     assets = p4.load_assets(args.fix_dirs, t_list)
-    items = build_eval_items(args.run_dir, assets, t_list, arms)
+    items = build_eval_items(args.run_dir, assets, t_list, arms, max_wave=max_wave)
     ho_bz = args.shared_cache / "heldout_blind_hf_cache_v410"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
     zinc_set = set(args.zinc.read_text().splitlines())
 
-    # 1) Rigid 2-seed GNINA (CPU)
-    gn_path = args.run_dir / "eval_gnina_rigid.json"
+    # 1) Rigid 2-seed GNINA (CPU, checkpoint-safe JSON while sharing global GNINA cache)
+    gn_path = args.run_dir / f"eval_gnina_rigid{sfx}.json"
     if not gn_path.exists():
         tasks = [
             (it["key"], it["target"], it["smi"], assets[it["target"]]["pdb"], assets[it["target"]]["sdf"], str(ho_gn), str(orc.GNINA_BIN))
@@ -606,9 +623,9 @@ def run_eval_cpu_and_finalize(args: argparse.Namespace, t_list: list[str], arms:
     else:
         gn_map = json.loads(gn_path.read_text())
 
-    px_map = json.loads((args.run_dir / "eval_px_msa.json").read_text()) if (args.run_dir / "eval_px_msa.json").exists() else {}
-    of3_map = json.loads((args.run_dir / "eval_of3_msa.json").read_text()) if (args.run_dir / "eval_of3_msa.json").exists() else {}
-    ch_map = json.loads((args.run_dir / "eval_chai1_msa.json").read_text()) if (args.run_dir / "eval_chai1_msa.json").exists() else {}
+    px_map = json.loads((args.run_dir / f"eval_px_msa{sfx}.json").read_text()) if (args.run_dir / f"eval_px_msa{sfx}.json").exists() else {}
+    of3_map = json.loads((args.run_dir / f"eval_of3_msa{sfx}.json").read_text()) if (args.run_dir / f"eval_of3_msa{sfx}.json").exists() else {}
+    ch_map = json.loads((args.run_dir / f"eval_chai1_msa{sfx}.json").read_text()) if (args.run_dir / f"eval_chai1_msa{sfx}.json").exists() else {}
 
     def _read_bz(t: str, smi: str) -> tuple[dict, str | None]:
         vals = []
@@ -650,7 +667,7 @@ def run_eval_cpu_and_finalize(args: argparse.Namespace, t_list: list[str], arms:
         if px_sp and Path(px_sp).exists():
             cf_tasks.append((f"px|{k}", px_sp, smi))
     cf_gnina = oex.score_cofolded_gnina_batch(
-        cf_tasks, args.run_dir / "eval_cfgnina", do_minimize=True, workers=args.workers,
+        cf_tasks, args.run_dir / f"eval_cfgnina{sfx}", do_minimize=True, workers=args.workers,
     ) if cf_tasks else {}
 
     # 3) Assemble full crystal-anchored records + 4-way 3D RMSD
@@ -714,8 +731,8 @@ def run_eval_cpu_and_finalize(args: argparse.Namespace, t_list: list[str], arms:
         }
         evals.append(rec)
 
-    out_p = args.run_dir / "phase22_v415_final.json"
-    out_p.write_text(json.dumps({"targets": t_list, "arms": arms, "evaluations": evals}, indent=2))
+    out_p = args.run_dir / f"phase22_v415_final{sfx}.json"
+    out_p.write_text(json.dumps({"targets": t_list, "arms": arms, "checkpoint_tag": checkpoint_tag, "max_wave": max_wave, "evaluations": evals}, indent=2))
     print(f"\nSaved {len(evals)} Phase 22 evaluations -> {out_p}", flush=True)
     for t in t_list:
         print(f"\n=== PHASE 22 (v4.15) SUMMARY: {t.upper()} ===", flush=True)

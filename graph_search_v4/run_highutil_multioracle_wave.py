@@ -483,11 +483,17 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
     )
 
 
+def _eval_dir(args: argparse.Namespace) -> Path:
+    tag = getattr(args, "checkpoint_tag", "") or ""
+    return args.campaign_dir / (f"eval_batch_{tag}" if tag else "eval_batch")
+
+
 def stage_cpu_chai_prep(args: argparse.Namespace) -> None:
     """Separate CPU stage run under `chai1` Python env to build `.ctx.pt` files for wave W or eval."""
     if args.eval_mode:
-        man = json.loads((args.campaign_dir / "eval_batch" / "eval_manifest.json").read_text())
-        _stage_chai_cpu_prep(man.get("chai_tasks", []), args.campaign_dir / "eval_batch" / "chai")
+        edir = _eval_dir(args)
+        man = json.loads((edir / "eval_manifest.json").read_text())
+        _stage_chai_cpu_prep(man.get("chai_tasks", []), edir / "chai")
     else:
         wdir = args.campaign_dir / f"wave_{int(args.wave):02d}"
         man = json.loads((wdir / "wave_manifest.json").read_text())
@@ -1181,7 +1187,13 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
     msa_dir = Path(camp["msa_dir"])
     chai_msa_root = Path(camp.get("chai_msa_root", str(oex.CHAI_MSA_ROOT)))
     boltz_cache = Path(camp.get("boltz_cache", str(orc.BOLTZ_CACHE)))
-    all_targets = sorted({r["target"] for r in camp["runs"]})
+    ck_tag = getattr(args, "checkpoint_tag", "") or ""
+    max_wave = getattr(args, "max_wave", None)
+    eval_runs = list(camp["runs"])
+    for er in camp.get("extra_eval_runs", []):
+        if er.get("checkpoint_tag", "") == ck_tag:
+            eval_runs.append(er)
+    all_targets = sorted({r["target"] for r in eval_runs})
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
 
     ho_bz = shared_cache / "heldout_blind_hf_cache_v410"
@@ -1189,7 +1201,7 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
     ho_of3 = shared_cache / "openfold3_msa_cache"
     ho_ch = shared_cache / "chai1_msa_cache"
 
-    eval_dir = args.campaign_dir / "eval_batch"
+    eval_dir = _eval_dir(args)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
     bz_todo_by_seed: dict[int, dict[str, dict]] = {42: {}, 101: {}}
@@ -1198,10 +1210,15 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
     chai_todo: dict[str, dict] = {}
     per_run_items = []
 
-    for r in camp["runs"]:
+    for r in eval_runs:
         rd = Path(r["run_dir"])
-        its = p22.build_eval_items(rd, assets, [r["target"]], [r["arm"]])
-        per_run_items.append({"run_id": r["run_id"], "run_dir": r["run_dir"], "target": r["target"], "arm": r["arm"], "items": its})
+        r_mw = r.get("max_wave", max_wave)
+        r_tag = r.get("out_checkpoint_tag", ck_tag)
+        its = p22.build_eval_items(rd, assets, [r["target"]], [r["arm"]], max_wave=r_mw)
+        per_run_items.append({
+            "run_id": r["run_id"], "run_dir": r["run_dir"], "target": r["target"], "arm": r["arm"],
+            "max_wave": r_mw, "out_checkpoint_tag": r_tag, "items": its,
+        })
         for it in its:
             t, smi = it["target"], it["smi"]
             msa_p = msa_dir / f"{t}.a3m"
@@ -1329,11 +1346,11 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
     import run_phase4_v43 as p4
 
     camp = _load_campaign(args.campaign_dir)
-    eval_dir = args.campaign_dir / "eval_batch"
+    eval_dir = _eval_dir(args)
     man = json.loads((eval_dir / "eval_manifest.json").read_text())
     msa_dir = Path(camp["msa_dir"])
     chai_msa_root = Path(camp.get("chai_msa_root", str(oex.CHAI_MSA_ROOT)))
-    all_targets = sorted({r["target"] for r in camp["runs"]})
+    all_targets = sorted({e["target"] for e in man["per_run"]})
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
 
     # Parse all newly folded HF complexes in parallel on CPU
@@ -1366,6 +1383,9 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
 
     for entry in man["per_run"]:
         rd = Path(entry["run_dir"])
+        r_tag = entry.get("out_checkpoint_tag", getattr(args, "checkpoint_tag", "") or "")
+        r_mw = entry.get("max_wave", getattr(args, "max_wave", None))
+        sfx = f"_{r_tag}" if r_tag else ""
         px_out, of3_out, ch_out = {}, {}, {}
         for it in entry["items"]:
             k, t, smi = it["key"], it["target"], it["smi"]
@@ -1381,11 +1401,11 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
             if (ho_ch / ch_cid / "result.json").exists():
                 ch_out[k] = json.loads((ho_ch / ch_cid / "result.json").read_text())
         if px_out:
-            (rd / "eval_px_msa.json").write_text(json.dumps(px_out, indent=2))
+            (rd / f"eval_px_msa{sfx}.json").write_text(json.dumps(px_out, indent=2))
         if of3_out:
-            (rd / "eval_of3_msa.json").write_text(json.dumps(of3_out, indent=2))
+            (rd / f"eval_of3_msa{sfx}.json").write_text(json.dumps(of3_out, indent=2))
         if ch_out:
-            (rd / "eval_chai1_msa.json").write_text(json.dumps(ch_out, indent=2))
+            (rd / f"eval_chai1_msa{sfx}.json").write_text(json.dumps(ch_out, indent=2))
 
         fin_args = argparse.Namespace(
             run_dir=rd,
@@ -1395,7 +1415,7 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
             msa_dir=msa_dir,
             workers=args.workers,
         )
-        p22.run_eval_cpu_and_finalize(fin_args, [entry["target"]], [entry["arm"]])
+        p22.run_eval_cpu_and_finalize(fin_args, [entry["target"]], [entry["arm"]], checkpoint_tag=r_tag, max_wave=r_mw)
 
 
 def main() -> None:
@@ -1417,6 +1437,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--dl-workers", type=int, default=4)
     ap.add_argument("--prep-next-wave", action="store_true")
+    ap.add_argument("--checkpoint-tag", type=str, default="")
+    ap.add_argument("--max-wave", type=int, default=None)
     args = ap.parse_args()
     args.eval_mode = args.stage.startswith("eval_")
 
@@ -1445,20 +1467,20 @@ def main() -> None:
     elif args.stage == "eval_cpu_prep":
         stage_eval_cpu_prep(args)
     elif args.stage == "eval_gpu_boltz2":
-        edir = args.campaign_dir / "eval_batch"
+        edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())
         _run_gpu_boltz2_dir(edir / "bz_s42", man["bz_cfg_42"], len(man["bz_tasks_42"]), num_workers=args.dl_workers)
         _run_gpu_boltz2_dir(edir / "bz_s101", man["bz_cfg_101"], len(man["bz_tasks_101"]), num_workers=args.dl_workers)
     elif args.stage == "eval_gpu_protenix":
-        edir = args.campaign_dir / "eval_batch"
+        edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())
         _run_gpu_protenix_dir(edir / "px", man["px_cfg"], len(man["px_tasks"]), num_workers=args.dl_workers)
     elif args.stage == "eval_gpu_openfold3":
-        edir = args.campaign_dir / "eval_batch"
+        edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())
         _run_gpu_openfold3_dir(edir / "of3", man["of3_cfg"], len(man["of3_tasks"]), num_workers=args.dl_workers)
     elif args.stage == "eval_gpu_chai1":
-        edir = args.campaign_dir / "eval_batch"
+        edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())
         _run_gpu_chai1_dir(edir / "chai", man["chai_cfg"], man["chai_tasks"])
     elif args.stage == "eval_cpu_finalize":
