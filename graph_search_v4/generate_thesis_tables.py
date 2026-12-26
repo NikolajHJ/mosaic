@@ -1051,6 +1051,155 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 22. Phase 22B/22C & Phase 23 (v4.15/v4.16): Active Multi-Oracle & Oracle-Agnostic Search Matrix
+    p22_matrix_specs = [
+        ("36en", [
+            ("`v4.14 2-AF3 (BZ+PX)`", RES / "phase19c_v414_36en_s0/phase9_v47_oracle_scaling_final.json", "v414_medchem_brics_N108_1s"),
+            ("`v4.15 +cfGNINA (v1)`", RES / "phase22a_36en_s0_cfgnina/phase22_v415_final.json", "v415_bz_px_cfgnina"),
+            ("`v4.15.1 +cfGNINA (v2)`", RES / "phase22a2_36en_s0_cfgnina_v2/phase22_v415_final.json", "v415_bz_px_cfgnina"),
+            ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_36en_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+            ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_36en_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
+            ("`v4.16 sym3-AF3+strain`", RES / "phase23_36en_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+        ]),
+        ("9o0z", [
+            ("`v4.14 2-AF3 (BZ+PX)`", RES / "phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json", "v414_medchem_brics_N108_1s"),
+            ("`v4.15 +cfGNINA (v1)`", RES / "phase22a_9o0z_s0_cfgnina/phase22_v415_final.json", "v415_bz_px_cfgnina"),
+            ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_9o0z_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+            ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_9o0z_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
+            ("`v4.15 3-AF3 (BZ+PX+Chai)`", RES / "phase22c_9o0z_bz_px_chai1/phase22_v415_final.json", "v415_bz_px_chai1"),
+            ("`v4.16 sym3-AF3+strain`", RES / "phase23_9o0z_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+        ]),
+        ("21er", [
+            ("`v4.13 2-AF3 (BZ+PX)`", RES / "phase16b_v413_21er/phase9_v47_oracle_scaling_final.json", "v413_medchem_brics_N108_1s"),
+            ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_21er_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+            ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_21er_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
+            ("`v4.15 ZERO-Boltz (Chai+PX)`", RES / "phase22c_21er_chai1_px_noboltz/phase22_v415_final.json", "v415_chai1_px_noboltz"),
+        ]),
+        ("9tht", [
+            ("`v4.13 2-AF3 (BZ+PX)`", RES / "phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json", "v413_medchem_brics_N108_1s"),
+            ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_9tht_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+            ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_9tht_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
+            ("`v4.16 sym3-AF3+strain`", RES / "phase23_9tht_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+        ]),
+        ("4zzn", [
+            ("`v4.14 2-AF3 (BZ+PX)`", RES / "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json", "v414_medchem_brics_N108_1s"),
+            ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_4zzn_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+        ]),
+    ]
+    # Build lookup of unseen OF3/Chai-1 per (target, smi) from Phase 21A/21B so 2-AF3 baselines show exact OF3/Chai-1 columns
+    p21a_by_ts: dict[tuple[str, str], dict] = {}
+    if p21a_fp.exists():
+        for rec in json.loads(p21a_fp.read_text()).get("records", []):
+            p21a_by_ts[(rec["target"], rec["smi"])] = rec
+    p21b_by_ts: dict[tuple[str, str], dict] = {}
+    if p21b_all_fp.exists():
+        for rec in json.loads(p21b_all_fp.read_text()).get("records", []):
+            p21b_by_ts[(rec["target"], rec["smi"])] = rec
+
+    has_any_p22b = any((RES / d / "phase22_v415_final.json").exists() for d in (
+        "phase22b_21er_of3_px_noboltz", "phase22b_36en_bz_px_of3", "phase22b_9o0z_bz_px_of3"
+    ))
+    if has_any_p22b:
+        lines.extend([
+            "## Table 22: Phase 22/23 Active Multi-Oracle & Oracle-Agnostic Search Matrix (Seed 0, `N = 108`, Crystal-Anchored)",
+            "",
+            "| Target | Active Search Recipe (`N = 108`) | `BZ_MSA` (`AffP`) | `PX_MSA` | `OF3` | `Chai-1` | `PB75` / `ΔE` | Unseen `Vina` / `CNN` | `BZ↔PX` / `OF3↔PX` | QED / SA |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        agg4: dict[str, list[dict]] = defaultdict(list)
+        for t, rows in p22_matrix_specs:
+            # Find crystal from any phase22b file for target t, else first existing file
+            cryst_rs = []
+            for _, fp, _ in rows:
+                if fp.exists():
+                    ev = json.loads(fp.read_text())["evaluations"]
+                    cr = [r for r in ev if r["target"] == t and r["arm"] == "crystal"]
+                    if cr and (not cryst_rs or cr[0].get("of3_pkt_ipsae") is not None):
+                        cryst_rs = cr
+            all_rows = [("`crystal`", None, "crystal", cryst_rs)] + [
+                (lbl, fp, arm_k, [r for r in json.loads(fp.read_text())["evaluations"] if r["target"] == t and r["arm"] == arm_k])
+                for lbl, fp, arm_k in rows if fp.exists()
+            ]
+            for lbl, _, arm_k, rs in all_rows:
+                if not rs:
+                    continue
+                of3_vs = []
+                ch_vs = []
+                for r in rs:
+                    v_o = r.get("of3_pkt_ipsae")
+                    if v_o is None:
+                        p21r = p21a_by_ts.get((t, r["smi"]))
+                        if p21r and isinstance(p21r.get("openfold3"), dict):
+                            v_o = p21r["openfold3"].get("of3_pocket_ipsae")
+                    if v_o is not None:
+                        of3_vs.append(float(v_o))
+                    v_c = r.get("chai_pkt_ipsae")
+                    if v_c is None:
+                        p21r = p21b_by_ts.get((t, r["smi"]))
+                        if p21r and isinstance(p21r.get("chai1"), dict):
+                            v_c = p21r["chai1"].get("chai_pocket_ipsae")
+                    if v_c is not None:
+                        ch_vs.append(float(v_c))
+                of3_m = statistics.mean(of3_vs) if of3_vs else None
+                ch_m = statistics.mean(ch_vs) if ch_vs else None
+                rbzpx = [r["cross_model_rmsd_A"]["bz_vs_px"] for r in rs if isinstance(r.get("cross_model_rmsd_A"), dict) and r["cross_model_rmsd_A"].get("bz_vs_px") is not None]
+                rofpx = [r["cross_model_rmsd_A"]["of3_vs_px"] for r in rs if isinstance(r.get("cross_model_rmsd_A"), dict) and r["cross_model_rmsd_A"].get("of3_vs_px") is not None]
+                r_s = f"{f'{statistics.mean(rbzpx):.2f}Å' if rbzpx else '–'} / {f'{statistics.mean(rofpx):.2f}Å' if rofpx else '–'}"
+                bz_m = _mean(rs, "msa_bz_ipsae")
+                af_m = _mean(rs, "msa_bz_aff_prob")
+                px_m = _mean(rs, "px_msa_pkt_ipsae")
+                pb_m = _mean(rs, "msa_bz_pb")
+                de_m = _mean(rs, "msa_bz_mmff_strain")
+                vi_m = _mean(rs, "vina_2s_mean")
+                cn_m = _mean(rs, "cnn_score_2s")
+                qd_m = _mean(rs, "qed")
+                sa_m = _mean(rs, "ertl_sa")
+                lines.append(
+                    f"| `{t}` | {lbl} | {_fmt(bz_m)} ({_fmt(af_m)}) | {_fmt(px_m)} | {_fmt(of3_m)} | {_fmt(ch_m)} | "
+                    f"{_fmt(pb_m, '.2f')} / {_fmt(de_m, '.1f')} | {_fmt(vi_m, '+.2f')} / {_fmt(cn_m)} | {r_s} | "
+                    f"{_fmt(qd_m, '.2f')} / {_fmt(sa_m, '.2f')} |"
+                )
+                if t in ("36en", "9o0z", "21er", "9tht"):
+                    fam = (
+                        "crystal" if arm_k == "crystal" else
+                        "2-AF3" if arm_k in ("v414_medchem_brics_N108_1s", "v413_medchem_brics_N108_1s") else
+                        "3-AF3" if arm_k == "v415_bz_px_of3" else
+                        "ZERO-Boltz" if arm_k == "v415_of3_px_noboltz" else
+                        "v416-sym3" if arm_k == "v416_sym3_af3" else None
+                    )
+                    if fam:
+                        agg4[fam].append({
+                            "bz": bz_m, "af": af_m, "px": px_m, "of3": of3_m, "ch": ch_m,
+                            "pb": pb_m, "de": de_m, "vi": vi_m, "cn": cn_m, "qd": qd_m, "sa": sa_m,
+                        })
+        lines.append("")
+        if all(len(agg4[k]) == 4 for k in ("crystal", "2-AF3", "3-AF3", "ZERO-Boltz")):
+            lines.extend([
+                "### Table 22B: 4-Target Post-Cutoff Mean (`36EN`, `9O0Z`, `21ER`, `9THT` Seed 0, `N = 108`)",
+                "",
+                "| Recipe (`4/4` Targets) | `BZ_MSA` (`AffP`) | `PX_MSA` | `OF3` | `Chai-1` | `PB75` / `ΔE` | Unseen `Vina` / `CNN` | QED / SA |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for fam, flbl in [
+                ("crystal", "`crystal` (4-target mean)"),
+                ("2-AF3", "`v4.13/v4.14 2-AF3 (BZ+PX)`"),
+                ("3-AF3", "**`v4.15 3-AF3 (BZ+PX+OF3)`**"),
+                ("ZERO-Boltz", "**`v4.15 ZERO-Boltz-2 (OF3+PX)`** *(unseen BZ!)*"),
+                ("v416-sym3", "**`v4.16 sym3-AF3+strain`**"),
+            ]:
+                rows_f = agg4.get(fam, [])
+                if len(rows_f) < 3:
+                    continue
+                def _am(k):
+                    vs = [x[k] for x in rows_f if x.get(k) is not None]
+                    return statistics.mean(vs) if vs else None
+                lines.append(
+                    f"| {flbl} ({len(rows_f)}/4) | {_fmt(_am('bz'))} ({_fmt(_am('af'))}) | {_fmt(_am('px'))} | "
+                    f"{_fmt(_am('of3'))} | {_fmt(_am('ch'))} | {_fmt(_am('pb'), '.2f')} / {_fmt(_am('de'), '.1f')} | "
+                    f"{_fmt(_am('vi'), '+.2f')} / {_fmt(_am('cn'))} | {_fmt(_am('qd'), '.2f')} / {_fmt(_am('sa'), '.2f')} |"
+                )
+            lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
