@@ -1218,6 +1218,42 @@ def main() -> None:
                 "",
             ])
 
+    # 23. Cross-Oracle Agreement & 1-AF3 -> 2-AF3 -> 3-AF3 Unseen-Chai-1 Predictability Ladder (n = 247)
+    oa_fp = RES / "audit_4way_oracle_agreement/oracle_agreement_audit.json"
+    if oa_fp.exists():
+        oa = json.loads(oa_fp.read_text())
+        n_oa = oa["n_unique_4way_complexes"]
+        ps = oa["pooled_spearman"]
+        wt = oa["within_target_postcutoff4_spearman"]
+        pr = oa.get("predicting_unseen_chai1_1vs2vs3_af3", {})
+        ms = ["BZ", "AffP", "PX", "OF3", "Chai", "-Vina", "CNN"]
+        lines.extend([
+            f"## Table 23: Cross-Oracle Agreement Across `n = {n_oa}` Unique 4-Way AF3 + GNINA Complexes (7 Superfamilies)",
+            "",
+            "### Table 23A: Pooled Spearman $\\rho$ (`n = 247`) / Within-Target Post-Cutoff Mean (`36EN`, `9O0Z`, `21ER`, `9THT`)",
+            "",
+            "| Scorer | " + " | ".join(f"`{m}`" for m in ms) + " |",
+            "|---|" + "---:|" * len(ms),
+        ])
+        for m1 in ms:
+            cells = [f"`{ps[m1][m2]:+.2f}` / `{wt[m1][m2]:+.2f}`" for m2 in ms]
+            lines.append(f"| `{m1}` | " + " | ".join(cells) + " |")
+        if pr:
+            lines.extend([
+                "",
+                "### Table 23B: Monotonic Unseen-`Chai-1` Predictability Ladder (`1-AF3 -> 2-AF3 -> 3-AF3`, Within-Target Spearman $\\rho$)",
+                "",
+                "| Scoring Objective | Mean `5T` | Calibrated `4T` (excl. `36EN`) | `9O0Z` | `21ER` | `9THT` | `4ZZN` | `36EN` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for nm, d in pr.items():
+                pt = d["per_target"]
+                lines.append(
+                    f"| `{nm}` | `{d['mean_5t']:+.3f}` | **`{d['mean_cal4t']:+.3f}`** | "
+                    f"`{pt['9o0z']:+.3f}` | `{pt['21er']:+.3f}` | `{pt['9tht']:+.3f}` | `{pt['4zzn']:+.3f}` | `{pt['36en']:+.3f}` |"
+                )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
