@@ -1060,6 +1060,7 @@ def main() -> None:
             ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_36en_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
             ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_36en_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
             ("`v4.16 sym3-AF3+strain`", RES / "phase23_36en_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+            ("`v4.17 mult3-AF3+strain`", RES / "phase24_36en_v417_mult3_strain/phase22_v415_final.json", "v417_mult3_strain"),
         ]),
         ("9o0z", [
             ("`v4.14 2-AF3 (BZ+PX)`", RES / "phase19d_v414_9o0z_s0/phase9_v47_oracle_scaling_final.json", "v414_medchem_brics_N108_1s"),
@@ -1067,23 +1068,30 @@ def main() -> None:
             ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_9o0z_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
             ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_9o0z_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
             ("`v4.15 3-AF3 (BZ+PX+Chai)`", RES / "phase22c_9o0z_bz_px_chai1/phase22_v415_final.json", "v415_bz_px_chai1"),
+            ("`v4.15 ZERO-Boltz (Chai+PX)`", RES / "phase22c_9o0z_chai1_px_noboltz/phase22_v415_final.json", "v415_chai1_px_noboltz"),
             ("`v4.16 sym3-AF3+strain`", RES / "phase23_9o0z_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+            ("`v4.17 mult3-AF3+strain`", RES / "phase24_9o0z_v417_mult3_strain/phase22_v415_final.json", "v417_mult3_strain"),
         ]),
         ("21er", [
             ("`v4.13 2-AF3 (BZ+PX)`", RES / "phase16b_v413_21er/phase9_v47_oracle_scaling_final.json", "v413_medchem_brics_N108_1s"),
             ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_21er_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
             ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_21er_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
+            ("`v4.15 3-AF3 (BZ+PX+Chai)`", RES / "phase22c_21er_bz_px_chai1/phase22_v415_final.json", "v415_bz_px_chai1"),
             ("`v4.15 ZERO-Boltz (Chai+PX)`", RES / "phase22c_21er_chai1_px_noboltz/phase22_v415_final.json", "v415_chai1_px_noboltz"),
+            ("`v4.16 sym3-AF3+strain`", RES / "phase23_21er_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+            ("`v4.17 mult3-AF3+strain`", RES / "phase24_21er_v417_mult3_strain/phase22_v415_final.json", "v417_mult3_strain"),
         ]),
         ("9tht", [
             ("`v4.13 2-AF3 (BZ+PX)`", RES / "phase16d_v413_9tht/phase9_v47_oracle_scaling_final.json", "v413_medchem_brics_N108_1s"),
             ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_9tht_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
             ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_9tht_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
             ("`v4.16 sym3-AF3+strain`", RES / "phase23_9tht_sym3_v416/phase22_v415_final.json", "v416_sym3_af3"),
+            ("`v4.17 mult3-AF3+strain`", RES / "phase24_9tht_v417_mult3_strain/phase22_v415_final.json", "v417_mult3_strain"),
         ]),
         ("4zzn", [
             ("`v4.14 2-AF3 (BZ+PX)`", RES / "phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json", "v414_medchem_brics_N108_1s"),
             ("`v4.15 3-AF3 (BZ+PX+OF3)`", RES / "phase22b_4zzn_bz_px_of3/phase22_v415_final.json", "v415_bz_px_of3"),
+            ("`v4.15 ZERO-Boltz (OF3+PX)`", RES / "phase22b_4zzn_of3_px_noboltz/phase22_v415_final.json", "v415_of3_px_noboltz"),
         ]),
     ]
     # Build lookup of unseen OF3/Chai-1 per (target, smi) from Phase 21A/21B so 2-AF3 baselines show exact OF3/Chai-1 columns
@@ -1165,7 +1173,8 @@ def main() -> None:
                         "2-AF3" if arm_k in ("v414_medchem_brics_N108_1s", "v413_medchem_brics_N108_1s") else
                         "3-AF3" if arm_k == "v415_bz_px_of3" else
                         "ZERO-Boltz" if arm_k == "v415_of3_px_noboltz" else
-                        "v416-sym3" if arm_k == "v416_sym3_af3" else None
+                        "v416-sym3" if arm_k == "v416_sym3_af3" else
+                        "v417-mult3" if arm_k == "v417_mult3_strain" else None
                     )
                     if fam:
                         agg4[fam].append({
@@ -1186,6 +1195,7 @@ def main() -> None:
                 ("3-AF3", "**`v4.15 3-AF3 (BZ+PX+OF3)`**"),
                 ("ZERO-Boltz", "**`v4.15 ZERO-Boltz-2 (OF3+PX)`** *(unseen BZ!)*"),
                 ("v416-sym3", "**`v4.16 sym3-AF3+strain`**"),
+                ("v417-mult3", "**`v4.17 mult3-AF3+strain`**"),
             ]:
                 rows_f = agg4.get(fam, [])
                 if len(rows_f) < 3:
