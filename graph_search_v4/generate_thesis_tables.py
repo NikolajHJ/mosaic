@@ -993,6 +993,64 @@ def main() -> None:
                 )
         lines.append("")
 
+    # 20. Phase 21A (OpenFold3) & 21B (Chai-1): Strictly Held-Out 3rd & 4th AF3-Class Unseen Judge Audits
+    p21a_fp = RES / "phase21a_of3_judges/phase21a_of3_judges_all7.json"
+    if p21a_fp.exists():
+        d21a = json.loads(p21a_fp.read_text())
+        s21a = d21a.get("summary_by_target", {})
+        lines.extend([
+            "## Table 20: Phase 21A Strictly Held-Out Unseen 4th AF3-Class Judge (`OpenFold3` `of3-ob-2025-06-30-174k.pt`, All 7 Targets, `188` Complexes)",
+            "",
+            "| Target | Paradigm (`n`) | Unseen `OF3 pktIP` (`% cryst`) | `OF3 ipTM` | `inP` | `PB75` | `MMFF94 ΔE` | `OF3↔BZ` RMSD | `OF3↔PX` RMSD |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t in ("36en", "9o0z", "21er", "9tht", "4zzn", "2p15full", "3zmefull"):
+            tmap = s21a.get(t, {})
+            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x", "MedChem-BRICS-3x", "MedChem-BRICS-4x", "v415_cfGNINA"):
+                s = tmap.get(p)
+                if not s:
+                    continue
+                pct = f"{s['pct_crystal']:.1f}%" if s.get("pct_crystal") is not None else "–"
+                rbz = f"`{s['rmsd_vs_bz_A']:.2f} Å`" if s.get("rmsd_vs_bz_A") is not None else "–"
+                rpx = f"`{s['rmsd_vs_px_A']:.2f} Å`" if s.get("rmsd_vs_px_A") is not None else "–"
+                lines.append(
+                    f"| `{t}` | `{p}` ({s['n']}) | {_fmt(s.get('pocket_ipsae'))} ({pct}) | {_fmt(s.get('iptm'))} | "
+                    f"{_fmt(s.get('in_pocket_frac'), '.2f')} | {_fmt(s.get('pb75'), '.2f')} | {_fmt(s.get('mmff_strain'), '.1f')} | {rbz} | {rpx} |"
+                )
+        lines.append("")
+
+    p21b_all_fp = RES / "phase21b_chai1_judges/phase21b_chai1_judges_all7.json"
+    p21b_s1_fp = RES / "phase21b_chai1_judges/chai1_judges_s1_with_rmsd.json"
+    p21b_fp = p21b_all_fp if p21b_all_fp.exists() else p21b_s1_fp
+    if p21b_fp.exists():
+        d21b = json.loads(p21b_fp.read_text())
+        s21b = d21b.get("summary_by_target", {})
+        hdr21b = (
+            "## Table 21: Phase 21B Strictly Held-Out Unseen 3rd AF3-Class Judge (`Chai-1` `chai-lab==0.6.1`, All 7 Targets, `188` Complexes)"
+            if p21b_fp == p21b_all_fp else
+            "## Table 21: Phase 21B Strictly Held-Out Unseen 3rd AF3-Class Judge (`Chai-1` `chai-lab==0.6.1`, Shard 1: `21ER`, `9THT`, `4ZZN`)"
+        )
+        lines.extend([
+            hdr21b,
+            "",
+            "| Target | Paradigm (`n`) | Unseen `Chai-1 pktIP` (`% cryst`) | `Chai-1 ipTM` | `inP` | `PB75` | `MMFF94 ΔE` | `Chai↔BZ` RMSD | `Chai↔PX` RMSD |",
+            "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for t in ("21er", "9tht", "4zzn", "9o0z", "36en", "2p15full", "3zmefull"):
+            tmap = s21b.get(t, {})
+            for p in ("crystal", "MolPAL-GP", "Graph-GA", "v410_1gp_dual", "MedChem-BRICS", "MedChem-BRICS-2x", "MedChem-BRICS-3x", "MedChem-BRICS-4x", "v415_cfGNINA"):
+                s = tmap.get(p)
+                if not s:
+                    continue
+                pct = f"{s['pct_crystal']:.1f}%" if s.get("pct_crystal") is not None else "–"
+                rbz = f"`{s['rmsd_vs_bz_A']:.2f} Å`" if s.get("rmsd_vs_bz_A") is not None else "–"
+                rpx = f"`{s['rmsd_vs_px_A']:.2f} Å`" if s.get("rmsd_vs_px_A") is not None else "–"
+                lines.append(
+                    f"| `{t}` | `{p}` ({s['n']}) | {_fmt(s.get('pocket_ipsae'))} ({pct}) | {_fmt(s.get('iptm'))} | "
+                    f"{_fmt(s.get('in_pocket_frac'), '.2f')} | {_fmt(s.get('pb75'), '.2f')} | {_fmt(s.get('mmff_strain'), '.1f')} | {rbz} | {rpx} |"
+                )
+        lines.append("")
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")

@@ -921,3 +921,26 @@ Source: [phase20a_v414_4zzn_ext/phase9_v47_oracle_scaling_final.json](results/ph
 **Key Phase 20A Findings:**
 - On a completely unseen 338-aa kinase superfamily with zero retuning, **`v414_medchem_brics` won #1 across predicted affinity (`AffP = 0.564`, `AffV = -0.57`), `PX_MSA` (`0.575`, `r3 = 0.649 = 95.6%` of crystal), conformational strain (`ΔE = 8.0 < crystal 10.3 kcal/mol`), synthesizability (`SA = 2.64`, `0` stereocenters, `100%` `PB75`), AND 3D cross-model pose convergence (`0.91 Å`, `0.58 Å`, `0.23 Å`, mean `0.58 Å` – matching crystal `0.51 Å`!)**, independently discovering canonical `5-aminopyrazole-3-carboxamide` kinase hinge binders (`r2` unseen `CNN = 0.918`).
 - In contrast, `ga_dual_v410` (`4.32 Å` mean RMSD, `PX = 0.401`) and `v410_1gp_dual` (`2.80 Å` mean RMSD, `r2 = 6.38 Å`, unseen `CNN = 0.559`) both exhibited severe Boltz-2 vs Protenix 3D pose divergence on the larger kinase pocket.
+
+---
+
+## Phase 21A & 21B: Strictly Held-Out 3rd & 4th AF3-Class Unseen Judge Audits (`OpenFold3` All 7 Targets & `Chai-1` Shard 1)
+Sources: [of3_cryst_smoke.json](results/extra_models_crystal_anchors/of3_cryst_smoke.json), [chai1_cryst_smoke.json](results/extra_models_crystal_anchors/chai1_cryst_smoke.json), [phase21a_of3_judges_all7.json](results/phase21a_of3_judges/phase21a_of3_judges_all7.json), [chai1_judges_s1_with_rmsd.json](results/phase21b_chai1_judges/chai1_judges_s1_with_rmsd.json) (zero crystal templates; local MSA; neither `OpenFold3` nor `Chai-1` was ever seen during any Phase 12–20 search).
+
+### Crystal Anchor Calibration (`OpenFold3` `of3-ob-2025-06-30-174k.pt` vs `Chai-1` `chai-lab==0.6.1`)
+- **`OpenFold3` (`V100 32-true`, `16.5s/complex`, `7/7` in-pocket `95.5–100%`):** **`0.46 Å`** on cryptic post-cutoff KRas Switch-II `36EN` (`pktIP 0.823, ipTM 0.974`), **`0.23 Å`** on `21ER` (`0.842`), **`1.04 Å`** on `9THT` (`0.588`), **`1.09 Å`** on `4ZZN` (`0.609`), and **`2.60 Å`** (`PB75 True`) on `9O0Z` (`0.301`).
+- **`Chai-1` (`A100 bf16`, `24–38s/complex`):** **`0.20 Å`** on `21ER` (`0.886`), **`0.61 Å`** on `9THT` (`0.769`), **`0.80 Å`** on `4ZZN` (`0.661`), `inP = 0.95–1.00` on `9O0Z / 2P15full / 3ZMEfull`; honest caveat on `36EN`: without a GDP cofactor, `Chai-1` places even the clinical crystal ligand off-pocket (`inP = 0.088, 14.58 Å`), making `OpenFold3` (`0.46 Å`) the primary unseen judge on `36EN`.
+
+### Complete `n = 13` (`4 Post-Cutoff Targets × 3 Seeds + Unseen 4ZZN`) Unseen `OpenFold3` Paired Wilcoxon (`188` Complexes)
+| Paradigm (`n = 13` trials) | Unseen `OF3 pktIP` | Unseen `OF3 ipTM` | `OF3↔BZ` 3D RMSD | `OF3↔PX` 3D RMSD | `OF3` `MMFF94 ΔE` |
+|---|---:|---:|---:|---:|---:|
+| `MolPAL-GP` | 0.266 | 0.862 | 7.91 Å | 7.17 Å | 28.1 |
+| `Graph-GA` | 0.269 | 0.862 | 6.66 Å | 6.78 Å | 43.6 |
+| `v410_1gp_dual` (Unconstrained) | 0.383 | 0.885 | **5.37 Å** | 6.08 Å | 42.2 |
+| **`MedChem-BRICS` (`v4.13/v4.14`)** | **0.394** | **0.896** | 5.40 Å | **5.32 Å** | **26.9** |
+
+- **vs `MolPAL-GP` (`n = 13` exact two-sided Wilcoxon):** **`OF3 pktIP +0.128` (`11/13, p = 0.0017`)**, **`OF3 ipTM +0.034` (`11/13, p = 0.0134`)**, **`OF3↔BZ -2.50 Å` (`11/13, p = 0.0327`)**, **`OF3↔PX -1.85 Å` (`11/13, p = 0.0215`)** (`n = 12`: `pktIP p = 0.0034`, `ipTM p = 0.0210`, `OF3↔BZ p = 0.0425`, `OF3↔PX p = 0.0342`).
+- **vs `Graph-GA` (`n = 13`):** **`OF3 pktIP +0.125` (`10/13, p = 0.0327`)**, **`OF3 ipTM +0.034` (`11/13, p = 0.0266`)**, **`OF3↔PX -1.46 Å` (`10/13, p = 0.0081`)**, **`OF3 ΔE -16.7 kcal/mol` (`11/13, p = 0.0046`)**.
+- **Unseen `OpenFold3` Proves Real `36EN` `1× -> 4×` Scaling (`10×` 3D RMSD Collapse):** `pktIP` rose monotonically **`0.291 (1×, inP 0.24, 14.06 Å) -> 0.316 (2×, inP 0.67, 6.54 Å) -> 0.548 (3×, inP 1.00, 1.45 Å) -> 0.656 (4×, 79.6% crystal, inP 1.00, PB75 1.00, ΔE 27.6 < crystal 31.2, OF3↔BZ = 1.43 Å / OF3↔PX = 1.84 Å)`**; crown-jewel `N = 432 r2` hit **`OF3 pktIP 0.666, ipTM 0.948, PB75 True, OF3↔BZ 0.78 Å, OF3↔PX 1.16 Å`**.
+- **4-Way Sub-Ångström Convergence on Unseen 7th Superfamily `4ZZN` (Both Unseen `Chai-1` & Unseen `OpenFold3`):** `MedChem-BRICS` swept `#1` on BOTH unseen judges (**`Chai-1 0.597 [90.3% cryst], Chai↔BZ 0.56 Å, Chai↔PX 0.73 Å`**; **`OF3 0.366 [60.0% cryst], OF3↔BZ 0.84 Å, OF3↔PX 1.03 Å`**, with `r3` converging at **`0.21–0.29 Å`** across all 4 AF3 models), while unconstrained `v410_1gp_dual` collapsed on BOTH unseen judges (`Chai-1 0.299 [4.03–6.36 Å]`, `OF3 0.126 [3.55–5.00 Å]`).
+- **Unseen `Chai-1` Shard 1 (`21ER` × 3, `9THT` × 3, `4ZZN` × 1 = 7 trials):** `MedChem-BRICS` swept `#1` on `3/3` targets (`pktIP 0.588 / ipTM 0.721`), beating `MolPAL-GP` **`7/7` (`p = 0.0156`)**, `Graph-GA` `6/7` (`+0.134`), and `v410_1gp_dual` (`+0.064 pktIP / +0.081 ipTM`); Shard 2 (`9O0Z, 36EN, 2P15full, 3ZMEfull`) is actively running on `gpul40s` (`31134330`).
