@@ -109,13 +109,70 @@ def compute_ipsae_from_pae_array(
     return g_ipsae, p_ipsae, soft_p_ipsae, d0_2a
 
 
+def _read_structure_robust(struct_path: Path) -> gemmi.Structure:
+    """Read PDB/mmCIF via gemmi, falling back to direct `_atom_site` CIF table parsing (needed for OpenFold3 biotite CIFs)."""
+    st = gemmi.read_structure(str(struct_path))
+    if len(st) > 0:
+        return st
+    if struct_path.suffix.lower() != ".cif":
+        raise ValueError(f"Empty structure in {struct_path}")
+    doc = gemmi.cif.read(str(struct_path))
+    b = doc[0]
+    tbl = b.find(
+        "_atom_site.",
+        ["group_PDB", "type_symbol", "label_atom_id", "label_comp_id", "auth_asym_id", "auth_seq_id", "Cartn_x", "Cartn_y", "Cartn_z", "?B_iso_or_equiv"],
+    )
+    if len(tbl) == 0:
+        raise ValueError(f"No _atom_site rows in {struct_path}")
+    out_st = gemmi.Structure()
+    out_st.name = struct_path.stem
+    model = gemmi.Model("1")
+    chains: dict[str, gemmi.Chain] = {}
+    res_map: dict[tuple[str, str, str], gemmi.Residue] = {}
+    for row in tbl:
+        grp = str(row[0]).strip()
+        el_s = str(row[1]).strip()
+        aname = str(row[2]).strip().strip('"').strip("'")
+        rname = str(row[3]).strip().strip('"').strip("'")
+        cname = str(row[4]).strip() or ("A" if grp == "ATOM" else "B")
+        seq_s = str(row[5]).strip()
+        try:
+            seq_num = int(seq_s)
+        except Exception:
+            seq_num = 1
+        x, y, z = float(row[6]), float(row[7]), float(row[8])
+        bf = float(row[9]) if (len(row) > 9 and row.has(9) and str(row[9]) not in (".", "?")) else 0.0
+        if cname not in chains:
+            chains[cname] = gemmi.Chain(cname)
+        rkey = (cname, grp, f"{seq_num}:{rname}")
+        if rkey not in res_map:
+            res = gemmi.Residue()
+            res.name = rname[:3] if grp == "ATOM" else "LIG"
+            res.seqid = gemmi.SeqId(seq_num, " ")
+            res.het_flag = "A" if grp == "ATOM" else "H"
+            res.entity_type = gemmi.EntityType.Polymer if grp == "ATOM" else gemmi.EntityType.NonPolymer
+            chains[cname].add_residue(res)
+            res_map[rkey] = chains[cname][-1]
+        atom = gemmi.Atom()
+        atom.name = aname[:4]
+        atom.element = gemmi.Element(el_s)
+        atom.pos = gemmi.Position(x, y, z)
+        atom.occ = 1.0
+        atom.b_iso = bf
+        res_map[rkey].add_atom(atom)
+    for ch in chains.values():
+        model.add_chain(ch)
+    out_st.add_model(model)
+    return out_st
+
+
 def normalize_complex_to_ab_pdb(struct_path: Path, out_pdb: Path) -> Path:
     """Convert any PDB/mmCIF co-folded complex to a clean 2-chain PDB (Chain A = protein 1..N, Chain B = ligand).
 
     Strips hydrogens and waters and renumbers polymer residues sequentially `1..N` to match `pocket.json`,
     enabling 100% identical `chem_v4.audit_complex_pdb` PoseBusters `PB75` + `MMFF94` audits across all models.
     """
-    st = gemmi.read_structure(str(struct_path))
+    st = _read_structure_robust(struct_path)
     model = st[0]
     prot_chains = [c for c in model if len(c.get_polymer()) >= 20]
     prot_names = {c.name for c in prot_chains} if prot_chains else {model[0].name}
@@ -169,7 +226,7 @@ def normalize_complex_to_ab_pdb(struct_path: Path, out_pdb: Path) -> Path:
 def split_complex_for_gnina(struct_path: Path, smi: str, out_dir: Path) -> tuple[Path, Path, bool]:
     """Extract polymer receptor PDB and bond-order-assigned ligand SDF from any co-folded PDB/mmCIF."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    st = gemmi.read_structure(str(struct_path))
+    st = _read_structure_robust(struct_path)
     model = st[0]
     prot_chains = [c for c in model if len(c.get_polymer()) >= 20]
     prot_names = {c.name for c in prot_chains} if prot_chains else {model[0].name}
@@ -246,7 +303,7 @@ def split_complex_for_gnina(struct_path: Path, smi: str, out_dir: Path) -> tuple
 
 def _extract_ca_and_lig(struct_path: Path, smi: str) -> tuple[dict[int, np.ndarray], Chem.Mol | None]:
     """Extract 1-indexed polymer CA coordinates and bond-order-assigned RDKit ligand Mol."""
-    st = gemmi.read_structure(str(struct_path))
+    st = _read_structure_robust(struct_path)
     model = st[0]
     prot_chains = [c for c in model if len(c.get_polymer()) >= 20]
     prot_names = {c.name for c in prot_chains} if prot_chains else {model[0].name}
@@ -562,14 +619,19 @@ def score_openfold3_batch(
             a = assets[t]
             n_prot = len(a["sequence"])
             pkt_pos = a["pocket_positions"]
-            sdir = of3_out / cid / f"seed_{seed}"
-            prefix = sdir / f"{cid}_seed_{seed}_sample_1"
-            cif_p = Path(f"{prefix}_model.cif")
-            agg_p = Path(f"{prefix}_confidences_aggregated.json")
-            full_p = Path(f"{prefix}_confidences.npz")
+            q_out_dir = of3_out / cid
+            cif_cands = sorted(q_out_dir.glob("seed_*/*_sample_1_model.cif"))
+            if not cif_cands:
+                cif_cands = sorted(q_out_dir.rglob("*_model.cif"))
             try:
-                if not cif_p.exists() or not agg_p.exists():
-                    raise FileNotFoundError(f"Missing OF3 output in {sdir}")
+                if not cif_cands:
+                    raise FileNotFoundError(f"Missing OF3 output in {q_out_dir}")
+                cif_p = cif_cands[0]
+                prefix = str(cif_p)[:-len("_model.cif")]
+                agg_p = Path(f"{prefix}_confidences_aggregated.json")
+                full_p = Path(f"{prefix}_confidences.npz")
+                if not agg_p.exists():
+                    raise FileNotFoundError(f"Missing OF3 aggregated json: {agg_p}")
                 agg = json.loads(agg_p.read_text())
                 g_ip, p_ip, sp_ip, d0_2a = 0.0, 0.0, 0.0, 0.0
                 pae_shape = None
