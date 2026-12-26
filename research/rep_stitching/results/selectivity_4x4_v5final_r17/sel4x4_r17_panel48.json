@@ -1,0 +1,386 @@
+[
+  {
+    "target": "36en",
+    "arm": "36en_r1_on_36en",
+    "src_target": "36en",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2cn(-c3cccc(Cl)c3Cl)c(Cl)n2)nn1"
+  },
+  {
+    "target": "9o0z",
+    "arm": "36en_r1_on_9o0z",
+    "src_target": "36en",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2cn(-c3cccc(Cl)c3Cl)c(Cl)n2)nn1"
+  },
+  {
+    "target": "21er",
+    "arm": "36en_r1_on_21er",
+    "src_target": "36en",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2cn(-c3cccc(Cl)c3Cl)c(Cl)n2)nn1"
+  },
+  {
+    "target": "9tht",
+    "arm": "36en_r1_on_9tht",
+    "src_target": "36en",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2cn(-c3cccc(Cl)c3Cl)c(Cl)n2)nn1"
+  },
+  {
+    "target": "36en",
+    "arm": "36en_r2_on_36en",
+    "src_target": "36en",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2ncn(-c3cccc(Cl)c3Cl)c2Cl)c(=O)n1C"
+  },
+  {
+    "target": "9o0z",
+    "arm": "36en_r2_on_9o0z",
+    "src_target": "36en",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2ncn(-c3cccc(Cl)c3Cl)c2Cl)c(=O)n1C"
+  },
+  {
+    "target": "21er",
+    "arm": "36en_r2_on_21er",
+    "src_target": "36en",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2ncn(-c3cccc(Cl)c3Cl)c2Cl)c(=O)n1C"
+  },
+  {
+    "target": "9tht",
+    "arm": "36en_r2_on_9tht",
+    "src_target": "36en",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1cc(=O)[nH]cc1-n1cc(-c2ncn(-c3cccc(Cl)c3Cl)c2Cl)c(=O)n1C"
+  },
+  {
+    "target": "36en",
+    "arm": "36en_r3_on_36en",
+    "src_target": "36en",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1nn(-c2ccccc2)cc1C(=O)Nc1ccnn(-c2nccc(Cl)c2Cl)c1=O"
+  },
+  {
+    "target": "9o0z",
+    "arm": "36en_r3_on_9o0z",
+    "src_target": "36en",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1nn(-c2ccccc2)cc1C(=O)Nc1ccnn(-c2nccc(Cl)c2Cl)c1=O"
+  },
+  {
+    "target": "21er",
+    "arm": "36en_r3_on_21er",
+    "src_target": "36en",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1nn(-c2ccccc2)cc1C(=O)Nc1ccnn(-c2nccc(Cl)c2Cl)c1=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "36en_r3_on_9tht",
+    "src_target": "36en",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1nn(-c2ccccc2)cc1C(=O)Nc1ccnn(-c2nccc(Cl)c2Cl)c1=O"
+  },
+  {
+    "target": "36en",
+    "arm": "9o0z_r1_on_36en",
+    "src_target": "9o0z",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=NC(=C(C)c2ccc(C)c(C)c2)SC(C#N)=N1"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9o0z_r1_on_9o0z",
+    "src_target": "9o0z",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=NC(=C(C)c2ccc(C)c(C)c2)SC(C#N)=N1"
+  },
+  {
+    "target": "21er",
+    "arm": "9o0z_r1_on_21er",
+    "src_target": "9o0z",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=NC(=C(C)c2ccc(C)c(C)c2)SC(C#N)=N1"
+  },
+  {
+    "target": "9tht",
+    "arm": "9o0z_r1_on_9tht",
+    "src_target": "9o0z",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=NC(=C(C)c2ccc(C)c(C)c2)SC(C#N)=N1"
+  },
+  {
+    "target": "36en",
+    "arm": "9o0z_r2_on_36en",
+    "src_target": "9o0z",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=NC1"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9o0z_r2_on_9o0z",
+    "src_target": "9o0z",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=NC1"
+  },
+  {
+    "target": "21er",
+    "arm": "9o0z_r2_on_21er",
+    "src_target": "9o0z",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=NC1"
+  },
+  {
+    "target": "9tht",
+    "arm": "9o0z_r2_on_9tht",
+    "src_target": "9o0z",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=NC1"
+  },
+  {
+    "target": "36en",
+    "arm": "9o0z_r3_on_36en",
+    "src_target": "9o0z",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=C(N)S1"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9o0z_r3_on_9o0z",
+    "src_target": "9o0z",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=C(N)S1"
+  },
+  {
+    "target": "21er",
+    "arm": "9o0z_r3_on_21er",
+    "src_target": "9o0z",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=C(N)S1"
+  },
+  {
+    "target": "9tht",
+    "arm": "9o0z_r3_on_9tht",
+    "src_target": "9o0z",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualBzPx1L_R17",
+    "smiles": "CSC1=C(Sc2ccc(C)c(C)c2)NC(C#N)=C(N)S1"
+  },
+  {
+    "target": "36en",
+    "arm": "21er_r1_on_36en",
+    "src_target": "21er",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC(=O)c1c[nH]c2c(c1=O)C(c1cccnc1)C(C(=O)c1ccc(C)c(Cl)c1)=C(N)O2"
+  },
+  {
+    "target": "9o0z",
+    "arm": "21er_r1_on_9o0z",
+    "src_target": "21er",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC(=O)c1c[nH]c2c(c1=O)C(c1cccnc1)C(C(=O)c1ccc(C)c(Cl)c1)=C(N)O2"
+  },
+  {
+    "target": "21er",
+    "arm": "21er_r1_on_21er",
+    "src_target": "21er",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC(=O)c1c[nH]c2c(c1=O)C(c1cccnc1)C(C(=O)c1ccc(C)c(Cl)c1)=C(N)O2"
+  },
+  {
+    "target": "9tht",
+    "arm": "21er_r1_on_9tht",
+    "src_target": "21er",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC(=O)c1c[nH]c2c(c1=O)C(c1cccnc1)C(C(=O)c1ccc(C)c(Cl)c1)=C(N)O2"
+  },
+  {
+    "target": "36en",
+    "arm": "21er_r2_on_36en",
+    "src_target": "21er",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC1=C(C(=O)c2ccc(C)c(Cl)c2)C(c2coc3ccc(C)cc3c2=O)C(C(N)=O)=C(N)N1"
+  },
+  {
+    "target": "9o0z",
+    "arm": "21er_r2_on_9o0z",
+    "src_target": "21er",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC1=C(C(=O)c2ccc(C)c(Cl)c2)C(c2coc3ccc(C)cc3c2=O)C(C(N)=O)=C(N)N1"
+  },
+  {
+    "target": "21er",
+    "arm": "21er_r2_on_21er",
+    "src_target": "21er",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC1=C(C(=O)c2ccc(C)c(Cl)c2)C(c2coc3ccc(C)cc3c2=O)C(C(N)=O)=C(N)N1"
+  },
+  {
+    "target": "9tht",
+    "arm": "21er_r2_on_9tht",
+    "src_target": "21er",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "CC1=C(C(=O)c2ccc(C)c(Cl)c2)C(c2coc3ccc(C)cc3c2=O)C(C(N)=O)=C(N)N1"
+  },
+  {
+    "target": "36en",
+    "arm": "21er_r3_on_36en",
+    "src_target": "21er",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1ccc2c(c1)C(=O)C=C2C(=O)n1cc(C)c(C(=O)c2ccc(Cl)c(C)c2)c1C(N)=O"
+  },
+  {
+    "target": "9o0z",
+    "arm": "21er_r3_on_9o0z",
+    "src_target": "21er",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1ccc2c(c1)C(=O)C=C2C(=O)n1cc(C)c(C(=O)c2ccc(Cl)c(C)c2)c1C(N)=O"
+  },
+  {
+    "target": "21er",
+    "arm": "21er_r3_on_21er",
+    "src_target": "21er",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1ccc2c(c1)C(=O)C=C2C(=O)n1cc(C)c(C(=O)c2ccc(Cl)c(C)c2)c1C(N)=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "21er_r3_on_9tht",
+    "src_target": "21er",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cc1ccc2c(c1)C(=O)C=C2C(=O)n1cc(C)c(C(=O)c2ccc(Cl)c(C)c2)c1C(N)=O"
+  },
+  {
+    "target": "36en",
+    "arm": "9tht_r1_on_36en",
+    "src_target": "9tht",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(ncn2CNS(=O)(=O)C2CCC(C(F)(F)F)CC2)n(C)c1=O"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9tht_r1_on_9o0z",
+    "src_target": "9tht",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(ncn2CNS(=O)(=O)C2CCC(C(F)(F)F)CC2)n(C)c1=O"
+  },
+  {
+    "target": "21er",
+    "arm": "9tht_r1_on_21er",
+    "src_target": "9tht",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(ncn2CNS(=O)(=O)C2CCC(C(F)(F)F)CC2)n(C)c1=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "9tht_r1_on_9tht",
+    "src_target": "9tht",
+    "rank": 1,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(ncn2CNS(=O)(=O)C2CCC(C(F)(F)F)CC2)n(C)c1=O"
+  },
+  {
+    "target": "36en",
+    "arm": "9tht_r2_on_36en",
+    "src_target": "9tht",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(CNS(=O)(=O)NC3CCC(C4CC4)CC3)c[nH]c2n(C)c1=O"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9tht_r2_on_9o0z",
+    "src_target": "9tht",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(CNS(=O)(=O)NC3CCC(C4CC4)CC3)c[nH]c2n(C)c1=O"
+  },
+  {
+    "target": "21er",
+    "arm": "9tht_r2_on_21er",
+    "src_target": "9tht",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(CNS(=O)(=O)NC3CCC(C4CC4)CC3)c[nH]c2n(C)c1=O"
+  },
+  {
+    "target": "9tht",
+    "arm": "9tht_r2_on_9tht",
+    "src_target": "9tht",
+    "rank": 2,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c2c(CNS(=O)(=O)NC3CCC(C4CC4)CC3)c[nH]c2n(C)c1=O"
+  },
+  {
+    "target": "36en",
+    "arm": "9tht_r3_on_36en",
+    "src_target": "9tht",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c(CNS(=O)(=O)N2CCC(C(C)(C)C)CC2)cn2c(N)cc(=O)nc12"
+  },
+  {
+    "target": "9o0z",
+    "arm": "9tht_r3_on_9o0z",
+    "src_target": "9tht",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c(CNS(=O)(=O)N2CCC(C(C)(C)C)CC2)cn2c(N)cc(=O)nc12"
+  },
+  {
+    "target": "21er",
+    "arm": "9tht_r3_on_21er",
+    "src_target": "9tht",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c(CNS(=O)(=O)N2CCC(C(C)(C)C)CC2)cn2c(N)cc(=O)nc12"
+  },
+  {
+    "target": "9tht",
+    "arm": "9tht_r3_on_9tht",
+    "src_target": "9tht",
+    "rank": 3,
+    "src_arm": "StitchV5_Final_DualML3_R17",
+    "smiles": "Cn1c(=O)c(CNS(=O)(=O)N2CCC(C(C)(C)C)CC2)cn2c(N)cc(=O)nc12"
+  }
+]
