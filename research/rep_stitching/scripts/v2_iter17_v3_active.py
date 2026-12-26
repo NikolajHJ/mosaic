@@ -77,6 +77,7 @@ from v2_stitch_v3 import (
     KneeRidgeBW,
     MultiRidgeCCA,
     MultiRidgeStackedPrior,
+    MultiTableMultiRidgeCCA,
     PlaceAdapter,
     StackedKneeCCA,
     extract_single_dict_views,
@@ -344,6 +345,7 @@ class UnifiedStitchModel:
             v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
             v_tr = v_bz + v_px
             n_bz_views = len(v_bz)
+            n_px_views = len(v_px)
             pos = pbz
             pos_px = ppx
         elif self.view_mode == "chai1":
@@ -370,6 +372,8 @@ class UnifiedStitchModel:
             v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if "layers" in trunks_px else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
             v_ch = extract_chai1_views(trunks_chai1, pch)
             v_tr = v_bz + v_px + v_ch
+            n_bz_views = len(v_bz)
+            n_px_views = len(v_px)
             pos = pbz
             pos_px = ppx
         elif self.view_mode == "multilayer":
@@ -397,6 +401,136 @@ class UnifiedStitchModel:
             self.br_legacy = fit_bridge(op_name, U_tr, self.Y_tr, svd=svd, mu_coati=mu_coati, Sigma_coati=Sigma_coati)
             self.meta = dict(self.br_legacy.meta)
             self.X_sp = None
+            return
+
+        if self.bridge_type == "multitable_cca":
+            tg = str(arm_cfg.get("table_groups", "layers"))
+            g_names: list[str] = []
+            g_idxs: list[list[int]] = []
+            if self.view_mode == "multilayer":
+                for j, li in enumerate(self.layers):
+                    idxs_l = [3 * j, 3 * j + 1, 3 * j + 2]
+                    if j == len(self.layers) - 1 and len(v_tr) > 3 * len(self.layers):
+                        idxs_l.extend(range(3 * len(self.layers), len(v_tr)))
+                    g_names.append(f"Bz{li}")
+                    g_idxs.append(idxs_l)
+            elif self.view_mode in ("dual_bz_px", "dual_ml3_px", "dual_ml3_pxml3"):
+                if tg == "models":
+                    g_names = ["Bz", "Px"]
+                    g_idxs = [list(range(0, n_bz_views)), list(range(n_bz_views, len(v_tr)))]
+                else:
+                    if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3"):
+                        for j, li in enumerate(self.layers):
+                            idxs_l = [3 * j, 3 * j + 1, 3 * j + 2]
+                            if j == len(self.layers) - 1 and n_bz_views > 3 * len(self.layers):
+                                idxs_l.extend(range(3 * len(self.layers), n_bz_views))
+                            g_names.append(f"Bz{li}")
+                            g_idxs.append(idxs_l)
+                    else:
+                        g_names.append("Bz")
+                        g_idxs.append(list(range(0, n_bz_views)))
+                    if self.view_mode == "dual_ml3_pxml3" and n_px_views >= 3 * len(self.px_layers):
+                        for j, li in enumerate(self.px_layers):
+                            base = n_bz_views + 3 * j
+                            idxs_l = [base, base + 1, base + 2]
+                            if j == len(self.px_layers) - 1 and len(v_tr) > n_bz_views + 3 * len(self.px_layers):
+                                idxs_l.extend(range(n_bz_views + 3 * len(self.px_layers), len(v_tr)))
+                            g_names.append(f"Px{li}")
+                            g_idxs.append(idxs_l)
+                    else:
+                        g_names.append("Px")
+                        g_idxs.append(list(range(n_bz_views, len(v_tr))))
+            elif self.view_mode == "tri_ml3_px_chai1":
+                ch_off = n_bz_views + n_px_views
+                if tg == "models":
+                    g_names = ["Bz", "Px", "Ch1"]
+                    g_idxs = [
+                        list(range(0, n_bz_views)),
+                        list(range(n_bz_views, ch_off)),
+                        list(range(ch_off, len(v_tr))),
+                    ]
+                else:
+                    for j, li in enumerate(self.layers):
+                        idxs_l = [3 * j, 3 * j + 1, 3 * j + 2]
+                        if j == len(self.layers) - 1 and n_bz_views > 3 * len(self.layers):
+                            idxs_l.extend(range(3 * len(self.layers), n_bz_views))
+                        g_names.append(f"Bz{li}")
+                        g_idxs.append(idxs_l)
+                    if "layers" in trunks_px and n_px_views >= 3 * len(self.px_layers):
+                        for j, li in enumerate(self.px_layers):
+                            base = n_bz_views + 3 * j
+                            idxs_l = [base, base + 1, base + 2]
+                            if j == len(self.px_layers) - 1 and ch_off > n_bz_views + 3 * len(self.px_layers):
+                                idxs_l.extend(range(n_bz_views + 3 * len(self.px_layers), ch_off))
+                            g_names.append(f"Px{li}")
+                            g_idxs.append(idxs_l)
+                    else:
+                        g_names.append("Px")
+                        g_idxs.append(list(range(n_bz_views, ch_off)))
+                    g_names.append("Ch1")
+                    g_idxs.append(list(range(ch_off, len(v_tr))))
+            else:
+                g_names = ["All"]
+                g_idxs = [list(range(len(v_tr)))]
+
+            self.stack_view_dims = [int(v.shape[1]) for v in v_tr]
+            self.stack_view_sizes = []
+            for v in v_tr:
+                vd = v.to(dev, torch.float64)
+                vc = vd - vd.mean(0, keepdim=True)
+                sc = float(vc.pow(2).sum(1).mean().sqrt().item())
+                if v.shape[1] == 1:
+                    sc = sc * 4.0
+                self.stack_view_sizes.append(max(sc, 1e-6))
+            self.stack_view_offs = []
+            cur_off = 0
+            for d_v in self.stack_view_dims:
+                self.stack_view_offs.append(cur_off)
+                cur_off += d_v
+            self.stack_group_idxs = g_idxs
+
+            cap_per = int(arm_cfg.get("cap", min(2048, self.n_a - 1)))
+            xss, As_tr = [], []
+            for idxs in g_idxs:
+                gv = [v_tr[k] for k in idxs]
+                c_m = min(cap_per, self.n_a - 1, sum(int(x.shape[1]) for x in gv))
+                xs_m = GenerativeSpace(
+                    gv, cap=c_m, view_scale_mode="per_block",
+                    compute_fresh=self.apply_fresh, compute_even=self.allow_read_search,
+                    device=dev,
+                )
+                xss.append(xs_m)
+                As_tr.append(xs_m.transform(gv, apply_fresh=False))
+            self.mtcca = MultiTableMultiRidgeCCA(
+                g_names, xss, self.Y_space, As_tr, B_tr_sp,
+                y_damping=self.y_damping,
+                allow_read_search=self.allow_read_search,
+                l1_reg=float(arm_cfg.get("l1_reg", 1e-4)),
+                cx_grid=arm_cfg.get("cx_grid", None),
+                cy_grid=arm_cfg.get("cy_grid", None),
+                simplex_weights=bool(arm_cfg.get("simplex_weights", False)),
+                use_tx_knee=bool(arm_cfg.get("use_tx_knee", True)),
+                adaptive_rcap=bool(arm_cfg.get("adaptive_rcap", True)),
+            )
+            self.X_sp = None
+            self.meta = {
+                "bridge": "multitable_cca",
+                "table_groups": tg,
+                "n_tables": len(g_names),
+                "table_weights": self.mtcca.table_weights,
+                "simplex_weights": self.mtcca.simplex_weights,
+                "use_tx_knee": self.mtcca.use_tx_knee,
+                "adaptive_rcap": self.mtcca.adaptive_rcap,
+                "r_cap": round(self.mtcca.r_cap, 4),
+                "y_damping": self.y_damping,
+                "y_dims": int(self.Y_space.V.shape[1]),
+                "n_active": len(self.mtcca.active_weights),
+                "a_sum": round(self.mtcca.a_sum, 4),
+                "top_weights": self.mtcca.active_weights[:6],
+                "w_norm2_mean": round(self.mtcca.operator_spectral_norm("mean"), 2),
+                "oof_cond_nll": round(self.mtcca.oof_cond_nll, 3),
+                "oof_mse": round(self.mtcca.oof_mse, 4),
+            }
             return
 
         if self.bridge_type == "stacked_cca":
@@ -1036,13 +1170,15 @@ class UnifiedStitchModel:
                     setattr(obj, k, v.to(cpu))
                 elif isinstance(v, GenerativeSpace):
                     v.to(cpu)
-                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior)):
+                elif isinstance(v, (KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior, MultiTableMultiRidgeCCA)):
                     _mv(v)
                 elif isinstance(v, PlaceAdapter):
                     v.to(cpu)
                 elif isinstance(v, list) and v and isinstance(v[0], (GenerativeSpace, KneeCCA)):
                     for item in v:
                         _mv(item)
+                elif isinstance(v, list) and v and torch.is_tensor(v[0]):
+                    setattr(obj, k, [t.to(cpu) for t in v])
                 elif isinstance(v, dict) and k == "_kalman_cache":
                     setattr(obj, k, {ck: [t.to(cpu) for t in cv] for ck, cv in v.items()})
         for k, v in list(vars(self).items()):
@@ -1053,7 +1189,7 @@ class UnifiedStitchModel:
                     setattr(self, k, v.to(cpu))
             elif torch.is_tensor(v):
                 setattr(self, k, v.to(cpu))
-            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior)):
+            elif isinstance(v, (GenerativeSpace, KneeCCA, KneeRidgeBW, AddedPriorFusion, StackedKneeCCA, MultiRidgeCCA, MultiRidgeStackedPrior, MultiTableMultiRidgeCCA)):
                 _mv(v)
             elif isinstance(v, PlaceAdapter):
                 v.to(cpu)
@@ -1076,7 +1212,7 @@ class UnifiedStitchModel:
         """Convert raw views into RMS-scaled concatenated feature matrix U_cat [B, D_cat]."""
         if self.bridge_type == "legacy_v2":
             return self.tfm_legacy.transform_blocks(views[0], views[1], views[2], views[3].reshape(-1))
-        if self.bridge_type == "stacked_cca":
+        if self.bridge_type in ("stacked_cca", "multitable_cca"):
             return torch.cat([v.float() / s for v, s in zip(views, self.stack_view_sizes)], dim=1)
         return torch.cat([v.float() / s for v, s in zip(views, self.X_sp.size)], dim=1)
 
@@ -1086,9 +1222,10 @@ class UnifiedStitchModel:
             U_cat[:, off : off + dim].float() * float(sc)
             for off, dim, sc in zip(self.stack_view_offs, self.stack_view_dims, self.stack_view_sizes)
         ]
+        xs_list = self.mtcca.x_spaces if self.bridge_type == "multitable_cca" else self.stacked_cca.x_spaces
         return [
             xs.transform([raw_views[k] for k in idxs], apply_fresh=self.apply_fresh)
-            for xs, idxs in zip(self.stacked_cca.x_spaces, self.stack_group_idxs)
+            for xs, idxs in zip(xs_list, self.stack_group_idxs)
         ]
 
     def u_to_xspace(self, U_cat: torch.Tensor) -> torch.Tensor:
@@ -1128,6 +1265,8 @@ class UnifiedStitchModel:
             return self._ensure_legacy_bridge()(U_cat).float()
         if self.bridge_type == "stacked_cca":
             return self.stacked_cca.predict_coati(self.u_to_stacked_xspaces(U_cat), mode=self.gain_mode).float()
+        if self.bridge_type == "multitable_cca":
+            return self.mtcca.predict_coati(self.u_to_stacked_xspaces(U_cat), mode=self.gain_mode).float()
         X_q = self.u_to_xspace(U_cat)
         if self.bridge_type == "knee_cca":
             return self.kcca.predict_coati(X_q, mode=self.gain_mode).float()
@@ -1173,7 +1312,7 @@ class UnifiedStitchModel:
             if br.state.get("kind") == "linear":
                 return {"W": br.state["W"].float(), "mx": br.state["mx"].float(), "my": br.state["my"].float()}
             return None
-        if self.bridge_type == "stacked_cca":
+        if self.bridge_type in ("stacked_cca", "multitable_cca"):
             return None
         # Compute exact linear action U_cat -> COATI for knee_cca and knee_ridge!
         fresh_scale = self.X_sp.new_var.clamp_min(0.05).rsqrt().float() if (self.apply_fresh and self.X_sp.new_var is not None) else torch.ones(self.X_sp.axes.shape[1])

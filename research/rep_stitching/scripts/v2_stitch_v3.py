@@ -3022,6 +3022,354 @@ class MultiRidgeStackedPrior:
         return (dy_sp @ V_s.T) * float(self.y_space.size[0])
 
 
+class MultiTableMultiRidgeCCA:
+    """Convex OOF cond_nll MultiRidgeCCA generalized to T separate source feature tables.
+
+    Instead of gluing heterogeneous Pairformer depths or folding-model families into one shared
+    PCA/CCA space (which forces one uniform scale and dilutes peak intermediate layers such as
+    Boltz-2 L42 and Protenix L31 with noisier final layers L63/L47), each table t gets its own
+    GenerativeSpace and contributes its variance-damped canonical candidates (r_idx, tx, cx, cy)
+    to the exact same convex 5-fold OOF Conditional-Gaussian NLL L-BFGS precision mixture:
+      N_y = sum_{t,k} a_{t,k} N_{y,t,k},   E(x) = sum_{t,k} a_{t,k} (x_t - mu_t) M_{t,k}.
+    100% closed-form, bank-free, training-free, geometry-free, zero new hyperparameters.
+    """
+
+    MIX_CX = (0.1, 1.0, 10.0, 100.0)
+    MIX_CY = (0.1, 1.0, 10.0, 100.0)
+
+    @torch.no_grad()
+    def __init__(
+        self,
+        table_names: Sequence[str],
+        x_spaces: Sequence[GenerativeSpace],
+        y_space: GenerativeSpace,
+        As_tr: Sequence[torch.Tensor],
+        B_tr: torch.Tensor,
+        y_damping: str = "sample",
+        allow_read_search: bool = True,
+        seed: int = 3,
+        l1_reg: float = 1e-4,
+        cx_grid: Optional[Sequence[float]] = None,
+        cy_grid: Optional[Sequence[float]] = None,
+        simplex_weights: bool = False,
+        use_tx_knee: bool = True,
+        adaptive_rcap: bool = True,
+    ):
+        dev = B_tr.device
+        self.table_names = [str(nm) for nm in table_names]
+        self.x_spaces = list(x_spaces)
+        self.y_space = y_space
+        self.y_damping = str(y_damping)
+        self.simplex_weights = bool(simplex_weights)
+        self.use_tx_knee = bool(use_tx_knee)
+        self.adaptive_rcap = bool(adaptive_rcap)
+        B = B_tr.to(dev, DTYPE64)
+        n, ky = B.shape
+        self.n = n
+        self.ky = ky
+        self.r_cap = min(0.995, math.sqrt(max(1.0 - 1.0 / float(max(n, 2)), 0.0))) if self.adaptive_rcap else 0.98
+        self.mu_b = B.mean(0, keepdim=True)
+
+        fold = torch.from_numpy(np.random.default_rng(seed).permutation(n) % FOLDS).to(dev)
+        W_fold = torch.tensor([float((fold == f).sum().item()) for f in range(FOLDS)], dtype=DTYPE64, device=dev)
+        W_fold /= W_fold.sum()
+
+        b_sums = []
+        for f in range(FOLDS):
+            bf = B[fold == f]
+            b_sums.append((float(bf.shape[0]), bf.sum(0), bf.T @ bf))
+
+        def _cov_y(fids):
+            nt = sum(b_sums[f][0] for f in fids)
+            sb = sum(b_sums[f][1] for f in fids) / nt
+            return sum(b_sums[f][2] for f in fids) / nt - sb[:, None] * sb[None, :]
+
+        Cyy_tr = [_cov_y([h for h in range(FOLDS) if h != f]) for f in range(FOLDS)] + [_cov_y(range(FOLDS))]
+        Cyy_va = [_cov_y([f]) for f in range(FOLDS)]
+
+        var_y = y_space.reads[0][0].to(dev, DTYPE64)
+        ky_knee = _knee(var_y, INF, n)
+        ey_knee = ky_knee * ky_knee
+        ey_mean = float(ey_knee.mean().item())
+        cxs = tuple(float(c) for c in (cx_grid if cx_grid is not None else self.MIX_CX))
+        cys = tuple(float(c) for c in (cy_grid if cy_grid is not None else (self.MIX_CY if self.y_damping in ("pop_knee", "sample") else (0.0,))))
+        gy_map: dict[float, torch.Tensor] = {}
+        span_y_cache: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+        if self.y_damping == "sample":
+            for f in range(FOLDS + 1):
+                My = ky_knee[:, None] * Cyy_tr[f] * ky_knee[None, :]
+                My = 0.5 * (My + My.T)
+                ey, Vy = torch.linalg.eigh(My)
+                keep_y = ey > 1e-9 * ey[-1].clamp_min(1e-30)
+                span_y_cache[f] = (ky_knee[:, None] * Vy[:, keep_y], ey[keep_y])
+        else:
+            for cy in cys:
+                gy_map[cy] = torch.ones(ky, dtype=DTYPE64, device=dev) if self.y_damping == "exact" else ky_knee * (ey_knee + cy * ey_mean).clamp_min(1e-30).rsqrt()
+
+        gen = torch.Generator().manual_seed(7)
+        probe = []
+        for f in range(FOLDS):
+            idx = torch.nonzero(fold == f).squeeze(1)
+            if len(idx) > 1024:
+                idx = idx[torch.randperm(len(idx), generator=gen)[:1024].to(dev)]
+            probe.append(idx)
+        fold_B = [(B[probe[f]] - self.mu_b) for f in range(FOLDS)]
+        txs = (1.0, INF) if self.use_tx_knee else (INF,)
+
+        self.mu_as: list[torch.Tensor] = []
+        fold_Ny = [[] for _ in range(FOLDS)]
+        fold_E = [[] for _ in range(FOLDS)]
+        specs = []
+        cand_tot_own = []
+        table_helpers = []
+
+        for t_idx, (t_name, x_sp, A_tr_raw) in enumerate(zip(self.table_names, self.x_spaces, As_tr)):
+            A = A_tr_raw.to(dev, DTYPE64)
+            kx = A.shape[1]
+            mu_a = A.mean(0, keepdim=True)
+            self.mu_as.append(mu_a.float())
+
+            a_sums = []
+            for f in range(FOLDS):
+                m = fold == f
+                af, bf = A[m], B[m]
+                a_sums.append((float(af.shape[0]), af.sum(0), bf.sum(0), af.T @ af, af.T @ bf))
+
+            def _cov_x(fids, _as=a_sums):
+                nt = sum(_as[f][0] for f in fids)
+                sa = sum(_as[f][1] for f in fids) / nt
+                sb = sum(_as[f][2] for f in fids) / nt
+                aa = sum(_as[f][3] for f in fids) / nt - sa[:, None] * sa[None, :]
+                ab = sum(_as[f][4] for f in fids) / nt - sa[:, None] * sb[None, :]
+                return aa, ab
+
+            Cx_tr = [_cov_x([h for h in range(FOLDS) if h != f]) for f in range(FOLDS)] + [_cov_x(range(FOLDS))]
+            Cx_va = [_cov_x([f]) for f in range(FOLDS)]
+            fold_A = [(A[probe[f]] - mu_a) for f in range(FOLDS)]
+            reads_to_try = list(range(len(x_sp.reads))) if (allow_read_search and len(x_sp.reads) > 1 and n < 10 * kx) else [0]
+
+            span_x = {}
+            proj_xy = {}
+            for r_idx in reads_to_try:
+                var, R = x_sp.reads[r_idx]
+                R_d = R.to(dev, DTYPE64) if R is not None else None
+                for tx in txs:
+                    k_vec = _knee(var.to(dev, DTYPE64), tx, n)
+                    for f in range(FOLDS + 1):
+                        Cxx = Cx_tr[f][0]
+                        Ct = Cxx if R_d is None else (R_d.T @ Cxx @ R_d)
+                        M_mat = k_vec[:, None] * Ct * k_vec[None, :]
+                        M_mat = 0.5 * (M_mat + M_mat.T)
+                        e, V = torch.linalg.eigh(M_mat)
+                        keep = e > 1e-9 * e[-1].clamp_min(1e-30)
+                        G = k_vec[:, None] * V[:, keep]
+                        G_out = G if R_d is None else (R_d @ G)
+                        span_x[(f, r_idx, tx)] = (G_out, e[keep])
+                        pxy = G_out.T @ Cx_tr[f][1]
+                        if self.y_damping == "sample":
+                            pxy = pxy @ span_y_cache[f][0]
+                        proj_xy[(f, r_idx, tx)] = pxy
+
+            def _dirs_t(f: int, r_idx: int, tx: float, cx: float, cy: float, _sx=span_x, _pxy=proj_xy, _kx=kx):
+                G_out, e_x = _sx[(f, r_idx, tx)]
+                tr_x = float(e_x.sum().item()) / float(_kx)
+                gx = (e_x + cx * tr_x).clamp_min(1e-30).rsqrt()
+                if self.y_damping == "sample":
+                    Gy_out, e_y = span_y_cache[f]
+                    tr_y = float(e_y.sum().item()) / float(ky)
+                    gy = (e_y + cy * tr_y).clamp_min(1e-30).rsqrt()
+                else:
+                    Gy_out = None
+                    gy = gy_map[cy]
+                K = gx[:, None] * _pxy[(f, r_idx, tx)] * gy[None, :]
+                Gt = 0.5 * (K.T @ K + (K.T @ K).T)
+                ev, V = torch.linalg.eigh(Gt)
+                keep = ev > 1e-7 * ev[-1].clamp_min(1e-30)
+                ev = ev[keep].flip(0)
+                V = V[:, keep].flip(1)
+                s = ev.clamp_min(1e-30).sqrt()
+                U = (K @ V) / s[None, :]
+                P = G_out @ (gx[:, None] * U)
+                Q = (Gy_out @ (gy[:, None] * V)) if Gy_out is not None else (gy[:, None] * V)
+                P = P / P.norm(dim=0, keepdim=True).clamp_min(1e-12)
+                Q = Q / Q.norm(dim=0, keepdim=True).clamp_min(1e-12)
+                return P, Q
+
+            table_helpers.append((kx, _dirs_t))
+            for r_idx in reads_to_try:
+                for tx in txs:
+                    for cx in cxs:
+                        for cy in cys:
+                            specs.append((t_idx, t_name, r_idx, tx, cx, cy))
+                            dirs_f = [_dirs_t(f, r_idx, tx, cx, cy) for f in range(FOLDS)]
+                            m_min = min(P.shape[1] for P, _ in dirs_f)
+                            dirs_f = [(P[:, :m_min], Q[:, :m_min]) for P, Q in dirs_f]
+                            own = []
+                            for f, (P, Q) in enumerate(dirs_f):
+                                Cxx_v, Cxy_v = Cx_va[f]
+                                Cyy_v = Cyy_va[f]
+                                own.append(
+                                    W_fold[f] * torch.stack([
+                                        ((Cxx_v @ P) * P).sum(0),
+                                        ((Cyy_v @ Q) * Q).sum(0),
+                                        ((Cxy_v @ Q) * P).sum(0),
+                                    ])
+                                )
+                            tot = sum(own)
+                            cand_tot_own.append(tot)
+                            for f, (P, Q) in enumerate(dirs_f):
+                                v_f = (tot - own[f]) / (1.0 - W_fold[f])
+                                rf = _pool_decreasing(
+                                    v_f[2] / (v_f[0].clamp_min(0.0) * v_f[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()
+                                ).clamp(0.0, self.r_cap)
+                                mk = max(1, int((rf > 1e-3).sum().item()))
+                                rk = rf[:mk]
+                                Pf, Qf = P[:, :mk], Q[:, :mk]
+                                inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+                                Ny_fk = (Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T
+                                Ny_fk = 0.5 * (Ny_fk + Ny_fk.T)
+                                E_fk = ((fold_A[f] @ Pf) * (rk * inv1mr2)[None, :]) @ Qf.T
+                                fold_Ny[f].append(Ny_fk)
+                                fold_E[f].append(E_fk)
+
+        n_cand = len(specs)
+        Ny_stack = [torch.stack(fold_Ny[f], dim=0) for f in range(FOLDS)]
+        E_stack = [torch.stack(fold_E[f], dim=0) for f in range(FOLDS)]
+        eye_y = torch.eye(ky, dtype=DTYPE64, device=dev)
+
+        def _nll_loss(a_vec: torch.Tensor) -> torch.Tensor:
+            tot_loss = torch.zeros((), dtype=DTYPE64, device=dev)
+            for f in range(FOLDS):
+                Ny_f = torch.einsum("k,kij->ij", a_vec, Ny_stack[f])
+                P_f = eye_y + 0.5 * (Ny_f + Ny_f.T) + 1e-6 * eye_y
+                L_f = torch.linalg.cholesky(P_f)
+                logdet_f = 2.0 * L_f.diagonal().log().sum()
+                E_f = torch.einsum("k,knd->nd", a_vec, E_stack[f])
+                Yhat_f = torch.cholesky_solve(E_f.T, L_f).T
+                res_f = fold_B[f] - Yhat_f
+                quad_f = (res_f @ L_f).pow(2).sum(dim=1).mean()
+                tot_loss = tot_loss + 0.5 * (quad_f - logdet_f)
+            return tot_loss / float(FOLDS) + float(l1_reg) * a_vec.sum()
+
+        v_param = torch.full((n_cand,), math.log(1.0 / float(n_cand)), dtype=DTYPE64, device=dev, requires_grad=True)
+        opt = torch.optim.LBFGS([v_param], lr=1.0, max_iter=80, line_search_fn="strong_wolfe")
+
+        def _closure():
+            opt.zero_grad()
+            a_vec = v_param.clamp(-20.0, 4.0).exp()
+            loss = _nll_loss(a_vec)
+            loss.backward()
+            return loss.detach()
+
+        with torch.enable_grad():
+            opt.step(_closure)
+
+        a_opt = v_param.detach().clamp(-20.0, 4.0).exp()
+        self.raw_w_sum = float(a_opt.sum().item())
+        if self.simplex_weights and self.raw_w_sum > 1.0:
+            a_opt = a_opt / a_opt.sum().clamp_min(1e-12)
+        a_max = float(a_opt.max().item())
+        keep_idx = [k for k in range(n_cand) if float(a_opt[k].item()) > 1e-3 * max(a_max, 1e-12)]
+        if not keep_idx:
+            keep_idx = [int(a_opt.argmax().item())]
+
+        a_kept = torch.zeros_like(a_opt)
+        for k in keep_idx:
+            a_kept[k] = a_opt[k]
+        self.oof_cond_nll = float(_nll_loss(a_kept).item())
+
+        sse_oof, n_oof = 0.0, 0
+        E_res_list = []
+        for f in range(FOLDS):
+            Ny_f = torch.einsum("k,kij->ij", a_kept, Ny_stack[f])
+            L_f = torch.linalg.cholesky(eye_y + 0.5 * (Ny_f + Ny_f.T) + 1e-6 * eye_y)
+            E_f = torch.einsum("k,knd->nd", a_kept, E_stack[f])
+            res_f = fold_B[f] - torch.cholesky_solve(E_f.T, L_f).T
+            sse_oof += float(res_f.pow(2).sum().item())
+            n_oof += int(res_f.shape[0])
+            E_res_list.append(res_f)
+        self.oof_mse = sse_oof / float(max(n_oof * ky, 1))
+
+        E_all = torch.cat(E_res_list, dim=0)
+        E_all_c = E_all - E_all.mean(0, keepdim=True)
+        C_res = 0.5 * ((E_all_c.T @ E_all_c) / float(max(len(E_all_c) - 1, 1)))
+        C_res = C_res + C_res.T
+        reg_r = min(0.25, float(ky) / float(ky + n))
+        C_res_s = (1.0 - reg_r) * C_res + reg_r * torch.diag(C_res.diagonal().clamp_min(1e-6))
+        er, Vr = torch.linalg.eigh(0.5 * (C_res_s + C_res_s.T))
+        self.L_res_y = ((Vr * er.clamp_min(0.0).sqrt()[None, :]) @ Vr.T).float()
+
+        M_list = [torch.zeros((kx, ky), dtype=DTYPE64, device=dev) for kx, _ in table_helpers]
+        Ny_tot = torch.zeros((ky, ky), dtype=DTYPE64, device=dev)
+        self.table_weights = {nm: 0.0 for nm in self.table_names}
+        active_weights = []
+        for k in keep_idx:
+            ak = float(a_opt[k].item())
+            t_idx, t_name, r_idx, tx, cx, cy = specs[k]
+            self.table_weights[t_name] += ak
+            _, _dirs_t = table_helpers[t_idx]
+            P_full, Q_full = _dirs_t(FOLDS, r_idx, tx, cx, cy)
+            tot = cand_tot_own[k]
+            r_full = _pool_decreasing(
+                tot[2] / (tot[0].clamp_min(0.0) * tot[1].clamp_min(0.0)).clamp_min(1e-30).sqrt()
+            ).clamp(0.0, self.r_cap)
+            mk = min(P_full.shape[1], max(1, int((r_full > 1e-3).sum().item())))
+            rk = r_full[:mk]
+            Pf, Qf = P_full[:, :mk], Q_full[:, :mk]
+            inv1mr2 = 1.0 / (1.0 - rk * rk).clamp_min(1e-6)
+            M_list[t_idx] += ak * ((Pf * (rk * inv1mr2)[None, :]) @ Qf.T)
+            Ny_tot += ak * ((Qf * (rk * rk * inv1mr2)[None, :]) @ Qf.T)
+            active_weights.append({
+                "t": t_name, "r": int(r_idx), "tx": ("inf" if tx == INF else tx),
+                "cx": cx, "cy": cy, "a": round(ak, 4), "r1": round(float(rk[0].item()), 3),
+            })
+
+        Ny_tot = 0.5 * (Ny_tot + Ny_tot.T)
+        self.N_y = Ny_tot.float()
+        self.M_list = [M.float() for M in M_list]
+        P_post = eye_y + Ny_tot + 1e-6 * eye_y
+        self.W_mean_list = [torch.linalg.solve(P_post, M.T).T.float() for M in M_list]
+        self.active_weights = sorted(active_weights, key=lambda x: -x["a"])
+        self.a_sum = float(sum(x["a"] for x in active_weights))
+        self.table_weights = {k: round(v, 4) for k, v in self.table_weights.items()}
+
+    @torch.no_grad()
+    def predict_y_space(self, As_q: Sequence[torch.Tensor], mode: str = "mean") -> torch.Tensor:
+        dev = As_q[0].device
+        if mode == "mean":
+            y_sp = self.mu_b.float().to(dev).expand(As_q[0].shape[0], -1).clone()
+            for t_idx, Aq in enumerate(As_q):
+                if self.table_weights[self.table_names[t_idx]] <= 0.0:
+                    continue
+                y_sp = y_sp + (Aq.float() - self.mu_as[t_idx].to(dev)) @ self.W_mean_list[t_idx].to(dev)
+            return y_sp
+        eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
+        scale = 1.6 if mode == "gain2" else 1.0
+        P_s = eye_y + scale * self.N_y.double().to(dev) + 1e-6 * eye_y
+        E = torch.zeros((As_q[0].shape[0], self.ky), dtype=DTYPE64, device=dev)
+        for t_idx, Aq in enumerate(As_q):
+            if self.table_weights[self.table_names[t_idx]] <= 0.0:
+                continue
+            E = E + (Aq.double() - self.mu_as[t_idx].double().to(dev)) @ self.M_list[t_idx].double().to(dev)
+        return (self.mu_b.double().to(dev) + torch.linalg.solve(P_s, (scale * E).T).T).float()
+
+    @torch.no_grad()
+    def predict_coati(self, As_q: Sequence[torch.Tensor], mode: str = "mean") -> torch.Tensor:
+        return self.y_space.unmap_single_view(self.predict_y_space(As_q, mode=mode))
+
+    @torch.no_grad()
+    def operator_spectral_norm(self, mode: str = "mean") -> float:
+        dev = self.N_y.device
+        if mode == "mean":
+            W_cat = torch.cat([W.double() for W in self.W_mean_list], dim=0)
+        else:
+            eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
+            scale = 1.6 if mode == "gain2" else 1.0
+            P_s = eye_y + scale * self.N_y.double() + 1e-6 * eye_y
+            W_cat = torch.cat([torch.linalg.solve(P_s, (scale * M.double()).T).T for M in self.M_list], dim=0)
+        return float(torch.linalg.svdvals(W_cat)[0].item())
+
+
 # ---------------------------------------------------------------------------
 # Diagnostic Telemetry Helper (NEVER used as a hard drop gate!)
 # ---------------------------------------------------------------------------
