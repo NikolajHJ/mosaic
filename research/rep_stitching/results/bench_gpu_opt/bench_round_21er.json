@@ -1,0 +1,40 @@
+{
+  "target": "21er",
+  "n_screen": 40,
+  "n_fold": 10,
+  "kernels_enabled": true,
+  "one_time_warmup_s": 181.4,
+  "before": {
+    "total_s": 438.1,
+    "bz_ml3_s": 64.6,
+    "px_ml3_s": 125.0,
+    "bz_fold_s": 133.9,
+    "px_fold_s": 114.6,
+    "gpu": {
+      "n_samples": 216,
+      "gpu_util_mean_pct": 19.2,
+      "gpu_util_med_pct": 0.0,
+      "gpu_util_gt10_pct": 29.2,
+      "gpu_util_zero_pct": 69.0,
+      "vram_peak_mib": 5186.0,
+      "vram_mean_mib": 1495.0
+    }
+  },
+  "after": {
+    "total_s": 184.5,
+    "bz_ml3_s": 41.0,
+    "px_ml3_s": 31.4,
+    "bz_fold_s": 88.2,
+    "px_fold_s": 23.8,
+    "gpu": {
+      "n_samples": 91,
+      "gpu_util_mean_pct": 33.6,
+      "gpu_util_med_pct": 30.0,
+      "gpu_util_gt10_pct": 73.6,
+      "gpu_util_zero_pct": 23.1,
+      "vram_peak_mib": 5321.0,
+      "vram_mean_mib": 4265.0
+    }
+  },
+  "speedup_x": 2.38
+}

@@ -1,0 +1,188 @@
+{
+  "target": "21er",
+  "kernels_enabled": true,
+  "timings_s": {
+    "bz_fold_old": 209.18,
+    "bz_fold_new": 260.73,
+    "bz_ml3_old": 46.59,
+    "bz_ml3_new": 2.88,
+    "px_fold_old": 111.76,
+    "px_fold_new": 130.78,
+    "px_ml3_old": 92.58,
+    "px_ml3_new": 2.79
+  },
+  "per_mol": [
+    {
+      "smiles": "CCn1c(Cc2ccccc2)nnc1SC(C)c1nc2sc(C)c(C)c2c(=O)[nH]1",
+      "bz_fold_diff": {
+        "ipsae": {
+          "old": 0.4031,
+          "new": 0.3723,
+          "abs_diff": 0.0308
+        },
+        "pkt_ipsae": {
+          "old": 0.3723,
+          "new": 0.3558,
+          "abs_diff": 0.0165
+        },
+        "pkt_occ": {
+          "old": 0.8462,
+          "new": 0.8462,
+          "abs_diff": 0.0
+        },
+        "aff_prob": {
+          "old": 0.1961,
+          "new": 0.1953,
+          "abs_diff": 0.0008
+        },
+        "aff_val": {
+          "old": 0.2807,
+          "new": 0.2757,
+          "abs_diff": 0.005
+        }
+      },
+      "bz_g3_match": [
+        true,
+        true
+      ],
+      "bz_ml3_diff": {
+        "z_pl": {
+          "cos": 0.999971,
+          "rel_l2": 0.007653
+        },
+        "s_pkt": {
+          "cos": 0.999976,
+          "rel_l2": 0.007076
+        },
+        "s_lig": {
+          "cos": 0.999765,
+          "rel_l2": 0.021675
+        },
+        "c_mean_abs_diff": 0.000489
+      },
+      "px_fold_diff": {
+        "px3d_ipsae": {
+          "old": 0.2437,
+          "new": 0.2732,
+          "abs_diff": 0.0295
+        },
+        "px3d_lig_plddt": {
+          "old": 0.6904,
+          "new": 0.7025,
+          "abs_diff": 0.0121
+        },
+        "px3d_pkt_occ": {
+          "old": 0.7222,
+          "new": 0.6667,
+          "abs_diff": 0.0555
+        },
+        "px3d_has_clash": {
+          "old": 0,
+          "new": 0,
+          "abs_diff": 0.0
+        }
+      },
+      "px_ml3_diff": {
+        "z_pl": {
+          "cos": 0.999774,
+          "rel_l2": 0.021246
+        },
+        "s_pkt": {
+          "cos": 0.999996,
+          "rel_l2": 0.002679
+        },
+        "s_lig": {
+          "cos": 1.0,
+          "rel_l2": 0.000378
+        },
+        "c_mean_abs_diff": 0.002386
+      }
+    },
+    {
+      "smiles": "CC(=O)N1CCCc2cc(S(=O)(=O)Nc3ccccc3C(=O)NC3CC3)ccc21",
+      "bz_fold_diff": {
+        "ipsae": {
+          "old": 0.5037,
+          "new": 0.4884,
+          "abs_diff": 0.0153
+        },
+        "pkt_ipsae": {
+          "old": 0.5037,
+          "new": 0.4862,
+          "abs_diff": 0.0175
+        },
+        "pkt_occ": {
+          "old": 0.8571,
+          "new": 0.8571,
+          "abs_diff": 0.0
+        },
+        "aff_prob": {
+          "old": 0.3439,
+          "new": 0.336,
+          "abs_diff": 0.0079
+        },
+        "aff_val": {
+          "old": -0.0328,
+          "new": -0.1277,
+          "abs_diff": 0.0949
+        }
+      },
+      "bz_g3_match": [
+        true,
+        true
+      ],
+      "bz_ml3_diff": {
+        "z_pl": {
+          "cos": 0.999945,
+          "rel_l2": 0.010635
+        },
+        "s_pkt": {
+          "cos": 0.999973,
+          "rel_l2": 0.007398
+        },
+        "s_lig": {
+          "cos": 0.999542,
+          "rel_l2": 0.030321
+        },
+        "c_mean_abs_diff": 0.001002
+      },
+      "px_fold_diff": {
+        "px3d_ipsae": {
+          "old": 0.1649,
+          "new": 0.1645,
+          "abs_diff": 0.0004
+        },
+        "px3d_lig_plddt": {
+          "old": 0.6646,
+          "new": 0.6634,
+          "abs_diff": 0.0012
+        },
+        "px3d_pkt_occ": {
+          "old": 0.625,
+          "new": 0.75,
+          "abs_diff": 0.125
+        },
+        "px3d_has_clash": {
+          "old": 0,
+          "new": 0,
+          "abs_diff": 0.0
+        }
+      },
+      "px_ml3_diff": {
+        "z_pl": {
+          "cos": 0.999575,
+          "rel_l2": 0.029139
+        },
+        "s_pkt": {
+          "cos": 0.999997,
+          "rel_l2": 0.002559
+        },
+        "s_lig": {
+          "cos": 0.999995,
+          "rel_l2": 0.003184
+        },
+        "c_mean_abs_diff": 0.002865
+      }
+    }
+  ]
+}

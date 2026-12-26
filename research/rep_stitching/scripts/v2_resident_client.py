@@ -47,7 +47,7 @@ class ResidentWorkerClient:
                 self._last_stderr.append(s)
                 if len(self._last_stderr) > 80:
                     self._last_stderr = self._last_stderr[-80:]
-                if any(k in s for k in ("[RESIDENT-", "ERROR", "Traceback", "WARN", "Loaded ")):
+                if any(k in s for k in ("[RESIDENT-", "ERROR", "Traceback", "WARN")):
                     print(f"  [{self.name}] {s}", flush=True)
         except Exception:
             pass
@@ -159,3 +159,9 @@ class ResidentWorkerClient:
                 proc.kill()
             except Exception:
                 pass
+        for stream in (proc.stdin, proc.stdout, proc.stderr):
+            if stream is not None:
+                try:
+                    stream.close()
+                except Exception:
+                    pass
