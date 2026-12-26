@@ -122,6 +122,8 @@ def boltz_use_kernels(force_no_kernels: bool = False) -> bool:
 
     Safe to call from CPU-only parent processes (queries nvidia-smi without creating a CUDA context
     when CUDA is not yet initialized, preserving DTU HPC exclusive_process compatibility).
+    Also installs a harmless no-op shim for `torch.jit.script` on PyTorch 2.16+ where cuEq 0.14
+    still decorates `ensure_dims` with `@torch.jit.script`.
     """
     if force_no_kernels or os.environ.get("APTS_NO_KERNELS", "0") == "1":
         return False
@@ -146,6 +148,10 @@ def boltz_use_kernels(force_no_kernels: bool = False) -> bool:
             major = int(out[0].strip().split(".")[0])
         if major < 8:
             return False
+        if not hasattr(torch.jit, "script"):
+            torch.jit.script = lambda fn, *a, **kw: fn  # type: ignore[attr-defined]
+        import cuequivariance_torch  # noqa: F401
+        import cuequivariance_ops_torch  # noqa: F401
         os.environ.setdefault("CUEQ_DEFAULT_CONFIG", "1")
         os.environ.setdefault("CUEQ_DISABLE_AOT_TUNING", "1")
         return True

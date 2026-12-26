@@ -47,6 +47,8 @@ sys.path.insert(0, str(HERE))
 
 import numpy as np
 import torch
+if not hasattr(torch.jit, "script"):
+    torch.jit.script = lambda fn, *a, **kw: fn  # type: ignore[attr-defined]
 from pytorch_lightning import seed_everything
 from rdkit import Chem, RDLogger
 from rdkit.Chem import AllChem, Descriptors, QED
