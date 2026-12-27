@@ -164,7 +164,7 @@ class ResidentProtenixWorker:
         msa_dir = Path(req.get("msa_dir") or os.environ.get("APTS_MSA_DIR", "/opt/rep_stitching_20261220/msas"))
 
         cache = torch.load(cache_p, map_location="cpu", weights_only=False) if cache_p.exists() else {}
-        todo = [s for s in smis if s not in cache or (layer_list and "layers" not in cache[s])]
+        todo = [s for s in smis if s not in cache or (layer_list and not all(li in cache[s].get("layers", {}) for li in layer_list))]
         if not todo:
             return {"ok": True, "n_extracted": 0, "n_cached": len(cache), "elapsed_s": 0.0}
 
@@ -264,7 +264,9 @@ class ResidentProtenixWorker:
                         if layer_list:
                             if not all(li in cur_state["cap"] for li in layer_list):
                                 continue
-                            rec["layers"] = dict(cur_state["cap"])
+                            merged_px = dict(cache.get(smi, {}).get("layers", {}))
+                            merged_px.update(cur_state["cap"])
+                            rec["layers"] = merged_px
                         cache[smi] = rec
                         n_ok += 1
                     except Exception as exc:

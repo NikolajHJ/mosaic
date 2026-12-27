@@ -236,7 +236,8 @@ def main():
         smis = json.loads(Path(args.smiles_in).read_text())
         cache_p = Path(args.cache_pt)
         cache = torch.load(cache_p, map_location="cpu", weights_only=False) if cache_p.exists() else {}
-        todo = [s for s in smis if s not in cache]
+        req_layers = [int(li) for li in args.layers]
+        todo = [s for s in smis if s not in cache or not all(li in cache[s].get("layers", {}) for li in req_layers)]
         if not todo:
             print(f"[ml-helper] all {len(smis)} cached -> 0s", flush=True)
             return
@@ -251,20 +252,22 @@ def main():
             res = extract_multilayer_chunk(model, tmp_dir, p_idx, cb, device, args.layers, rec=args.rec, num_workers=0)
             for i, s in enumerate(res["smiles"]):
                 if bool(res["ok_mask"][i].item()):
+                    merged_layers = dict(cache.get(s, {}).get("layers", {}))
+                    for li in res["layer_indices"]:
+                        merged_layers[li] = {
+                            "z_pl": res["layers"][li]["z_pl"][i].clone(),
+                            "s_pkt": res["layers"][li]["s_pkt"][i].clone(),
+                            "s_lig": res["layers"][li]["s_lig"][i].clone(),
+                        }
+                    all_li = sorted(merged_layers.keys())
+                    fin = merged_layers[all_li[-1]]
                     entry = {
-                        "z_pl": res["z_pl"][i].clone(),
-                        "s_pkt": res["s_pkt"][i].clone(),
-                        "s_lig": res["s_lig"][i].clone(),
+                        "z_pl": fin["z_pl"],
+                        "s_pkt": fin["s_pkt"],
+                        "s_lig": fin["s_lig"],
                         "c_mean": float(res["c_mean"][i].item()),
-                        "layer_indices": res["layer_indices"],
-                        "layers": {
-                            li: {
-                                "z_pl": res["layers"][li]["z_pl"][i].clone(),
-                                "s_pkt": res["layers"][li]["s_pkt"][i].clone(),
-                                "s_lig": res["layers"][li]["s_lig"][i].clone(),
-                            }
-                            for li in res["layer_indices"]
-                        },
+                        "layer_indices": all_li,
+                        "layers": merged_layers,
                     }
                     cache[s] = entry
             cache_p.parent.mkdir(parents=True, exist_ok=True)

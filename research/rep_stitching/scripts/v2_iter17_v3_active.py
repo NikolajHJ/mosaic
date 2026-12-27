@@ -98,9 +98,10 @@ CHAI_MSA_DIR = Path(os.environ.get("APTS_CHAI_MSA_DIR", "/opt/rep_stitching_2026
 
 def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str], cache_pt: Path, work_dir: Path, layers: list[int], msa_dir: str = "", boltz_worker=None) -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
-    todo = [s for s in smis if s not in cache]
+    req_layers = [int(li) for li in layers]
+    todo = [s for s in smis if s not in cache or not all(li in cache[s].get("layers", {}) for li in req_layers)]
     if todo:
-        ext_layers = sorted(set(layers) | {21, 42, 63})
+        ext_layers = sorted(set(req_layers) | {21, 42, 63})
         if boltz_worker is not None:
             msa_path = None
             if msa_dir:
@@ -141,7 +142,8 @@ def extract_ml3_trunks_subprocess(target: str, trunk_mode: str, smis: list[str],
 
 def extract_px_trunks_subprocess(target: str, smis: list[str], cache_pt: Path, work_dir: Path, n_cycle: int = 1, layers: Optional[list[int]] = None, px_worker=None, msa_dir: str = "") -> dict:
     cache = torch.load(cache_pt, map_location="cpu", weights_only=False) if cache_pt.exists() else {}
-    todo = [s for s in smis if s not in cache or (layers and "layers" not in cache[s])]
+    req_px_layers = [int(li) for li in layers] if layers else []
+    todo = [s for s in smis if s not in cache or (req_px_layers and not all(li in cache[s].get("layers", {}) for li in req_px_layers))]
     if todo:
         use_msa_dir = str(msa_dir or MSA_DIR)
         if px_worker is not None:

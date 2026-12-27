@@ -344,7 +344,10 @@ class ResidentBoltzWorker:
         layers = [int(x) for x in req.get("layers", [21, 42, 63])]
 
         cache = torch.load(cache_p, map_location="cpu", weights_only=False) if cache_p.exists() else {}
-        todo = [s for s in smis if s not in cache]
+        if multilayer:
+            todo = [s for s in smis if s not in cache or not all(li in cache[s].get("layers", {}) for li in layers)]
+        else:
+            todo = [s for s in smis if s not in cache]
         if not todo:
             return {"ok": True, "n_extracted": 0, "n_cached": len(cache), "elapsed_s": 0.0}
 
@@ -438,18 +441,19 @@ class ResidentBoltzWorker:
                 c_mean = float(cp[pt][:, lig_idx].max(0).values.mean().item())
 
                 if multilayer:
-                    layers_entry = {}
+                    layers_entry = dict(cache.get(s, {}).get("layers", {}))
                     for li in valid_layers:
                         s_l, z_l = (s_fin, z_fin) if li == n_blocks - 1 else captured[li]
                         zv, spv, slv = _pool_sz(s_l, z_l, pt, lig_idx)
                         layers_entry[li] = {"z_pl": zv, "s_pkt": spv, "s_lig": slv}
-                    fin = layers_entry[valid_layers[-1]]
+                    all_li = sorted(layers_entry.keys())
+                    fin = layers_entry[all_li[-1]]
                     cache[s] = {
                         "z_pl": fin["z_pl"],
                         "s_pkt": fin["s_pkt"],
                         "s_lig": fin["s_lig"],
                         "c_mean": c_mean,
-                        "layer_indices": valid_layers,
+                        "layer_indices": all_li,
                         "layers": layers_entry,
                     }
                 else:
