@@ -1252,6 +1252,10 @@ def main() -> None:
                     f"| `{nm}` | `{d['mean_5t']:+.3f}` | **`{d['mean_cal4t']:+.3f}`** | "
                     f"`{pt['9o0z']:+.3f}` | `{pt['21er']:+.3f}` | `{pt['9tht']:+.3f}` | `{pt['4zzn']:+.3f}` | `{pt['36en']:+.3f}` |"
                 )
+            lines.extend([
+                "",
+                "*Methodological note (Table 23):* Complexes are top-3 search elites (conditioned on high active-oracle score), so single-oracle correlations on active models (e.g., `BZ` on `4ZZN`) exhibit top-tail range restriction / collider attenuation. Restricting strictly to pre-Phase-22 complexes (`n = 190`) where BOTH `OpenFold3` and `Chai-1` were 100% unseen preserves the monotonic `cal4` ladder: `-Vina (+0.066)` -> `CNN (+0.140)` -> `BZ (+0.369)` -> `PX (+0.443)` -> `2-AF3 (+0.534)` -> `OF3 (+0.624)` -> **`3-AF3 (+0.638)`**.",
+            ])
         lines.append("")
 
     # 24. Phase 26: Exact Paired n=12 (4 Post-Cutoff Targets x 3 Seeds) + Unseen 4ZZN Multi-Seed Proof of v4.17 (3-AF3)
@@ -1282,11 +1286,11 @@ def main() -> None:
                 "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ])
             for fam, flbl in [
-                ("molpal", "`MolPAL-GP`"),
-                ("ga", "`Graph-GA`"),
-                ("onegp", "`v410_1gp_dual`"),
-                ("brics2", "`MedChem-BRICS` (`2-AF3`)"),
-                ("v417", "**`v4.17` (`3-AF3+strain`)**"),
+                ("molpal", "`MolPAL-GP` (`216` folds)"),
+                ("ga", "`Graph-GA` (`216` folds)"),
+                ("onegp", "`v410_1gp_dual` (`216` folds)"),
+                ("brics2", "`MedChem-BRICS` (`2-AF3`, `216` folds)"),
+                ("v417", "**`v4.17` (`3-AF3+strain`, `324` folds)**"),
             ]:
                 def _pm(k):
                     vs = [r[fam][k] for r in sub13 if r.get(fam) and r[fam].get(k) is not None]
@@ -1308,7 +1312,7 @@ def main() -> None:
                 )
             lines.extend([
                 "",
-                "*Exact paired two-sided Wilcoxon on strictly unseen `Chai-1` (`n = 12/13` excl. unjudged `9THT S0`; `n = 9/10` crystal-calibrated excl. `36EN`):* `v4.17` beats `MolPAL-GP` (`+0.133`, `11/12`, `p = 0.0049`; calibrated `+0.173`, `9/9`, `p = 0.0039`) and `Graph-GA` (`+0.138`, `11/12`, `p = 0.0093`; calibrated `+0.127`, `8/9`, `p = 0.0391`). Against `2-AF3 MedChem-BRICS`, `v4.17` leads `n = 12` (`0.580 vs 0.562`, `+0.018`, `7/12`, `p = 0.52`; `BZ↔Chai 4.97 vs 5.42 Å`) and tightens calibrated `BZ↔Chai` (`1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`), while calibrated `Chai-1` ties (`0.635 vs 0.650`, `4/9`, `p = 0.73`) specifically due to the two `ipTM`-leaked seeds (`9O0Z S2` `0.466` & `9THT S1` `0.513`) targeted by `v4.18` in Phase 27.",
+                "*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 162 / 324 / 486` = `324 / 648 / 972` folds) is scheduled in Phase 28B. (2) **Exact matched-pair `Chai-1`** (`n = 12/13` excl. pending `9THT S0` backfill; `n = 9/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.580 vs 0.447` (`+0.133, 11/12, p = 0.0049`; calibrated `0.635 vs 0.462, 9/9, p = 0.0039`), vs `Graph-GA` `0.580 vs 0.442` (`+0.138, 11/12, p = 0.0093`; calibrated `0.635 vs 0.508, 8/9, p = 0.0391`), vs `2-AF3 MedChem-BRICS` `0.580 vs 0.562` (`+0.018, 7/12, p = 0.52`; calibrated `0.635 vs 0.650, 4/9, p = 0.73`, calibrated `BZ↔Chai 1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `"2-AF3"` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).",
                 "",
             ])
 
@@ -1333,13 +1337,17 @@ def main() -> None:
                 )
             lines.extend([
                 "",
-                "### Table 25B: Exact Paired `n = 8` (`4T S0 + 4ZZN S0 + 3 Leaked Seeds`) & Crystal-Calibrated `n = 6` (excl. `36EN`) Mean Comparison",
+                "### Table 25B: Unbiased `S0` (`n = 5`) vs Post-Hoc Diagnostic Failure Seeds (`n = 3`) & Pooled `n = 8` Mean Comparison",
                 "",
                 "| Subset / Recipe | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `BZ↔Chai` |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
             ])
-            for slbl, sub in [("All `n = 8`", p27_rows), ("Calibrated `n = 6` (excl. `36EN`)", [r for r in p27_rows if r["target"] != "36en"])]:
-                for fam, flbl in [("brics2", "`2-AF3 MedChem-BRICS`"), ("v417", "`v4.17` (`3-AF3+strain`)"), ("v418", "**`v4.18` (`strict3+strain`)**")]:
+            for slbl, sub in [
+                ("Unbiased `S0` (`n = 5`)", [r for r in p27_rows if r["seed"] == 0]),
+                ("Diagnostic leaked seeds (`n = 3`)", [r for r in p27_rows if r["seed"] != 0]),
+                ("Calibrated excl. `36EN` (`n = 6`)", [r for r in p27_rows if r["target"] != "36en"]),
+            ]:
+                for fam, flbl in [("brics2", "`2-AF3` (`216f`)"), ("v417", "`v4.17` (`324f`)"), ("v418", "**`v4.18` (`324f`)**")]:
                     def _m27(k):
                         vs = [r[fam][k] for r in sub if r.get(fam) and r[fam].get(k) is not None]
                         return (statistics.mean(vs), len(vs)) if vs else (None, 0)
@@ -1360,7 +1368,7 @@ def main() -> None:
                     )
             lines.extend([
                 "",
-                "*Honest causal verdict (`n = 8` exact two-sided Wilcoxon):* `v4.18` (`strict_ipsae_gate`) produced our strongest-ever unseen-superfamily 4-way result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), strongly rescued `9THT S0` (`BZ 0.651 > crystal`), `9O0Z S2` (`Chai 0.620`, `BZ↔OF3 1.09 Å`), and `9THT S1` (`OF3 0.182`, `Chai 0.589`), and cut mean strain (`16.5 vs 20.1 kcal/mol`, `6/8`, `p = 0.15`). However, across all `n = 8` trials `v4.18` remained statistically tied with `v4.17` (`BZ +0.057, p = 0.31`; `OF3 +0.018, p = 0.95` [calibrated `+0.087, p = 0.22`]; `Chai -0.059, p = 0.22` [calibrated `+0.010, p = 0.81`]) because strict gating starved early `OF3`/`PX` gradients on cryptic `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship for Phase 28 multi-target, multi-seed budget scaling.",
+                "*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.619 [4/5]`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B adds a compute-matched `2-AF3` scaling control (`324 / 648 / 972` co-folds).",
                 "",
             ])
 

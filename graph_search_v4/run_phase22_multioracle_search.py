@@ -299,8 +299,9 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
 
         proposals = {}
         bz_items, px_items, of3_items, chai_items = [], [], [], []
-        need_bz_struct = any("cofold_gnina" in ARM_SPECS[a]["oracles"] for _, a in runs)
-        need_px_struct = need_bz_struct
+        need_strain_search = any(a.startswith(("v416_", "v417_", "v418_")) for _, a in runs)
+        need_bz_struct = any("cofold_gnina" in ARM_SPECS[a]["oracles"] for _, a in runs) or need_strain_search
+        need_px_struct = any("cofold_gnina" in ARM_SPECS[a]["oracles"] for _, a in runs)
         with ProcessPoolExecutor(max_workers=min(4, max(1, len(tasks)))) as ex:
             for (t, arm), batch, use_pkt, loo_r2 in ex.map(_propose_v415, tasks):
                 proposals[(t, arm)] = (batch, use_pkt)
@@ -332,7 +333,6 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
             cache_dir=px_cache, msa_dir=args.msa_dir, require_struct=need_px_struct,
         ) if px_items else {}
 
-        need_strain_search = any(a.startswith(("v416_", "v417_")) for _, a in runs)
         of3_res = oex.score_openfold3_batch(
             list({k: (k, t, s) for k, t, s in of3_items}.values()), assets,
             args.run_dir / "waves_of3" / f"w{wave:02d}",
@@ -392,12 +392,13 @@ def run_search_gpu(args: argparse.Namespace, t_list: list[str], arms: list[str])
                 pxd = px_res.get(pk, {}) if "protenix" in orcs else {}
                 of3d = of3_res.get(pk, {}) if "openfold3" in orcs else {}
                 chd = chai_res.get(pk, {}) if "chai1" in orcs else {}
+                strict_3 = arm.startswith("v418_")
                 if "boltz2" in orcs:
                     os_map["boltz2"] = float(bz.get("fold_score", 0.0))
                 if "protenix" in orcs:
-                    os_map["protenix"] = orc.compute_protenix_fold_score(pxd)
+                    os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
                 if "openfold3" in orcs:
-                    os_map["openfold3"] = float(of3d.get("fold_score", 0.0))
+                    os_map["openfold3"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3) if of3d.get("of3_status") == "ok" else 0.0
                 if "chai1" in orcs:
                     os_map["chai1"] = float(chd.get("fold_score", 0.0))
 

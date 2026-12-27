@@ -1,12 +1,13 @@
 """Multi-Target, Multi-Seed Budget Scaling Plateau Audit (1x -> 2x -> 3x -> 4x -> 5x).
 
-Aggregates checkpoint-tagged high-fidelity 4-way evaluations (`N108`, `N216`, `N324`, `N432`, `N540`)
+Aggregates checkpoint-tagged high-fidelity 4-way evaluations (`N108`, `N162`, `N216`, `N324`, `N432`, `N486`, `N540`)
 across multiple post-cutoff targets and multiple independent seeds, computing:
   - Per-budget means across all 4 AF3 models (`BZ_MSA`, `AffP`, `PX_MSA`, `OF3`, strictly unseen `Chai-1`)
-  - Strictly unseen rigid & co-folded `GNINA` (`Vina`, `CNN`, `cfCNN`)
-  - 3D physical quality (`PB75`, `MMFF94 ΔE`) and cross-model 3D RMSD (`BZ↔PX`, `BZ↔OF3`, `BZ↔Chai`)
-  - Exact two-sided paired Wilcoxon tests for marginal gains (`2x vs 1x`, `3x vs 2x`, `4x vs 3x`, `5x vs 4x`, `4x vs 1x`)
-  - Explicit plateau diagnostics on unseen `Chai-1`, unseen `GNINA`, and 3D cross-model RMSD.
+  - Explicit crystal-calibrated (`excl. 36EN`) unseen `Chai-1` & `BZ↔Chai` RMSD statistics (avoiding `36EN` GDP-site artifact)
+  - Strictly unseen rigid & co-folded `GNINA` (`Vina`, `CNN`, `cfCNN`), `PB75`, `MMFF94 ΔE`, and 6-pair 3D RMSD
+  - Both per-run (`n = T x S`) AND per-target (`T = 4` independent targets) aggregated means
+  - Exact two-sided paired Wilcoxon tests with explicit `wins/ties/losses` counts AND Holm-Bonferroni corrected `p_holm`
+  - Co-fold budget tracking (`2*N` for `2-AF3`, `3*N` for `3-AF3`) so molecule-matched AND compute-matched curves are explicit.
 """
 from __future__ import annotations
 
@@ -18,6 +19,37 @@ from pathlib import Path
 from audit_phase26_multiseed import exact_wilcoxon
 
 RES = Path(__file__).resolve().parent / "results"
+
+
+def holm_bonferroni(pvals: list[float]) -> list[float]:
+    m = len(pvals)
+    if m == 0:
+        return []
+    order = sorted(range(m), key=lambda i: pvals[i])
+    adj = [0.0] * m
+    running_max = 0.0
+    for rank, idx in enumerate(order):
+        val = min(1.0, pvals[idx] * (m - rank))
+        running_max = max(running_max, val)
+        adj[idx] = running_max
+    return adj
+
+
+def exact_wilcoxon_with_ties(xs: list[float], ys: list[float], higher_better: bool) -> dict:
+    p, wp, n_nz = exact_wilcoxon(xs, ys)
+    n_tot = len(xs)
+    ties = n_tot - n_nz
+    wins = wp if higher_better else (n_nz - wp)
+    losses = n_nz - wins
+    return {
+        "delta": round(statistics.mean(xs) - statistics.mean(ys), 4),
+        "wins": wins,
+        "ties": ties,
+        "losses": losses,
+        "n_pairs": n_tot,
+        "n_nonzero": n_nz,
+        "p_raw": round(p, 4),
+    }
 
 
 def _mean(rs: list[dict], key: str) -> float | None:
@@ -40,12 +72,16 @@ def _summarize_eval_file(fp: Path, target: str, arm: str) -> dict | None:
         if rm.get("bz_vs_ch") is not None: r_bc.append(float(rm["bz_vs_ch"]))
         if isinstance(r.get("bz_cofold_gnina"), dict) and r["bz_cofold_gnina"].get("min_cnn_score") is not None:
             cf_cnn.append(float(r["bz_cofold_gnina"]["min_cnn_score"]))
+    ch_m = _mean(evs, "chai_pkt_ipsae")
+    bc_m = statistics.mean(r_bc) if r_bc else None
+    is_cal = (target != "36en")
     return {
         "bz": _mean(evs, "msa_bz_ipsae"),
         "affp": _mean(evs, "msa_bz_aff_prob"),
         "px": _mean(evs, "px_msa_pkt_ipsae"),
         "of3": _mean(evs, "of3_pkt_ipsae"),
-        "ch": _mean(evs, "chai_pkt_ipsae"),
+        "ch": ch_m,
+        "cal_ch": ch_m if is_cal else None,
         "ch_inp": _mean(evs, "chai_in_pkt"),
         "pb": _mean(evs, "msa_bz_pb"),
         "strain": _mean(evs, "msa_bz_mmff_strain"),
@@ -57,7 +93,8 @@ def _summarize_eval_file(fp: Path, target: str, arm: str) -> dict | None:
         "rmsd_bz_px": statistics.mean(r_bp) if r_bp else None,
         "rmsd_bz_of3": statistics.mean(r_bo) if r_bo else None,
         "rmsd_of3_px": statistics.mean(r_op) if r_op else None,
-        "rmsd_bz_ch": statistics.mean(r_bc) if r_bc else None,
+        "rmsd_bz_ch": bc_m,
+        "cal_rmsd_bz_ch": bc_m if is_cal else None,
     }
 
 
@@ -68,8 +105,9 @@ def main() -> None:
     args = ap.parse_args()
 
     spec = json.loads(args.manifest.read_text())
-    budgets: list[str] = spec["budgets"]  # e.g. ["N108", "N216", "N324", "N432"]
-    runs: list[dict] = spec["runs"]       # [{target, seed, arm, files: {N108: ..., N216: ...}}]
+    budgets: list[str] = spec["budgets"]
+    cofolds_per_mol: int = int(spec.get("cofolds_per_mol", 3))
+    runs: list[dict] = spec["runs"]
 
     records = []
     for r in runs:
@@ -82,39 +120,54 @@ def main() -> None:
                     row["budgets"][b] = d
         records.append(row)
 
-    print(f"=== MULTI-SEED BUDGET SCALING SUMMARY ({len(records)} runs, budgets={budgets}) ===")
+    print(f"=== MULTI-SEED BUDGET SCALING SUMMARY ({len(records)} runs, {cofolds_per_mol}x folds/mol, budgets={budgets}) ===")
     for b in budgets:
         sub = [r["budgets"][b] for r in records if b in r["budgets"]]
         if not sub:
             continue
+        n_mols = int(b[1:]) if b.startswith("N") and b[1:].isdigit() else 0
+        cf_s = f"{n_mols * cofolds_per_mol}f" if n_mols else ""
         def _am(k, fmt=".3f"):
             vs = [x[k] for x in sub if x.get(k) is not None]
             return format(statistics.mean(vs), fmt) if vs else "–"
-        cal_ch = [r["budgets"][b]["ch"] for r in records if b in r["budgets"] and r["target"] != "36en" and r["budgets"][b].get("ch") is not None]
-        cal_bc = [r["budgets"][b]["rmsd_bz_ch"] for r in records if b in r["budgets"] and r["target"] != "36en" and r["budgets"][b].get("rmsd_bz_ch") is not None]
-        cch_s = f"{statistics.mean(cal_ch):.3f}" if cal_ch else "–"
-        cbc_s = f"{statistics.mean(cal_bc):.2f}Å" if cal_bc else "–"
         print(
-            f"  {b:5s} (n={len(sub):2d}): BZ={_am('bz')} AffP={_am('affp')} PX={_am('px')} OF3={_am('of3')} "
-            f"Chai={_am('ch')} (cal={cch_s}) | PB={_am('pb','.2f')} dE={_am('strain','.1f')} "
+            f"  {b:5s} ({cf_s:5s}, n={len(sub):2d}): BZ={_am('bz')} AffP={_am('affp')} PX={_am('px')} OF3={_am('of3')} "
+            f"calChai={_am('cal_ch')} (all={_am('ch')}) | PB={_am('pb','.2f')} dE={_am('strain','.1f')} "
             f"Vina={_am('vina','+.2f')} CNN={_am('cnn')} cfCNN={_am('cf_cnn')} | "
-            f"BZ↔OF3={_am('rmsd_bz_of3','.2f')}Å BZ↔Chai={_am('rmsd_bz_ch','.2f')}Å (cal={cbc_s})"
+            f"BZ↔OF3={_am('rmsd_bz_of3','.2f')}Å calBZ↔Ch={_am('cal_rmsd_bz_ch','.2f')}Å"
         )
 
-    # Marginal step-by-step exact paired Wilcoxon
+    # Per-target summary (hierarchical transparency: 4 independent targets)
+    targets = sorted({r["target"] for r in records})
+    print("\n=== PER-TARGET MEAN TRAJECTORY (4 INDEPENDENT TARGETS) ===")
+    for t in targets:
+        t_rows = [r for r in records if r["target"] == t]
+        parts = []
+        for b in budgets:
+            sub = [r["budgets"][b] for r in t_rows if b in r["budgets"]]
+            if not sub:
+                continue
+            bz = statistics.mean(x["bz"] for x in sub if x.get("bz") is not None)
+            o3 = statistics.mean(x["of3"] for x in sub if x.get("of3") is not None)
+            ch_vs = [x["ch"] for x in sub if x.get("ch") is not None]
+            ch_s = f"{statistics.mean(ch_vs):.3f}" if ch_vs else "–"
+            parts.append(f"{b}: BZ={bz:.3f}/OF3={o3:.3f}/Ch={ch_s}")
+        print(f"  {t:4s} (seeds={len(t_rows)}): " + "  ->  ".join(parts))
+
+    # Marginal step-by-step exact paired Wilcoxon with wins/ties/losses + Holm-Bonferroni correction
     pairs_to_test = [(budgets[i + 1], budgets[i]) for i in range(len(budgets) - 1)]
     if len(budgets) >= 3:
         pairs_to_test.append((budgets[-1], budgets[0]))
-    print("\n=== EXACT PAIRED WILCOXON MARGINAL SCALING STEPS ===")
+    metrics = [
+        ("bz", "BZ", True), ("affp", "AffP", True), ("px", "PX", True), ("of3", "OF3", True),
+        ("cal_ch", "calChai", True), ("cnn", "CNN", True), ("cf_cnn", "cfCNN", True),
+        ("vina", "Vina", False), ("rmsd_bz_of3", "BZ↔OF3", False), ("cal_rmsd_bz_ch", "calBZ↔Ch", False),
+    ]
+    print("\n=== EXACT PAIRED WILCOXON MARGINAL SCALING STEPS (W/T/L + Holm-Bonferroni) ===")
     wilcoxon_out = {}
     for b_hi, b_lo in pairs_to_test:
-        parts = []
-        w_entry = {}
-        for k, klbl, hb in [
-            ("bz", "BZ", True), ("affp", "AffP", True), ("px", "PX", True), ("of3", "OF3", True),
-            ("ch", "Chai", True), ("cnn", "CNN", True), ("cf_cnn", "cfCNN", True),
-            ("vina", "Vina", False), ("rmsd_bz_of3", "BZ↔OF3", False), ("rmsd_bz_ch", "BZ↔Chai", False),
-        ]:
+        tested = []
+        for k, klbl, hb in metrics:
             ps = [
                 (r["budgets"][b_hi][k], r["budgets"][b_lo][k])
                 for r in records
@@ -123,17 +176,21 @@ def main() -> None:
             ]
             if len(ps) < 4:
                 continue
-            xs, ys = [p[0] for p in ps], [p[1] for p in ps]
-            pval, wp, n = exact_wilcoxon(xs, ys)
-            dlt = statistics.mean(xs) - statistics.mean(ys)
-            wins = wp if hb else (n - wp)
-            parts.append(f"{klbl} {dlt:+.3f} ({wins}/{n}, p={pval:.4f})")
-            w_entry[k] = {"delta": round(dlt, 4), "wins": wins, "n": n, "p": round(pval, 4)}
-        if parts:
-            print(f"  {b_hi} vs {b_lo}: " + "; ".join(parts))
-            wilcoxon_out[f"{b_hi}_vs_{b_lo}"] = w_entry
+            stat = exact_wilcoxon_with_ties([p[0] for p in ps], [p[1] for p in ps], hb)
+            tested.append((k, klbl, stat))
+        if not tested:
+            continue
+        p_adj = holm_bonferroni([t[2]["p_raw"] for t in tested])
+        parts = []
+        w_entry = {}
+        for (k, klbl, st), ph in zip(tested, p_adj):
+            st["p_holm"] = round(ph, 4)
+            w_entry[k] = st
+            parts.append(f"{klbl} {st['delta']:+.3f} ({st['wins']}W/{st['ties']}T/{st['losses']}L, p={st['p_raw']:.4f}, p_H={st['p_holm']:.4f})")
+        print(f"  {b_hi} vs {b_lo}: " + "; ".join(parts))
+        wilcoxon_out[f"{b_hi}_vs_{b_lo}"] = w_entry
 
-    args.out.write_text(json.dumps({"budgets": budgets, "records": records, "wilcoxon": wilcoxon_out}, indent=2))
+    args.out.write_text(json.dumps({"budgets": budgets, "cofolds_per_mol": cofolds_per_mol, "records": records, "wilcoxon": wilcoxon_out}, indent=2))
     print(f"\nSaved -> {args.out}")
 
 
