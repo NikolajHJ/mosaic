@@ -620,3 +620,29 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | **`v4.17` (`3-AF3+strain`)** | 0.555 | 0.444 | 0.447 | 0.415 | 0.580 (12/13) | 0.94 | 20.3 | -7.83 | 0.694 | `2.41 Å` | `3.54 Å` | `4.97 Å` (12/13) |
 
 *Exact paired two-sided Wilcoxon on strictly unseen `Chai-1` (`n = 12/13` excl. unjudged `9THT S0`; `n = 9/10` crystal-calibrated excl. `36EN`):* `v4.17` beats `MolPAL-GP` (`+0.133`, `11/12`, `p = 0.0049`; calibrated `+0.173`, `9/9`, `p = 0.0039`) and `Graph-GA` (`+0.138`, `11/12`, `p = 0.0093`; calibrated `+0.127`, `8/9`, `p = 0.0391`). Against `2-AF3 MedChem-BRICS`, `v4.17` leads `n = 12` (`0.580 vs 0.562`, `+0.018`, `7/12`, `p = 0.52`; `BZ↔Chai 4.97 vs 5.42 Å`) and tightens calibrated `BZ↔Chai` (`1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`), while calibrated `Chai-1` ties (`0.635 vs 0.650`, `4/9`, `p = 0.73`) specifically due to the two `ipTM`-leaked seeds (`9O0Z S2` `0.466` & `9THT S1` `0.513`) targeted by `v4.18` in Phase 27.
+
+## Table 25: Phase 27 Exact Paired `n = 8` Causal Evaluation of `v4.18` (`strict_ipsae_gate`) vs `v4.17` (`ipTM`-leaked) & `2-AF3` (`N = 108`)
+
+| Target | Seed | `v4.18` `BZ_MSA` (`AffP`) | `v4.18` `PX` | `v4.18` `OF3` | `v4.18` Unseen `Chai-1` | `PB75` / `ΔE` | Unseen `Vina` / `CNN` | `BZ↔OF3` | `v4.17` `BZ` / `OF3` / `Chai` |
+|---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `36en` | S0 | 0.425 (0.197) | 0.204 | 0.370 | 0.181 | 0.67 / 17.2 | -10.46 / 0.794 | `4.08 Å` | 0.235 / 0.538 / 0.421 |
+| `9o0z` | S0 | 0.553 (0.358) | 0.412 | 0.301 | 0.465 | 1.00 / 8.5 | -9.54 / 0.837 | `2.59 Å` | 0.697 / 0.343 / 0.646 |
+| `21er` | S0 | 0.679 (0.512) | 0.623 | 0.535 | 0.718 | 1.00 / 19.5 | -7.84 / 0.841 | `1.79 Å` | 0.860 / 0.643 / 0.875 |
+| `9tht` | S0 | 0.651 (0.350) | 0.348 | 0.372 | 0.557 | 0.83 / 25.0 | -5.89 / 0.584 | `2.32 Å` | 0.367 / 0.265 / – |
+| `4zzn` | S0 | 0.712 (0.662) | 0.714 | 0.631 | 0.687 | 1.00 / 6.9 | -6.38 / 0.784 | `1.01 Å` | 0.674 / 0.346 / 0.532 |
+| `9tht` | S1 | 0.317 (0.388) | 0.300 | 0.182 | 0.589 | 0.83 / 20.8 | -6.08 / 0.565 | `7.93 Å` | 0.346 / 0.047 / 0.513 |
+| `9o0z` | S2 | 0.558 (0.422) | 0.414 | 0.372 | 0.620 | 1.00 / 15.7 | -8.77 / 0.582 | `1.09 Å` | 0.514 / 0.225 / 0.466 |
+| `36en` | S2 | 0.519 (0.346) | 0.118 | 0.056 | 0.229 | 0.67 / 18.5 | -7.64 / 0.492 | `17.40 Å` | 0.262 / 0.263 / 0.450 |
+
+### Table 25B: Exact Paired `n = 8` (`4T S0 + 4ZZN S0 + 3 Leaked Seeds`) & Crystal-Calibrated `n = 6` (excl. `36EN`) Mean Comparison
+
+| Subset / Recipe | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `BZ↔Chai` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| All `n = 8` – `2-AF3 MedChem-BRICS` | 0.550 | 0.463 | 0.450 | 0.339 | 0.552 | 0.88 | 17.1 | -8.40 | 0.690 | `5.99 Å` | `6.16 Å` |
+| All `n = 8` – `v4.17` (`3-AF3+strain`) | 0.495 | 0.394 | 0.384 | 0.334 | 0.558 (7/8) | 0.92 | 20.1 | -7.68 | 0.686 | `3.07 Å` | `5.33 Å` (7/8) |
+| All `n = 8` – **`v4.18` (`strict3+strain`)** | 0.552 | 0.404 | 0.392 | 0.352 | 0.506 | 0.88 | 16.5 | -7.83 | 0.685 | `4.77 Å` | `6.09 Å` |
+| Calibrated `n = 6` (excl. `36EN`) – `2-AF3 MedChem-BRICS` | 0.603 | 0.527 | 0.475 | 0.376 | 0.628 | 0.92 | 16.2 | -7.85 | 0.709 | `3.25 Å` | `3.03 Å` |
+| Calibrated `n = 6` (excl. `36EN`) – `v4.17` (`3-AF3+strain`) | 0.577 | 0.460 | 0.439 | 0.312 | 0.606 (5/6) | 0.92 | 20.2 | -7.21 | 0.696 | `2.98 Å` | `1.55 Å` (5/6) |
+| Calibrated `n = 6` (excl. `36EN`) – **`v4.18` (`strict3+strain`)** | 0.578 | 0.449 | 0.468 | 0.399 | 0.606 | 0.94 | 16.0 | -7.42 | 0.699 | `2.79 Å` | `2.55 Å` |
+
+*Honest causal verdict (`n = 8` exact two-sided Wilcoxon):* `v4.18` (`strict_ipsae_gate`) produced our strongest-ever unseen-superfamily 4-way result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), strongly rescued `9THT S0` (`BZ 0.651 > crystal`), `9O0Z S2` (`Chai 0.620`, `BZ↔OF3 1.09 Å`), and `9THT S1` (`OF3 0.182`, `Chai 0.589`), and cut mean strain (`16.5 vs 20.1 kcal/mol`, `6/8`, `p = 0.15`). However, across all `n = 8` trials `v4.18` remained statistically tied with `v4.17` (`BZ +0.057, p = 0.31`; `OF3 +0.018, p = 0.95` [calibrated `+0.087, p = 0.22`]; `Chai -0.059, p = 0.22` [calibrated `+0.010, p = 0.81`]) because strict gating starved early `OF3`/`PX` gradients on cryptic `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship for Phase 28 multi-target, multi-seed budget scaling.

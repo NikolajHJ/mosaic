@@ -608,20 +608,19 @@ def run_eval_cpu_and_finalize(
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
     zinc_set = set(args.zinc.read_text().splitlines())
 
-    # 1) Rigid 2-seed GNINA (CPU, checkpoint-safe JSON while sharing global GNINA cache)
+    # 1) Rigid 2-seed GNINA (CPU, checkpoint-safe JSON while sharing global GNINA cache; retry any failed entries)
     gn_path = args.run_dir / f"eval_gnina_rigid{sfx}.json"
-    if not gn_path.exists():
-        tasks = [
-            (it["key"], it["target"], it["smi"], assets[it["target"]]["pdb"], assets[it["target"]]["sdf"], str(ho_gn), str(orc.GNINA_BIN))
-            for it in items
-        ]
-        gn_map = {}
+    gn_map = json.loads(gn_path.read_text()) if gn_path.exists() else {}
+    todo_gn = [
+        (it["key"], it["target"], it["smi"], assets[it["target"]]["pdb"], assets[it["target"]]["sdf"], str(ho_gn), str(orc.GNINA_BIN))
+        for it in items
+        if not (isinstance(gn_map.get(it["key"]), dict) and gn_map[it["key"]].get("gnina_ok"))
+    ]
+    if todo_gn:
         with ProcessPoolExecutor(max_workers=args.workers) as ex:
-            for k, r in ex.map(p2._dock_one_gnina_2seed, tasks):
+            for k, r in ex.map(p2._dock_one_gnina_2seed, todo_gn):
                 gn_map[k] = r
         gn_path.write_text(json.dumps(gn_map, indent=2))
-    else:
-        gn_map = json.loads(gn_path.read_text())
 
     px_map = json.loads((args.run_dir / f"eval_px_msa{sfx}.json").read_text()) if (args.run_dir / f"eval_px_msa{sfx}.json").exists() else {}
     of3_map = json.loads((args.run_dir / f"eval_of3_msa{sfx}.json").read_text()) if (args.run_dir / f"eval_of3_msa{sfx}.json").exists() else {}

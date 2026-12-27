@@ -44,7 +44,9 @@ PX_READOUT = Path(os.environ.get("V4_PX_READOUT", "/workspace/protenix_readout.p
 PX_ROOT = Path(os.environ.get("PROTENIX_ROOT_DIR", "/workspace/protenix_cache"))
 PX_DTYPE = os.environ.get("V4_PX_DTYPE", "bf16")
 
-GNINA_BIN = Path(os.environ.get("V4_GNINA", "/workspace/gnina_wrap.sh"))
+GNINA_BIN = Path(os.environ.get("V4_GNINA", "/work3/s224177/overnight_20261217/scoring/dock_binary.sh"))
+if not GNINA_BIN.exists():
+    GNINA_BIN = Path("/workspace/gnina_wrap.sh")
 if not GNINA_BIN.exists():
     GNINA_BIN = Path("/workspace/gnina")
 

@@ -1312,6 +1312,58 @@ def main() -> None:
                 "",
             ])
 
+    # 25. Phase 27: Exact Paired n=8 Causal Ablation of v4.18 (strict pocket_ipSAE gate) vs v4.17 & 2-AF3
+    p27_fp = RES / "phase27_v418_causal_summary.json"
+    if p27_fp.exists():
+        p27_rows = json.loads(p27_fp.read_text()).get("rows", [])
+        if len(p27_rows) >= 8:
+            lines.extend([
+                "## Table 25: Phase 27 Exact Paired `n = 8` Causal Evaluation of `v4.18` (`strict_ipsae_gate`) vs `v4.17` (`ipTM`-leaked) & `2-AF3` (`N = 108`)",
+                "",
+                "| Target | Seed | `v4.18` `BZ_MSA` (`AffP`) | `v4.18` `PX` | `v4.18` `OF3` | `v4.18` Unseen `Chai-1` | `PB75` / `ΔE` | Unseen `Vina` / `CNN` | `BZ↔OF3` | `v4.17` `BZ` / `OF3` / `Chai` |",
+                "|---|:---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for r in p27_rows:
+                v8, v7 = r["v418"], r["v417"]
+                lines.append(
+                    f"| `{r['target']}` | S{r['seed']} | {_fmt(v8.get('bz'))} ({_fmt(v8.get('affp'))}) | {_fmt(v8.get('px'))} | "
+                    f"{_fmt(v8.get('of3'))} | {_fmt(v8.get('ch'))} | {_fmt(v8.get('pb'), '.2f')} / {_fmt(v8.get('strain'), '.1f')} | "
+                    f"{_fmt(v8.get('vina'), '+.2f')} / {_fmt(v8.get('cnn'))} | `{_fmt(v8.get('rmsd_bz_of3'), '.2f')} Å` | "
+                    f"{_fmt(v7.get('bz'))} / {_fmt(v7.get('of3'))} / {_fmt(v7.get('ch'))} |"
+                )
+            lines.extend([
+                "",
+                "### Table 25B: Exact Paired `n = 8` (`4T S0 + 4ZZN S0 + 3 Leaked Seeds`) & Crystal-Calibrated `n = 6` (excl. `36EN`) Mean Comparison",
+                "",
+                "| Subset / Recipe | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `BZ↔Chai` |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for slbl, sub in [("All `n = 8`", p27_rows), ("Calibrated `n = 6` (excl. `36EN`)", [r for r in p27_rows if r["target"] != "36en"])]:
+                for fam, flbl in [("brics2", "`2-AF3 MedChem-BRICS`"), ("v417", "`v4.17` (`3-AF3+strain`)"), ("v418", "**`v4.18` (`strict3+strain`)**")]:
+                    def _m27(k):
+                        vs = [r[fam][k] for r in sub if r.get(fam) and r[fam].get(k) is not None]
+                        return (statistics.mean(vs), len(vs)) if vs else (None, 0)
+                    def _f27(k, fmt=".3f"):
+                        mv, cnt = _m27(k)
+                        if mv is None: return "–"
+                        s = format(mv, fmt)
+                        return f"{s} ({cnt}/{len(sub)})" if cnt < len(sub) else s
+                    def _r27(k):
+                        mv, cnt = _m27(k)
+                        if mv is None: return "–"
+                        s = f"`{mv:.2f} Å`"
+                        return f"{s} ({cnt}/{len(sub)})" if cnt < len(sub) else s
+                    lines.append(
+                        f"| {slbl} – {flbl} | {_f27('bz')} | {_f27('affp')} | {_f27('px')} | {_f27('of3')} | {_f27('ch')} | "
+                        f"{_f27('pb', '.2f')} | {_f27('strain', '.1f')} | {_f27('vina', '+.2f')} | {_f27('cnn')} | "
+                        f"{_r27('rmsd_bz_of3')} | {_r27('rmsd_bz_ch')} |"
+                    )
+            lines.extend([
+                "",
+                "*Honest causal verdict (`n = 8` exact two-sided Wilcoxon):* `v4.18` (`strict_ipsae_gate`) produced our strongest-ever unseen-superfamily 4-way result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), strongly rescued `9THT S0` (`BZ 0.651 > crystal`), `9O0Z S2` (`Chai 0.620`, `BZ↔OF3 1.09 Å`), and `9THT S1` (`OF3 0.182`, `Chai 0.589`), and cut mean strain (`16.5 vs 20.1 kcal/mol`, `6/8`, `p = 0.15`). However, across all `n = 8` trials `v4.18` remained statistically tied with `v4.17` (`BZ +0.057, p = 0.31`; `OF3 +0.018, p = 0.95` [calibrated `+0.087, p = 0.22`]; `Chai -0.059, p = 0.22` [calibrated `+0.010, p = 0.81`]) because strict gating starved early `OF3`/`PX` gradients on cryptic `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship for Phase 28 multi-target, multi-seed budget scaling.",
+                "",
+            ])
+
     out_md = RES / "thesis_synthesis_tables.md"
     out_md.write_text("\n".join(lines))
     print(f"Wrote {out_md} ({len(lines)} lines)\n")
