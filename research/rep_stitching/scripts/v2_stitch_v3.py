@@ -3359,15 +3359,19 @@ class MultiTableMultiRidgeCCA:
 
     @torch.no_grad()
     def operator_spectral_norm(self, mode: str = "mean") -> float:
+        """Exact primal raw-to-raw spectral norm ||block_diag(Ax_t) @ W_xy @ Vy_s^T||_2, matching MultiRidgeCCA."""
         dev = self.N_y.device
+        Vy_s = (self.y_space.V.double() * self.y_space.var.sqrt()[None, :]).to(dev) * float(self.y_space.size[0])
         if mode == "mean":
-            W_cat = torch.cat([W.double() for W in self.W_mean_list], dim=0)
+            W_list = [W.double().to(dev) for W in self.W_mean_list]
         else:
             eye_y = torch.eye(self.ky, dtype=DTYPE64, device=dev)
             scale = 1.6 if mode == "gain2" else 1.0
             P_s = eye_y + scale * self.N_y.double() + 1e-6 * eye_y
-            W_cat = torch.cat([torch.linalg.solve(P_s, (scale * M.double()).T).T for M in self.M_list], dim=0)
-        return float(torch.linalg.svdvals(W_cat)[0].item())
+            W_list = [torch.linalg.solve(P_s, (scale * M.double()).T).T for M in self.M_list]
+        blocks = [xs.axes.double().to(dev) @ W_t @ Vy_s.T for xs, W_t in zip(self.x_spaces, W_list)]
+        W_primal = torch.cat(blocks, dim=0)
+        return float(torch.linalg.svdvals(W_primal)[0].item())
 
 
 # ---------------------------------------------------------------------------

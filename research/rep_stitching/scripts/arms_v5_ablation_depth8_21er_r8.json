@@ -9,6 +9,7 @@
     "use_near": false,
     "view_mode": "multilayer",
     "layers": [42],
+    "include_c_mean": false,
     "n_anchors": 1000,
     "decode_mode": "local_delta",
     "gain_mode": "mean",
@@ -22,9 +23,7 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   },
   {
     "arm_name": "Depth8_02_1L_L63_StitchV5_R8",
@@ -49,9 +48,7 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   },
   {
     "arm_name": "Depth8_03_3L_21_42_63_StitchV5_R8",
@@ -76,12 +73,10 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   },
   {
-    "arm_name": "Depth8_04_5L_16_32_42_52_63_StitchV5_R8",
+    "arm_name": "Depth8_04_5L_8_21_32_42_63_StitchV5_R8",
     "bridge_type": "multiridge_cca",
     "weight_mode": "cond_nll",
     "simplex_weights": false,
@@ -89,7 +84,7 @@
     "use_tx_knee": true,
     "use_near": false,
     "view_mode": "multilayer",
-    "layers": [16, 32, 42, 52, 63],
+    "layers": [8, 21, 32, 42, 63],
     "n_anchors": 1000,
     "decode_mode": "local_delta",
     "gain_mode": "mean",
@@ -103,9 +98,7 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   },
   {
     "arm_name": "Depth8_05_8L_All_StitchV5_R8",
@@ -130,8 +123,6 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   }
 ]

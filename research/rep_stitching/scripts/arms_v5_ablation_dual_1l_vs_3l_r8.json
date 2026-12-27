@@ -1,6 +1,6 @@
 [
   {
-    "arm_name": "DualDepth_01_1L_Mid_Bz42Px31_R8",
+    "arm_name": "DualDepth_00_3L_Baseline_R8",
     "bridge_type": "multiridge_cca",
     "weight_mode": "cond_nll",
     "simplex_weights": false,
@@ -8,8 +8,8 @@
     "use_tx_knee": true,
     "use_near": false,
     "view_mode": "dual_ml3_pxml3",
-    "layers": [42],
-    "px_layers": [31],
+    "layers": [21, 42, 63],
+    "px_layers": [15, 31, 47],
     "n_anchors": 1500,
     "decode_mode": "local_delta",
     "gain_mode": "mean",
@@ -24,9 +24,35 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
+  },
+  {
+    "arm_name": "DualDepth_01_1L_Mid_Bz42Px31_R8",
+    "bridge_type": "multiridge_cca",
+    "weight_mode": "cond_nll",
+    "simplex_weights": false,
+    "adaptive_rcap": true,
+    "use_tx_knee": true,
+    "use_near": false,
+    "view_mode": "dual_ml3_pxml3",
+    "layers": [42],
+    "px_layers": [31],
+    "include_c_mean": false,
+    "n_anchors": 1500,
+    "decode_mode": "local_delta",
+    "gain_mode": "mean",
+    "gp_opt": "exact_span_multi",
+    "use_pkt_ipsae": true,
+    "use_pkt_occ": true,
+    "use_dual_active": true,
+    "medchem_mode": "clean",
+    "vdw_scale": 0.75,
+    "diverse_top5": true,
+    "rounds": 8,
+    "snapshot_rounds": [5],
+    "y_damping": "sample",
+    "y_least": 1e-12,
+    "cov_noise": true
   },
   {
     "arm_name": "DualDepth_02_1L_Fin_Bz63Px47_R8",
@@ -53,8 +79,6 @@
     "snapshot_rounds": [5],
     "y_damping": "sample",
     "y_least": 1e-12,
-    "use_full_bank": true,
-    "cov_noise": true,
-    "interleave_props": true
+    "cov_noise": true
   }
 ]

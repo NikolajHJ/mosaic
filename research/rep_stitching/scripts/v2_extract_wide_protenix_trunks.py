@@ -263,10 +263,15 @@ def main():
         smis = json.loads(Path(args.smiles_in).read_text())
         cp = Path(args.cache_pt)
         cache = torch.load(cp, map_location="cpu", weights_only=False) if cp.exists() else {}
-        todo = [s for s in smis if s not in cache]
+        todo = [s for s in smis if s not in cache or (layer_list and not all(li in cache[s].get("layers", {}) for li in layer_list))]
         if todo:
             got = extract_smiles_batch(model, config, device, dtype, seq, pidx, msa_p if use_msa else None, todo, n_cycle=args.n_cycle, seed=args.seed, layers=layer_list)
-            cache.update(got)
+            for s, rec in got.items():
+                if s in cache and "layers" in cache[s] and "layers" in rec:
+                    merged_l = dict(cache[s]["layers"])
+                    merged_l.update(rec["layers"])
+                    rec["layers"] = merged_l
+                cache[s] = rec
             cp.parent.mkdir(parents=True, exist_ok=True)
             tmp = cp.with_suffix(".pt.tmp")
             torch.save(cache, tmp)

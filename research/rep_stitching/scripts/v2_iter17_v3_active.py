@@ -214,20 +214,20 @@ def extract_chai1_single_views(d: dict) -> list[torch.Tensor]:
     return [torch.as_tensor(d[k], dtype=torch.float32).reshape(1, -1) for k in ("z_pl", "z_lp", "z_ll", "s_lig", "z_mean") if k in d]
 
 
-def extract_ml3_views(trunks: dict, pos: list[int], layer_indices: list[int]) -> list[torch.Tensor]:
+def extract_ml3_views(trunks: dict, pos: list[int], layer_indices: list[int], include_c_mean: bool = True) -> list[torch.Tensor]:
     """Concatenate multi-layer Pairformer blocks as separate views (per-view RMS in GenerativeSpace!)."""
     views = []
     for li in layer_indices:
         ld = trunks["layers"][li]
         views.extend([ld["z_pl"][pos].float(), ld["s_pkt"][pos].float(), ld["s_lig"][pos].float()])
-    if "c_mean" in trunks:
+    if include_c_mean and "c_mean" in trunks:
         cm = trunks["c_mean"][pos].float().reshape(-1, 1)
         if float((cm - cm.mean()).pow(2).mean().item()) > 1e-12:
             views.append(cm)
     return views
 
 
-def extract_ml3_single_views(d: dict, layer_indices: list[int]) -> list[torch.Tensor]:
+def extract_ml3_single_views(d: dict, layer_indices: list[int], include_c_mean: bool = True) -> list[torch.Tensor]:
     views = []
     for li in layer_indices:
         ld = d["layers"][li]
@@ -236,7 +236,7 @@ def extract_ml3_single_views(d: dict, layer_indices: list[int]) -> list[torch.Te
             torch.as_tensor(ld["s_pkt"], dtype=torch.float32).reshape(1, -1),
             torch.as_tensor(ld["s_lig"], dtype=torch.float32).reshape(1, -1),
         ])
-    if "c_mean" in d:
+    if include_c_mean and "c_mean" in d:
         views.append(torch.tensor([[float(d["c_mean"])]], dtype=torch.float32))
     return views
 
@@ -332,6 +332,12 @@ class UnifiedStitchModel:
         bidx_all = trunks["bank_indices"]
 
         # Select anchors according to view_mode
+        # Avoid leaking final-layer distogram c_mean into intermediate-only layer ablations (e.g. [42] or [31])
+        # and record exact fit-time c_mean flags so query-time _rows_to_u mirrors fit-time views identically.
+        bz_want_cm = bool(arm_cfg.get("include_c_mean", (63 in self.layers) or (self.view_mode not in ("multilayer", "dual_ml3_px", "dual_ml3_pxml3", "tri_ml3_px_chai1"))))
+        px_want_cm = bool(arm_cfg.get("include_c_mean", (47 in self.px_layers) or (self.view_mode not in ("dual_ml3_pxml3", "tri_ml3_px_chai1"))))
+        self.bz_has_cmean = False
+        self.px_has_cmean = False
         pos_px = None
         n_bz_views = 0
         if self.view_mode in ("dual_bz_px", "dual_ml3_px", "dual_ml3_pxml3"):
@@ -343,8 +349,10 @@ class UnifiedStitchModel:
             pbz = [a for a, _ in pairs]
             ppx = [b for _, b in pairs]
             tr_bidx = [trunks_px["bank_indices"][b] for b in ppx]
-            v_bz = extract_ml3_views(trunks, pbz, self.layers) if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3") else extract_trunk_views(trunks, pbz, include_c_mean=True)
-            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            v_bz = extract_ml3_views(trunks, pbz, self.layers, include_c_mean=bz_want_cm) if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3") else extract_trunk_views(trunks, pbz, include_c_mean=True)
+            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers, include_c_mean=px_want_cm) if self.view_mode == "dual_ml3_pxml3" else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            self.bz_has_cmean = (len(v_bz) > 3 * len(self.layers)) if self.view_mode in ("dual_ml3_px", "dual_ml3_pxml3") else (len(v_bz) > 3)
+            self.px_has_cmean = (len(v_px) > 3 * len(self.px_layers)) if self.view_mode == "dual_ml3_pxml3" else (len(v_px) > 3)
             v_tr = v_bz + v_px
             n_bz_views = len(v_bz)
             n_px_views = len(v_px)
@@ -370,9 +378,11 @@ class UnifiedStitchModel:
             ][: self.n_a]
             pbz, ppx, pch = [a for a, _, _ in tri], [b for _, b, _ in tri], [c for _, _, c in tri]
             tr_bidx = [trunks_chai1["bank_indices"][c] for c in pch]
-            v_bz = extract_ml3_views(trunks, pbz, self.layers)
-            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers) if "layers" in trunks_px else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
+            v_bz = extract_ml3_views(trunks, pbz, self.layers, include_c_mean=bz_want_cm)
+            v_px = extract_ml3_views(trunks_px, ppx, self.px_layers, include_c_mean=px_want_cm) if "layers" in trunks_px else extract_trunk_views(trunks_px, ppx, include_c_mean=True)
             v_ch = extract_chai1_views(trunks_chai1, pch)
+            self.bz_has_cmean = (len(v_bz) > 3 * len(self.layers))
+            self.px_has_cmean = (len(v_px) > 3 * len(self.px_layers)) if "layers" in trunks_px else (len(v_px) > 3)
             v_tr = v_bz + v_px + v_ch
             n_bz_views = len(v_bz)
             n_px_views = len(v_px)
@@ -381,11 +391,13 @@ class UnifiedStitchModel:
         elif self.view_mode == "multilayer":
             pos = select_anchor_positions(trunks, "rand", self.n_a)
             tr_bidx = [bidx_all[p] for p in pos]
-            v_tr = extract_ml3_views(trunks, pos, self.layers)
+            v_tr = extract_ml3_views(trunks, pos, self.layers, include_c_mean=bz_want_cm)
+            self.bz_has_cmean = (len(v_tr) > 3 * len(self.layers))
         else:
             pos = select_anchor_positions(trunks, "rand", self.n_a)
             tr_bidx = [bidx_all[p] for p in pos]
             v_tr = extract_trunk_views(trunks, pos, include_c_mean=True)
+            self.bz_has_cmean = (len(v_tr) > 3)
 
         self.Y_tr = Z_50k[tr_bidx].to(dev)
         B_tr_sp = B_50k_sp[tr_bidx].to(dev)
@@ -2276,10 +2288,14 @@ class UnifiedStitchModel:
             }
 
         if dm in ("local_delta", "local_delta_magpres"):
-            dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
-            rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
             rms_c = dZ_chem_raw.norm(dim=1).mean().clamp_min(1e-6)
-            dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
+            if bool(self.cfg.get("no_bridge", False)):
+                dZ_fold = torch.zeros_like(dZ_chem_raw)
+                dZ_comb = dZ_chem_raw / rms_c
+            else:
+                dZ_fold = (self.predict_direct(U_opt) - self.predict_direct(U_anc_r)).float()
+                rms_f = dZ_fold.norm(dim=1).mean().clamp_min(1e-6)
+                dZ_comb = (dZ_fold / rms_f) + 0.50 * (dZ_chem_raw / rms_c)
             dZ_vec = dZ_comb / dZ_comb.norm(dim=1).mean().clamp_min(1e-6)
             vn = dZ_vec.norm(dim=1, keepdim=True).clamp_min(1e-6)
             dZ_step = dZ_vec * (vn.clamp(min=0.35, max=2.20) / vn)
@@ -2528,6 +2544,8 @@ def run_v3_arm(
     def _rows_to_u(smis: list[str], tc_bz: dict, tc_px: dict, tc_ml: dict, tc_ch: Optional[dict] = None) -> tuple[torch.Tensor, list[int]]:
         us, ok_i = [], []
         tc_ch = tc_ch or {}
+        bz_cm = bool(getattr(model, "bz_has_cmean", True))
+        px_cm = bool(getattr(model, "px_has_cmean", True))
         for i, s in enumerate(smis):
             if view_mode == "chai1":
                 if s not in tc_ch:
@@ -2536,28 +2554,28 @@ def run_v3_arm(
             elif view_mode == "tri_ml3_px_chai1":
                 if s not in tc_ml or s not in tc_px or s not in tc_ch:
                     continue
-                v_px_s = extract_ml3_single_views(tc_px[s], px_layers) if "layers" in tc_px[s] else extract_single_dict_views(tc_px[s], include_c_mean=True)
-                vs = extract_ml3_single_views(tc_ml[s], layers) + v_px_s + extract_chai1_single_views(tc_ch[s])
+                v_px_s = extract_ml3_single_views(tc_px[s], px_layers, include_c_mean=px_cm) if "layers" in tc_px[s] else extract_single_dict_views(tc_px[s], include_c_mean=px_cm)
+                vs = extract_ml3_single_views(tc_ml[s], layers, include_c_mean=bz_cm) + v_px_s + extract_chai1_single_views(tc_ch[s])
             elif view_mode == "multilayer":
                 if s not in tc_ml:
                     continue
-                vs = extract_ml3_single_views(tc_ml[s], layers)
+                vs = extract_ml3_single_views(tc_ml[s], layers, include_c_mean=bz_cm)
             elif view_mode == "dual_ml3_px":
                 if s not in tc_ml or s not in tc_px:
                     continue
-                vs = extract_ml3_single_views(tc_ml[s], layers) + extract_single_dict_views(tc_px[s], include_c_mean=True)
+                vs = extract_ml3_single_views(tc_ml[s], layers, include_c_mean=bz_cm) + extract_single_dict_views(tc_px[s], include_c_mean=px_cm)
             elif view_mode == "dual_ml3_pxml3":
                 if s not in tc_ml or s not in tc_px:
                     continue
-                vs = extract_ml3_single_views(tc_ml[s], layers) + extract_ml3_single_views(tc_px[s], px_layers)
+                vs = extract_ml3_single_views(tc_ml[s], layers, include_c_mean=bz_cm) + extract_ml3_single_views(tc_px[s], px_layers, include_c_mean=px_cm)
             elif view_mode == "dual_bz_px":
                 if s not in tc_bz or s not in tc_px:
                     continue
-                vs = extract_single_dict_views(tc_bz[s], include_c_mean=True, extra_dicts=[tc_px[s]])
+                vs = extract_single_dict_views(tc_bz[s], include_c_mean=bz_cm, extra_dicts=[tc_px[s]])
             else:
                 if s not in tc_bz:
                     continue
-                vs = extract_single_dict_views(tc_bz[s], include_c_mean=True)
+                vs = extract_single_dict_views(tc_bz[s], include_c_mean=bz_cm)
             us.append(model.views_to_u(vs))
             ok_i.append(i)
         return (torch.cat(us, dim=0) if us else torch.zeros((0, 1))), ok_i
@@ -2659,7 +2677,8 @@ def run_v3_arm(
         from v2_iter11_wide_anchor_active import coati_decode_batch, is_clean_drug
         rn = Z_props.norm(dim=1, keepdim=True).clamp_min(1e-6)
         Zb = Z_props * (rn.clamp(min=n_lo, max=n_hi) / rn)
-        torch.manual_seed(1000 * rd + 100000 * int(run_seed) + abs(hash(arm_label)) % 997)
+        # Common random numbers across arms for deterministic, zero-PYTHONHASHSEED paired A/B comparisons!
+        torch.manual_seed(1000 * rd + 100000 * int(run_seed))
         seen_d, cands, fps_d = set(), [], []
         dec_passes = [
             (1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]),
