@@ -1312,7 +1312,7 @@ def main() -> None:
                 )
             lines.extend([
                 "",
-                "*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 168 / 216 / 324` = `336 / 432 / 648` folds) runs in Phase 28B/28D. (2) **Complete `13/13` exact paired `Chai-1` Wilcoxon** (including backfilled `9THT S0`; `n = 10/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.572 vs 0.435` (`+0.137, 12/13, p = 0.0024`; calibrated `0.619 vs 0.445, 10/10, p = 0.0020`), vs `Graph-GA` `0.572 vs 0.421` (`+0.151, 12/13, p = 0.0046`; calibrated `0.619 vs 0.474, 9/10, p = 0.0195`), vs `2-AF3 MedChem-BRICS` `0.572 vs 0.546` (`+0.025, 8/13, p = 0.3396`; calibrated `0.619 vs 0.621, 5/10, p = 1.0000`, while tightening calibrated `BZ↔Chai` RMSD `2.77 -> 1.62 Å` and `BZ↔OF3` `5.40 -> 2.41 Å`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).",
+                "*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; the completed compute-matched `2-AF3` control (`N = 168 / 216` = `336 / 432` folds) is reported in Table 26C (`Phase 28D` `N = 324` is paused). (2) **Complete `13/13` exact paired `Chai-1` Wilcoxon** (including backfilled `9THT S0`; `n = 10/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.572 vs 0.435` (`+0.137, 12/13, p = 0.0024`; calibrated `0.619 vs 0.445, 10/10, p = 0.0020`), vs `Graph-GA` `0.572 vs 0.421` (`+0.151, 12/13, p = 0.0046`; calibrated `0.619 vs 0.474, 9/10, p = 0.0195`), vs `2-AF3 MedChem-BRICS` `0.572 vs 0.546` (`+0.025, 8/13, p = 0.3396`; calibrated `0.619 vs 0.621, 5/10, p = 1.0000`, while tightening calibrated unseen `BZ↔Chai` RMSD `2.77 -> 1.62 Å` and in-loop-for-`v4.17` `BZ↔OF3` `5.40 -> 2.41 Å`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).",
                 "",
             ])
 
@@ -1368,7 +1368,7 @@ def main() -> None:
                     )
             lines.extend([
                 "",
-                "*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`, now `5/5` complete on `Chai-1`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`, `p = 0.0625`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.589`, `p = 0.3125`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B/28D add a compute-matched `2-AF3` scaling control (`336 / 432 / 648` co-folds).",
+                "*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`, now `5/5` complete on `Chai-1`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`, `p = 0.0625`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.589`, `p = 0.3125`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and the completed compute-matched `2-AF3` scaling control (`336 / 432` co-folds) is reported in Table 26C.",
                 "",
             ])
 
@@ -1448,7 +1448,58 @@ def main() -> None:
                     lines.append(f"- **Exact paired Wilcoxon `{step_k}`:** " + "; ".join(parts) + ".")
             lines.extend([
                 "",
-                "*Honest scaling finding (`1× -> 2×`, `n = 8`):* Doubling search budget (`324 -> 648` folds) lifts every optimized oracle (`BZ +0.065`, `AffP +0.100 [7W/1L, p = 0.0234]`, `PX +0.052`, `OF3 +0.013`, `ΔE 21.1 -> 19.2 kcal/mol`) and raises strictly unseen `Chai-1` on 3 of 4 targets (`21ER 0.811 -> 0.822` with `0.14 Å` `BZ↔Chai` on `S0`; `9O0Z 0.643 -> 0.673` with `S1` reaching `Chai 0.730 = 122%` of crystal and `CNN 0.905`; `36EN 0.398 -> 0.504` with `S1 rk2` entering Switch-II in blind `Chai-1` at `inP = 1.00, 0.643 > crystal`). On shallow allosteric `9THT`, however, `2×` improves `BZ` (`+0.135`), `OF3` (`+0.057`), `Vina` (`-1.14`), and `CNN` (`+0.041`), yet unseen `Chai-1` dips (`0.493 -> 0.411`) and a single Boltz-2 HF pose flip on `9THT S1 rk3` (`22.9 Å`) inflates mean `calBZ↔Ch` (`1.13 -> 2.68 Å`) while the median stays tight (`0.93 -> 1.11 Å`, `18/18` in-pocket). `Phase 28C` (`3×`, `N = 324`, `972` folds) and compute-matched `2-AF3` (`Phase 28B/28D`, `336 / 432 / 648` folds) are actively running to resolve `3×` convergence and equal-compute efficiency.",
+                "*Honest scaling finding (`1× -> 2×`, `n = 8`, Holm family `m = 10`):* Doubling search budget (`324 -> 648` folds) lifts every optimized oracle (`BZ +0.065`, `AffP +0.100 [7W/1L, p = 0.0234]`, `PX +0.052`, `OF3 +0.013`, `ΔE 21.1 -> 19.2 kcal/mol`) and raises strictly unseen `Chai-1` on `2/3` crystal-calibrated targets (`21ER 0.811 -> 0.822` with `0.14 Å` `BZ↔Chai` on `S0`; `9O0Z 0.643 -> 0.673` with `S1` beating crystal on `BZ`, `AffP`, `OF3`, `Chai-1 0.730 [122%]`, and `CNN 0.905`, though trailing crystal on `PX 0.355` and `Vina -8.18`) while also producing the first blind `Chai-1` Switch-II entry on uncalibrated `36EN` (`S1 rk2: inP = 1.00, 0.643 > crystal`, `BZ↔Chai = 5.67 Å`; `rk1/rk3` remain GDP-site). On shallow allosteric `9THT`, however, `2×` improves `BZ` (`+0.135`), `OF3` (`+0.057`), `Vina` (`-1.14`), and `CNN` (`+0.041`), yet unseen `Chai-1` dips (`0.493 -> 0.411`) and a single Boltz-2 HF pose flip on `9THT S1 rk3` (`msa_bz_in_pkt = 0.50`, `22.9 Å` vs `Chai-1`) inflates mean `calBZ↔Ch` (`1.13 -> 2.68 Å`) while the median stays tight (`0.93 -> 1.11 Å`, `18/18` in-pocket in unseen `Chai-1`). Note `cfCNN` reports `Boltz-2`-minimized co-folded GNINA `min_cnn_score`.",
+                "",
+            ])
+
+    # 26C. Phase 28B Compute-Matched & Molecule-Matched 3-AF3 vs 2-AF3 Scaling Control (n = 8)
+    p28cm_fp = RES / "phase28_compute_matched_summary.json"
+    if p28cm_fp.exists():
+        cm = json.loads(p28cm_fp.read_text())
+        fr = cm.get("frontier", {})
+        wl = cm.get("wilcoxon", {})
+        order_cm = ["2af3_N108", "3af3_N108", "2af3_N168", "2af3_N216", "3af3_N216"]
+        if all(k in fr for k in order_cm):
+            lines.extend([
+                "### Table 26C: Phase 28B Compute-Matched & Molecule-Matched `3-AF3 (v4.17)` vs `2-AF3 (v415_bz_px)` Scaling Control (`n = 8`, `4T × 2S`)",
+                "",
+                "| Arm (`Co-Folds`) | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `calChai` (`all`) | `PB75` / `ΔE` | Unseen `Vina` / `CNN` / `cfCNN` | `QED` / `SA` | `BZ↔OF3` Mean (Med) | `calBZ↔Ch` Mean (Med) |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for ak in order_cm:
+                v = fr[ak]
+                m = v["means"]
+                def _fc(k, fmt=".3f"):
+                    return format(m[k], fmt) if m.get(k) is not None else "–"
+                bo_s = f"`{_fc('rmsd_bz_of3', '.2f')} Å` (`{v['rmsd_bz_of3_med']:.2f} Å`)" if v.get("rmsd_bz_of3_med") is not None else "–"
+                bc_s = f"`{_fc('cal_rmsd_bz_ch', '.2f')} Å` (`{v['cal_rmsd_bz_ch_med']:.2f} Å`)" if v.get("cal_rmsd_bz_ch_med") is not None else "–"
+                lbl_s = f"**`{v['label']}`**" if ak.startswith("3af3") else f"`{v['label']}`"
+                lines.append(
+                    f"| {lbl_s} | {_fc('bz')} | {_fc('affp')} | {_fc('px')} | {_fc('of3')} | "
+                    f"**{_fc('cal_ch')}** ({_fc('ch')}) | {_fc('pb', '.2f')} / {_fc('strain', '.1f')} | "
+                    f"{_fc('vina', '+.2f')} / {_fc('cnn')} / {_fc('cf_cnn')} | {_fc('qed', '.2f')} / {_fc('sa', '.2f')} | {bo_s} | {bc_s} |"
+                )
+            lines.append("")
+            for ck, clbl, mlist in [
+                ("3af3_N108_vs_2af3_N168", "Exact compute-matched (`3-AF3 N108 [324f]` vs `2-AF3 N168 [336f]`)",
+                 [("BZ↔OF3", "rmsd_bz_of3"), ("calBZ↔Ch", "cal_rmsd_bz_ch"), ("CNN", "cnn"), ("cfCNN", "cf_cnn"), ("calChai", "cal_ch"), ("AffP", "affp"), ("PX", "px")]),
+                ("3af3_N108_vs_2af3_N216", "`1.33×` compute disadvantage (`3-AF3 N108 [324f]` vs `2-AF3 N216 [432f]`)",
+                 [("BZ↔OF3", "rmsd_bz_of3"), ("calBZ↔Ch", "cal_rmsd_bz_ch"), ("CNN", "cnn"), ("cfCNN", "cf_cnn"), ("calChai", "cal_ch"), ("AffP", "affp")]),
+                ("3af3_N216_vs_2af3_N216", "Molecule-matched `2×` (`3-AF3 N216 [648f]` vs `2-AF3 N216 [432f]`)",
+                 [("BZ", "bz"), ("OF3", "of3"), ("CNN", "cnn"), ("cfCNN", "cf_cnn"), ("calChai", "cal_ch"), ("dE", "strain"), ("BZ↔OF3", "rmsd_bz_of3"), ("calBZ↔Ch", "cal_rmsd_bz_ch")]),
+                ("2af3_N216_vs_2af3_N108", "`2-AF3` internal scaling (`N216 [432f]` vs `N108 [216f]`)",
+                 [("AffP", "affp"), ("PX", "px"), ("calChai", "cal_ch"), ("CNN", "cnn"), ("dE", "strain"), ("calBZ↔Ch", "cal_rmsd_bz_ch")]),
+            ]:
+                if ck in wl:
+                    parts = []
+                    for mlbl, mk in mlist:
+                        st = wl[ck].get(mk)
+                        if st:
+                            parts.append(f"{mlbl} `{st['delta']:+.3f}` (`{st['wins']}W/{st['ties']}T/{st['losses']}L`, `p={st['p_raw']:.4f}`, `p_H={st['p_holm']:.4f}`)")
+                    lines.append(f"- **{clbl}:** " + "; ".join(parts) + ".")
+            lines.extend([
+                "",
+                "*Compute-matched scientific verdict & confounds (Table 26C):* Comparing `3-AF3` (`v4.17`) against `2-AF3` (`v415_bz_px`) at matched total co-folds (`324f` vs `336f`) reveals a structural-regularization trade-off rather than a uniform sweep: (1) **`2-AF3` wins `Boltz-2 AffP`** (`0.565 vs 0.452` at `336f`, `7/8, p = 0.0156`; `0.618` at `432f`, `8/8, p = 0.0078`), **`PX_MSA`** (`0.504–0.532`), and **`BZ PB75`** (`0.96–0.98 vs 0.90–0.92`) by allocating `1.5–2×` more molecules solely to `BZ+PX`, while scalar unseen `calChai` is statistically tied (`0.649` vs `0.652`, `p = 0.84`). (2) **Directional Goodhart trend under `2-AF3` scaling (`216f -> 432f`):** While `AffP` (`p = 0.0156`) and `PX` (`p = 0.0078`) climb and `calChai` edges up (`0.637 -> 0.668`), three unseen structural/physics checks trend downward without reaching uncorrected `p < 0.05`: rigid `GNINA CNN` (`0.647 -> 0.575`, `1W/7L, p = 0.078`), `BZ` strain (`16.9 -> 21.3 kcal/mol`, `2W/6L, p = 0.078`), and unseen `calBZ↔Chai` RMSD (`3.24 -> 4.19 Å`, median `1.70 -> 2.24 Å`, `1W/5L, p = 0.31`). (3) **Strictly symmetric unseen advantages of `3-AF3 + strain` at equal (`324f` vs `336f`) and `1.33×` lower (`324f` vs `432f`) compute:** Leading with strictly unseen judges (since `OF3` is optimized by `3-AF3` and unseen by `2-AF3`), `3-AF3` achieves tighter unseen `calBZ↔Chai` RMSD (`1.13 vs 3.85 Å`, median `0.93 vs 1.77 Å`, `5W/1L, p = 0.0625` vs `336f`; `1.13 vs 4.19 Å`, median `0.93 vs 2.24 Å`, `6W/0L, p = 0.0312` vs `432f`), higher unseen `GNINA CNN` (`0.724–0.731 vs 0.575–0.581`, `p = 0.0547` at `324f vs 336f` and `p = 0.0391` at `N = 216`), higher `Boltz-2`-minimized co-folded `cfCNN` (`0.806–0.818 vs 0.701–0.712`, `PX`-minimized `0.766 vs 0.705`), higher unseen `Chai-1 PB75` (`1.00 vs 0.71`) with lower unseen `Chai-1` strain (`24.4 vs 50.7 kcal/mol`), and higher `QED` (`0.73–0.74 vs 0.66`, `7W/1L, p = 0.0156–0.0234`). On asymmetric `BZ↔OF3` (in-loop for `3-AF3`, unseen for `2-AF3`), `3-AF3` wins `8W/0L` (`2.41 vs 6.09 Å`, `p = 0.0078`); symmetric `BZ↔PX` (`3.20 vs 4.69 Å`, `p = 0.55`) and `calChai↔PX` (`3.25 vs 3.80 Å`, `p = 0.84`) are closer. (4) **Explicit confounds & caveats:** `v4.17` bundles `OpenFold3` with an in-loop MMFF94 strain guard absent from `v415_bz_px`, yet at equal compute `3-AF3 N108` still has slightly higher `BZ` strain (`21.1 vs 19.1 kcal/mol`, `p = 0.74`) before dropping to `19.2` at `N216`, and carries more unspecified stereocenters (`0.54 / 0.38` vs `0.12–0.17` for `2-AF3`). Four `2-AF3 N108` slots (`36en S1`, `9o0z S1`, `21er S0`, `9tht S0`) originated in `v4.13` (`use_cold_adapt = False`) before continuing under `v415_bz_px`, while `36EN S0` `N168/N216` reused `Phase 20B/20C` `v414_medchem_brics` waves verbatim. One molecule fails `BZ↔OF3` RMSD in `2af3_N168`, `2af3_N216`, and `3af3_N216` (`23/24` valid; `calBZ↔Chai` is `18/18` valid). Finally, `n = 8` (`4` targets × `2` seeds) is a hierarchical replicate design, and Holm-Bonferroni correction (`m = 13` cross-arm, `m = 12` for `2-AF3 N168/N216 vs N108` without `cfCNN`) yields `p_H >= 0.094`; `Phase 28C/28D` (`3×`, `W18–W26`) are paused on disk to keep HPC GPUs free for Stitching validation.",
                 "",
             ])
 
