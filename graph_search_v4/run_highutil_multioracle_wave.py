@@ -252,6 +252,7 @@ def _stage_chai_cpu_prep(chai_tasks: list[dict], chai_dir: Path) -> None:
 # ---------------------------------------------------------------------------
 
 _G_LIB_V5: tuple[list[str], object] | None = None
+_G_LIB_V51: tuple[list[str], object] | None = None
 
 
 def _propose_v50_worker(task: tuple) -> tuple:
@@ -260,18 +261,26 @@ def _propose_v50_worker(task: tuple) -> tuple:
     import run_phase22_multioracle_search as p22
 
     t, arm, wave, evals, seen, run_seed, lib_override = task
-    lib_smis, lib_fp = lib_override if lib_override is not None else _G_LIB_V5
+    is_v51 = arm.startswith("v51_")
+    lib_smis, lib_fp = lib_override if lib_override is not None else (_G_LIB_V51 if is_v51 else _G_LIB_V5)
     orcs = p22.ARM_SPECS[arm]["oracles"]
-    arm_hash = int(hashlib.sha256(f"v50:{t}:{arm}".encode()).hexdigest()[:8], 16) % 99991
+    arm_hash = int(hashlib.sha256(f"{arm[:3]}:{t}:{arm}".encode()).hexdigest()[:8], 16) % 99991
     rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + arm_hash)
-    batch, loo_r2 = c5.propose_wave_v5(
-        evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
-    )
+    if is_v51:
+        batch, loo_r2 = c5.propose_wave_v5(
+            evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
+            n_generations=1, n_brics_per_gen=500, qed_power=0.5,
+            max_ro5_viol=0, max_arom_rings=3, only_56_rings=True, simple_uniform_brics=True,
+        )
+    else:
+        batch, loo_r2 = c5.propose_wave_v5(
+            evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
+        )
     return (t, arm), batch, False, loo_r2
 
 
 def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
-    global _G_LIB_V5
+    global _G_LIB_V5, _G_LIB_V51
     import clean_v5 as c5
     import oracles_extra_v4 as oex
     import oracles_v4 as orc
@@ -290,11 +299,17 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
 
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
     has_v50 = any(r["arm"].startswith("v50_") for r in runs_spec)
-    has_legacy = any(not r["arm"].startswith("v50_") for r in runs_spec)
+    has_v51 = any(r["arm"].startswith("v51_") for r in runs_spec)
+    has_legacy = any(not r["arm"].startswith(("v50_", "v51_")) for r in runs_spec)
     if has_legacy:
         p22._G_LIB = p3.load_or_build_zinc_features(Path(camp["zinc"]), shared_cache / "zinc10k_feats_v41.npz")
     if has_v50:
         _G_LIB_V5 = c5.load_or_build_clean_library(Path(camp["zinc"]), shared_cache / "zinc10k_clean_v5_fp1024.npz")
+    if has_v51:
+        _G_LIB_V51 = c5.load_or_build_clean_library(
+            Path(camp["zinc"]), shared_cache / "zinc10k_clean_v51_fp1024.npz",
+            max_sa=3.5, max_ro5_viol=0, max_arom_rings=3,
+        )
 
     tasks_legacy = []
     keys_legacy = []
@@ -305,7 +320,7 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
         if any(w["wave"] == wave for w in st["wave_stats"]):
             continue
         rk = r["run_id"]
-        if r["arm"].startswith("v50_"):
+        if r["arm"].startswith(("v50_", "v51_")):
             keys_v50.append((rk, r))
             tasks_v50.append((r["target"], r["arm"], wave, st["evaluated"], st["seen"], int(r["seed"]), None))
         else:
@@ -1113,7 +1128,8 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
 
         pkt_by_smi = {e["smi"]: e for e in st["evaluated"] if e.get("used_pkt", False)}
         deltas = []
-        is_v50 = arm.startswith("v50_")
+        is_v50 = arm.startswith(("v50_", "v51_"))
+        is_v51 = arm.startswith("v51_")
         for smi in prop["batch"]:
             os_map: dict[str, float] = {}
             bz, pxd, of3d, chd = {}, {}, {}, {}
@@ -1187,8 +1203,12 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
             if is_v50:
                 fs = c5.fuse_consensus_v5(os_map, orcs)
                 prof = cv4.medchem_profile(smi)
-                mc = 1.0
-                tot = fs
+                if is_v51:
+                    mc = round(max(0.05, float(prof.get("qed", 0.0))) ** 0.5, 5)
+                    tot = round(fs * mc, 5)
+                else:
+                    mc = 1.0
+                    tot = fs
             else:
                 fs = p22.fuse_multioracle_score(arm, os_map, clash_both=False, mean_strain_kcal=mean_strain)
                 tot, mc, prof = orc.compute_total_objective(fs, smi)

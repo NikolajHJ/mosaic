@@ -68,10 +68,21 @@ ALLOWED_ATOMS = {6, 7, 8, 9, 15, 16, 17, 35}  # C, N, O, F, P, S, Cl, Br (organi
 _ADMISSIBLE_CACHE: dict[tuple[str, float], bool] = {}
 
 
-def is_textbook_admissible(mol_or_smi: str | Chem.Mol, *, max_sa: float = 3.5) -> bool:
-    """Strict, citation-backed medicinal-chemistry admissibility check (0 custom SMARTS)."""
+def is_textbook_admissible(
+    mol_or_smi: str | Chem.Mol,
+    *,
+    max_sa: float = 3.5,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+) -> bool:
+    """Strict, citation-backed medicinal-chemistry admissibility check (0 custom SMARTS).
+
+    v5.1 textbook profile (`max_ro5_viol=0, max_arom_rings=3`): enforces strict Lipinski Ro5
+    (150 <= MW <= 500, LogP <= 5, HBD <= 5, HBA <= 10) and Ritchie & Macdonald (2009) <= 3 aromatic
+    rings alongside RDKit PAINS/BRENK/NIH, Veber (RotB <= 10, TPSA <= 140), ring_size <= 7, and SA <= 3.5.
+    """
     if isinstance(mol_or_smi, str):
-        key = (mol_or_smi, max_sa)
+        key = (mol_or_smi, max_sa, max_ro5_viol, max_arom_rings)
         cached = _ADMISSIBLE_CACHE.get(key)
         if cached is not None:
             return cached
@@ -99,10 +110,10 @@ def is_textbook_admissible(mol_or_smi: str | Chem.Mol, *, max_sa: float = 3.5) -
             rings = mol.GetRingInfo().AtomRings()
             if (
                 150.0 <= mw <= 500.0
-                and ro5_viol <= 1
+                and ro5_viol <= max_ro5_viol
                 and rot <= 10
                 and tpsa <= 140.0
-                and arom_r <= 4
+                and arom_r <= max_arom_rings
                 and all(len(r) <= 7 for r in rings)
             ):
                 sa = float(cv4.sascorer.calculateScore(mol))
@@ -113,18 +124,40 @@ def is_textbook_admissible(mol_or_smi: str | Chem.Mol, *, max_sa: float = 3.5) -
     return ok
 
 
-def sanitize_admissible(mol: Chem.Mol | None, *, max_sa: float = 3.5) -> str:
+def sanitize_admissible(
+    mol: Chem.Mol | None,
+    *,
+    max_sa: float = 3.5,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+) -> str:
     """Sanitize candidate RDKit Mol and return canonical SMILES iff it passes `is_textbook_admissible`."""
     if mol is None:
         return ""
     try:
         m = Chem.Mol(mol)
         Chem.SanitizeMol(m)
-        if not is_textbook_admissible(m, max_sa=max_sa):
+        if not is_textbook_admissible(m, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings):
             return ""
         return Chem.MolToSmiles(m, canonical=True)
     except Exception:
         return ""
+
+
+_QED_CACHE: dict[str, float] = {}
+
+
+def qed_score_v5(smi: str) -> float:
+    """Cached Bickerton et al. (2012) QED score in [0, 1]."""
+    val = _QED_CACHE.get(smi)
+    if val is not None:
+        return val
+    from rdkit.Chem import QED
+    m = Chem.MolFromSmiles(smi)
+    val = float(QED.qed(m)) if m is not None else 0.0
+    if len(_QED_CACHE) < 200000:
+        _QED_CACHE[smi] = val
+    return val
 
 
 # ---------------------------------------------------------------------------
@@ -217,9 +250,18 @@ def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
 
 _RGROUP_SUBST = ("C", "CC", "F", "Cl", "OC", "C#N", "C(F)(F)F", "C(=O)N", "O", "N")
 _RGROUP_RINGS = ("c1ccccc1", "c1ccncc1", "c1ccoc1", "c1ccsc1", "C1CCNCC1", "C1CCOCC1", "C1CC1")
+_RGROUP_RINGS_56 = ("c1ccccc1", "c1ccncc1", "c1ccoc1", "c1ccsc1", "C1CCNCC1", "C1CCOCC1")
 
 
-def rgroup_mutate_v5(smi: str, rng: random.Random, *, max_sa: float = 3.5) -> str:
+def rgroup_mutate_v5(
+    smi: str,
+    rng: random.Random,
+    *,
+    max_sa: float = 3.5,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+    only_56_rings: bool = False,
+) -> str:
     """Apply one medicinal-chemistry R-group edit with strict carbon-anchor valence guards.
 
     Fixes all 3 legacy anchor bugs that formerly required custom SMARTS patches:
@@ -296,14 +338,14 @@ def rgroup_mutate_v5(smi: str, rng: random.Random, *, max_sa: float = 3.5) -> st
                 cands = [a.GetIdx() for a in rw.GetAtoms() if a.GetAtomicNum() == 6 and a.GetTotalNumHs() >= 1]
                 if cands:
                     anchor = rng.choice(cands)
-                    rg = Chem.MolFromSmiles(rng.choice(_RGROUP_RINGS))
+                    rg = Chem.MolFromSmiles(rng.choice(_RGROUP_RINGS_56 if only_56_rings else _RGROUP_RINGS))
                     if rg is not None:
                         comb = Chem.RWMol(Chem.CombineMols(rw.GetMol(), rg))
                         comb.AddBond(anchor, rw.GetNumAtoms(), Chem.BondType.SINGLE)
                         out = comb.GetMol()
         except Exception:
             out = None
-        cand = sanitize_admissible(out, max_sa=max_sa)
+        cand = sanitize_admissible(out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
         if cand and cand != smi:
             return cand
     return ""
@@ -316,6 +358,9 @@ def brics_recombine_v5(
     *,
     n_target: int = 250,
     max_sa: float = 3.5,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+    simple_uniform: bool = False,
     seen: set[str] | None = None,
 ) -> list[str]:
     """Bounded O(N) BRICS 1-step & 2-step recombination gated purely by `is_textbook_admissible`."""
@@ -368,35 +413,54 @@ def brics_recombine_v5(
         if len(results) >= n_target:
             break
         mol_out = None
-        if all2 and rng.random() < 0.45:
-            mc, (ic1, ic2), (lc1, lc2), nc = rng.choice(e2_cores) if (e2_cores and rng.random() < 0.60) else rng.choice(all2)
-            c1 = [lb for lb in cv4._BRICS_COMPAT.get(lc1, ()) if lb in all1_by_lbl]
-            c2 = [lb for lb in cv4._BRICS_COMPAT.get(lc2, ()) if lb in all1_by_lbl]
-            if not c1 or not c2:
-                continue
-            l1, l2 = rng.choice(c1), rng.choice(c2)
-            m1, (i1,), _, n1 = rng.choice(e1_by_lbl[l1]) if (l1 in e1_by_lbl and rng.random() < 0.45) else rng.choice(all1_by_lbl[l1])
-            m2, (i2,), _, n2 = rng.choice(e1_by_lbl[l2]) if (l2 in e1_by_lbl and rng.random() < 0.45) else rng.choice(all1_by_lbl[l2])
-            if not (10 <= nc + n1 + n2 <= 38):
-                continue
+        p_2step = 0.50 if simple_uniform else 0.45
+        if all2 and rng.random() < p_2step:
+            if simple_uniform:
+                mc, (ic1, ic2), (lc1, lc2), nc = rng.choice(e2_cores) if e2_cores else rng.choice(all2)
+                c1 = [lb for lb in cv4._BRICS_COMPAT.get(lc1, ()) if lb in all1_by_lbl]
+                c2 = [lb for lb in cv4._BRICS_COMPAT.get(lc2, ()) if lb in all1_by_lbl]
+                if not c1 or not c2:
+                    continue
+                l1, l2 = rng.choice(c1), rng.choice(c2)
+                m1, (i1,), _, n1 = rng.choice(all1_by_lbl[l1])
+                m2, (i2,), _, n2 = rng.choice(all1_by_lbl[l2])
+            else:
+                mc, (ic1, ic2), (lc1, lc2), nc = rng.choice(e2_cores) if (e2_cores and rng.random() < 0.60) else rng.choice(all2)
+                c1 = [lb for lb in cv4._BRICS_COMPAT.get(lc1, ()) if lb in all1_by_lbl]
+                c2 = [lb for lb in cv4._BRICS_COMPAT.get(lc2, ()) if lb in all1_by_lbl]
+                if not c1 or not c2:
+                    continue
+                l1, l2 = rng.choice(c1), rng.choice(c2)
+                m1, (i1,), _, n1 = rng.choice(e1_by_lbl[l1]) if (l1 in e1_by_lbl and rng.random() < 0.45) else rng.choice(all1_by_lbl[l1])
+                m2, (i2,), _, n2 = rng.choice(e1_by_lbl[l2]) if (l2 in e1_by_lbl and rng.random() < 0.45) else rng.choice(all1_by_lbl[l2])
+                if not (10 <= nc + n1 + n2 <= 38):
+                    continue
             cb1 = Chem.RWMol(Chem.CombineMols(mc, m1))
             cb1.AddBond(ic1, mc.GetNumAtoms() + i1, Chem.BondType.SINGLE)
             cb2 = Chem.RWMol(Chem.CombineMols(cb1.GetMol(), m2))
             cb2.AddBond(ic2, cb1.GetNumAtoms() + i2, Chem.BondType.SINGLE)
             mol_out = cb2.GetMol()
         else:
-            ma, (ia,), (la,), na = rng.choice(e1_flat) if (e1_flat and rng.random() < 0.80) else rng.choice(all1_flat)
-            compat = [lb for lb in cv4._BRICS_COMPAT.get(la, ()) if lb in all1_by_lbl]
-            if not compat:
-                continue
-            lb = rng.choice(compat)
-            mb, (ib,), _, nb = rng.choice(e1_by_lbl[lb]) if (lb in e1_by_lbl and rng.random() < 0.35) else rng.choice(all1_by_lbl[lb])
-            if not (10 <= na + nb <= 38):
-                continue
+            if simple_uniform:
+                ma, (ia,), (la,), na = rng.choice(e1_flat) if e1_flat else rng.choice(all1_flat)
+                compat = [lb for lb in cv4._BRICS_COMPAT.get(la, ()) if lb in all1_by_lbl]
+                if not compat:
+                    continue
+                lb = rng.choice(compat)
+                mb, (ib,), _, nb = rng.choice(all1_by_lbl[lb])
+            else:
+                ma, (ia,), (la,), na = rng.choice(e1_flat) if (e1_flat and rng.random() < 0.80) else rng.choice(all1_flat)
+                compat = [lb for lb in cv4._BRICS_COMPAT.get(la, ()) if lb in all1_by_lbl]
+                if not compat:
+                    continue
+                lb = rng.choice(compat)
+                mb, (ib,), _, nb = rng.choice(e1_by_lbl[lb]) if (lb in e1_by_lbl and rng.random() < 0.35) else rng.choice(all1_by_lbl[lb])
+                if not (10 <= na + nb <= 38):
+                    continue
             cb = Chem.RWMol(Chem.CombineMols(ma, mb))
             cb.AddBond(ia, ma.GetNumAtoms() + ib, Chem.BondType.SINGLE)
             mol_out = cb.GetMol()
-        cand = sanitize_admissible(mol_out, max_sa=max_sa)
+        cand = sanitize_admissible(mol_out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
         if cand and cand not in local_seen:
             local_seen.add(cand)
             results.append(cand)
@@ -550,13 +614,23 @@ class BinaryTanimotoREMLGP:
 # 5. Clean Library Cache, Pure MaxMin Wave-0, and Unified Kriging Believer BO
 # ---------------------------------------------------------------------------
 
-def load_or_build_clean_library(zinc_path: Path, cache_npz: Path, *, max_sa: float = 3.5) -> tuple[list[str], np.ndarray]:
+def load_or_build_clean_library(
+    zinc_path: Path,
+    cache_npz: Path,
+    *,
+    max_sa: float = 3.5,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+) -> tuple[list[str], np.ndarray]:
     """Filter ZINC library with the EXACT same `is_textbook_admissible` rule and cache binary Morgan-2 FPs."""
     if cache_npz.exists():
         d = np.load(cache_npz, allow_pickle=False)
         return [str(s) for s in d["smiles"].tolist()], d["fp"].astype(np.float32)
     raw = [ln.strip() for ln in zinc_path.read_text().splitlines() if ln.strip()]
-    clean = [s for s in raw if is_textbook_admissible(s, max_sa=max_sa)]
+    clean = [
+        s for s in raw
+        if is_textbook_admissible(s, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
+    ]
     fp = morgan2_binary_matrix(clean)
     cache_npz.parent.mkdir(parents=True, exist_ok=True)
     tmp = cache_npz.with_suffix(".tmp.npz")
@@ -608,13 +682,15 @@ def select_batch_kriging_believer_v5(
     *,
     beta: float = 2.0,
     max_tanimoto: float = 0.70,
+    cand_weight: np.ndarray | None = None,
 ) -> list[str]:
-    """Textbook Kriging Believer (Ginsbourger et al. 2010) with ONE fixed beta = 2.0 and ONE diversity threshold."""
+    """Textbook Kriging Believer (Ginsbourger et al. 2010) with ONE fixed beta = 2.0 and optional exact gray-box weight."""
     if not cand_smis:
         return []
     assert gp.X_tr is not None
     mu, init_sd = gp.predict_features(cand_fp)
     init_sd = np.maximum(init_sd, 1e-8)
+    w_arr = cand_weight if cand_weight is not None else np.ones(len(cand_smis), dtype=np.float64)
 
     K_aug = gp.signal_var * tanimoto_binary_kernel(gp.X_tr, gp.X_tr)
     K_aug[np.diag_indices_from(K_aug)] += gp.noise_var + 1e-6
@@ -628,7 +704,8 @@ def select_batch_kriging_believer_v5(
     cand_sums = cand_fp.sum(axis=1, dtype=np.float64)
 
     for b_i in range(min(batch_size, len(cand_smis))):
-        order = np.argsort(-(mu + beta * cur_sd))
+        acq = np.maximum(mu + beta * cur_sd, 0.0) * w_arr
+        order = np.argsort(-acq)
         picked = -1
         for idx in order:
             i = int(idx)
@@ -694,10 +771,24 @@ def propose_wave_v5(
     max_tanimoto: float = 0.70,
     n_generations: int = 3,
     n_brics_per_gen: int = 250,
+    qed_power: float = 0.0,
+    max_ro5_viol: int = 1,
+    max_arom_rings: int = 4,
+    only_56_rings: bool = False,
+    simple_uniform_brics: bool = False,
 ) -> tuple[list[str], float | None]:
-    """Propose one 100% blind wave under Clean-v5 (unified C_gen U C_lib, single beta=2.0, zero quotas)."""
+    """Propose one 100% blind wave under Clean-v5 / Clean-v5.1 (unified C_gen U C_lib, single beta=2.0).
+
+    When `qed_power > 0` (v5.1: `0.5`, Bickerton et al. 2012), uses exact gray-box composite acquisition
+    `max(mu_F(x) + beta * std_F(x), 0) * QED(x)^qed_power` while keeping the GP on pure folding physics `F_M(x)`.
+    """
     if wave == 0 or not evaluated:
         return select_maxmin_wave0(lib_smis, lib_fp, batch_size=batch_size, seed=run_seed), None
+
+    def _w(smis: list[str]) -> np.ndarray:
+        if qed_power <= 0.0:
+            return np.ones(len(smis), dtype=np.float64)
+        return np.array([max(0.05, qed_score_v5(s)) ** qed_power for s in smis], dtype=np.float64)
 
     tr_smis = [e["smi"] for e in evaluated]
     tr_y = np.array([float(e["fold_score"]) for e in evaluated], dtype=np.float64)
@@ -711,24 +802,33 @@ def propose_wave_v5(
     if avail:
         a_idx = np.asarray(avail, dtype=np.int64)
         l_mu, l_sd = gp.predict_features(lib_fp[a_idx])
-        l_ucb = l_mu + beta * l_sd
+        l_smis_avail = [lib_smis[int(i)] for i in a_idx]
+        l_ucb = np.maximum(l_mu + beta * l_sd, 0.0) * _w(l_smis_avail)
         top_k = min(350, len(avail))
         top_i = a_idx[np.argpartition(-l_ucb, top_k - 1)[:top_k]]
         lib_sub_smis = [lib_smis[int(i)] for i in top_i]
         lib_sub_fp = lib_fp[top_i]
         partner_pool = lib_sub_smis[:180]
 
-    # 2) Synthesizable de novo pool: 3 generations of BRICS + bug-fixed carbon-anchor R-group edits
+    # 2) Synthesizable de novo pool: BRICS + bug-fixed carbon-anchor R-group edits
     cur_elites = select_symmetric_parents(evaluated, active_oracles, k_fused=8, k_each=4)
     gen_pool: list[str] = []
     local_seen = set(seen)
-    for _ in range(n_generations):
+    n_rg_per_parent = 20 if n_generations == 1 else 12
+    for g_idx in range(n_generations):
         gen_smis = brics_recombine_v5(
-            cur_elites, partner_pool, rng, n_target=n_brics_per_gen, max_sa=max_sa, seen=local_seen,
+            cur_elites, partner_pool, rng,
+            n_target=n_brics_per_gen, max_sa=max_sa,
+            max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings,
+            simple_uniform=simple_uniform_brics, seen=local_seen,
         )
         for parent in cur_elites[:10]:
-            for _ in range(12):
-                rc = rgroup_mutate_v5(parent, rng, max_sa=max_sa)
+            for _ in range(n_rg_per_parent):
+                rc = rgroup_mutate_v5(
+                    parent, rng, max_sa=max_sa,
+                    max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings,
+                    only_56_rings=only_56_rings,
+                )
                 if rc and rc not in local_seen:
                     gen_smis.append(rc)
         new_added = []
@@ -737,11 +837,11 @@ def propose_wave_v5(
                 local_seen.add(s)
                 gen_pool.append(s)
                 new_added.append(s)
-        if not new_added:
+        if not new_added or g_idx + 1 >= n_generations:
             continue
         eval_list = list(dict.fromkeys(cur_elites + new_added))
         e_mu, e_sd = gp.predict_features(morgan2_binary_matrix(eval_list))
-        top_e = np.argsort(-(e_mu + beta * e_sd))[:16]
+        top_e = np.argsort(-(np.maximum(e_mu + beta * e_sd, 0.0) * _w(eval_list)))[:16]
         cur_elites = [eval_list[int(i)] for i in top_e]
 
     # 3) Unified candidate pool C_gen U C_lib -> single Kriging Believer UCB (beta = 2.0, ZERO hard quotas!)
@@ -750,8 +850,9 @@ def propose_wave_v5(
     if gen_pool:
         g_fp_all = morgan2_binary_matrix(gen_pool)
         g_mu, g_sd = gp.predict_features(g_fp_all)
+        g_acq = np.maximum(g_mu + beta * g_sd, 0.0) * _w(gen_pool)
         gk = min(350, len(gen_pool))
-        gi = np.argpartition(-(g_mu + beta * g_sd), gk - 1)[:gk]
+        gi = np.argpartition(-g_acq, gk - 1)[:gk]
         gen_sub_smis = [gen_pool[int(i)] for i in gi]
         gen_sub_fp = g_fp_all[gi]
 
@@ -764,6 +865,6 @@ def propose_wave_v5(
         union_smis, union_fp = gen_sub_smis, gen_sub_fp
 
     chosen = select_batch_kriging_believer_v5(
-        union_smis, union_fp, gp, batch_size, beta=beta, max_tanimoto=max_tanimoto,
+        union_smis, union_fp, gp, batch_size, beta=beta, max_tanimoto=max_tanimoto, cand_weight=_w(union_smis),
     )
     return chosen, gp.loo_r2
