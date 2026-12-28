@@ -1,0 +1,1950 @@
+#!/usr/bin/env python3
+"""GP-Free Method 2 Gradient-Stitching Lab (v6).
+
+Supports iterative, bit-by-bit testing of Pure Method 2 (zero GP) across:
+  - Hop 1 topologies : 2hRev (256-PC LOO-Ridge), 2hMR (1,499-PC MultiRidgeCCA),
+                       1hMR (direct COATI->G_post), hybMR (2-hop + 1-hop residual)
+  - Hop 2 bridges    : Ridge (5-fold CV), LOO (per-PC LOO shrinkage in G_space),
+                       MRCCA (real MultiRidgeCCA stitching bridge on Hop 2!)
+  - Ascent modes     : 1s (1-step exact pullback), ms (multi-step curved ascent directly
+                       through Boltz-2 frozen nonlinear readout heads, anchored residual!)
+  - Step-size presets: tiny, small, med, def
+  - Streaming anchors: live loading of whatever chunks have landed in `--post-anchors-dir`
+                       via `load_anchors.load_ready_anchors()` (online_plus_pre or preOnly)
+  - Multi-objective  : balanced, affinity, interface (zero affinity head!)
+  - Multi-protein    : 21er, 9o0z, 9tht, 36en, 2p15, 3zme (auto blind/pocket parity check)
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import os
+import shutil
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any, Optional, Sequence
+
+os.environ.setdefault("CUEQ_DEFAULT_CONFIG", "1")
+os.environ.setdefault("CUEQ_DISABLE_AOT_TUNING", "1")
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+if not hasattr(torch.jit, "script"):
+    torch.jit.script = lambda fn, *a, **kw: fn  # type: ignore[attr-defined]
+
+from pytorch_lightning import seed_everything
+from rdkit import Chem, DataStructs, RDLogger
+from rdkit.Chem import Descriptors, QED, rdFingerprintGenerator
+from rdkit.Contrib.SA_Score import sascorer
+
+Chem.SetDefaultPickleProperties(Chem.PropertyPickleOptions.AllProps)
+RDLogger.DisableLog("rdApp.*")
+
+APTS_ROOT = Path(os.environ.get("APTS_ROOT", "/work3/s224177/stitching_mol_20261219/v2"))
+PILOT_ROOT = Path("/work3/s224177/grad_stitch_pilot_20261227")
+sys.path.insert(0, str(APTS_ROOT / "scripts"))
+sys.path.insert(0, str(APTS_ROOT / "coati_assets" / "COATI"))
+sys.path.insert(0, str(PILOT_ROOT / "scripts"))
+
+from boltz.data.module.inferencev2 import Boltz2InferenceDataModule
+from boltz.data.types import Manifest
+from boltz.data.write.writer import BoltzAffinityWriter, BoltzWriter
+from boltz.model.modules.confidence_utils import compute_aggregated_metric
+
+_saved_stdout_fd = os.dup(1)
+_saved_stdout_py = sys.stdout
+try:
+    from v2_boltz_resident_worker import ResidentBoltzWorker, _pool_sz, _to_device
+finally:
+    os.dup2(_saved_stdout_fd, 1)
+    os.close(_saved_stdout_fd)
+    sys.stdout = _saved_stdout_py
+
+from v2_extract_wide_anchor_trunks import load_target_meta
+from v2_iter11_wide_anchor_active import (
+    SimpleRBFGP,
+    balanced_objective,
+    build_cats,
+    check_3d_pass,
+    coati_decode_batch,
+    coati_encode,
+    compute_ipsae,
+    compute_pkt_occ_pdb,
+    is_clean_drug,
+    load_coati,
+    sig,
+)
+from v2_iter17_v3_active import (
+    extract_ml3_single_views,
+    extract_ml3_views,
+    optimize_gp_starts,
+    select_anchor_positions,
+)
+from v2_stitch_v3 import DTYPE64, GenerativeSpace, MultiRidgeCCA
+
+try:
+    from load_anchors import load_ready_anchors
+except ImportError:
+    load_ready_anchors = None
+
+
+# ---------------------------------------------------------------------------
+# Multi-Objective Definitions (Head Loss + Matching Scalar Objective)
+# ---------------------------------------------------------------------------
+
+OBJECTIVES: dict[str, dict[str, float]] = {
+    "balanced": {
+        "w_ip": 1.45,
+        "w_ap": 1.00,
+        "w_av": 1.25,
+        "w_plddt": 0.70,
+        "w_qed": 0.50,
+        "w_sa": 0.35,
+    },
+    "affinity": {
+        "w_ip": 0.60,
+        "w_ap": 1.60,
+        "w_av": 2.20,
+        "w_plddt": 0.30,
+        "w_qed": 0.35,
+        "w_sa": 0.25,
+    },
+    "interface": {
+        "w_ip": 2.20,
+        "w_ap": 0.00,
+        "w_av": 0.00,
+        "w_plddt": 1.00,
+        "w_qed": 0.50,
+        "w_sa": 0.35,
+    },
+}
+
+LR_PRESETS: dict[str, tuple[float, float, float]] = {
+    "tiny": (0.10, 0.25, 0.45),
+    "small": (0.20, 0.45, 0.75),
+    "med": (0.30, 0.65, 1.05),
+    "def": (0.45, 0.85, 1.30),
+}
+
+
+def compute_mw_corr_aff_val(raw_val: torch.Tensor, mw: torch.Tensor | float) -> torch.Tensor:
+    mw_t = torch.as_tensor(mw, dtype=raw_val.dtype, device=raw_val.device)
+    return 1.03525938 * raw_val - 0.59992683 * (mw_t.clamp_min(1.0).pow(0.3)) + 2.83288489
+
+
+def scalar_objective(
+    obj_name: str,
+    pkt_ipsae: float,
+    aff_prob: float,
+    aff_val: float,
+    qed: float,
+    sa: float,
+    g3: bool,
+    c_aff: float,
+    pkt_occ: float = 1.0,
+    lig_plddt: float = 0.75,
+) -> float:
+    if obj_name == "balanced":
+        return float(
+            balanced_objective(
+                pkt_ipsae, aff_prob, aff_val, qed, sa, g3,
+                c_aff=c_aff, pkt_occ=pkt_occ, w_qed=0.50,
+            )
+        )
+    w = OBJECTIVES[obj_name]
+    p_ip = max(0.05, min(0.995, float(pkt_ipsae)))
+    p_ap = max(0.05, min(0.995, float(aff_prob)))
+    p_av = max(0.02, min(0.995, sig((-float(aff_val) - float(c_aff)) / 0.55)))
+    p_pl = max(0.05, min(0.995, float(lig_plddt)))
+    p_q = max(0.15, min(0.995, float(qed)))
+    p_sa = max(0.10, min(0.995, sig((3.65 - float(sa)) / 0.55)))
+    p_occ = max(0.10, min(0.995, float(pkt_occ)))
+    val = (
+        w["w_ip"] * math.log(p_ip)
+        + w["w_ap"] * math.log(p_ap)
+        + w["w_av"] * math.log(p_av)
+        + 0.35 * w["w_plddt"] * math.log(p_pl)
+        + 0.40 * math.log(p_occ)
+        + w["w_qed"] * math.log(p_q)
+        + w["w_sa"] * math.log(p_sa)
+        - (0.0 if g3 else 1.50)
+    )
+    return float(val)
+
+
+def medchem_bonus_np(cands: list[dict], obj_name: str) -> np.ndarray:
+    w = OBJECTIVES[obj_name]
+    out = np.zeros(len(cands), dtype=np.float64)
+    for i, c in enumerate(cands):
+        p_q = max(0.15, min(0.995, float(c["qed"])))
+        p_sa = max(0.10, min(0.995, sig((3.65 - float(c["sa"])) / 0.55)))
+        out[i] = w["w_qed"] * math.log(p_q) + w["w_sa"] * math.log(p_sa)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Linear & Stitching Hop 2 Bridges (Unified Exact Matrix Interface!)
+# ---------------------------------------------------------------------------
+
+class PerTargetLOORidge:
+    @torch.no_grad()
+    def __init__(
+        self,
+        X: torch.Tensor,
+        Y: torch.Tensor,
+        alphas: Sequence[float] = (1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0),
+        min_r2: float = 0.015,
+    ):
+        Xd = X.double().cpu()
+        Yd = Y.double().cpu()
+        n, dx = Xd.shape
+        dy = Yd.shape[1]
+        self.mu_x = Xd.mean(dim=0, keepdim=True)
+        self.mu_y = Yd.mean(dim=0, keepdim=True)
+        Xc = Xd - self.mu_x
+        Yc = Yd - self.mu_y
+        U, s, Vt = torch.linalg.svd(Xc, full_matrices=False)
+        s2 = s * s
+        tr_mean = float(s2.sum().item()) / float(max(dx, 1))
+        UtY = U.T @ Yc
+        y_var_j = Yc.pow(2).mean(dim=0).clamp_min(1e-12)
+
+        best_mse_j = torch.full((dy,), float("inf"), dtype=DTYPE64)
+        best_lam_j = torch.full((dy,), float(alphas[-1]) * tr_mean, dtype=DTYPE64)
+        best_loo_hat = torch.zeros_like(Yc)
+        for a in alphas:
+            lam = float(a) * max(tr_mean, 1e-12)
+            filt = s2 / (s2 + lam)
+            h = (U * U) @ filt + (1.0 / float(n))
+            denom = (1.0 - h).clamp_min(1e-4)[:, None]
+            Y_hat = U @ (filt[:, None] * UtY)
+            loo_err = (Yc - Y_hat) / denom
+            loo_mse_j = loo_err.pow(2).mean(dim=0)
+            better = loo_mse_j < best_mse_j
+            best_mse_j = torch.where(better, loo_mse_j, best_mse_j)
+            best_lam_j = torch.where(better, torch.full_like(best_lam_j, lam), best_lam_j)
+            loo_pred_j = Yc - loo_err
+            best_loo_hat = torch.where(better[None, :], loo_pred_j, best_loo_hat)
+
+        r2_j = 1.0 - best_mse_j / y_var_j
+        active = r2_j > float(min_r2)
+        self.r2_per_target = r2_j.float()
+        self.n_active = int(active.sum().item())
+        self.top20_r2 = float(r2_j[: min(20, dy)].mean().item())
+
+        shrink = s[:, None] / (s2[:, None] + best_lam_j[None, :])
+        W = Vt.T @ (shrink * UtY)
+        W[:, ~active] = 0.0
+        self.W = W.float()
+        best_loo_hat[:, ~active] = 0.0
+        self.Y_oof = (self.mu_y + best_loo_hat).float()
+
+    @torch.no_grad()
+    def predict(self, X_q: torch.Tensor) -> torch.Tensor:
+        dev = X_q.device
+        return self.mu_y.float().to(dev) + (X_q.float() - self.mu_x.float().to(dev)) @ self.W.to(dev)
+
+    @torch.no_grad()
+    def pullback(self, g_Y: torch.Tensor) -> torch.Tensor:
+        dev = g_Y.device
+        return (g_Y.double() @ self.W.double().to(dev).T).reshape(-1)
+
+
+class FiveFoldCVRidge:
+    @torch.no_grad()
+    def __init__(
+        self,
+        X: torch.Tensor,
+        Y: torch.Tensor,
+        alphas: Sequence[float] = (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0),
+        n_folds: int = 5,
+        seed: int = 7,
+    ):
+        Xd = X.double().cpu()
+        Yd = Y.double().cpu()
+        n, dx = Xd.shape
+        k_f = min(n_folds, max(2, n // 4))
+        rng = np.random.default_rng(seed)
+        perm = rng.permutation(n)
+        folds = [perm[i::k_f] for i in range(k_f)]
+
+        fold_data = []
+        for fi in range(k_f):
+            va = folds[fi]
+            tr = np.concatenate([folds[j] for j in range(k_f) if j != fi])
+            X_tr, Y_tr = Xd[tr], Yd[tr]
+            X_va = Xd[va]
+            mx, my = X_tr.mean(0, keepdim=True), Y_tr.mean(0, keepdim=True)
+            Xc, Yc = X_tr - mx, Y_tr - my
+            U, s, Vt = torch.linalg.svd(Xc, full_matrices=False)
+            s2 = s * s
+            tr_m = float(s2.sum().item()) / float(max(dx, 1))
+            UtY = U.T @ Yc
+            Xva_V = (X_va - mx) @ Vt.T
+            fold_data.append((va, my, s, s2, tr_m, UtY, Xva_V))
+
+        Y_var = float((Yd - Yd.mean(0, keepdim=True)).pow(2).mean().item())
+        best = None
+        for a in alphas:
+            Y_oof = torch.zeros_like(Yd)
+            for va, my, s, s2, tr_m, UtY, Xva_V in fold_data:
+                lam = float(a) * max(tr_m, 1e-12)
+                coef = (s / (s2 + lam))[:, None] * UtY
+                Y_oof[va] = my + Xva_V @ coef
+            mse = float((Yd - Y_oof).pow(2).mean().item())
+            if best is None or mse < best[0]:
+                best = (mse, float(a), Y_oof)
+
+        best_mse, best_a, best_oof = best
+        self.alpha = best_a
+        self.oof_r2 = float(1.0 - best_mse / max(Y_var, 1e-12))
+        self.Y_oof = best_oof.float()
+
+        self.mu_x = Xd.mean(0, keepdim=True)
+        self.mu_y = Yd.mean(0, keepdim=True)
+        Xc = Xd - self.mu_x
+        Yc = Yd - self.mu_y
+        U, s, Vt = torch.linalg.svd(Xc, full_matrices=False)
+        s2 = s * s
+        tr_m = float(s2.sum().item()) / float(max(dx, 1))
+        lam = best_a * max(tr_m, 1e-12)
+        self.W = (Vt.T @ ((s / (s2 + lam))[:, None] * (U.T @ Yc))).float()
+
+
+class UnifiedHop2Map:
+    """Exact differentiable affine map `X_in [B, dx] -> G_post_cat [B, D_tot]` across all 5 readout blocks.
+
+    Supports:
+      - `Ridge` : 5 separate FiveFoldCVRidge blocks
+      - `LOO`   : PerTargetLOORidge into multi-view G_space (per-PC LOO shrinkage!)
+      - `MRCCA` : Full StitchV5 MultiRidgeCCA stitching bridge into multi-view G_space!
+    """
+
+    def __init__(
+        self,
+        W_x2g: torch.Tensor,
+        b_x2g: torch.Tensor,
+        Y_oof_cat: torch.Tensor,
+        block_dims: list[int],
+        P: int,
+        diag: dict[str, Any],
+    ):
+        self.W_x2g = W_x2g.float().cpu()      # [dx, D_tot]
+        self.b_x2g = b_x2g.float().cpu()      # [D_tot]
+        self.Y_oof_cat = Y_oof_cat.float().cpu()
+        self.block_dims = list(block_dims)
+        self.P = int(P)
+        self.diag = dict(diag)
+
+    def split_blocks(self, G_cat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        B = G_cat.shape[0]
+        parts = torch.split(G_cat, self.block_dims, dim=1)
+        return (
+            parts[0].reshape(B, self.P, 128),
+            parts[1].reshape(B, self.P, 128),
+            parts[2].reshape(B, 384),
+            parts[3].reshape(B, 128),
+            parts[4].reshape(B, 128),
+        )
+
+    def forward_cat(self, X: torch.Tensor) -> torch.Tensor:
+        dev = X.device
+        return X.float() @ self.W_x2g.to(dev) + self.b_x2g.to(dev)[None, :]
+
+    def predict_blocks(self, X: torch.Tensor):
+        return self.split_blocks(self.forward_cat(X))
+
+    @torch.no_grad()
+    def pullback_cat(self, g_G_cat: torch.Tensor) -> torch.Tensor:
+        dev = g_G_cat.device
+        if self.W_x2g.numel() > 50_000_000:
+            return (g_G_cat.float() @ self.W_x2g.float().to(dev).T).double().reshape(-1)
+        return (g_G_cat.double() @ self.W_x2g.double().to(dev).T).reshape(-1)
+
+
+def _unmap_g_space_matrix(G_space: GenerativeSpace, block_dims: list[int]) -> tuple[torch.Tensor, torch.Tensor]:
+    """Return `(M_g [kg, D_tot], mu_g_raw [D_tot])` such that `G_raw = g_coords @ M_g + mu_g_raw` exactly."""
+    V_s = G_space.V.double() * G_space.var.double().sqrt()[None, :]  # [D_tot, kg]
+    scales = torch.cat([
+        torch.full((d_i,), float(sc_i), dtype=DTYPE64)
+        for d_i, sc_i in zip(block_dims, G_space.size)
+    ], dim=0)  # [D_tot]
+    M_g = (V_s * scales[:, None]).T  # [kg, D_tot]
+    mu_g_raw = G_space.mean.double() * scales  # [D_tot]
+    return M_g, mu_g_raw
+
+
+@torch.no_grad()
+def fit_unified_hop2(
+    X_in: torch.Tensor,
+    G_views: list[torch.Tensor],
+    P: int,
+    hop2_kind: str,
+    x_space_for_mrcca: Optional[GenerativeSpace] = None,
+    seed: int = 7,
+) -> UnifiedHop2Map:
+    """Fit Hop 2 bridge (`Ridge`, `LOO`, or `MRCCA`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
+    t0 = time.time()
+    n, dx = X_in.shape
+    block_dims = [int(v.shape[1]) for v in G_views]
+    G_cat_true = torch.cat([v.float().cpu() for v in G_views], dim=1)
+
+    if hop2_kind == "RawDual":
+        # ZERO PCA, ZERO whitening, ZERO truncation: exact closed-form LOO dual ridge directly on raw X_in -> raw G_views!
+        Xd = X_in.double().cpu()
+        mx = Xd.mean(0, keepdim=True)
+        Xc = Xd - mx
+        K = Xc @ Xc.T
+        evals, evecs = torch.linalg.eigh(0.5 * (K + K.T))
+        evals = evals.clamp_min(0.0)
+        tr_m = max(float(evals.mean().item()), 1e-12)
+        Ws, bs, oofs, r2s = [], [], [], []
+        for v in G_views:
+            Yd = v.double().cpu()
+            my = Yd.mean(0, keepdim=True)
+            Yc = Yd - my
+            y_var = max(float(Yc.pow(2).mean().item()), 1e-12)
+            UtY = evecs.T @ Yc
+            best = None
+            for a in (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
+                lam = float(a) * tr_m
+                f = evals / (evals + lam)
+                Y_hat = evecs @ (f[:, None] * UtY)
+                h = (evecs * evecs) @ f + (1.0 / float(n))
+                loo_err = (Yc - Y_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
+                mse = float(loo_err.pow(2).mean().item())
+                if best is None or mse < best[0]:
+                    best = (mse, lam, Yc - loo_err)
+            best_mse, best_lam, best_oof = best
+            alpha_dual = evecs @ ((1.0 / (evals + best_lam))[:, None] * UtY)
+            W_i = (Xc.T @ alpha_dual).float()
+            b_i = (my - mx @ W_i.double()).reshape(-1).float()
+            Ws.append(W_i)
+            bs.append(b_i)
+            oofs.append((my + best_oof).float())
+            r2s.append(round(1.0 - best_mse / y_var, 4))
+        W_x2g = torch.cat(Ws, dim=1)
+        b_x2g = torch.cat(bs, dim=0)
+        Y_oof_cat = torch.cat(oofs, dim=1)
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "RawDual", "n_fit": n, "fit_s": round(time.time() - t0, 2), "block_r2": r2s,
+        })
+
+    if hop2_kind == "Ridge":
+        Ws, bs, oofs, r2s = [], [], [], []
+        for v in G_views:
+            br = FiveFoldCVRidge(X_in, v, seed=seed)
+            Ws.append(br.W.double())
+            b_i = (br.mu_y - br.mu_x @ br.W.double()).reshape(-1)
+            bs.append(b_i)
+            oofs.append(br.Y_oof.float())
+            r2s.append(round(br.oof_r2, 4))
+        W_x2g = torch.cat(Ws, dim=1)
+        b_x2g = torch.cat(bs, dim=0)
+        Y_oof_cat = torch.cat(oofs, dim=1)
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "Ridge", "n_fit": n, "fit_s": round(time.time() - t0, 2), "block_r2": r2s,
+        })
+
+    # Multi-view GenerativeSpace for G_post (shared by LOO and MRCCA!)
+    cap_g = min(256, max(8, n - 2))
+    G_space = GenerativeSpace(
+        [v.float().cpu() for v in G_views],
+        cap=cap_g,
+        view_scale_mode="per_block",
+        compute_fresh=False,
+        compute_even=True,
+        device=torch.device("cpu"),
+    )
+    G_tr = G_space.transform([v.float().cpu() for v in G_views], apply_fresh=False)  # [N, kg]
+    M_g, mu_g_raw = _unmap_g_space_matrix(G_space, block_dims)  # [kg, D_tot], [D_tot]
+
+    if hop2_kind == "LOO":
+        br = PerTargetLOORidge(X_in, G_tr, min_r2=0.005)
+        W_sp = br.W.double()
+        b_sp = (br.mu_y - br.mu_x @ W_sp).reshape(-1)
+        W_x2g = W_sp @ M_g
+        b_x2g = b_sp @ M_g + mu_g_raw
+        Y_oof_cat = (br.Y_oof.double() @ M_g + mu_g_raw[None, :]).float()
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "LOO", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "n_active_gpc": br.n_active, "kg": int(G_tr.shape[1]), "top20_r2": round(br.top20_r2, 4),
+        })
+
+    if hop2_kind in ("MRCCA", "SplitMRCCA"):
+        # Build or use X_space matching X_in.
+        # Notice: if x_space_for_mrcca is provided AND its dimension matches dx, reuse its unlabeled axes/var/reads!
+        # Otherwise construct a fresh GenerativeSpace directly on X_in.
+        X_cpu = X_in.float().cpu()
+        if x_space_for_mrcca is not None and int(x_space_for_mrcca.axes.shape[1]) == dx:
+            X_sp_use = x_space_for_mrcca
+            A_use = X_cpu
+            M_x_in = None
+            mu_x_in = None
+        else:
+            cap_x = min(256, max(8, n - 2))
+            X_sp_use = GenerativeSpace(
+                [X_cpu], cap=cap_x, view_scale_mode="per_coord",
+                compute_fresh=False, compute_even=True, device=torch.device("cpu"),
+            )
+            A_use = X_sp_use.transform([X_cpu], apply_fresh=False)
+            # X_cpu -> A_use: (X_cpu / size[0] - mean) @ axes
+            M_x_in = (X_sp_use.axes.double() / float(X_sp_use.size[0]))  # [dx, kx]
+            mu_x_in = X_sp_use.mean.double() * float(X_sp_use.size[0])  # [dx]
+
+        allow_rs = (int(A_use.shape[1]) <= 512)
+
+        if hop2_kind == "SplitMRCCA":
+            # Fix C2: Fit SEPARATE MultiRidgeCCA bridges for Confidence (3 blocks, 4,992 D) vs Affinity (2 blocks, 256 D)
+            # so high-SNR affinity blocks cannot hijack whitened cond_nll regularization away from confidence blocks!
+            conf_views = [v.float().cpu() for v in G_views[:3]]
+            aff_views = [v.float().cpu() for v in G_views[3:]]
+            conf_dims = block_dims[:3]
+            aff_dims = block_dims[3:]
+
+            cap_conf = min(384, max(8, n - 2))
+            cap_aff = min(256, max(8, n - 2))  # 256 raw dims total -> zero PCA truncation!
+
+            G_conf_sp = GenerativeSpace(
+                conf_views, cap=cap_conf, view_scale_mode="per_block",
+                compute_fresh=False, compute_even=True, device=torch.device("cpu"),
+            )
+            G_conf_tr = G_conf_sp.transform(conf_views, apply_fresh=False)
+            M_conf, mu_conf_raw = _unmap_g_space_matrix(G_conf_sp, conf_dims)
+
+            G_aff_sp = GenerativeSpace(
+                aff_views, cap=cap_aff, view_scale_mode="per_block",
+                compute_fresh=False, compute_even=True, device=torch.device("cpu"),
+            )
+            G_aff_tr = G_aff_sp.transform(aff_views, apply_fresh=False)
+            M_aff, mu_aff_raw = _unmap_g_space_matrix(G_aff_sp, aff_dims)
+
+            mr_conf = MultiRidgeCCA(
+                X_sp_use, G_conf_sp, A_use, G_conf_tr,
+                y_damping="sample", allow_read_search=allow_rs, l1_reg=1e-4,
+                weight_mode="cond_nll", simplex_weights=False,
+                use_tx_knee=True, adaptive_rcap=True, use_near=False,
+            )
+            mr_aff = MultiRidgeCCA(
+                X_sp_use, G_aff_sp, A_use, G_aff_tr,
+                y_damping="sample", allow_read_search=allow_rs, l1_reg=1e-4,
+                weight_mode="cond_nll", simplex_weights=False,
+                use_tx_knee=True, adaptive_rcap=True, use_near=False,
+            )
+
+            def _to_raw_linear(mr_sub, M_sub, mu_sub):
+                W_m = mr_sub.linear_map_in_space("mean").double()
+                b_m = (mr_sub.mu_b.double() - mr_sub.mu_a.double() @ W_m).reshape(-1)
+                if M_x_in is not None:
+                    W_x = M_x_in @ W_m
+                    b_x = b_m - (mu_x_in @ M_x_in) @ W_m
+                else:
+                    W_x, b_x = W_m, b_m
+                return W_x @ M_sub, b_x @ M_sub + mu_sub
+
+            W_c, b_c = _to_raw_linear(mr_conf, M_conf, mu_conf_raw)
+            W_a, b_a = _to_raw_linear(mr_aff, M_aff, mu_aff_raw)
+            W_x2g = torch.cat([W_c, W_a], dim=1)
+            b_x2g = torch.cat([b_c, b_a], dim=0)
+
+            br_mon_c = FiveFoldCVRidge(A_use, G_conf_tr, seed=seed)
+            br_mon_a = FiveFoldCVRidge(A_use, G_aff_tr, seed=seed)
+            Y_oof_cat = torch.cat([
+                (br_mon_c.Y_oof.double() @ M_conf + mu_conf_raw[None, :]).float(),
+                (br_mon_a.Y_oof.double() @ M_aff + mu_aff_raw[None, :]).float(),
+            ], dim=1)
+            return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+                "hop2": "SplitMRCCA", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+                "kg_conf": int(G_conf_tr.shape[1]), "kg_aff": int(G_aff_tr.shape[1]),
+                "oof_cnll": round(float(mr_conf.oof_cond_nll + mr_aff.oof_cond_nll), 2),
+                "cnll_conf": round(float(mr_conf.oof_cond_nll), 2),
+                "cnll_aff": round(float(mr_aff.oof_cond_nll), 2),
+            })
+
+        mr = MultiRidgeCCA(
+            X_sp_use, G_space, A_use, G_tr,
+            y_damping="sample", allow_read_search=allow_rs, l1_reg=1e-4,
+            weight_mode="cond_nll", simplex_weights=False,
+            use_tx_knee=True, adaptive_rcap=True, use_near=False,
+        )
+        W_mr = mr.linear_map_in_space("mean").double()  # [kx, kg]
+        b_mr = (mr.mu_b.double() - mr.mu_a.double() @ W_mr).reshape(-1)  # [kg]
+        if M_x_in is not None:
+            W_x2sp = M_x_in @ W_mr
+            b_x2sp = b_mr - (mu_x_in @ M_x_in) @ W_mr
+        else:
+            W_x2sp = W_mr
+            b_x2sp = b_mr
+
+        W_x2g = W_x2sp @ M_g
+        b_x2g = b_x2sp @ M_g + mu_g_raw
+
+        # Honest 5-fold OOF prediction for MRCCA monitoring
+        if n <= 220:
+            k_f = min(5, max(2, n // 6))
+            rng = np.random.default_rng(seed)
+            perm = rng.permutation(n)
+            folds = [perm[i::k_f] for i in range(k_f)]
+            G_oof_sp = torch.zeros_like(G_tr)
+            for fi in range(k_f):
+                va = folds[fi]
+                tr = np.concatenate([folds[j] for j in range(k_f) if j != fi])
+                mr_f = MultiRidgeCCA(
+                    X_sp_use, G_space, A_use[tr], G_tr[tr],
+                    y_damping="sample", allow_read_search=False, l1_reg=1e-4,
+                    weight_mode="cond_nll", simplex_weights=False,
+                    use_tx_knee=True, adaptive_rcap=True, use_near=False,
+                )
+                G_oof_sp[va] = mr_f.predict_y_space(A_use[va], mode="mean")
+            Y_oof_cat = (G_oof_sp.double() @ M_g + mu_g_raw[None, :]).float()
+        else:
+            br_mon = FiveFoldCVRidge(A_use, G_tr, seed=seed)
+            Y_oof_cat = (br_mon.Y_oof.double() @ M_g + mu_g_raw[None, :]).float()
+
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "MRCCA", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "kg": int(G_tr.shape[1]), "oof_cnll": round(float(mr.oof_cond_nll), 2),
+        })
+
+    raise ValueError(f"Unknown hop2_kind: {hop2_kind}")
+
+
+@torch.no_grad()
+def fresh_grad_to_unfresh_grad(g_A_fresh: torch.Tensor, x_space: GenerativeSpace) -> torch.Tensor:
+    g = g_A_fresh.double().reshape(-1)
+    if x_space.new_var is not None:
+        inv_s = x_space.new_var.double().to(g.device).clamp_min(0.05).rsqrt()
+        g = g * inv_s
+    return g
+
+
+@torch.no_grad()
+def mrcca_pullback_b(g_A_unfresh: torch.Tensor, mr: MultiRidgeCCA, x_space: GenerativeSpace, use_fresh_damp: bool = True) -> torch.Tensor:
+    g = g_A_unfresh.double().reshape(1, -1)
+    if use_fresh_damp and x_space.new_var is not None:
+        g = g * x_space.new_var.double().to(g.device).clamp_min(0.05).rsqrt()[None, :]
+    W = mr.linear_map_in_space("mean").double().to(g.device)
+    return (g @ W).reshape(-1)
+
+
+@torch.no_grad()
+def b_grad_to_raw_dz(g_B: torch.Tensor, y_space: GenerativeSpace) -> torch.Tensor:
+    dev = y_space.V.device
+    b = g_B.to(dev, DTYPE64).reshape(1, -1)
+    bn = b.norm().clamp_min(1e-12)
+    b_hat = b / bn
+    V_s = y_space.V.double() * y_space.var.double().sqrt()[None, :]
+    return ((b_hat @ V_s.T) * float(y_space.size[0])).float().reshape(-1)
+
+
+# ---------------------------------------------------------------------------
+# Resident Boltz-2 Engine (Readout Heads + Folding + Trunks)
+# ---------------------------------------------------------------------------
+
+class M2BoltzEngine:
+    def __init__(self, seq: str, ppos: list[int], msa_path: Optional[str], trunk_mode: str = "blind"):
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024.0 ** 3) if torch.cuda.is_available() else 0.0
+        print(f"[ENGINE] Initializing ResidentBoltzWorker (VRAM={vram_gb:.1f} GB, trunk_mode={trunk_mode})...", flush=True)
+        self.worker = ResidentBoltzWorker(force_no_kernels=False, offload_idle=None)
+        torch.set_grad_enabled(True)
+        self.device = self.worker.device
+        self.amp_dtype = self.worker.amp_dtype
+        self.seq = seq
+        self.ppos = list(ppos)
+        self.p0 = [p - 1 for p in self.ppos]
+        self.msa_path = msa_path
+        self.trunk_mode = str(trunk_mode)
+        self.p_idx = torch.tensor(self.p0, dtype=torch.long, device=self.device)
+        self.worker._activate("conf")
+        self.worker._activate("aff")
+        self.worker._activate("conf")
+        for p in self.worker.conf_model.parameters():
+            p.requires_grad_(False)
+        for p in self.worker.aff_model.parameters():
+            p.requires_grad_(False)
+        # Note: readout heads stay on their model's resident device (accessed via .to(w_dev)/.to(a_dev)
+        # without moving full checkpoints).
+        self.post_cache: dict[str, dict[str, Any]] = {}
+        self.fold_cache: dict[str, dict[str, Any]] = {}
+        self.trunk_cache: dict[str, dict[str, Any]] = {}
+
+    def _build_dm(self, smis: list[str], tmp_dir: Path, with_affinity: bool = True, with_pocket: bool = False, max_msa_seqs: int = 8192):
+        yd = tmp_dir / "yamls"
+        od = tmp_dir / "out"
+        yd.mkdir(parents=True, exist_ok=True)
+        msa_val = str(Path(self.msa_path).resolve()) if self.msa_path else "empty"
+        cstr = ", ".join(f"[A, {p}]" for p in self.ppos)
+        cid2s = {}
+        yaml_paths = []
+        for s in smis:
+            cid = f"c_{hashlib.sha256(s.encode()).hexdigest()[:12]}"
+            cid2s[cid] = s
+            y = (
+                "version: 1\nsequences:\n"
+                f"  - protein:\n      id: A\n      sequence: {self.seq}\n      msa: {msa_val}\n"
+                f"  - ligand:\n      id: B\n      smiles: '{s}'\n"
+            )
+            if with_pocket:
+                y += (
+                    "constraints:\n  - pocket:\n      binder: B\n"
+                    f"      contacts: [{cstr}]\n      max_distance: 6.0\n      force: false\n"
+                )
+            if with_affinity:
+                y += "properties:\n  - affinity:\n      binder: B\n"
+            yp = yd / f"{cid}.yaml"
+            yp.write_text(y)
+            yaml_paths.append(yp)
+        proc_dir = self.worker._preprocess_yamls(yaml_paths, od, msa_path=self.msa_path, max_msa_seqs=max_msa_seqs)
+        manifest = Manifest.load(proc_dir / "manifest.json")
+        return proc_dir, od, manifest, cid2s
+
+    @torch.no_grad()
+    def extract_trunks_batch(self, smis: list[str], layers: list[int] = [21, 42, 63]) -> None:
+        todo = [s for s in smis if s not in self.trunk_cache]
+        if not todo:
+            return
+        tmp_dir = Path(tempfile.mkdtemp(prefix="m2_trk_", dir="/tmp"))
+        hooks = []
+        use_pkt = (self.trunk_mode == "pocket")
+        try:
+            proc_dir, od, manifest, cid2s = self._build_dm(todo, tmp_dir, with_affinity=False, with_pocket=use_pkt, max_msa_seqs=1024)
+            if not manifest.records:
+                return
+            dm = Boltz2InferenceDataModule(
+                manifest=manifest, target_dir=proc_dir / "structures", msa_dir=proc_dir / "msa",
+                mol_dir=self.worker.mol_dir, num_workers=0,
+                constraints_dir=proc_dir / "constraints" if (proc_dir / "constraints").exists() else None,
+                template_dir=proc_dir / "templates" if (proc_dir / "templates").exists() else None,
+                extra_mols_dir=proc_dir / "mols" if (proc_dir / "mols").exists() else None,
+            )
+            dm.setup("predict")
+            self.worker._activate("conf")
+            cm = self.worker.conf_model
+            cm.skip_run_structure = True
+            cm.confidence_prediction = False
+            cm.affinity_prediction = False
+            cm.msa_module.subsample_msa = False
+            cb = torch.linspace(cm.min_dist, cm.max_dist, cm.num_bins, device=self.device) < 8.0
+            pf_mod = cm.pairformer_module._orig_mod if getattr(cm, "is_pairformer_compiled", False) else cm.pairformer_module
+            n_blocks = len(pf_mod.layers)
+            valid_layers = sorted(set(min(max(0, l), n_blocks - 1) for l in layers))
+            captured: dict[int, tuple[torch.Tensor, torch.Tensor]] = {}
+            for l_idx in valid_layers:
+                if l_idx == n_blocks - 1:
+                    continue
+                def _make_hook(li):
+                    def _hook(_mod, _inp, out):
+                        s_o, z_o = out
+                        captured[li] = (s_o[0].detach().float(), z_o[0].detach().float())
+                    return _hook
+                hooks.append(pf_mod.layers[l_idx].register_forward_hook(_make_hook(l_idx)))
+
+            for b in dm.predict_dataloader():
+                rid = b["record"][0].id
+                s = cid2s[rid]
+                captured.clear()
+                bd = _to_device(b, self.device)
+                with torch.amp.autocast(self.device.type, dtype=self.amp_dtype, enabled=(self.device.type == "cuda")):
+                    o = cm(bd, recycling_steps=0)
+                s_fin, z_fin = o["s"][0].float(), o["z"][0].float()
+                cp = torch.softmax(o["pdistogram"][0, :, :, 0, :].float(), dim=-1)[..., cb].sum(-1)
+                pad = bd["token_pad_mask"][0].bool()
+                prot_idx = torch.where((bd["mol_type"][0] == 0) & pad)[0]
+                lig_idx = torch.where((bd["mol_type"][0] != 0) & pad)[0]
+                pt = prot_idx[self.p_idx]
+                c_mean = float(cp[pt][:, lig_idx].max(dim=0).values.mean().item())
+                entry: dict[str, Any] = {"layers": {}, "c_mean": c_mean}
+                for l_idx in valid_layers:
+                    sl, zl = (s_fin, z_fin) if l_idx == n_blocks - 1 else captured[l_idx]
+                    z_pl, s_pkt, s_lig = _pool_sz(sl, zl, pt, lig_idx)
+                    entry["layers"][l_idx] = {"z_pl": z_pl, "s_pkt": s_pkt, "s_lig": s_lig}
+                self.trunk_cache[s] = entry
+        finally:
+            for h in hooks:
+                h.remove()
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+    @torch.no_grad()
+    def fold_and_capture_batch(
+        self, smis: list[str], seed: int, obj_name: str, c_aff: float = 0.3, rec: int = 3, steps: int = 25,
+    ) -> list[dict[str, Any]]:
+        todo = [s for s in smis if s not in self.fold_cache or s not in self.post_cache]
+        if todo:
+            seed_everything(int(seed), workers=False)
+            tmp_dir = Path(tempfile.mkdtemp(prefix="m2_fld_", dir="/tmp"))
+            hooks = []
+            try:
+                proc_dir, od, manifest, cid2s = self._build_dm(todo, tmp_dir, with_affinity=True, with_pocket=False, max_msa_seqs=8192)
+                pred_root = od / "predictions"
+                pred_root.mkdir(parents=True, exist_ok=True)
+                lig_plddt_map: dict[str, float] = {}
+                if manifest.records:
+                    self.worker._activate("conf")
+                    cm = self.worker.conf_model
+                    cm.skip_run_structure = False
+                    cm.confidence_prediction = True
+                    cm.affinity_prediction = False
+                    cm.msa_module.subsample_msa = True
+                    cm.predict_args = {
+                        "recycling_steps": rec, "sampling_steps": steps, "diffusion_samples": 1,
+                        "max_parallel_samples": 1, "write_confidence_summary": True,
+                        "write_full_pae": True, "write_full_pde": False,
+                    }
+                    dm = Boltz2InferenceDataModule(
+                        manifest=manifest, target_dir=proc_dir / "structures", msa_dir=proc_dir / "msa",
+                        mol_dir=self.worker.mol_dir, num_workers=0,
+                        extra_mols_dir=proc_dir / "mols" if (proc_dir / "mols").exists() else None,
+                    )
+                    dm.setup("predict")
+                    writer = BoltzWriter(
+                        data_dir=proc_dir / "structures", output_dir=pred_root, output_format="pdb",
+                        boltz2=True, write_embeddings=False,
+                    )
+                    cap_conf: dict[str, torch.Tensor] = {}
+                    ch = cm.confidence_module.confidence_heads
+
+                    def _hk_ch_pre(_mod, args, kwargs):
+                        s_c = kwargs["s"] if "s" in kwargs else args[0]
+                        z_c = kwargs["z"] if "z" in kwargs else args[1]
+                        cap_conf["s_conf"] = s_c[0].detach().float()
+                        cap_conf["z_conf"] = z_c[0].detach().float()
+
+                    hooks.append(ch.register_forward_pre_hook(_hk_ch_pre, with_kwargs=True))
+                    for bi, b in enumerate(dm.predict_dataloader()):
+                        rid = b["record"][0].id
+                        s = cid2s[rid]
+                        cap_conf.clear()
+                        bd = _to_device(b, self.device)
+                        with torch.amp.autocast(self.device.type, dtype=self.amp_dtype, enabled=(self.device.type == "cuda")):
+                            pred = cm.predict_step(bd, bi)
+                        writer.write_on_batch_end(None, None, pred, [], bd, bi, 0)
+                        if "z_conf" in cap_conf and "s_conf" in cap_conf:
+                            pad = bd["token_pad_mask"][0].bool()
+                            prot_idx = torch.where((bd["mol_type"][0] == 0) & pad)[0]
+                            lig_idx = torch.where((bd["mol_type"][0] != 0) & pad)[0]
+                            pt = prot_idx[self.p_idx]
+                            self.post_cache[s] = {
+                                "z_conf_pl": cap_conf["z_conf"][pt][:, lig_idx].mean(dim=1).cpu(),
+                                "z_conf_lp": cap_conf["z_conf"][lig_idx][:, pt].mean(dim=0).cpu(),
+                                "s_conf_lig": cap_conf["s_conf"][lig_idx].mean(dim=0).cpu(),
+                                "n_lig_tokens": int(len(lig_idx)),
+                            }
+                            try:
+                                if isinstance(pred, dict) and pred.get("plddt") is not None:
+                                    pl = pred["plddt"].detach().float()
+                                    if pl.ndim >= 2:
+                                        pl = pl[0]
+                                    if pl.shape[0] == pad.shape[0]:
+                                        lig_plddt_map[s] = round(float(pl[lig_idx].mean().item()), 4)
+                            except Exception:
+                                pass
+                    for h in hooks:
+                        h.remove()
+                    hooks.clear()
+
+                    aff_records = [r for r in manifest.records if r.affinity and (pred_root / r.id / f"pre_affinity_{r.id}.npz").exists()]
+                    if aff_records:
+                        self.worker._activate("aff")
+                        am = self.worker.aff_model
+                        am.msa_module.subsample_msa = True
+                        am.predict_args = {
+                            "recycling_steps": 5, "sampling_steps": steps, "diffusion_samples": 1,
+                            "max_parallel_samples": 1, "write_confidence_summary": False,
+                            "write_full_pae": False, "write_full_pde": False,
+                        }
+                        dm_aff = Boltz2InferenceDataModule(
+                            manifest=Manifest(aff_records), target_dir=pred_root, msa_dir=proc_dir / "msa",
+                            mol_dir=self.worker.mol_dir, num_workers=0,
+                            extra_mols_dir=proc_dir / "mols" if (proc_dir / "mols").exists() else None,
+                            override_method="other", affinity=True,
+                        )
+                        dm_aff.setup("predict")
+                        aff_writer = BoltzAffinityWriter(data_dir=proc_dir / "structures", output_dir=pred_root)
+                        cap_aff: dict[str, torch.Tensor] = {}
+
+                        def _mk_aff_pre(key):
+                            def _hk(_mod, args):
+                                cap_aff[key] = args[0][0].detach().float().cpu()
+                            return _hk
+
+                        hooks.append(am.affinity_module1.affinity_heads.affinity_out_mlp.register_forward_pre_hook(_mk_aff_pre("g1")))
+                        if getattr(am, "affinity_ensemble", False):
+                            hooks.append(am.affinity_module2.affinity_heads.affinity_out_mlp.register_forward_pre_hook(_mk_aff_pre("g2")))
+                        for bi, b in enumerate(dm_aff.predict_dataloader()):
+                            rid = b["record"][0].id
+                            s = cid2s[rid]
+                            cap_aff.clear()
+                            bd = _to_device(b, self.device)
+                            with torch.amp.autocast(self.device.type, dtype=self.amp_dtype, enabled=(self.device.type == "cuda")):
+                                pred = am.predict_step(bd, bi)
+                            aff_writer.write_on_batch_end(None, None, pred, [], bd, bi, 0)
+                            if s in self.post_cache and "g1" in cap_aff:
+                                self.post_cache[s]["g1_pre"] = cap_aff["g1"]
+                                self.post_cache[s]["g2_pre"] = cap_aff.get("g2", cap_aff["g1"].clone())
+                        for h in hooks:
+                            h.remove()
+                        hooks.clear()
+
+                for cid, s in cid2s.items():
+                    cdir = pred_root / cid
+                    conf_p = cdir / f"confidence_{cid}_model_0.json"
+                    aff_p = cdir / f"affinity_{cid}.json"
+                    pae_p = cdir / f"pae_{cid}_model_0.npz"
+                    pdb_p = cdir / f"{cid}_model_0.pdb"
+                    if conf_p.exists() and aff_p.exists() and pae_p.exists() and pdb_p.exists() and s in self.post_cache and "g1_pre" in self.post_cache[s]:
+                        cf, af = json.loads(conf_p.read_text()), json.loads(aff_p.read_text())
+                        m = Chem.MolFromSmiles(s)
+                        ipsae = compute_ipsae(pae_p, len(self.seq))
+                        pkt_ipsae = compute_ipsae(pae_p, len(self.seq), pocket_idx=self.p0)
+                        pkt_occ = compute_pkt_occ_pdb(pdb_p, self.p0)
+                        g3_ok = bool(check_3d_pass(pdb_p, vdw_scale=0.75))
+                        aff_prob = float(af.get("affinity_probability_binary", 0.0))
+                        aff_val = float(af.get("affinity_pred_value", 2.0))
+                        qed_v = round(float(QED.qed(m)), 3) if m else 0.0
+                        sa_v = round(float(sascorer.calculateScore(m)), 2) if m else 5.0
+                        mw_v = round(float(Descriptors.MolWt(m)), 1) if m else 380.0
+                        ha_v = int(m.GetNumHeavyAtoms()) if m else 26
+                        self.fold_cache[s] = {
+                            "ok": True, "smiles": s,
+                            "ipsae": round(ipsae, 4), "pkt_ipsae": round(pkt_ipsae, 4),
+                            "pkt_occ": round(float(pkt_occ), 4),
+                            "iptm": round(float(cf.get("iptm", 0.0)), 4),
+                            "aff_prob": round(aff_prob, 4), "aff_val": round(aff_val, 4),
+                            "lig_plddt": lig_plddt_map.get(s, 0.75),
+                            "g3": g3_ok, "g3_75": g3_ok,
+                            "qed": qed_v, "sa": sa_v, "mw": mw_v, "ha": ha_v,
+                        }
+                    else:
+                        self.fold_cache[s] = {"ok": False, "smiles": s}
+            finally:
+                for h in hooks:
+                    h.remove()
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+
+        out = []
+        for s in smis:
+            r = dict(self.fold_cache.get(s, {"ok": False, "smiles": s}))
+            if r.get("ok"):
+                r["J"] = round(
+                    scalar_objective(
+                        obj_name, r["pkt_ipsae"], r["aff_prob"], r["aff_val"],
+                        r["qed"], r["sa"], r["g3"], c_aff=c_aff,
+                        pkt_occ=r["pkt_occ"], lig_plddt=r.get("lig_plddt", 0.75),
+                    ),
+                    4,
+                )
+                r["J_bal"] = round(
+                    balanced_objective(
+                        r["pkt_ipsae"], r["aff_prob"], r["aff_val"],
+                        r["qed"], r["sa"], r["g3"], c_aff=c_aff, pkt_occ=r["pkt_occ"], w_qed=0.50,
+                    ),
+                    4,
+                )
+            out.append(r)
+        return out
+
+    def eval_frozen_readout_heads(
+        self, zc_pl, zc_lp, sc_lig, g1_pre, g2_pre, mw, n_lig_tokens, obj_name: str = "balanced", c_aff: float = 0.3,
+    ) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        w = OBJECTIVES[obj_name]
+        ch = self.worker.conf_model.confidence_module.confidence_heads
+        pae_proj = ch.to_pae_inter_logits if ch.use_separate_heads else ch.to_pae_logits
+        w_dev = next(pae_proj.parameters()).device
+        w_dt = next(pae_proj.parameters()).dtype
+        logits_pl = pae_proj(zc_pl.to(w_dev, w_dt)).float()
+        logits_lp = pae_proj(zc_lp.to(w_dev, w_dt)).float()
+        pae_pl = compute_aggregated_metric(logits_pl, end=32)
+        pae_lp = compute_aggregated_metric(logits_lp, end=32)
+        P = zc_pl.shape[1]
+        n_lig_t = torch.as_tensor(n_lig_tokens, dtype=torch.float32, device=pae_pl.device).reshape(-1)
+        if n_lig_t.numel() == 1:
+            n_lig_t = n_lig_t.expand(zc_pl.shape[0])
+        n_res = (float(P) + n_lig_t).clamp_min(27.0)
+        d0 = (1.24 * (n_res - 15.0).pow(1.0 / 3.0) - 1.8).clamp_min(1.0).unsqueeze(1)
+        w_pl = torch.sigmoid((10.0 - pae_pl) / 1.5)
+        w_lp = torch.sigmoid((10.0 - pae_lp) / 1.5)
+        ip_pl = (w_pl / (1.0 + (pae_pl / d0) ** 2)).sum(dim=1) / (w_pl.sum(dim=1) + 1e-4)
+        ip_lp = (w_lp / (1.0 + (pae_lp / d0) ** 2)).sum(dim=1) / (w_lp.sum(dim=1) + 1e-4)
+        pkt_ip = 0.5 * (ip_pl + ip_lp)
+
+        if ch.token_level_confidence:
+            lig_plddt = compute_aggregated_metric(ch.to_plddt_logits(sc_lig.to(w_dev, w_dt)).float(), end=1.0)
+        else:
+            lig_plddt = torch.full((zc_pl.shape[0],), 0.75, device=w_dev, dtype=torch.float32)
+
+        w_plddt_eff = 0.0 if obj_name == "balanced" else (0.35 * float(w["w_plddt"]))
+        L_head = w["w_ip"] * torch.log(pkt_ip.clamp(0.05, 0.995)) + w_plddt_eff * torch.log(lig_plddt.clamp(0.05, 0.995))
+        aff_p = torch.full_like(pkt_ip, 0.5)
+        aff_v_mw = torch.zeros_like(pkt_ip)
+
+        if w["w_ap"] > 0.0 or w["w_av"] > 0.0:
+            am = self.worker.aff_model
+            h1 = am.affinity_module1.affinity_heads
+            a_dev = next(h1.parameters()).device
+            a_dt = next(h1.parameters()).dtype
+            gp1 = h1.affinity_out_mlp(g1_pre.to(a_dev, a_dt))
+            v1 = h1.to_affinity_pred_value(gp1).reshape(-1).float()
+            p1 = torch.sigmoid(h1.to_affinity_logits_binary(h1.to_affinity_pred_score(gp1)).reshape(-1).float())
+            if getattr(am, "affinity_ensemble", False):
+                h2 = am.affinity_module2.affinity_heads
+                gp2 = h2.affinity_out_mlp(g2_pre.to(a_dev, a_dt))
+                v2 = h2.to_affinity_pred_value(gp2).reshape(-1).float()
+                p2 = torch.sigmoid(h2.to_affinity_logits_binary(h2.to_affinity_pred_score(gp2)).reshape(-1).float())
+                aff_p = 0.5 * (p1 + p2)
+                aff_v_raw = 0.5 * (v1 + v2)
+            else:
+                aff_p, aff_v_raw = p1, v1
+            aff_v_mw = compute_mw_corr_aff_val(aff_v_raw, mw)
+            L_head = (
+                L_head.to(aff_p.device)
+                + w["w_ap"] * torch.log(aff_p.clamp(0.05, 0.995))
+                + w["w_av"] * torch.log(torch.sigmoid((-aff_v_mw - float(c_aff)) / 0.55).clamp(0.02, 0.995))
+            )
+
+        return L_head, {"pkt_ip": pkt_ip, "aff_p": aff_p, "aff_v": aff_v_mw, "lig_plddt": lig_plddt}
+
+    def compute_m2_head_gradients_cat(self, anchor_smis: list[str], obj_name: str, c_aff: float) -> torch.Tensor:
+        """Exact concatenated gradient `[K, D_tot]` of `L_head` w.r.t. true `G_post` at each anchor."""
+        grads = []
+        for smi in anchor_smis:
+            post = self.post_cache[smi]
+            mw = float(self.fold_cache[smi].get("mw", 380.0))
+            n_lig = int(post.get("n_lig_tokens", 26))
+            zc_pl = post["z_conf_pl"].unsqueeze(0).clone().detach().float().requires_grad_(True)
+            zc_lp = post["z_conf_lp"].unsqueeze(0).clone().detach().float().requires_grad_(True)
+            sc_lig = post["s_conf_lig"].unsqueeze(0).clone().detach().float().requires_grad_(True)
+            g1 = post["g1_pre"].unsqueeze(0).clone().detach().float().requires_grad_(True)
+            g2 = post["g2_pre"].unsqueeze(0).clone().detach().float().requires_grad_(True)
+            with torch.enable_grad():
+                L, _ = self.eval_frozen_readout_heads(zc_pl, zc_lp, sc_lig, g1, g2, mw=mw, n_lig_tokens=n_lig, obj_name=obj_name, c_aff=c_aff)
+                L.sum().backward()
+            parts = [
+                t.grad.detach().reshape(-1).cpu() if t.grad is not None else torch.zeros_like(t).reshape(-1).cpu()
+                for t in (zc_pl, zc_lp, sc_lig, g1, g2)
+            ]
+            grads.append(torch.cat(parts, dim=0))
+        return torch.stack(grads, dim=0)
+
+    def multistep_readout_ascent(
+        self,
+        X_anc: torch.Tensor,
+        anchor_smis: list[str],
+        hop2_map: UnifiedHop2Map,
+        obj_name: str,
+        c_aff: float,
+        n_steps: int = 24,
+        lr: float = 0.03,
+        max_radius: float = 0.50,
+        ckpt_steps: Sequence[int] = (8, 16, 24),
+        x_ref_rms: Optional[float] = None,
+    ) -> tuple[torch.Tensor, dict[str, float]]:
+        """Curved multi-step trust-region ascent directly through Boltz-2's frozen nonlinear readout heads (ZERO GP!).
+
+        Uses exact anchored local bridge `G_local(x) = G_true(a) + (x - x_a) @ W_x2g` so at step 0
+        `G_local(x_a) == G_true(a)` identically, then follows the curved nonlinear readout landscape
+        inside a tight trust-region ball `||x - x_a||_rms <= max_radius` (preventing OOD saturation)
+        and returns stacked checkpoints `[n_ckpt*K, dx]` plus saturation diagnostics.
+        """
+        K, dx = X_anc.shape
+        if x_ref_rms is not None and float(x_ref_rms) > 1e-6:
+            x_rms = float(x_ref_rms)
+        else:
+            xc = X_anc.float() - X_anc.float().mean(dim=0, keepdim=True)
+            x_rms = max(float(xc.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
+        r_cap = float(max_radius) * x_rms
+        step_size = float(lr) * x_rms
+
+        G_true_cat = torch.stack([
+            torch.cat([
+                self.post_cache[s]["z_conf_pl"].reshape(-1),
+                self.post_cache[s]["z_conf_lp"].reshape(-1),
+                self.post_cache[s]["s_conf_lig"].reshape(-1),
+                self.post_cache[s]["g1_pre"].reshape(-1),
+                self.post_cache[s]["g2_pre"].reshape(-1),
+            ], dim=0)
+            for s in anchor_smis
+        ], dim=0).float()
+        mw_list = [float(self.fold_cache[s].get("mw", 380.0)) for s in anchor_smis]
+        nlig_list = [int(self.post_cache[s].get("n_lig_tokens", 26)) for s in anchor_smis]
+
+        W = hop2_map.W_x2g.float()  # [dx, D_tot] on CPU
+        dx_cur = torch.zeros((K, dx), dtype=torch.float32)
+        ckpts: list[torch.Tensor] = []
+        ckpt_set = set(int(s) for s in ckpt_steps)
+        sat_ip_last, sat_ap_last = 0.0, 0.0
+
+        for st in range(1, int(n_steps) + 1):
+            dx_var = dx_cur.detach().clone().requires_grad_(True)
+            with torch.enable_grad():
+                G_cur = G_true_cat + dx_var @ W
+                zc_pl, zc_lp, sc_lig, g1, g2 = hop2_map.split_blocks(G_cur)
+                L, info = self.eval_frozen_readout_heads(
+                    zc_pl, zc_lp, sc_lig, g1, g2,
+                    mw=mw_list, n_lig_tokens=nlig_list, obj_name=obj_name, c_aff=c_aff,
+                )
+                L.sum().backward()
+            g = dx_var.grad.detach().cpu()
+            gn = g.norm(dim=1, keepdim=True).clamp_min(1e-8)
+            dx_cur = dx_cur + step_size * (g / gn)
+            dn = dx_cur.norm(dim=1, keepdim=True).clamp_min(1e-8)
+            dx_cur = dx_cur * (dn.clamp_max(r_cap) / dn)
+            if st in ckpt_set:
+                ckpts.append((X_anc.float().cpu() + dx_cur).clone())
+                sat_ip_last = float((info["pkt_ip"].detach() >= 0.985).float().mean().item())
+                sat_ap_last = float((info["aff_p"].detach() >= 0.985).float().mean().item())
+
+        if not ckpts:
+            ckpts.append((X_anc.float().cpu() + dx_cur).clone())
+        return torch.cat(ckpts, dim=0), {"ms_sat_ip": round(sat_ip_last, 2), "ms_sat_ap": round(sat_ap_last, 2)}
+
+
+# ---------------------------------------------------------------------------
+# Helpers & Arm Parser
+# ---------------------------------------------------------------------------
+
+def resolve_trunks_path(target: str, explicit: Optional[str]) -> tuple[Path, str]:
+    if explicit:
+        p = Path(explicit)
+        return p, ("pocket" if "pocket" in p.name else "blind")
+    wt_dirs = [APTS_ROOT / "data" / "wide_trunks", APTS_ROOT / "wide_trunks"]
+    # Match StitchV5 canonical files (pocket for pocket targets, blind for 21er)
+    for wt_dir in wt_dirs:
+        for p, m in [
+            (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa.pt", "pocket"),
+            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa.pt", "blind"),
+            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa_1500.pt", "blind"),
+        ]:
+            if p.exists():
+                return p, m
+    raise FileNotFoundError(f"No ML3+MSA wide trunks found for target={target} in {wt_dirs}")
+
+
+def resolve_bank_path() -> Path:
+    for p in [
+        APTS_ROOT / "data" / "coati_bank_50k" / "coati_unpaired_50k.pt",
+        APTS_ROOT / "scripts" / "coati_unpaired_50k.pt",
+        APTS_ROOT / "coati_unpaired_50k.pt",
+    ]:
+        if p.exists():
+            return p
+    raise FileNotFoundError(f"Could not find coati_unpaired_50k.pt under {APTS_ROOT}")
+
+
+def views_for_smis(smis: list[str], trunk_cache: dict, layers: list[int] = [21, 42, 63], include_c_mean: bool = True) -> list[torch.Tensor]:
+    rows = [extract_ml3_single_views(trunk_cache[s], layers) for s in smis]
+    n_v = 3 * len(layers) + (1 if include_c_mean else 0)
+    return [torch.cat([r[k].float() for r in rows], dim=0) for k in range(n_v)]
+
+
+def views_to_scaled_u(views: list[torch.Tensor], x_space: GenerativeSpace) -> torch.Tensor:
+    return torch.cat([v.float() / float(s) for v, s in zip(views, x_space.size)], dim=1)
+
+
+def select_diverse_top_anchors(folded: list[dict], mfg, max_k: int = 8) -> list[int]:
+    order = sorted(range(len(folded)), key=lambda i: -float(folded[i]["J"]))
+    anc_idx, anc_fps = [], []
+    for ii in order:
+        m = Chem.MolFromSmiles(folded[ii]["smiles"])
+        fp = mfg.GetFingerprint(m) if m is not None else None
+        if fp is not None and any(DataStructs.TanimotoSimilarity(fp, pf) > 0.65 for pf in anc_fps):
+            continue
+        anc_idx.append(ii)
+        if fp is not None:
+            anc_fps.append(fp)
+        if len(anc_idx) >= max_k:
+            break
+    for ii in order:
+        if len(anc_idx) >= min(max_k, len(order)):
+            break
+        if ii not in anc_idx:
+            anc_idx.append(ii)
+    return anc_idx
+
+
+def interleave_blocks(blocks: list[torch.Tensor]) -> torch.Tensor:
+    n = min(b.shape[0] for b in blocks)
+    return torch.stack([b[:n] for b in blocks], dim=1).reshape(-1, blocks[0].shape[1])
+
+
+def make_interleaved_local_proposals(Z_a: torch.Tensor, dZ_raw: torch.Tensor, z_step_scale: float, step_mults: Sequence[float]) -> torch.Tensor:
+    rms = dZ_raw.norm(dim=1).mean().clamp_min(1e-6)
+    dv = dZ_raw / rms
+    vn = dv.norm(dim=1, keepdim=True).clamp_min(1e-6)
+    d_step = dv * (vn.clamp(min=0.35, max=2.20) / vn)
+    blks = [Z_a + (float(a) * z_step_scale) * d_step for a in step_mults]
+    return interleave_blocks(blks)
+
+
+def decode_candidates_coati(
+    Z_props: torch.Tensor, excl_arm: set[str], enc, tok, pcat, bcat, mfg,
+    cov_noise_L: torch.Tensor, n_lo: float, n_hi: float, seed_val: int, n_cands_screen: int = 40,
+) -> list[dict]:
+    rn = Z_props.norm(dim=1, keepdim=True).clamp_min(1e-6)
+    Zb = Z_props * (rn.clamp(min=n_lo, max=n_hi) / rn)
+    torch.manual_seed(seed_val)
+    seen_d, cands, fps_d = set(), [], []
+    dec_passes = [(1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]), (1.4, [(0.22, 2), (0.38, 3)])]
+    for inv_t, sched in dec_passes:
+        for sig_n, reps in sched:
+            if len(cands) >= n_cands_screen:
+                break
+            for _ in range(reps):
+                if len(cands) >= n_cands_screen:
+                    break
+                Zp = Zb if sig_n == 0.0 else (Zb + sig_n * (torch.randn_like(Zb) @ cov_noise_L))
+                r = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
+                Zp = Zp * (r.clamp(min=n_lo, max=n_hi) / r)
+                raw_smis = coati_decode_batch(enc, tok, Zp, device="cpu", inv_temp=inv_t)
+                for s in raw_smis:
+                    info = is_clean_drug(s, excl_arm, pcat, bcat, medchem_mode="clean")
+                    if info is None or info["smiles"] in seen_d:
+                        continue
+                    m = Chem.MolFromSmiles(info["smiles"])
+                    fp = mfg.GetFingerprint(m)
+                    if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.85 for pf in fps_d):
+                        continue
+                    info["ha"] = int(m.GetNumHeavyAtoms())
+                    seen_d.add(info["smiles"])
+                    fps_d.append(fp)
+                    cands.append(info)
+                    if len(cands) >= n_cands_screen:
+                        break
+        if len(cands) >= n_cands_screen:
+            break
+    return cands
+
+
+def pick_diverse_top(c_ok: list[dict], scores: np.ndarray, mfg, per_round: int = 10) -> list[str]:
+    ord_c = np.argsort(-scores)
+    chosen, ch_fps = [], []
+    for idx in ord_c:
+        c = c_ok[int(idx)]
+        fp = mfg.GetFingerprint(Chem.MolFromSmiles(c["smiles"]))
+        if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.80 for pf in ch_fps):
+            continue
+        chosen.append(c["smiles"])
+        ch_fps.append(fp)
+        if len(chosen) >= per_round:
+            break
+    return chosen
+
+
+def select_top5_panel(folded: list[dict], mfg) -> list[dict]:
+    order = sorted(folded, key=lambda r: -float(r["J"]))
+    top5, fps = [], []
+    for r in order:
+        if not r.get("g3", True):
+            continue
+        fp = mfg.GetFingerprint(Chem.MolFromSmiles(r["smiles"]))
+        if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.65 for pf in fps):
+            continue
+        top5.append(r)
+        fps.append(fp)
+        if len(top5) >= 5:
+            break
+    if len(top5) < 5:
+        seen = {r["smiles"] for r in top5}
+        for r in order:
+            if r["smiles"] not in seen:
+                top5.append(r)
+                seen.add(r["smiles"])
+            if len(top5) >= 5:
+                break
+    return top5
+
+
+def spearman_np(a: Sequence[float], b: Sequence[float]) -> float:
+    a_r = np.argsort(np.argsort(np.asarray(a, dtype=np.float64))).astype(np.float64)
+    b_r = np.argsort(np.argsort(np.asarray(b, dtype=np.float64))).astype(np.float64)
+    a_r -= a_r.mean()
+    b_r -= b_r.mean()
+    denom = math.sqrt(float((a_r * a_r).sum() * (b_r * b_r).sum()))
+    return round(float((a_r * b_r).sum() / denom), 4) if denom > 1e-12 else 0.0
+
+
+def parse_arm_spec(name: str) -> dict[str, Any]:
+    if name == "Base_GP_Full":
+        return {"kind": "gp_full", "lr": "def"}
+    parts = name.split("_")
+    if parts[0] != "M2" or len(parts) < 5:
+        raise ValueError(f"Invalid arm spec '{name}'. Expected Base_GP_Full or M2_<topo>_<hop2>_<ascent>_<lr>[_preOnly]")
+    topo, hop2, ascent, lr = parts[1], parts[2], parts[3], parts[4]
+    pre_only = ("preOnly" in parts[5:])
+    assert topo in ("2hRev", "2hMR", "1hMR", "hybMR", "raw2h"), f"Bad topo: {topo}"
+    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "RawDual"), f"Bad hop2: {hop2}"
+    assert ascent in ("1s", "ms"), f"Bad ascent: {ascent}"
+    assert lr in LR_PRESETS, f"Bad lr: {lr}"
+    return {"kind": "m2", "topo": topo, "hop2": hop2, "ascent": ascent, "lr": lr, "pre_only": pre_only}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--target", default="21er")
+    ap.add_argument("--trunks-pt", default=None)
+    ap.add_argument("--post-anchors-dir", default=None, help="Directory with incrementally saved post-diffusion anchor chunks")
+    ap.add_argument("--max-pre-anchors", type=int, default=0, help="0 = online only; >0 = load up to N ready pre-anchors")
+    ap.add_argument("--objective", default="balanced", choices=list(OBJECTIVES.keys()))
+    ap.add_argument("--rounds", type=int, default=8)
+    ap.add_argument("--per-round", type=int, default=10)
+    ap.add_argument("--n-cold", type=int, default=30)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--gp-max-radius", type=float, default=2.0)
+    ap.add_argument("--ms-radius", type=float, default=0.50)
+    ap.add_argument("--hop2-cap", type=int, default=256, help="Trunk PC cap for Hop 2 & 2hRev Hop 1 (0 = full N-1, no truncation)")
+    ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--tag", required=True)
+    ap.add_argument("--arms", nargs="+", required=True)
+    args = ap.parse_args()
+
+    parsed_arms = {a: parse_arm_spec(a) for a in args.arms}
+    t_start = time.time()
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    seq, ppos = load_target_meta(args.target)
+    P = len(ppos)
+    msa_path = str(APTS_ROOT / "msas" / f"{args.target}.a3m")
+    bank_pt = resolve_bank_path()
+    trunks_pt, inferred_mode = resolve_trunks_path(args.target, args.trunks_pt)
+
+    bank = torch.load(bank_pt, map_location="cpu", weights_only=False)
+    trunks = torch.load(trunks_pt, map_location="cpu", weights_only=False)
+    trunk_mode = str(trunks.get("trunk_mode") or inferred_mode)
+
+    # Optionally load live streaming post-diffusion pre-anchors (strictly disjoint from cold seeds!)
+    pre_bank: Optional[dict[str, Any]] = None
+    pre_smis_set: set[str] = set()
+    if args.post_anchors_dir and args.max_pre_anchors > 0:
+        assert load_ready_anchors is not None, "load_anchors.py not importable"
+        loaded = load_ready_anchors(args.post_anchors_dir, ok_only=True, include_x_pred=False, max_anchors=args.max_pre_anchors)
+        if loaded["n_ok"] > 0:
+            pre_bank = loaded
+            pre_smis_set = set(loaded["smiles"])
+            print(
+                f"[PRE-ANCHORS] Loaded {len(loaded['smiles'])} live post-diffusion anchors from {args.post_anchors_dir} "
+                f"(chunks={loaded['n_chunks_done']}/{loaded['n_chunks_total']})",
+                flush=True,
+            )
+        else:
+            print(f"[PRE-ANCHORS] WARNING: 0 ready chunks in {args.post_anchors_dir}; falling back to online only.", flush=True)
+
+    print(
+        f"=== GP-FREE METHOD 2 LAB: target={args.target} (len={len(seq)}, P={P}) mode={trunk_mode} "
+        f"obj={args.objective} R={args.rounds} seed={args.seed} n_pre={len(pre_smis_set)} arms={args.arms} ===",
+        flush=True,
+    )
+
+    Z_50k = bank["Z_50k"].float()
+    n_lo = float(bank["norm_stats"]["p05"])
+    n_hi = float(bank["norm_stats"]["p95"])
+    z_std = float(bank["norm_stats"]["z_std"])
+    z_step_scale = 0.25 * float(bank["norm_stats"]["mean"])
+    Sc_d = bank["Sigma_coati"].double()
+    ec_n, Vc_n = torch.linalg.eigh(0.5 * (Sc_d + Sc_d.T))
+    ec_n = ec_n.clamp_min(0.0)
+    tr_sc = math.sqrt(float(Sc_d.shape[0])) * z_std / math.sqrt(max(float(ec_n.sum().item()), 1e-12))
+    cov_noise_L = ((Vc_n * ec_n.sqrt()[None, :]) @ Vc_n.T * tr_sc).float()
+
+    Y_space = GenerativeSpace(
+        [Z_50k], cap=int(Z_50k.shape[1]), least=1e-12, view_scale_mode="per_coord",
+        compute_fresh=False, compute_even=False, device=torch.device("cpu"),
+    )
+
+    # Fit Hop 1 bridges from the 1,500 trunk anchors
+    t_br = time.time()
+    n_use_trk = min(1500, len(trunks["bank_indices"]))
+    pos_trk = select_anchor_positions(trunks, "rand", n_use_trk)
+    n_pos_trk = len(pos_trk)
+    bidx_trk = [trunks["bank_indices"][p] for p in pos_trk]
+    v_trk = extract_ml3_views(trunks, pos_trk, [21, 42, 63])
+    X_sp_ml3 = GenerativeSpace(
+        v_trk, cap=min(1499, n_pos_trk - 1), view_scale_mode="per_block",
+        compute_fresh=True, compute_even=True, device=torch.device("cpu"),
+    )
+    A_trk_full = X_sp_ml3.transform(v_trk, apply_fresh=False)
+    B_trk = Y_space.transform([Z_50k[bidx_trk]], apply_fresh=False)
+    mr_ml3 = MultiRidgeCCA(
+        X_sp_ml3, Y_space, A_trk_full, B_trk,
+        y_damping="sample", allow_read_search=True, l1_reg=1e-4,
+        weight_mode="cond_nll", simplex_weights=False,
+        use_tx_knee=True, adaptive_rcap=True, use_near=False,
+    )
+
+    # Trunk space for Hop 2 & 2hRev Hop 1 (0 = full N-1 zero truncation, reusing X_sp_ml3 directly!)
+    # CRITICAL FIX (peer review): inherit X_sp_ml3.new_var[:k_256] instead of recomputing _fresh()
+    # inside a truncated subspace, which otherwise suffers 5.2x Marchenko-Pastur tail inflation!
+    req_cap = (n_pos_trk - 1) if int(args.hop2_cap) <= 0 else min(int(args.hop2_cap), n_pos_trk - 1)
+    if req_cap >= int(X_sp_ml3.axes.shape[1]):
+        X_sp_256 = X_sp_ml3
+        k_256 = int(X_sp_256.axes.shape[1])
+        A_trk_256 = A_trk_full
+    else:
+        X_sp_256 = GenerativeSpace(
+            v_trk, cap=req_cap, view_scale_mode="per_block",
+            compute_fresh=False, compute_even=True, device=torch.device("cpu"),
+        )
+        k_256 = int(X_sp_256.axes.shape[1])
+        X_sp_256.new_var = X_sp_ml3.new_var[:k_256].clone()
+        A_trk_256 = X_sp_256.transform(v_trk, apply_fresh=False)
+    need_rev = any(c.get("topo") == "2hRev" for c in parsed_arms.values())
+    rev_ml3_256 = PerTargetLOORidge(B_trk, A_trk_256) if need_rev else None
+
+    # Optional ZERO-PCA centered block-scaled Hop 1 (50k-whitened Y_space B[256] -> centered U_raw[36,865])
+    # Fixes C3 & H1: centers every raw view using raw_u_means, regresses from 50k-whitened COATI B_trk with
+    # per-view exact closed-form LOO lam + per-coord R^2 noise gating (zeroing uncontrollable raw coords),
+    # so pullback maps through b_grad_to_raw_dz for exact COATI-manifold natural gradients!
+    need_raw = any(c.get("topo") == "raw2h" for c in parsed_arms.values())
+    raw_u_means: Optional[list[torch.Tensor]] = None
+    raw_u_scales: Optional[list[float]] = None
+    W_b2u_raw: Optional[torch.Tensor] = None
+
+    def views_to_raw_u(vs: list[torch.Tensor]) -> torch.Tensor:
+        assert raw_u_means is not None and raw_u_scales is not None
+        return torch.cat([(v.float() - mu) / sc for v, mu, sc in zip(vs, raw_u_means, raw_u_scales)], dim=1)
+
+    if need_raw:
+        t_raw = time.time()
+        raw_u_means = [v.float().mean(0, keepdim=True) for v in v_trk]
+        raw_u_scales = [
+            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+            for v, mu in zip(v_trk, raw_u_means)
+        ]
+        Bd = B_trk.double()
+        Bc = Bd - Bd.mean(0, keepdim=True)
+        Ub, sb, Vtb = torch.linalg.svd(Bc, full_matrices=False)
+        s2b = sb * sb
+        tr_mb = max(float(s2b.sum().item()) / float(Bd.shape[1]), 1e-12)
+        n_b = float(Bd.shape[0])
+        W_blocks = []
+        v_lams = []
+        n_kept_tot = 0
+        d_raw_tot = 0
+        for v_i, (v, mu, sc) in enumerate(zip(v_trk, raw_u_means, raw_u_scales)):
+            Yc = ((v.float() - mu) / sc).double()
+            Yc = Yc - Yc.mean(0, keepdim=True)
+            UtY = Ub.T @ Yc
+            best_v = None
+            for a in (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
+                lam = float(a) * tr_mb
+                f = s2b / (s2b + lam)
+                h = (Ub * Ub) @ f + (1.0 / n_b)
+                Y_hat = Ub @ (f[:, None] * UtY)
+                loo_err = (Yc - Y_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
+                mse = float(loo_err.pow(2).mean().item())
+                if best_v is None or mse < best_v[0]:
+                    best_v = (mse, lam, loo_err)
+            _, lam_v, loo_err_v = best_v
+            # Per-coordinate LOO R^2 noise gate (zeros uncontrollable trunk coordinates cleanly!)
+            ss_tot = Yc.pow(2).sum(dim=0).clamp_min(1e-12)
+            ss_res = loo_err_v.pow(2).sum(dim=0)
+            r2_coord = 1.0 - (ss_res / ss_tot)
+            keep_mask = (r2_coord > 0.005)
+            W_v = Vtb.T @ ((sb / (s2b + lam_v))[:, None] * UtY)
+            W_v[:, ~keep_mask] = 0.0
+            W_blocks.append(W_v.float())
+            v_lams.append(round(lam_v, 1))
+            n_kept_tot += int(keep_mask.sum().item())
+            d_raw_tot += int(Yc.shape[1])
+        W_b2u_raw = torch.cat(W_blocks, dim=1)  # [256, D_raw]
+        print(
+            f"[RAW-NOPCA HOP1 {time.time()-t_raw:.2f}s] B_50k[256]->centered U_raw[{d_raw_tot}] "
+            f"active={n_kept_tot}/{d_raw_tot} per-view lams={v_lams}",
+            flush=True,
+        )
+    print(f"[HOP1 BRIDGES {time.time()-t_br:.1f}s] ML3_MRCCA oof_cnll={mr_ml3.oof_cond_nll:.2f} | hop2_cap={k_256} (full={X_sp_256 is X_sp_ml3})", flush=True)
+
+    enc, tok, embed_fn = load_coati(device="cpu")
+    pcat, bcat = build_cats()
+    mfg = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
+
+    # CRITICAL FIX (peer review): draw 30 diverse cold seeds FIRST (identical across max_pre=0 and max_pre>0!),
+    # THEN drop any overlapping cold seeds from pre_bank so zero leakage AND zero cold-seed shift occur!
+    rng = np.random.default_rng(42 + int(args.seed))
+    strict_idx = [i for i, ok in enumerate(bank["strict_clean"].tolist()) if ok]
+    rng.shuffle(strict_idx)
+    cold_smis, cold_fps = [], []
+    excl_base: set[str] = set()
+    for idx in strict_idx:
+        s = bank["smiles"][idx]
+        info = is_clean_drug(s, excl_base, pcat, bcat, medchem_mode="clean")
+        if info is None:
+            continue
+        fp = mfg.GetFingerprint(Chem.MolFromSmiles(info["smiles"]))
+        if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.65 for pf in cold_fps):
+            continue
+        cold_smis.append(info["smiles"])
+        cold_fps.append(fp)
+        excl_base.add(info["smiles"])
+        if len(cold_smis) >= args.n_cold:
+            break
+    cold_smis_set = set(cold_smis)
+
+    # Precompute aligned tensors for loaded pre-anchors (excluding any cold seeds, asserting exact SMILES parity!)
+    pre_A256, pre_Afull, pre_B, pre_Uraw, pre_Gviews, pre_scores = None, None, None, None, None, None
+    pre_chunk_ids: list[int] = []
+    if pre_bank is not None:
+        pre_chunk_ids = list(pre_bank.get("chunk_ids", []))
+        bidx_to_pos = {int(bi): pi for pi, bi in enumerate(trunks["bank_indices"])}
+        keep_i, p_tpos, p_bidx = [], [], []
+        n_overlap_cold = 0
+        for idx_p, (bi, smi_p) in enumerate(zip(pre_bank["bank_idx"].tolist(), pre_bank["smiles"])):
+            if smi_p in cold_smis_set:
+                n_overlap_cold += 1
+                continue
+            bi_int = int(bi)
+            if bi_int in bidx_to_pos:
+                pos_p = bidx_to_pos[bi_int]
+                assert trunks["smiles"][pos_p] == smi_p, f"SMILES mismatch at bank_idx={bi_int}: {trunks['smiles'][pos_p]} vs {smi_p}"
+                keep_i.append(idx_p)
+                p_tpos.append(pos_p)
+                p_bidx.append(bi_int)
+        if n_overlap_cold > 0:
+            print(f"[PRE-ANCHORS] Dropped {n_overlap_cold} pre-anchors overlapping cold_smis (keeping {len(keep_i)}, identical 30 cold seeds preserved!).", flush=True)
+        v_pre = extract_ml3_views(trunks, p_tpos, [21, 42, 63])
+        pre_A256 = X_sp_256.transform(v_pre, apply_fresh=False)
+        pre_Afull = X_sp_ml3.transform(v_pre, apply_fresh=False)
+        pre_B = Y_space.transform([Z_50k[p_bidx]], apply_fresh=False)
+        if need_raw and raw_u_scales is not None:
+            pre_Uraw = views_to_raw_u(v_pre)
+        idx_t = torch.tensor(keep_i, dtype=torch.long)
+        pre_Gviews = [
+            pre_bank["z_conf_pl"][idx_t].reshape(len(p_tpos), -1).float(),
+            pre_bank["z_conf_lp"][idx_t].reshape(len(p_tpos), -1).float(),
+            pre_bank["s_conf_lig"][idx_t].reshape(len(p_tpos), -1).float(),
+            pre_bank["g1_pre"][idx_t].reshape(len(p_tpos), -1).float(),
+            pre_bank["g2_pre"][idx_t].reshape(len(p_tpos), -1).float(),
+        ]
+        pre_scores = [pre_bank["scores"][i] for i in keep_i]
+        pre_nlig = [int(pre_bank["n_lig_tokens"][i].item()) for i in keep_i]
+        # Exclude used pre-anchors from future decoded search candidates so elites are strictly novel beyond pre-anchors
+        excl_base.update(pre_bank["smiles"][i] for i in keep_i)
+    else:
+        pre_nlig = []
+
+    engine = M2BoltzEngine(seq=seq, ppos=ppos, msa_path=msa_path, trunk_mode=trunk_mode)
+
+    # Trunk parity guard
+    parity_smi = trunks["smiles"][0]
+    engine.extract_trunks_batch([parity_smi], layers=[21, 42, 63])
+    if parity_smi in engine.trunk_cache:
+        live_z63 = engine.trunk_cache[parity_smi]["layers"][63]["z_pl"].float().reshape(-1)
+        stored_z63 = trunks["layers"][63]["z_pl"][0].float().reshape(-1)
+        parity_cos = float(F.cosine_similarity(live_z63.unsqueeze(0), stored_z63.unsqueeze(0)).item())
+        print(f"[TRUNK PARITY mode={trunk_mode}] L63 z_pl_cos={parity_cos:.5f}", flush=True)
+        assert parity_cos > 0.98, f"TRUNK SHIFT: {parity_cos:.4f}"
+
+    t_c = time.time()
+    raw_cold = [r for r in engine.fold_and_capture_batch(cold_smis, seed=17 + 100 * args.seed, obj_name=args.objective, c_aff=0.3) if r.get("ok")]
+    c_aff = float(np.percentile([-r["aff_val"] for r in raw_cold], 85)) if raw_cold else 1.0
+    cold_rows = []
+    for r in raw_cold:
+        rc = dict(r)
+        rc["J"] = round(
+            scalar_objective(
+                args.objective, rc["pkt_ipsae"], rc["aff_prob"], rc["aff_val"],
+                rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff,
+                pkt_occ=rc["pkt_occ"], lig_plddt=rc.get("lig_plddt", 0.75),
+            ),
+            4,
+        )
+        rc["J_bal"] = round(
+            balanced_objective(
+                rc["pkt_ipsae"], rc["aff_prob"], rc["aff_val"],
+                rc["qed"], rc["sa"], rc["g3"], c_aff=c_aff, pkt_occ=rc["pkt_occ"], w_qed=0.50,
+            ),
+            4,
+        )
+        cold_rows.append(rc)
+    engine.extract_trunks_batch([r["smiles"] for r in cold_rows], layers=[21, 42, 63])
+    cold_rows = [r for r in cold_rows if r["smiles"] in engine.trunk_cache]
+    print(
+        f"[COLD SEEDS FOLDED {time.time()-t_c:.1f}s] {len(cold_rows)}/{len(cold_smis)} ok | c_aff={c_aff:.3f} | "
+        f"best_J={max(r['J'] for r in cold_rows):.3f} | top5_ip={np.mean(sorted([r['pkt_ipsae'] for r in cold_rows], reverse=True)[:5]):.3f}",
+        flush=True,
+    )
+
+    # Pre-score pre_anchors for OOF rho monitoring
+    pre_J_vals: list[float] = []
+    pre_mws: list[float] = []
+    if pre_scores is not None:
+        for sc in pre_scores:
+            pre_J_vals.append(
+                scalar_objective(
+                    args.objective, sc["pkt_ipsae"], sc["aff_prob"], sc["aff_val"],
+                    sc["qed"], sc["sa"], sc.get("g3", True), c_aff=c_aff,
+                    pkt_occ=sc.get("pkt_occ", 1.0), lig_plddt=sc.get("lig_plddt", 0.75),
+                )
+            )
+            pre_mws.append(float(sc.get("mw", 380.0)))
+
+    # Cache frozen pre-only Hop 2 bridges if requested (zero refitting across rounds!)
+    pre_only_cache: dict[tuple[str, str], tuple[UnifiedHop2Map, float, dict[str, Any]]] = {}
+
+    def build_hop2_for_round(f_rows: list[dict], topo: str, hop2_kind: str, pre_only: bool):
+        if pre_only and pre_bank is not None and (topo, hop2_kind) in pre_only_cache:
+            return pre_only_cache[(topo, hop2_kind)]
+
+        use_online = (not pre_only) or (pre_bank is None)
+        X_parts, G_parts_list, J_all, mw_all, nlig_all = [], [[] for _ in range(5)], [], [], []
+
+        if pre_bank is not None:
+            if topo == "1hMR":
+                X_parts.append(pre_B)
+            elif topo == "raw2h":
+                X_parts.append(pre_Uraw)
+            elif topo == "hybMR":
+                d_a, d_b = pre_A256.shape[1], pre_B.shape[1]
+                X_parts.append(torch.cat([pre_A256 / math.sqrt(float(d_a)), (pre_B / math.sqrt(float(d_b))) * 0.65], dim=1))
+            else:
+                X_parts.append(pre_A256)
+            for k in range(5):
+                G_parts_list[k].append(pre_Gviews[k])
+            J_all.extend(pre_J_vals)
+            mw_all.extend(pre_mws)
+            nlig_all.extend(pre_nlig)
+
+        if use_online:
+            f_s = [
+                r["smiles"] for r in f_rows
+                if r["smiles"] in engine.post_cache and "g1_pre" in engine.post_cache[r["smiles"]] and r["smiles"] in engine.trunk_cache
+            ]
+            f_j_map = {r["smiles"]: float(r["J"]) for r in f_rows}
+            if topo in ("1hMR", "hybMR"):
+                Z_on, ok_z = coati_encode(enc, tok, embed_fn, f_s, device="cpu")
+                f_s = [f_s[i] for i in ok_z]
+                B_on = Y_space.transform([Z_on], apply_fresh=False)
+                if topo == "1hMR":
+                    X_parts.append(B_on)
+                else:
+                    # Fix C1: ALWAYS use apply_fresh=False so pre-anchors, online anchors, screening, and pullback share one exact coordinate system!
+                    A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
+                    X_parts.append(torch.cat([A_on / math.sqrt(float(A_on.shape[1])), (B_on / math.sqrt(float(B_on.shape[1]))) * 0.65], dim=1))
+            elif topo == "raw2h":
+                vs_on = views_for_smis(f_s, engine.trunk_cache)
+                X_parts.append(views_to_raw_u(vs_on))
+            else:
+                # Fix C1: ALWAYS use apply_fresh=False (matches pre_A256 and MultiRidgeCCA internal CV; zero MP tail blowup!)
+                A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
+                X_parts.append(A_on)
+            G_on = [
+                torch.stack([engine.post_cache[s]["z_conf_pl"].reshape(-1) for s in f_s]),
+                torch.stack([engine.post_cache[s]["z_conf_lp"].reshape(-1) for s in f_s]),
+                torch.stack([engine.post_cache[s]["s_conf_lig"].reshape(-1) for s in f_s]),
+                torch.stack([engine.post_cache[s]["g1_pre"].reshape(-1) for s in f_s]),
+                torch.stack([engine.post_cache[s]["g2_pre"].reshape(-1) for s in f_s]),
+            ]
+            for k in range(5):
+                G_parts_list[k].append(G_on[k])
+            J_all.extend([f_j_map[s] for s in f_s])
+            mw_all.extend([float(engine.fold_cache[s]["mw"]) for s in f_s])
+            nlig_all.extend([int(engine.post_cache[s]["n_lig_tokens"]) for s in f_s])
+
+        X_fit = torch.cat(X_parts, dim=0)
+        G_fit = [torch.cat(G_parts_list[k], dim=0) for k in range(5)]
+        x_sp_hint = Y_space if topo == "1hMR" else (X_sp_256 if topo in ("2hRev", "2hMR") else None)
+        h2_map = fit_unified_hop2(X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint, seed=7 + args.seed)
+        x_std_rms = max(float((X_fit.float() - X_fit.float().mean(0, keepdim=True)).pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
+
+        with torch.no_grad():
+            zc_pl_o, zc_lp_o, sc_lig_o, g1_o, g2_o = h2_map.split_blocks(h2_map.Y_oof_cat)
+            L_oof, _ = engine.eval_frozen_readout_heads(
+                zc_pl_o, zc_lp_o, sc_lig_o, g1_o, g2_o,
+                mw=mw_all, n_lig_tokens=nlig_all, obj_name=args.objective, c_aff=c_aff,
+            )
+        rho_oof = spearman_np(L_oof.cpu().numpy(), J_all)
+        meta = {
+            "topo": topo, "hop2": hop2_kind, "d_a": int(X_sp_256.axes.shape[1]),
+            "d_b": int(Y_space.axes.shape[1]), "gamma_b": 0.65, "x_std_rms": x_std_rms, **h2_map.diag,
+        }
+        if pre_only and pre_bank is not None:
+            pre_only_cache[(topo, hop2_kind)] = (h2_map, rho_oof, meta)
+        return h2_map, rho_oof, meta
+
+    def x_features_for_smis(smis: list[str], topo: str) -> tuple[list[int], torch.Tensor]:
+        if topo == "1hMR":
+            Z_c, ok_z = coati_encode(enc, tok, embed_fn, smis, device="cpu")
+            return ok_z, Y_space.transform([Z_c], apply_fresh=False)
+        if topo == "raw2h":
+            vs_c = views_for_smis(smis, engine.trunk_cache)
+            return list(range(len(smis))), views_to_raw_u(vs_c)
+        if topo == "hybMR":
+            Z_c, ok_z = coati_encode(enc, tok, embed_fn, smis, device="cpu")
+            s_ok = [smis[i] for i in ok_z]
+            A_c = X_sp_256.transform(views_for_smis(s_ok, engine.trunk_cache), apply_fresh=False)
+            B_c = Y_space.transform([Z_c], apply_fresh=False)
+            return ok_z, torch.cat([A_c / math.sqrt(float(A_c.shape[1])), (B_c / math.sqrt(float(B_c.shape[1]))) * 0.65], dim=1)
+        # Fix C1: consistent apply_fresh=False across Hop 2 fit, screening, and pullback
+        A_c = X_sp_256.transform(views_for_smis(smis, engine.trunk_cache), apply_fresh=False)
+        return list(range(len(smis))), A_c
+
+    def lift_a256_grad_to_mrcca_dz(g_a256_fresh: torch.Tensor) -> torch.Tensor:
+        """Exact 1-step pullback of 256-PC A_fresh gradient through MultiRidgeCCA Hop 1 (exact limit of LocalDelta)."""
+        k_sub = int(g_a256_fresh.numel())
+        signs = (X_sp_256.V[:, :k_sub].double() * X_sp_ml3.V[:, :k_sub].double()).sum(dim=0).sign()
+        W_sub = mr_ml3.linear_map_in_space("mean")[:k_sub, :].double()
+        g_b = (g_a256_fresh.double().reshape(1, -1) * signs[None, :]) @ W_sub
+        return b_grad_to_raw_dz(g_b.reshape(-1), Y_space)
+
+    def lift_a256_delta_to_mrcca_dz(A_opt_256: torch.Tensor, A_anc_256: torch.Tensor) -> torch.Tensor:
+        """Exact LocalDelta mapping of multi-step 256-PC trunk displacement through full 1,499-PC MultiRidgeCCA."""
+        k_sub = int(A_opt_256.shape[1])
+        signs = (X_sp_256.V[:, :k_sub].double() * X_sp_ml3.V[:, :k_sub].double()).sum(dim=0).sign().float()
+        dA_sub = (A_opt_256.float() - A_anc_256.float()) * signs[None, :]
+        # Exact linear differential: mr_ml3.predict_coati(A_anc + dA) - mr_ml3.predict_coati(A_anc) = dA_full @ W_mean -> unmap
+        W_sub = mr_ml3.linear_map_in_space("mean")[:k_sub, :].double()
+        dB = dA_sub.double() @ W_sub  # [M, 256]
+        V_s = Y_space.V.double() * Y_space.var.double().sqrt()[None, :]
+        return ((dB @ V_s.T) * float(Y_space.size[0])).float()
+
+    # -----------------------------------------------------------------------
+    # Run Requested Arms
+    # -----------------------------------------------------------------------
+    arm_summaries = {}
+    panel_out: dict[str, list[dict]] = {}
+
+    for arm_name in args.arms:
+        cfg = parsed_arms[arm_name]
+        step_mults = LR_PRESETS[cfg["lr"]]
+        print(f"\n================ RUNNING {arm_name} (cfg={cfg}, step_mults={step_mults}) ================", flush=True)
+        t_arm = time.time()
+        folded = [dict(r, round=0) for r in cold_rows]
+        excl_arm = set(excl_base)
+        round_logs = []
+
+        for rd in range(1, args.rounds + 1):
+            t_rd = time.time()
+            anc_idx = select_diverse_top_anchors(folded, mfg, max_k=8)
+            f_smis = [r["smiles"] for r in folded]
+            Z_f, ok_z = coati_encode(enc, tok, embed_fn, f_smis, device="cpu")
+            ok_pos = {orig_i: k for k, orig_i in enumerate(ok_z)}
+            a_orig = [i for i in anc_idx if i in ok_pos]
+            a_pos = [ok_pos[i] for i in a_orig]
+            anc_rows = [folded[i] for i in a_orig]
+            anc_smis = [r["smiles"] for r in anc_rows]
+            Z_anc = Z_f[a_pos]
+            shared_decode_seed = 1000 * rd + 100000 * int(args.seed)
+            extra_rd: dict[str, Any] = {}
+
+            if cfg["kind"] == "gp_full":
+                v_f = views_for_smis([f_smis[i] for i in ok_z], engine.trunk_cache)
+                U_f = views_to_scaled_u(v_f, X_sp_ml3)
+                y_f = torch.tensor([folded[i]["J"] for i in ok_z], dtype=torch.float32)
+                u_rms = max(float((U_f - U_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+                z_rms = max(float((Z_f - Z_f.mean(0)).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+                H_f = torch.cat([U_f / u_rms, (Z_f / z_rms) * 0.65], dim=1)
+                gp_model = SimpleRBFGP(H_f, y_f)
+                extra_rd["gp_loo_r"] = round(float(gp_model.loo_r), 3)
+
+                H_anc = H_f[a_pos]
+                U_anc = U_f[a_pos]
+                with torch.enable_grad():
+                    H_opt = optimize_gp_starts(
+                        gp_model, H_anc, steps=80, lr=0.06, kappa=0.35,
+                        max_radius=float(args.gp_max_radius), opt_mode="exact_span_multi", d_u=U_f.shape[1],
+                    )
+                n_rep = max(1, H_opt.shape[0] // H_anc.shape[0])
+                U_anc_r = U_anc.repeat(n_rep, 1)
+                Z_anc_r = Z_anc.repeat(n_rep, 1)
+                U_opt = H_opt[:, :U_f.shape[1]] * u_rms
+                dZ_chem = (H_opt[:, U_f.shape[1]:] - H_anc.repeat(n_rep, 1)[:, U_f.shape[1]:]) * (z_rms / 0.65)
+                X_opt = (U_opt - X_sp_ml3.mean[None, :]) @ X_sp_ml3.axes
+                X_anc_r = (U_anc_r - X_sp_ml3.mean[None, :]) @ X_sp_ml3.axes
+                if X_sp_ml3.new_var is not None:
+                    sc_fr = X_sp_ml3.new_var.clamp_min(0.05).rsqrt().float()[None, :]
+                    X_opt, X_anc_r = X_opt * sc_fr, X_anc_r * sc_fr
+                dZ_fold = (mr_ml3.predict_coati(X_opt, mode="mean") - mr_ml3.predict_coati(X_anc_r, mode="mean")).float()
+                dZ_use = (dZ_fold / dZ_fold.norm(dim=1).mean().clamp_min(1e-6)) + 0.50 * (dZ_chem / dZ_chem.norm(dim=1).mean().clamp_min(1e-6))
+                Z_props = make_interleaved_local_proposals(Z_anc_r, dZ_use, z_step_scale, step_mults=step_mults)
+
+                cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed)
+                engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
+                cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
+                if not cands:
+                    continue
+                Z_c, ok_cz = coati_encode(enc, tok, embed_fn, [c["smiles"] for c in cands], device="cpu")
+                c_ok = [cands[i] for i in ok_cz]
+                U_c = views_to_scaled_u(views_for_smis([c["smiles"] for c in c_ok], engine.trunk_cache), X_sp_ml3)
+                H_c = torch.cat([U_c / u_rms, (Z_c / z_rms) * 0.65], dim=1)
+                mu_c, sd_c = gp_model.predict(H_c)
+                acq = (mu_c + 0.25 * sd_c).numpy()
+            else:
+                # PURE GP-FREE METHOD 2!
+                topo, hop2_kind, ascent, pre_only = cfg["topo"], cfg["hop2"], cfg["ascent"], cfg["pre_only"]
+                h2_map, m2_rho, h2_meta = build_hop2_for_round(folded, topo=topo, hop2_kind=hop2_kind, pre_only=pre_only)
+                extra_rd["m2_oof_rho"] = m2_rho
+                extra_rd["n_h2"] = h2_meta["n_fit"]
+                if "oof_cnll" in h2_meta:
+                    extra_rd["h2_cnll"] = h2_meta["oof_cnll"]
+
+                ok_anc_idx, X_anc = x_features_for_smis(anc_smis, topo=topo)
+                anc_smis_u = [anc_smis[i] for i in ok_anc_idx]
+                Z_anc_u = Z_anc[ok_anc_idx]
+
+                if ascent == "1s":
+                    G_grads = engine.compute_m2_head_gradients_cat(anc_smis_u, obj_name=args.objective, c_aff=c_aff)
+                    dZ_list = []
+                    for gi in range(G_grads.shape[0]):
+                        g_in = h2_map.pullback_cat(G_grads[gi])
+                        if topo == "2hRev":
+                            # Fix C1: g_in is already dL/dA_unfresh -> direct pullback through rev_ml3_256!
+                            g_b = rev_ml3_256.pullback(g_in)
+                            dZ_list.append(b_grad_to_raw_dz(g_b, Y_space))
+                        elif topo == "2hMR":
+                            dZ_list.append(lift_a256_grad_to_mrcca_dz(g_in))
+                        elif topo == "raw2h":
+                            # Fix H1: pullback into 50k-whitened Y_space B -> COATI natural gradient!
+                            g_b = (g_in.double().reshape(1, -1) @ W_b2u_raw.double().T).reshape(-1)
+                            dZ_list.append(b_grad_to_raw_dz(g_b, Y_space))
+                        elif topo == "1hMR":
+                            dZ_list.append(b_grad_to_raw_dz(g_in, Y_space))
+                        elif topo == "hybMR":
+                            d_a, d_b, gb = h2_meta["d_a"], h2_meta["d_b"], float(h2_meta["gamma_b"])
+                            g_a_f = g_in[:d_a] / math.sqrt(float(d_a))
+                            g_b_dir = g_in[d_a:] * (gb / math.sqrt(float(d_b)))
+                            # Sum in B-space BEFORE unit normalization so true relative gradient magnitudes are preserved!
+                            k_sub = int(g_a_f.numel())
+                            signs = (X_sp_256.V[:, :k_sub].double() * X_sp_ml3.V[:, :k_sub].double()).sum(dim=0).sign()
+                            W_sub = mr_ml3.linear_map_in_space("mean")[:k_sub, :].double()
+                            g_b_fold = ((g_a_f.double().reshape(1, -1) * signs[None, :]) @ W_sub).reshape(-1)
+                            dZ_list.append(b_grad_to_raw_dz(g_b_fold + g_b_dir.double(), Y_space))
+                    dZ_use = torch.stack(dZ_list, dim=0)
+                    Z_props = make_interleaved_local_proposals(Z_anc_u, dZ_use, z_step_scale, step_mults=step_mults)
+                else:
+                    # Multi-step curved ascent directly through Boltz-2's frozen nonlinear readout heads!
+                    # Fix C3: pass training centered feature spread x_std_rms instead of uncentered X_anc norm!
+                    X_opt, ms_diag = engine.multistep_readout_ascent(
+                        X_anc, anc_smis_u, h2_map, obj_name=args.objective, c_aff=c_aff,
+                        n_steps=24, lr=0.03, max_radius=float(args.ms_radius), ckpt_steps=(8, 16, 24),
+                        x_ref_rms=h2_meta.get("x_std_rms"),
+                    )
+                    extra_rd.update(ms_diag)
+                    n_rep = max(1, X_opt.shape[0] // X_anc.shape[0])
+                    X_anc_r = X_anc.repeat(n_rep, 1)
+                    Z_anc_r = Z_anc_u.repeat(n_rep, 1)
+                    if topo == "2hMR":
+                        dZ_use = lift_a256_delta_to_mrcca_dz(X_opt, X_anc_r)
+                    elif topo == "2hRev":
+                        # Fix H2: X_opt and X_anc_r are both in A_unfresh -> exact parity with 1s pullback!
+                        dA_u = X_opt.double() - X_anc_r.double()
+                        dB = dA_u @ rev_ml3_256.W.double().T
+                        V_s = Y_space.V.double() * Y_space.var.double().sqrt()[None, :]
+                        dZ_use = ((dB @ V_s.T) * float(Y_space.size[0])).float()
+                    elif topo == "raw2h":
+                        # Fix H1: map centered dU through W_b2u_raw.T into Y_space B -> COATI natural gradient!
+                        dU = X_opt.double() - X_anc_r.double()
+                        dB = dU @ W_b2u_raw.double().T
+                        V_s = Y_space.V.double() * Y_space.var.double().sqrt()[None, :]
+                        dZ_use = ((dB @ V_s.T) * float(Y_space.size[0])).float()
+                    elif topo == "1hMR":
+                        dZ_use = (Y_space.unmap_single_view(X_opt) - Y_space.unmap_single_view(X_anc_r)).float()
+                    elif topo == "hybMR":
+                        d_a, d_b, gb = h2_meta["d_a"], h2_meta["d_b"], float(h2_meta["gamma_b"])
+                        A_opt_s = X_opt[:, :d_a] * math.sqrt(float(d_a))
+                        A_anc_s = X_anc_r[:, :d_a] * math.sqrt(float(d_a))
+                        B_opt_s = X_opt[:, d_a:] * (math.sqrt(float(d_b)) / gb)
+                        B_anc_s = X_anc_r[:, d_a:] * (math.sqrt(float(d_b)) / gb)
+                        dZ_fold = lift_a256_delta_to_mrcca_dz(A_opt_s, A_anc_s)
+                        dZ_chem = (Y_space.unmap_single_view(B_opt_s) - Y_space.unmap_single_view(B_anc_s)).float()
+                        dZ_use = (dZ_fold / dZ_fold.norm(dim=1).mean().clamp_min(1e-6)) + 0.50 * (dZ_chem / dZ_chem.norm(dim=1).mean().clamp_min(1e-6))
+                    Z_props = make_interleaved_local_proposals(Z_anc_r, dZ_use, z_step_scale, step_mults=step_mults)
+
+                cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed)
+                if topo != "1hMR":
+                    engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
+                    cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
+                else:
+                    cands = cands_raw
+                if not cands:
+                    continue
+                ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo)
+                c_ok = [cands[i] for i in ok_c]
+                with torch.no_grad():
+                    zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_map.predict_blocks(X_c)
+                    L_hat_c, _ = engine.eval_frozen_readout_heads(
+                        zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c,
+                        mw=[float(c["mw"]) for c in c_ok],
+                        n_lig_tokens=[int(c["ha"]) for c in c_ok],
+                        obj_name=args.objective,
+                        c_aff=c_aff,
+                    )
+                acq = L_hat_c.detach().cpu().numpy() + medchem_bonus_np(c_ok, args.objective)
+
+            chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
+            new_rows = engine.fold_and_capture_batch(chosen, seed=17 + 100 * args.seed + rd, obj_name=args.objective, c_aff=c_aff)
+            engine.extract_trunks_batch([r["smiles"] for r in new_rows if r.get("ok")], layers=[21, 42, 63])
+            rd_ok = []
+            for r in new_rows:
+                excl_arm.add(r["smiles"])
+                if r.get("ok") and r["smiles"] in engine.trunk_cache:
+                    rc = dict(r, round=rd)
+                    folded.append(rc)
+                    rd_ok.append(rc)
+            top5_now = select_top5_panel(folded, mfg)
+            rlog = {
+                "round": rd, "n_ok": len(rd_ok),
+                "rd_mean_J": round(float(np.mean([r["J"] for r in rd_ok])), 3) if rd_ok else -9.0,
+                "rd_mean_pkt_ipsae": round(float(np.mean([r["pkt_ipsae"] for r in rd_ok])), 4) if rd_ok else 0.0,
+                "rd_mean_affp": round(float(np.mean([r["aff_prob"] for r in rd_ok])), 4) if rd_ok else 0.0,
+                "rd_mean_affv": round(float(np.mean([r["aff_val"] for r in rd_ok])), 4) if rd_ok else 0.0,
+                "rd_3d_pass": round(float(np.mean([float(r["g3"]) for r in rd_ok])), 3) if rd_ok else 0.0,
+                "cum_top5_J": round(float(np.mean([r["J"] for r in top5_now])), 3),
+                "cum_top5_J_bal": round(float(np.mean([r["J_bal"] for r in top5_now])), 3),
+                "cum_top5_pkt_ipsae": round(float(np.mean([r["pkt_ipsae"] for r in top5_now])), 4),
+                "cum_top5_affp": round(float(np.mean([r["aff_prob"] for r in top5_now])), 4),
+                "cum_top5_affv": round(float(np.mean([r["aff_val"] for r in top5_now])), 4),
+                "cum_top5_qed": round(float(np.mean([r["qed"] for r in top5_now])), 3),
+                "cum_top5_sa": round(float(np.mean([r["sa"] for r in top5_now])), 2),
+                "elapsed_s": round(time.time() - t_rd, 1),
+                **extra_rd,
+            }
+            round_logs.append(rlog)
+            if args.rounds >= 14 and rd == 8:
+                panel_out[f"{arm_name}_atR8"] = [dict(r) for r in top5_now]
+            print(
+                f"  [{arm_name} R{rd}] rd_ip={rlog['rd_mean_pkt_ipsae']:.3f} rd_ap={rlog['rd_mean_affp']:.3f} "
+                f"rd_av={rlog['rd_mean_affv']:.2f} 3D={rlog['rd_3d_pass']:.0%} | "
+                f"Top5 ip={rlog['cum_top5_pkt_ipsae']:.3f} ap={rlog['cum_top5_affp']:.3f} av={rlog['cum_top5_affv']:.2f} "
+                f"J={rlog['cum_top5_J']:.3f} (bal={rlog['cum_top5_J_bal']:.3f}) ({rlog['elapsed_s']}s) {extra_rd}",
+                flush=True,
+            )
+
+        top5_final = select_top5_panel(folded, mfg)
+        panel_out[arm_name] = top5_final
+        arm_summaries[arm_name] = {
+            "cfg": cfg,
+            "round_logs": round_logs,
+            "top5": top5_final,
+            "elapsed_s": round(time.time() - t_arm, 1),
+        }
+
+        rows_p = []
+        for k, v in panel_out.items():
+            for rank_i, r in enumerate(v, 1):
+                row_p = dict(r)
+                row_p["target"] = args.target
+                row_p["arm"] = k
+                row_p["role"] = k
+                row_p["name"] = f"{args.target}_{k}_top{rank_i}"
+                rows_p.append(row_p)
+        (out_dir / f"m2lab_panel_{args.tag}.json").write_text(json.dumps(rows_p, indent=2))
+        (out_dir / f"m2lab_summary_{args.tag}.json").write_text(json.dumps({
+            "target": args.target, "trunk_mode": trunk_mode, "objective": args.objective,
+            "seed": args.seed, "rounds": args.rounds, "per_round": args.per_round,
+            "n_pre_anchors": len(pre_scores) if pre_scores is not None else 0,
+            "hop2_cap": k_256,
+            "pre_chunk_ids": pre_chunk_ids,
+            "post_anchors_dir": args.post_anchors_dir,
+            "arms": arm_summaries, "total_elapsed_s": round(time.time() - t_start, 1),
+        }, indent=2))
+
+    print(f"\n=== ALL {len(args.arms)} ARMS FINISHED IN {(time.time()-t_start)/60.0:.1f} min ===", flush=True)
+
+
+if __name__ == "__main__":
+    main()
