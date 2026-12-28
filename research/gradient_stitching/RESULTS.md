@@ -32,7 +32,17 @@ Folder: `results/results_m2_21er_clean_raw_vs_splitmrcca_pre1500/`
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.807 (0.577 / -0.92) | 0.694 | 0.779 (0.680) | **0.662** | 0.736 | 1.28 A | 80% | 34.1 | 4/5 |
 | `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.719 (0.746 / -1.06) | 0.655 | 0.700 (0.555) | 0.403 | 0.619 | 0.77 A | 80% | 28.0 | 5/5 |
 
-### 2. `21ER` `300`-Anchor Scaling Checkpoint (`balanced`, `R=8`, `s=0`, `300` pre-anchors, bug-fixed `MRCCA`)
+### 2. `21ER` `R = 17` vs `atR8` Horizon Scaling (`balanced`, `s=0`, `1,498` pre-anchors, bug-fixed `MRCCA`, frozen `preOnly`)
+Folder: `results/results_m2lab_m2_21er_r17_pre1500/`
+
+| Arm | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Raw Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_2hRev_MRCCA_1s_small_preOnly` (`R=17`) | **0.854** (0.804 / -1.35) | 0.845 | **0.929** | **0.720** | **0.837** | 0.47 A | **1.00** | 100% | 32.6 | -9.28 / **0.961** |
+| `M2_2hRev_MRCCA_ms_small_preOnly` (`R=17`) | 0.843 (0.781 / -1.35) | **0.861** | 0.917 | 0.586 | 0.802 | **0.45 A** | 0.99 | 100% | **25.1** | **-10.12** / 0.840 |
+| `M2_2hRev_MRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.801 (0.562 / -0.70) | 0.656 | 0.784 | 0.528 | 0.692 | 1.09 A | 0.95 | 100% | 26.7 | -9.20 / 0.602 |
+| `M2_2hRev_MRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.816 (0.692 / -1.01) | 0.580 | 0.585 | 0.462 | 0.611 | 1.05 A | 0.97 | 100% | 20.1 | -9.73 / 0.878 |
+
+### 3. `21ER` `300`-Anchor Scaling Checkpoint (`balanced`, `R=8`, `s=0`, `300` pre-anchors, bug-fixed `MRCCA`)
 Folder: `results/results_m2lab_m2_21er_r8_pre300/`
 
 | Arm | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | PB75 | Raw Vina / CNN |
