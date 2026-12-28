@@ -99,6 +99,18 @@ ARM_SPECS: dict[str, dict] = {
         "oracles": ["boltz2", "protenix", "openfold3"],
         "unseen_judges": ["chai1", "cofold_gnina", "rigid_gnina"],
     },
+    "v50_clean_3af3": {
+        "oracles": ["boltz2", "protenix", "openfold3"],
+        "unseen_judges": ["chai1", "cofold_gnina", "rigid_gnina"],
+    },
+    "v50_clean_2af3": {
+        "oracles": ["boltz2", "protenix"],
+        "unseen_judges": ["openfold3", "chai1", "cofold_gnina", "rigid_gnina"],
+    },
+    "v50_clean_1af3": {
+        "oracles": ["boltz2"],
+        "unseen_judges": ["protenix", "openfold3", "chai1", "cofold_gnina", "rigid_gnina"],
+    },
 }
 
 _G_LIB = None

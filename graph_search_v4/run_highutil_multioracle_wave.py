@@ -251,7 +251,28 @@ def _stage_chai_cpu_prep(chai_tasks: list[dict], chai_dir: Path) -> None:
 # Stage 1: CPU Propose & Prep (Active Search Wave W)
 # ---------------------------------------------------------------------------
 
+_G_LIB_V5: tuple[list[str], object] | None = None
+
+
+def _propose_v50_worker(task: tuple) -> tuple:
+    import random
+    import clean_v5 as c5
+    import run_phase22_multioracle_search as p22
+
+    t, arm, wave, evals, seen, run_seed, lib_override = task
+    lib_smis, lib_fp = lib_override if lib_override is not None else _G_LIB_V5
+    orcs = p22.ARM_SPECS[arm]["oracles"]
+    arm_hash = int(hashlib.sha256(f"v50:{t}:{arm}".encode()).hexdigest()[:8], 16) % 99991
+    rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + arm_hash)
+    batch, loo_r2 = c5.propose_wave_v5(
+        evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
+    )
+    return (t, arm), batch, False, loo_r2
+
+
 def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
+    global _G_LIB_V5
+    import clean_v5 as c5
     import oracles_extra_v4 as oex
     import oracles_v4 as orc
     import run_phase22_multioracle_search as p22
@@ -268,43 +289,61 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
     all_targets = sorted({r["target"] for r in runs_spec})
 
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
-    p22._G_LIB = p3.load_or_build_zinc_features(Path(camp["zinc"]), shared_cache / "zinc10k_feats_v41.npz")
+    has_v50 = any(r["arm"].startswith("v50_") for r in runs_spec)
+    has_legacy = any(not r["arm"].startswith("v50_") for r in runs_spec)
+    if has_legacy:
+        p22._G_LIB = p3.load_or_build_zinc_features(Path(camp["zinc"]), shared_cache / "zinc10k_feats_v41.npz")
+    if has_v50:
+        _G_LIB_V5 = c5.load_or_build_clean_library(Path(camp["zinc"]), shared_cache / "zinc10k_clean_v5_fp1024.npz")
 
-    tasks = []
-    run_by_key = {}
+    tasks_legacy = []
+    keys_legacy = []
+    tasks_v50 = []
+    keys_v50 = []
     for r in runs_spec:
         st = _load_run_state(r, p22.ARM_SPECS)
         if any(w["wave"] == wave for w in st["wave_stats"]):
             continue
         rk = r["run_id"]
-        run_by_key[rk] = (r, st)
-        tasks.append((
-            r["target"], r["arm"], wave, bool(st.get("need_pkt_w1", False)),
-            st["evaluated"], st["seen"], st["seen_blind"],
-            float(st.get("pkt_shift_delta", 0.0)), int(r["seed"]),
-        ))
+        if r["arm"].startswith("v50_"):
+            keys_v50.append((rk, r))
+            tasks_v50.append((r["target"], r["arm"], wave, st["evaluated"], st["seen"], int(r["seed"]), None))
+        else:
+            keys_legacy.append((rk, r))
+            tasks_legacy.append((
+                r["target"], r["arm"], wave, bool(st.get("need_pkt_w1", False)),
+                st["evaluated"], st["seen"], st["seen_blind"],
+                float(st.get("pkt_shift_delta", 0.0)), int(r["seed"]),
+            ))
 
-    if not tasks:
+    if not tasks_legacy and not tasks_v50:
         print(f"[WAVE {wave:02d}] All runs already completed wave {wave}.", flush=True)
         return
 
-    # Note: _propose_v415 returns ((t, arm), batch, use_pkt, loo_r2), so pair by index (supports same (t, arm) across seeds!)
+    # Note: pair by index (supports same (t, arm) across seeds!)
     t_prop = time.monotonic()
     proposals_by_rid: dict[str, dict] = {}
-    with ProcessPoolExecutor(max_workers=min(args.workers, len(tasks))) as ex:
-        results = list(ex.map(p22._propose_v415, tasks))
-
-    for (rk, (r, _)), (_, batch, use_pkt, loo_r2) in zip(run_by_key.items(), results):
-        proposals_by_rid[rk] = {
-            "run_id": rk,
-            "run_dir": r["run_dir"],
-            "target": r["target"],
-            "arm": r["arm"],
-            "seed": int(r["seed"]),
-            "batch": batch,
-            "use_pkt": bool(use_pkt),
-            "loo_r2": loo_r2,
-        }
+    if tasks_legacy:
+        with ProcessPoolExecutor(max_workers=min(args.workers, len(tasks_legacy))) as ex:
+            results = list(ex.map(p22._propose_v415, tasks_legacy))
+        for (rk, r), (_, batch, use_pkt, loo_r2) in zip(keys_legacy, results):
+            proposals_by_rid[rk] = {
+                "run_id": rk, "run_dir": r["run_dir"], "target": r["target"],
+                "arm": r["arm"], "seed": int(r["seed"]),
+                "batch": batch, "use_pkt": bool(use_pkt), "loo_r2": loo_r2,
+            }
+    if tasks_v50:
+        if sys.platform == "darwin" or len(tasks_v50) == 1:
+            results_v50 = [_propose_v50_worker(tk) for tk in tasks_v50]
+        else:
+            with ProcessPoolExecutor(max_workers=min(args.workers, len(tasks_v50))) as ex:
+                results_v50 = list(ex.map(_propose_v50_worker, tasks_v50))
+        for (rk, r), (_, batch, use_pkt, loo_r2) in zip(keys_v50, results_v50):
+            proposals_by_rid[rk] = {
+                "run_id": rk, "run_dir": r["run_dir"], "target": r["target"],
+                "arm": r["arm"], "seed": int(r["seed"]),
+                "batch": batch, "use_pkt": False, "loo_r2": loo_r2,
+            }
     print(f"[WAVE {wave:02d} PROPOSE] Proposed {sum(len(v['batch']) for v in proposals_by_rid.values())} molecules across {len(proposals_by_rid)} runs in {time.monotonic() - t_prop:.1f}s", flush=True)
 
     # Deduplicate uncached tasks per model
@@ -872,6 +911,16 @@ def _parse_one_px(task: tuple) -> tuple[str, dict]:
             dst_cif = cdir / "model.cif"
             shutil.copy2(cif_src, dst_cif)
             d["struct_path"] = str(dst_cif)
+            try:
+                import chem_v4 as cv4
+                import oracles_extra_v4 as oex
+                norm_pdb = oex.normalize_complex_to_ab_pdb(dst_cif, cdir / "normalized.pdb")
+                geom = cv4.audit_complex_pdb(norm_pdb, item["smi"], pkt_pos, compute_strain=False)
+                d["geom_pb_pass"] = geom.get("geom_pb_pass")
+                d["n_pl_vdw_clashes"] = geom.get("n_pl_vdw_clashes")
+                d["max_bond_err_A"] = geom.get("max_bond_err_A")
+            except Exception:
+                pass
         (cdir / "result.json").write_text(json.dumps(d, indent=2))
         return cid, d
     except Exception as e:
@@ -982,6 +1031,7 @@ def _parse_one_chai(task: tuple) -> tuple[str, dict]:
 
 def stage_cpu_parse_update(args: argparse.Namespace) -> None:
     import chem_v4 as cv4
+    import clean_v5 as c5
     import oracles_extra_v4 as oex
     import oracles_v4 as orc
     import run_phase22_multioracle_search as p22
@@ -1063,32 +1113,56 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
 
         pkt_by_smi = {e["smi"]: e for e in st["evaluated"] if e.get("used_pkt", False)}
         deltas = []
+        is_v50 = arm.startswith("v50_")
         for smi in prop["batch"]:
             os_map: dict[str, float] = {}
             bz, pxd, of3d, chd = {}, {}, {}, {}
             if "boltz2" in orcs:
                 cid = bz_cache_id(t, smi, use_pkt, False, has_msa, bz_c["recycles"], bz_c["steps"], bz_c["seed"])
                 bz = _read_json(bz_cache / cid / "result.json")
-                if bz.get("status") == "ok":
-                    bz["fold_score"] = orc.compute_boltz_fold_score(bz, struct_gate=True, strict_ipsae_gate=True, ipsae_ramp=0.50)
-                os_map["boltz2"] = float(bz.get("fold_score", 0.0))
+                if is_v50:
+                    os_map["boltz2"] = c5.score_oracle_dict_v5("boltz2", bz)
+                else:
+                    if bz.get("status") == "ok":
+                        bz["fold_score"] = orc.compute_boltz_fold_score(bz, struct_gate=True, strict_ipsae_gate=True, ipsae_ramp=0.50)
+                    os_map["boltz2"] = float(bz.get("fold_score", 0.0))
             strict_3 = arm.startswith("v418_")
             if "protenix" in orcs:
                 _, cid = px_cache_ids(t, smi, px_c["model_name"], px_c["cycles"], px_c["steps"], px_c["seed"], has_msa)
-                pxd = _read_json(px_cache / cid / "result.json")
-                os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
+                px_rp = px_cache / cid / "result.json"
+                pxd = _read_json(px_rp)
+                if is_v50:
+                    if pxd.get("px_status") == "ok" and "geom_pb_pass" not in pxd and pxd.get("struct_path"):
+                        sp_p = Path(pxd["struct_path"])
+                        if sp_p.exists():
+                            try:
+                                norm_pdb = oex.normalize_complex_to_ab_pdb(sp_p, sp_p.parent / "normalized.pdb")
+                                geom = cv4.audit_complex_pdb(norm_pdb, smi, assets[t]["pocket_positions"], compute_strain=False)
+                                pxd["geom_pb_pass"] = geom.get("geom_pb_pass")
+                                px_rp.write_text(json.dumps(pxd, indent=2))
+                            except Exception:
+                                pass
+                    os_map["protenix"] = c5.score_oracle_dict_v5("protenix", pxd)
+                else:
+                    os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
             if "openfold3" in orcs:
                 cid = of3_cache_id(t, smi, of3_c["recycles"], of3_c["steps"], of3_c["seed"], has_msa)
                 of3d = _read_json(of3_cache / cid / "result.json")
-                if of3d.get("of3_status") == "ok":
-                    of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3)
-                os_map["openfold3"] = float(of3d.get("fold_score", 0.0))
+                if is_v50:
+                    os_map["openfold3"] = c5.score_oracle_dict_v5("openfold3", of3d)
+                else:
+                    if of3d.get("of3_status") == "ok":
+                        of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3)
+                    os_map["openfold3"] = float(of3d.get("fold_score", 0.0))
             if "chai1" in orcs:
                 cid = chai_cache_id(t, smi, ch_c["recycles"], ch_c["steps"], ch_c["seed"], has_ch_msa)
                 chd = _read_json(chai_cache / cid / "result.json")
-                if chd.get("chai_status") == "ok":
-                    chd["fold_score"] = oex.compute_chai1_fold_score(chd)
-                os_map["chai1"] = float(chd.get("fold_score", 0.0))
+                if is_v50:
+                    os_map["chai1"] = c5.score_oracle_dict_v5("chai1", chd)
+                else:
+                    if chd.get("chai_status") == "ok":
+                        chd["fold_score"] = oex.compute_chai1_fold_score(chd)
+                    os_map["chai1"] = float(chd.get("fold_score", 0.0))
 
             mean_strain = None
             if arm.startswith(("v416_", "v417_", "v418_")):
@@ -1110,8 +1184,14 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 if strains:
                     mean_strain = round(statistics.mean(strains), 2)
 
-            fs = p22.fuse_multioracle_score(arm, os_map, clash_both=False, mean_strain_kcal=mean_strain)
-            tot, mc, prof = orc.compute_total_objective(fs, smi)
+            if is_v50:
+                fs = c5.fuse_consensus_v5(os_map, orcs)
+                prof = cv4.medchem_profile(smi)
+                mc = 1.0
+                tot = fs
+            else:
+                fs = p22.fuse_multioracle_score(arm, os_map, clash_both=False, mean_strain_kcal=mean_strain)
+                tot, mc, prof = orc.compute_total_objective(fs, smi)
             entry = {
                 "wave": wave, "used_pkt": use_pkt, "smi": smi,
                 "oracle_scores": os_map,
@@ -1138,14 +1218,14 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 if smi in pkt_by_smi:
                     deltas.append(float(pkt_by_smi[smi]["fold_score"]) - fs)
 
-        if wave == 0 and "boltz2" in orcs:
+        if wave == 0 and "boltz2" in orcs and not is_v50:
             w0_hits = sum(
                 1 for e in st["evaluated"]
                 if e["wave"] == 0 and (e.get("in_pocket_atom_frac") or 0.0) >= 0.50 and (e.get("pocket_ipsae") or 0.0) >= 0.10
             )
             st["need_pkt_w1"] = (w0_hits < 3)
             print(f"  [ADAPTIVE ENTRY {rk}] w0_blind_hits={w0_hits}/12 -> need_pkt_w1={st['need_pkt_w1']}", flush=True)
-        if deltas and wave == 2 and st.get("need_pkt_w1", False):
+        if deltas and wave == 2 and st.get("need_pkt_w1", False) and not is_v50:
             st["pkt_shift_delta"] = round(max(0.0, statistics.mean(deltas)), 4)
 
         blind_only = [e for e in st["evaluated"] if not e.get("used_pkt", False)]

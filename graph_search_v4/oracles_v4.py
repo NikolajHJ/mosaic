@@ -165,14 +165,14 @@ def compute_ipsae_from_pae(
     n_prot: int,
     pocket_positions: list[int] | None = None,
     pae_cut: float = 10.0,
-) -> tuple[float, float]:
-    """Return (global_ipsae, pocket_restricted_ipsae) using Dunbrack d0 formula."""
+) -> tuple[float, float, float]:
+    """Return (global_ipsae, pocket_restricted_ipsae, soft_pocket_ipsae) using Dunbrack d0 formula."""
     data = np.load(pae_npz)
     pae = data["pae"] if "pae" in data else data[list(data.keys())[0]]
     if pae.ndim == 3:
         pae = pae[0]
     if pae.shape[0] <= n_prot:
-        return 0.0, 0.0
+        return 0.0, 0.0, 0.0
 
     def _dir(mat: np.ndarray) -> float:
         best = 0.0
