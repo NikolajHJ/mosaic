@@ -86,7 +86,8 @@ def backprop_l63_to_layers(
     msa_path: str | None,
     g_v63_list: Sequence[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor | None]],
     target_layers: Sequence[int] = (21, 42),
-    rec: int = 3,
+    rec: int = 0,
+    with_pocket: bool = False,
 ) -> tuple[dict[str, dict[int, tuple[torch.Tensor, torch.Tensor, torch.Tensor]]], dict[str, Any]]:
     """Backprop exact L63 pooled cotangent vectors through Boltz-2's Pairformer to `target_layers`.
 
@@ -101,7 +102,9 @@ def backprop_l63_to_layers(
         Pairformer layer indices in `0..62` whose exact pooled gradients should be returned.
         Use `-1` to request the pre-Pairformer input right before `layers[0]` ("L0_in").
     rec : int
-        Recycling steps matching `wide_trunks` (`rec=3`).
+        Recycling steps matching `wide_trunks` (`rec=0`).
+    with_pocket : bool
+        Match `trunk_mode == "pocket"` pocket-constraint conditioning when True.
 
     Returns
     -------
@@ -125,17 +128,24 @@ def backprop_l63_to_layers(
         yd.mkdir(parents=True, exist_ok=True)
         id2s: dict[str, str] = {}
         yaml_paths: list[Path] = []
+        cstr = ", ".join(f"[A, {p}]" for p in ppos)
         for s in smis_list:
             h = hashlib.md5(s.encode()).hexdigest()[:12]
             rid = f"bp_{h}"
             id2s[rid] = s
             yp = yd / f"{rid}.yaml"
             msa_line = f"      msa: {msa_path}\n" if msa_path else "      msa: empty\n"
-            yp.write_text(
+            y_txt = (
                 f"version: 1\nsequences:\n  - protein:\n      id: A\n      sequence: {seq}\n"
                 f"{msa_line}"
                 f"  - ligand:\n      id: B\n      smiles: '{s}'\n"
             )
+            if with_pocket:
+                y_txt += (
+                    "constraints:\n  - pocket:\n      binder: B\n"
+                    f"      contacts: [{cstr}]\n      max_distance: 6.0\n      force: false\n"
+                )
+            yp.write_text(y_txt)
             yaml_paths.append(yp)
 
         proc_dir = worker._preprocess_yamls(

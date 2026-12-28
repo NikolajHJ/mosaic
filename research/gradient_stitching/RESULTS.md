@@ -50,12 +50,24 @@ Folder: `results/results_m2lab_m2_21er_r8_pre300/`
 | `M2_2hRev_MRCCA_ms_small_preOnly` | **0.870** (0.737 / -1.49) | **0.761** | **0.830** | **0.510** | **0.743** | 1.25 A | 100% | -10.35 / 0.710 |
 | `M2_2hRev_MRCCA_1s_small_preOnly` | 0.867 (0.633 / -1.11) | 0.741 | 0.778 | 0.433 | 0.705 | **0.95 A** | 100% | -9.83 / **0.888** |
 
-### 3. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 4. `21ER` Exact Pairformer Backprop `1s` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, `SplitMRCCA` `--hop2-cap 512`)
+Folder: `results/m2_21er_pf_bp_1s_r17/`
+
+| Arm | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`) | **0.853** (0.775 / -1.74) | **0.765** | **0.885** | 0.627 | **0.782** | **0.85 A** | **0.978** | 100% | 23.9 |
+| `M2_bpL21_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.849 (0.738 / -1.47) | 0.634 | 0.779 | **0.633** | 0.723 | 1.72 A | 0.944 | 100% | **20.0** |
+| `M2_bpL63_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.796 (0.687 / -1.22) | 0.591 | 0.854 | 0.489 | 0.683 | 1.63 A | 0.955 | 100% | 20.5 |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.774 (0.656 / -1.38) | 0.459 | 0.585 | 0.365 | 0.546 | 1.23 A | 0.967 | 80% | 43.7 |
+| `M2_bpL21_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.793 (0.719 / -1.01) | 0.546 | 0.539 | 0.482 | 0.590 | 1.24 A | 0.922 | 100% | 31.0 |
+| `M2_bpL63_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.745 (0.613 / -1.03) | 0.570 | 0.674 | 0.517 | 0.626 | 0.76 A | 1.000 | 100% | 26.8 |
+
+### 5. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
 
-## In-Flight Confirmation Suite
-- `21ER` `R=17` (`1,498` anchors): HPC `31158542` (`MRCCA 1s/ms`) and `mypc` (`SplitMRCCA ms` vs `RawDual ms` vs `Base_GP_Full`).
-- `21ER` multi-seed (`s=1`, `s=2`): HPC `31159017`, `31159019` (`Base_GP_Full` vs `SplitMRCCA ms` vs `RawDual ms`).
-- Cross-protein `1,000`-anchor banks & M2 runs (`9O0Z` anchors complete; `9THT` & `36EN` anchors finishing on DSE -> `Base_GP_Full` vs `SplitMRCCA ms` vs `RawDual ms`, followed by `mypc` 5-oracle unseen-3D audits).
+## In-Flight Overnight Confirmation Suite (2026-12-28 / 2026-12-29)
+- `21ER` `R=17` (`1,498` anchors): HPC `31159218` (`bpL21`/`bpML3` `SplitMRCCA ms`), `31159220` (`2hRev SplitMRCCA ms` vs `raw2h RawDual ms` vs `Base_GP_Full`), `31159522` (`RawDual 1s` direct + backprop), and `mypc` (`2hRev` vs `bpML3` full-rank `--hop2-cap 0` `SplitMRCCA 1s`).
+- `36EN`, `9O0Z`, `9THT` `1,500`-anchor banks ALL COMPLETED on DSE (`60/60` chunks each); `36EN` 7-arm `R=17` factorial (`1,500` anchors, `s=0`) running across all 6 DSE GPUs now.
+- Extra background `1,500`-anchor mining (`2P15`, `3ZME`, `4ZZN`) queued on HPC `gpua100` (`31159619`–`31159621`).

@@ -393,6 +393,7 @@ def fit_unified_hop2(
     hop2_kind: str,
     x_space_for_mrcca: Optional[GenerativeSpace] = None,
     seed: int = 7,
+    full_rank_g: bool = False,
 ) -> UnifiedHop2Map:
     """Fit Hop 2 bridge (`Ridge`, `LOO`, or `MRCCA`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
     t0 = time.time()
@@ -513,7 +514,7 @@ def fit_unified_hop2(
             conf_dims = block_dims[:3]
             aff_dims = block_dims[3:]
 
-            cap_conf = min(384, max(8, n - 2))
+            cap_conf = max(8, n - 2) if full_rank_g else min(384, max(8, n - 2))
             cap_aff = min(256, max(8, n - 2))  # 256 raw dims total -> zero PCA truncation!
 
             G_conf_sp = GenerativeSpace(
@@ -714,7 +715,7 @@ class M2BoltzEngine:
         todo = [s for s in smis if s not in self.trunk_cache]
         if not todo:
             return
-        tmp_dir = Path(tempfile.mkdtemp(prefix="m2_trk_", dir="/tmp"))
+        tmp_dir = Path(tempfile.mkdtemp(prefix="m2_trk_"))
         hooks = []
         use_pkt = (self.trunk_mode == "pocket")
         try:
@@ -782,7 +783,7 @@ class M2BoltzEngine:
         todo = [s for s in smis if s not in self.fold_cache or s not in self.post_cache]
         if todo:
             seed_everything(int(seed), workers=False)
-            tmp_dir = Path(tempfile.mkdtemp(prefix="m2_fld_", dir="/tmp"))
+            tmp_dir = Path(tempfile.mkdtemp(prefix="m2_fld_"))
             hooks = []
             try:
                 proc_dir, od, manifest, cid2s = self._build_dm(todo, tmp_dir, with_affinity=True, with_pocket=False, max_msa_seqs=8192)
@@ -1469,11 +1470,23 @@ def main() -> None:
     need_bp = any(c.get("topo") in ("bpL63", "bpL21", "bpML3") for c in parsed_arms.values())
     X_sp_L63: Optional[GenerativeSpace] = None
     l63_view_dims: list[int] = []
+    l63_raw_means: Optional[list[torch.Tensor]] = None
+    l63_raw_scales: Optional[list[float]] = None
     W_b2v_layers: dict[int, torch.Tensor] = {}
+
+    def views_to_raw_l63(vs: list[torch.Tensor]) -> torch.Tensor:
+        assert l63_raw_means is not None and l63_raw_scales is not None
+        return torch.cat([(v.float() - mu) / sc for v, mu, sc in zip(vs, l63_raw_means, l63_raw_scales)], dim=1)
+
     if need_bp:
         t_bp = time.time()
         v_trk_L63 = extract_ml3_views(trunks, pos_trk, [63])
         l63_view_dims = [int(v.shape[1]) for v in v_trk_L63]
+        l63_raw_means = [v.float().mean(0, keepdim=True) for v in v_trk_L63]
+        l63_raw_scales = [
+            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+            for v, mu in zip(v_trk_L63, l63_raw_means)
+        ]
         X_sp_L63 = GenerativeSpace(
             v_trk_L63, cap=min(req_cap, n_pos_trk - 1), view_scale_mode="per_block",
             compute_fresh=False, compute_even=True, device=torch.device("cpu"),
@@ -1547,7 +1560,7 @@ def main() -> None:
     cold_smis_set = set(cold_smis)
 
     # Precompute aligned tensors for loaded pre-anchors (excluding any cold seeds, asserting exact SMILES parity!)
-    pre_A256, pre_Afull, pre_AL63, pre_B, pre_Uraw, pre_Gviews, pre_scores = None, None, None, None, None, None, None
+    pre_A256, pre_Afull, pre_AL63, pre_UL63_raw, pre_B, pre_Uraw, pre_Gviews, pre_scores = None, None, None, None, None, None, None, None
     pre_chunk_ids: list[int] = []
     if pre_bank is not None:
         pre_chunk_ids = list(pre_bank.get("chunk_ids", []))
@@ -1576,6 +1589,7 @@ def main() -> None:
         if need_bp and X_sp_L63 is not None:
             v_pre_L63 = extract_ml3_views(trunks, p_tpos, [63])
             pre_AL63 = X_sp_L63.transform(v_pre_L63, apply_fresh=False)
+            pre_UL63_raw = views_to_raw_l63(v_pre_L63)
         idx_t = torch.tensor(keep_i, dtype=torch.long)
         pre_Gviews = [
             pre_bank["z_conf_pl"][idx_t].reshape(len(p_tpos), -1).float(),
@@ -1663,7 +1677,7 @@ def main() -> None:
             elif topo == "raw2h":
                 X_parts.append(pre_Uraw)
             elif topo in ("bpL63", "bpL21", "bpML3"):
-                X_parts.append(pre_AL63)
+                X_parts.append(pre_UL63_raw if hop2_kind == "RawDual" else pre_AL63)
             elif topo == "hybMR":
                 d_a, d_b = pre_A256.shape[1], pre_B.shape[1]
                 X_parts.append(torch.cat([pre_A256 / math.sqrt(float(d_a)), (pre_B / math.sqrt(float(d_b))) * 0.65], dim=1))
@@ -1695,8 +1709,8 @@ def main() -> None:
                 vs_on = views_for_smis(f_s, engine.trunk_cache)
                 X_parts.append(views_to_raw_u(vs_on))
             elif topo in ("bpL63", "bpL21", "bpML3"):
-                A_on = X_sp_L63.transform(views_for_smis(f_s, engine.trunk_cache, layers=[63], include_c_mean=True), apply_fresh=False)
-                X_parts.append(A_on)
+                vs_l63 = views_for_smis(f_s, engine.trunk_cache, layers=[63], include_c_mean=True)
+                X_parts.append(views_to_raw_l63(vs_l63) if hop2_kind == "RawDual" else X_sp_L63.transform(vs_l63, apply_fresh=False))
             else:
                 # Fix C1: ALWAYS use apply_fresh=False (matches pre_A256 and MultiRidgeCCA internal CV; zero MP tail blowup!)
                 A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
@@ -1718,10 +1732,13 @@ def main() -> None:
         G_fit = [torch.cat(G_parts_list[k], dim=0) for k in range(5)]
         x_sp_hint = (
             Y_space if topo == "1hMR"
-            else (X_sp_L63 if topo in ("bpL63", "bpL21", "bpML3")
+            else (X_sp_L63 if (topo in ("bpL63", "bpL21", "bpML3") and hop2_kind != "RawDual")
                   else (X_sp_256 if topo in ("2hRev", "2hMR") else None))
         )
-        h2_map = fit_unified_hop2(X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint, seed=7 + args.seed)
+        h2_map = fit_unified_hop2(
+            X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint,
+            seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
+        )
         x_std_rms = max(float((X_fit.float() - X_fit.float().mean(0, keepdim=True)).pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
 
         with torch.no_grad():
@@ -1739,7 +1756,7 @@ def main() -> None:
             pre_only_cache[(topo, hop2_kind)] = (h2_map, rho_oof, meta)
         return h2_map, rho_oof, meta
 
-    def x_features_for_smis(smis: list[str], topo: str) -> tuple[list[int], torch.Tensor]:
+    def x_features_for_smis(smis: list[str], topo: str, hop2_kind: str = "") -> tuple[list[int], torch.Tensor]:
         if topo == "1hMR":
             Z_c, ok_z = coati_encode(enc, tok, embed_fn, smis, device="cpu")
             return ok_z, Y_space.transform([Z_c], apply_fresh=False)
@@ -1747,8 +1764,10 @@ def main() -> None:
             vs_c = views_for_smis(smis, engine.trunk_cache)
             return list(range(len(smis))), views_to_raw_u(vs_c)
         if topo in ("bpL63", "bpL21", "bpML3"):
-            A_c = X_sp_L63.transform(views_for_smis(smis, engine.trunk_cache, layers=[63], include_c_mean=True), apply_fresh=False)
-            return list(range(len(smis))), A_c
+            vs_l63 = views_for_smis(smis, engine.trunk_cache, layers=[63], include_c_mean=True)
+            if hop2_kind == "RawDual":
+                return list(range(len(smis))), views_to_raw_l63(vs_l63)
+            return list(range(len(smis))), X_sp_L63.transform(vs_l63, apply_fresh=False)
         if topo == "hybMR":
             Z_c, ok_z = coati_encode(enc, tok, embed_fn, smis, device="cpu")
             s_ok = [smis[i] for i in ok_z]
@@ -1759,8 +1778,18 @@ def main() -> None:
         A_c = X_sp_256.transform(views_for_smis(smis, engine.trunk_cache), apply_fresh=False)
         return list(range(len(smis))), A_c
 
-    def a63_cotangent_to_raw_views(g_a63: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
-        """Exact adjoint of X_sp_L63.transform(v_63, apply_fresh=False): g_u = g_A @ axes.T, g_v_k = g_u_k / size[k]."""
+    def a63_cotangent_to_raw_views(g_a63: torch.Tensor, raw_mode: bool = False) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
+        """Exact adjoint of L63 Hop 2 input transform (either zero-PCA raw block-scaled or X_sp_L63)."""
+        if raw_mode:
+            assert l63_raw_scales is not None
+            g_u = g_a63.double().reshape(-1)
+            parts = []
+            off = 0
+            for dim_k, sc_k in zip(l63_view_dims, l63_raw_scales):
+                parts.append((g_u[off : off + dim_k] / float(sc_k)).float())
+                off += dim_k
+            g_cm = parts[3] if len(parts) > 3 else None
+            return parts[0], parts[1], parts[2], g_cm
         assert X_sp_L63 is not None
         g_u = (g_a63.double().reshape(1, -1) @ X_sp_L63.axes.double().T).reshape(-1)
         parts = []
@@ -1772,10 +1801,10 @@ def main() -> None:
         return parts[0], parts[1], parts[2], g_cm
 
     def bp_pullback_from_g63(
-        g_a63_mat: torch.Tensor, anc_smis_local: list[str], topo: str
+        g_a63_mat: torch.Tensor, anc_smis_local: list[str], topo: str, raw_mode: bool = False
     ) -> tuple[torch.Tensor, dict[str, Any]]:
-        """Pull L63 cotangent matrix [K, k63] into raw COATI dZ [K, 256] via bpL63 / bpL21 / bpML3."""
-        g_v63_list = [a63_cotangent_to_raw_views(g_a63_mat[i]) for i in range(len(anc_smis_local))]
+        """Pull L63 cotangent matrix [K, d63] into raw COATI dZ [K, 256] via bpL63 / bpL21 / bpML3."""
+        g_v63_list = [a63_cotangent_to_raw_views(g_a63_mat[i], raw_mode=raw_mode) for i in range(len(anc_smis_local))]
         diag_bp: dict[str, Any] = {}
         if topo == "bpL63":
             dZ_list = []
@@ -1790,7 +1819,8 @@ def main() -> None:
         t_layers = (21,) if topo == "bpL21" else (21, 42)
         grads_by_smi, diag_bp = backprop_l63_to_layers(
             engine.worker, anc_smis_local, seq=seq, ppos=ppos, msa_path=msa_path,
-            g_v63_list=g_v63_list, target_layers=t_layers, rec=3,
+            g_v63_list=g_v63_list, target_layers=t_layers, rec=0,
+            with_pocket=(trunk_mode == "pocket"),
         )
         dZ_list = []
         cos_21_63, cos_42_63, cos_21_42 = [], [], []
@@ -1924,7 +1954,7 @@ def main() -> None:
                 if "oof_cnll" in h2_meta:
                     extra_rd["h2_cnll"] = h2_meta["oof_cnll"]
 
-                ok_anc_idx, X_anc = x_features_for_smis(anc_smis, topo=topo)
+                ok_anc_idx, X_anc = x_features_for_smis(anc_smis, topo=topo, hop2_kind=hop2_kind)
                 anc_smis_u = [anc_smis[i] for i in ok_anc_idx]
                 Z_anc_u = Z_anc[ok_anc_idx]
 
@@ -1932,7 +1962,7 @@ def main() -> None:
                     G_grads = engine.compute_m2_head_gradients_cat(anc_smis_u, obj_name=args.objective, c_aff=c_aff)
                     if topo in ("bpL63", "bpL21", "bpML3"):
                         g_a63_mat = torch.stack([h2_map.pullback_cat(G_grads[gi]) for gi in range(G_grads.shape[0])], dim=0)
-                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo)
+                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo, raw_mode=(hop2_kind == "RawDual"))
                         extra_rd.update(diag_bp)
                     else:
                         dZ_list = []
@@ -1977,7 +2007,7 @@ def main() -> None:
                     Z_anc_r = Z_anc_u.repeat(n_rep, 1)
                     if topo in ("bpL63", "bpL21", "bpML3"):
                         dA63 = X_opt.double() - X_anc_r.double()
-                        dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo)
+                        dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo, raw_mode=(hop2_kind == "RawDual"))
                         extra_rd.update(diag_bp)
                     elif topo == "2hMR":
                         dZ_use = lift_a256_delta_to_mrcca_dz(X_opt, X_anc_r)
@@ -2014,7 +2044,7 @@ def main() -> None:
                     cands = cands_raw
                 if not cands:
                     continue
-                ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo)
+                ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo, hop2_kind=hop2_kind)
                 c_ok = [cands[i] for i in ok_c]
                 with torch.no_grad():
                     zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_map.predict_blocks(X_c)
@@ -2058,6 +2088,16 @@ def main() -> None:
             round_logs.append(rlog)
             if args.rounds >= 14 and rd == 8:
                 panel_out[f"{arm_name}_atR8"] = [dict(r) for r in top5_now]
+                rows_mid = []
+                for k_m, v_m in panel_out.items():
+                    for rank_i, r_m in enumerate(v_m, 1):
+                        row_p = dict(r_m)
+                        row_p["target"] = args.target
+                        row_p["arm"] = k_m
+                        row_p["role"] = k_m
+                        row_p["name"] = f"{args.target}_{k_m}_top{rank_i}"
+                        rows_mid.append(row_p)
+                (out_dir / f"m2lab_panel_{args.tag}.json").write_text(json.dumps(rows_mid, indent=2))
             print(
                 f"  [{arm_name} R{rd}] rd_ip={rlog['rd_mean_pkt_ipsae']:.3f} rd_ap={rlog['rd_mean_affp']:.3f} "
                 f"rd_av={rlog['rd_mean_affv']:.2f} 3D={rlog['rd_3d_pass']:.0%} | "
