@@ -1,0 +1,80 @@
+{
+  "campaign": "phase28_v417_multiseed_scaling",
+  "arm": "v417_mult3_strain",
+  "cofolds_per_mol": 3,
+  "budgets": ["N108", "N216"],
+  "runs": [
+    {
+      "target": "36en",
+      "seed": 0,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase24_36en_v417_mult3_strain/phase22_v415_final.json",
+        "N216": "phase28_scale_36en_v417_s0_N216.json"
+      }
+    },
+    {
+      "target": "36en",
+      "seed": 1,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase26_36en_v417_s1/phase22_v415_final.json",
+        "N216": "phase28_scale_36en_v417_s1_N216.json"
+      }
+    },
+    {
+      "target": "9o0z",
+      "seed": 0,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase24_9o0z_v417_mult3_strain/phase22_v415_final.json",
+        "N216": "phase28_scale_9o0z_v417_s0_N216.json"
+      }
+    },
+    {
+      "target": "9o0z",
+      "seed": 1,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase26_9o0z_v417_s1/phase22_v415_final.json",
+        "N216": "phase28_scale_9o0z_v417_s1_N216.json"
+      }
+    },
+    {
+      "target": "21er",
+      "seed": 0,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase24_21er_v417_mult3_strain/phase22_v415_final.json",
+        "N216": "phase28_scale_21er_v417_s0_N216.json"
+      }
+    },
+    {
+      "target": "21er",
+      "seed": 1,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase26_21er_v417_s1/phase22_v415_final.json",
+        "N216": "phase28_scale_21er_v417_s1_N216.json"
+      }
+    },
+    {
+      "target": "9tht",
+      "seed": 0,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase24_9tht_v417_mult3_strain/phase22_v415_final.json",
+        "N216": "phase28_scale_9tht_v417_s0_N216.json"
+      }
+    },
+    {
+      "target": "9tht",
+      "seed": 1,
+      "arm": "v417_mult3_strain",
+      "files": {
+        "N108": "phase26_9tht_v417_s1/phase22_v415_final.json",
+        "N216": "phase28_scale_9tht_v417_s1_N216.json"
+      }
+    }
+  ]
+}

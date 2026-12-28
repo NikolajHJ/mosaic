@@ -545,7 +545,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `9tht` | `v4.15 3-AF3 (BZ+PX+OF3)` | 0.265 (0.181) | 0.319 | 0.141 | 0.441 | 1.00 / 23.1 | -5.88 / 0.474 | 11.99Å / 5.38Å | 0.66 / 3.34 |
 | `9tht` | `v4.15 ZERO-Boltz (OF3+PX)` | 0.176 (0.547) | 0.418 | 0.173 | 0.589 | 1.00 / 9.2 | -5.14 / 0.737 | 23.35Å / 0.54Å | 0.87 / 3.34 |
 | `9tht` | `v4.16 sym3-AF3+strain` | 0.182 (0.184) | 0.177 | 0.071 | 0.169 | 1.00 / 12.3 | -6.19 / 0.689 | 11.30Å / 6.73Å | 0.80 / 2.64 |
-| `9tht` | `v4.17 mult3-AF3+strain` | 0.367 (0.436) | 0.349 | 0.265 | – | 0.50 / 34.9 | -5.53 / 0.576 | 3.56Å / 3.36Å | 0.74 / 3.21 |
+| `9tht` | `v4.17 mult3-AF3+strain` | 0.367 (0.436) | 0.349 | 0.265 | 0.473 | 0.50 / 34.9 | -5.53 / 0.576 | 3.56Å / 3.36Å | 0.74 / 3.21 |
 | `4zzn` | `crystal` | 0.712 (0.698) | 0.679 | 0.609 | 0.661 | 1.00 / 12.0 | -7.36 / 0.952 | 0.51Å / 0.78Å | 0.76 / 2.39 |
 | `4zzn` | `v4.14 2-AF3 (BZ+PX)` | 0.678 (0.564) | 0.575 | 0.366 | 0.597 | 1.00 / 8.0 | -6.40 / 0.833 | – / – | 0.71 / 2.64 |
 | `4zzn` | `v4.15 3-AF3 (BZ+PX+OF3)` | 0.613 (0.548) | 0.532 | 0.398 | 0.585 | 1.00 / 20.8 | -6.04 / 0.844 | 1.86Å / 2.04Å | 0.68 / 3.15 |
@@ -560,9 +560,9 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | **`v4.15 3-AF3 (BZ+PX+OF3)`** (4/4) | 0.536 (0.393) | 0.420 | 0.374 | 0.490 | 1.00 / 23.0 | -7.96 / 0.714 | 0.74 / 2.76 |
 | **`v4.15 ZERO-Boltz-2 (OF3+PX)`** *(unseen BZ!)* (4/4) | 0.483 (0.314) | 0.533 | 0.354 | 0.600 | 0.96 / 14.7 | -7.34 / 0.750 | 0.76 / 2.97 |
 | **`v4.16 sym3-AF3+strain`** (4/4) | 0.478 (0.351) | 0.368 | 0.301 | 0.528 | 1.00 / 18.5 | -6.19 / 0.596 | 0.79 / 3.10 |
-| **`v4.17 mult3-AF3+strain`** (4/4) | 0.540 (0.436) | 0.417 | 0.447 | 0.647 (3/4) | 0.88 / 23.6 | -8.32 / 0.661 | 0.76 / 3.18 |
+| **`v4.17 mult3-AF3+strain`** (4/4) | 0.540 (0.436) | 0.417 | 0.447 | 0.604 | 0.88 / 23.6 | -8.32 / 0.661 | 0.76 / 3.18 |
 
-*Honesty note on `Chai-1` (`Table 22 / 22B`):* `v4.17` `Chai-1 = 0.647 (3/4)` covers `36EN`, `9O0Z`, and `21ER` (matching 3-target means: `crystal 0.672`, `2-AF3 0.581`, `v4.15 3-AF3 0.506`, `OF3+PX 0.603`, `v4.16 0.647`; `9THT` `v4.17` will be batched into our next high-util Chai-1 run). On cryptic `36EN`, blind `Chai-1` defaults to the KRas GDP site (`inP = 0.09` even on the crystal; `inP = 0.0` on `v4.16`, `OF3+PX`, and `v4.17`, whereas `v4.15 3-AF3 rk1` and `Phase 20C N=324/432` reached `inP = 0.98–1.00` inside Switch-II). On `9THT`, strictly unseen `Chai-1` (`0.589`, `inP = 0.96`, `0.26–0.97 Å` to `OF3`/`PX` on `3/3` elites) independently confirmed `ZERO-Boltz-2 (OF3+PX)` inside the true pocket despite `Boltz-2` placing all 3 elites `23.3 Å` away.
+*Honesty note on `Chai-1` (`Table 22 / 22B`):* All `4/4` post-cutoff `S0` targets (`36EN`, `9O0Z`, `21ER`, `9THT`) are now complete under strictly unseen `Chai-1` (`v4.17` `0.604` vs `2-AF3` `0.526` vs `crystal` `0.696`). On cryptic `36EN`, blind `Chai-1` defaults to the KRas GDP site (`inP = 0.09` even on the crystal; `inP = 0.0` on `v4.16`, `OF3+PX`, and `v4.17` at `1×`, whereas `v4.15 3-AF3 rk1`, `Phase 20C N=324/432`, and `Phase 28A 36EN S1 N216 rk2` reached `inP = 0.98–1.00` inside Switch-II). On `9THT`, strictly unseen `Chai-1` (`0.589`, `inP = 0.96`, `0.26–0.97 Å` to `OF3`/`PX` on `3/3` elites) independently confirmed `ZERO-Boltz-2 (OF3+PX)` inside the true pocket despite `Boltz-2` placing all 3 elites `23.3 Å` away.
 
 ## Table 23: Cross-Oracle Agreement Across `n = 247` Unique 4-Way AF3 + GNINA Complexes (7 Superfamilies)
 
@@ -600,7 +600,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `36en` | S0 | 0.235 (0.167) | 0.301 | 0.538 | 0.421 | 1.00 / 20.3 | -10.09 / 0.689 | `3.94 Å` | 0.451 / 0.128 / 0.356 |
 | `9o0z` | S0 | 0.697 (0.497) | 0.347 | 0.343 | 0.646 | 1.00 / 20.6 | -8.55 / 0.668 | `1.18 Å` | 0.452 / 0.311 / 0.620 |
 | `21er` | S0 | 0.860 (0.641) | 0.672 | 0.643 | 0.875 | 1.00 / 18.8 | -9.12 / 0.712 | `1.35 Å` | 0.810 / 0.532 / 0.767 |
-| `9tht` | S0 | 0.367 (0.436) | 0.349 | 0.265 | – | 0.50 / 34.9 | -5.53 / 0.576 | `2.25 Å` | 0.566 / 0.230 / 0.359 |
+| `9tht` | S0 | 0.367 (0.436) | 0.349 | 0.265 | 0.473 | 0.50 / 34.9 | -5.53 / 0.576 | `2.25 Å` | 0.566 / 0.230 / 0.359 |
 | `36en` | S1 | 0.608 (0.222) | 0.567 | 0.621 | 0.376 | 0.83 / 26.7 | -8.73 / 0.636 | `1.92 Å` | 0.488 / 0.416 / 0.246 |
 | `9o0z` | S1 | 0.658 (0.670) | 0.422 | 0.504 | 0.640 | 1.00 / 13.0 | -8.66 / 0.862 | `0.88 Å` | 0.683 / 0.396 / 0.660 |
 | `21er` | S1 | 0.801 (0.643) | 0.711 | 0.697 | 0.747 | 1.00 / 9.9 | -9.50 / 0.915 | `0.53 Å` | 0.773 / 0.749 / 0.807 |
@@ -619,9 +619,9 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `Graph-GA` (`216` folds) | 0.488 | 0.403 | 0.382 | 0.269 | 0.421 | 0.95 | 27.8 | -7.27 | 0.579 | `6.66 Å` | `6.78 Å` | `6.60 Å` |
 | `v410_1gp_dual` (`216` folds) | 0.623 | 0.524 | 0.456 | 0.383 | 0.524 | 0.87 | 24.5 | -7.63 | 0.676 | `5.37 Å` | `6.08 Å` | `5.89 Å` |
 | `MedChem-BRICS` (`2-AF3`, `216` folds) | 0.573 | 0.477 | 0.456 | 0.394 | 0.546 | 0.91 | 19.6 | -8.32 | 0.672 | `5.40 Å` | `5.32 Å` | `5.93 Å` |
-| **`v4.17` (`3-AF3+strain`, `324` folds)** | 0.555 | 0.444 | 0.447 | 0.415 | 0.580 (12/13) | 0.94 | 20.3 | -7.83 | 0.694 | `2.41 Å` | `3.54 Å` | `4.97 Å` (12/13) |
+| **`v4.17` (`3-AF3+strain`, `324` folds)** | 0.555 | 0.444 | 0.447 | 0.415 | 0.572 | 0.94 | 20.3 | -7.83 | 0.694 | `2.41 Å` | `3.54 Å` | `4.74 Å` |
 
-*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 162 / 324 / 486` = `324 / 648 / 972` folds) is scheduled in Phase 28B. (2) **Exact matched-pair `Chai-1`** (`n = 12/13` excl. pending `9THT S0` backfill; `n = 9/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.580 vs 0.447` (`+0.133, 11/12, p = 0.0049`; calibrated `0.635 vs 0.462, 9/9, p = 0.0039`), vs `Graph-GA` `0.580 vs 0.442` (`+0.138, 11/12, p = 0.0093`; calibrated `0.635 vs 0.508, 8/9, p = 0.0391`), vs `2-AF3 MedChem-BRICS` `0.580 vs 0.562` (`+0.018, 7/12, p = 0.52`; calibrated `0.635 vs 0.650, 4/9, p = 0.73`, calibrated `BZ↔Chai 1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).
+*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 168 / 216 / 324` = `336 / 432 / 648` folds) runs in Phase 28B/28D. (2) **Complete `13/13` exact paired `Chai-1` Wilcoxon** (including backfilled `9THT S0`; `n = 10/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.572 vs 0.435` (`+0.137, 12/13, p = 0.0024`; calibrated `0.619 vs 0.445, 10/10, p = 0.0020`), vs `Graph-GA` `0.572 vs 0.421` (`+0.151, 12/13, p = 0.0046`; calibrated `0.619 vs 0.474, 9/10, p = 0.0195`), vs `2-AF3 MedChem-BRICS` `0.572 vs 0.546` (`+0.025, 8/13, p = 0.3396`; calibrated `0.619 vs 0.621, 5/10, p = 1.0000`, while tightening calibrated `BZ↔Chai` RMSD `2.77 -> 1.62 Å` and `BZ↔OF3` `5.40 -> 2.41 Å`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).
 
 ## Table 25: Phase 27 Exact Paired `n = 8` Causal Evaluation of `v4.18` (`strict_ipsae_gate`) vs `v4.17` (`ipTM`-leaked) & `2-AF3` (`N = 108`)
 
@@ -630,7 +630,7 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | `36en` | S0 | 0.425 (0.197) | 0.204 | 0.370 | 0.181 | 0.67 / 17.2 | -10.46 / 0.794 | `4.08 Å` | 0.235 / 0.538 / 0.421 |
 | `9o0z` | S0 | 0.553 (0.358) | 0.412 | 0.301 | 0.465 | 1.00 / 8.5 | -9.54 / 0.837 | `2.59 Å` | 0.697 / 0.343 / 0.646 |
 | `21er` | S0 | 0.679 (0.512) | 0.623 | 0.535 | 0.718 | 1.00 / 19.5 | -7.84 / 0.841 | `1.79 Å` | 0.860 / 0.643 / 0.875 |
-| `9tht` | S0 | 0.651 (0.350) | 0.348 | 0.372 | 0.557 | 0.83 / 25.0 | -5.89 / 0.584 | `2.32 Å` | 0.367 / 0.265 / – |
+| `9tht` | S0 | 0.651 (0.350) | 0.348 | 0.372 | 0.557 | 0.83 / 25.0 | -5.89 / 0.584 | `2.32 Å` | 0.367 / 0.265 / 0.473 |
 | `4zzn` | S0 | 0.712 (0.662) | 0.714 | 0.631 | 0.687 | 1.00 / 6.9 | -6.38 / 0.784 | `1.01 Å` | 0.674 / 0.346 / 0.532 |
 | `9tht` | S1 | 0.317 (0.388) | 0.300 | 0.182 | 0.589 | 0.83 / 20.8 | -6.08 / 0.565 | `7.93 Å` | 0.346 / 0.047 / 0.513 |
 | `9o0z` | S2 | 0.558 (0.422) | 0.414 | 0.372 | 0.620 | 1.00 / 15.7 | -8.77 / 0.582 | `1.09 Å` | 0.514 / 0.225 / 0.466 |
@@ -641,13 +641,35 @@ Generated directly from finalized 3-oracle JSON outputs in `graph_search_v4/resu
 | Subset / Recipe | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `Chai-1` | `PB75` | `ΔE` | Unseen `Vina` | Unseen `CNN` | `BZ↔OF3` | `BZ↔Chai` |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Unbiased `S0` (`n = 5`) – `2-AF3` (`216f`) | 0.591 | 0.465 | 0.461 | 0.313 | 0.540 | 0.87 | 14.6 | -8.28 | 0.690 | `5.22 Å` | `6.20 Å` |
-| Unbiased `S0` (`n = 5`) – `v4.17` (`324f`) | 0.567 | 0.437 | 0.442 | 0.427 | 0.619 (4/5) | 0.90 | 21.6 | -7.85 | 0.654 | `2.27 Å` | `4.86 Å` (4/5) |
+| Unbiased `S0` (`n = 5`) – `v4.17` (`324f`) | 0.567 | 0.437 | 0.442 | 0.427 | 0.589 | 0.90 | 21.6 | -7.85 | 0.654 | `2.27 Å` | `4.28 Å` |
 | Unbiased `S0` (`n = 5`) – **`v4.18` (`324f`)** | 0.604 | 0.416 | 0.460 | 0.442 | 0.522 | 0.90 | 15.4 | -8.02 | 0.768 | `2.36 Å` | `4.38 Å` |
 | Diagnostic leaked seeds (`n = 3`) – `2-AF3` (`216f`) | 0.481 | 0.459 | 0.433 | 0.383 | 0.572 | 0.89 | 21.3 | -8.58 | 0.692 | `7.28 Å` | `6.11 Å` |
 | Diagnostic leaked seeds (`n = 3`) – `v4.17` (`324f`) | 0.374 | 0.324 | 0.287 | 0.178 | 0.476 | 0.94 | 17.5 | -7.38 | 0.739 | `4.40 Å` | `5.96 Å` |
 | Diagnostic leaked seeds (`n = 3`) – **`v4.18` (`324f`)** | 0.464 | 0.385 | 0.277 | 0.203 | 0.479 | 0.83 | 18.3 | -7.50 | 0.546 | `8.81 Å` | `8.93 Å` |
 | Calibrated excl. `36EN` (`n = 6`) – `2-AF3` (`216f`) | 0.603 | 0.527 | 0.475 | 0.376 | 0.628 | 0.92 | 16.2 | -7.85 | 0.709 | `3.25 Å` | `3.03 Å` |
-| Calibrated excl. `36EN` (`n = 6`) – `v4.17` (`324f`) | 0.577 | 0.460 | 0.439 | 0.312 | 0.606 (5/6) | 0.92 | 20.2 | -7.21 | 0.696 | `2.98 Å` | `1.55 Å` (5/6) |
+| Calibrated excl. `36EN` (`n = 6`) – `v4.17` (`324f`) | 0.577 | 0.460 | 0.439 | 0.312 | 0.584 | 0.92 | 20.2 | -7.21 | 0.696 | `2.98 Å` | `1.62 Å` |
 | Calibrated excl. `36EN` (`n = 6`) – **`v4.18` (`324f`)** | 0.578 | 0.449 | 0.468 | 0.399 | 0.606 | 0.94 | 16.0 | -7.42 | 0.699 | `2.79 Å` | `2.55 Å` |
 
-*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.619 [4/5]`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B adds a compute-matched `2-AF3` scaling control (`324 / 648 / 972` co-folds).
+*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`, now `5/5` complete on `Chai-1`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`, `p = 0.0625`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.589`, `p = 0.3125`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B/28D add a compute-matched `2-AF3` scaling control (`336 / 432 / 648` co-folds).
+
+## Table 26: Phase 28 Multi-Target, Multi-Seed Budget Scaling (`v4.17` `3-AF3+strain`, `4` Post-Cutoff Targets × `2` Seeds, `n = 8`)
+
+### Table 26A: Per-Budget Aggregate Scaling Curve (`calChai` / `calBZ↔Ch` Exclude Uncalibrated `36EN` GDP-Site Artifact)
+
+| Budget (`Co-Folds`) | `n` | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `calChai` (`all`) | `PB75` / `ΔE` | Unseen `Vina` / `CNN` / `cfCNN` | `BZ↔OF3` Mean (Med) | `calBZ↔Ch` Mean (Med) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **`N108`** (`324f`) | 8 | 0.572 | 0.452 | 0.447 | 0.457 | **0.649** (0.586) | 0.92 / 21.1 | -8.13 / 0.724 / 0.806 | `2.41 Å` (`1.85 Å`) | `1.13 Å` (`0.93 Å`) |
+| **`N216`** (`648f`) | 8 | 0.636 | 0.552 | 0.500 | 0.470 | **0.635** (0.603) | 0.90 / 19.2 | -8.16 / 0.731 / 0.818 | `3.12 Å` (`1.96 Å`) | `2.68 Å` (`1.11 Å`) |
+
+### Table 26B: Per-Target Mean Trajectory (`4` Independent Post-Cutoff Targets × `2` Seeds)
+
+| Target (`2` Seeds) | `N108` `BZ` / `AffP` / `PX` / `OF3` / `Chai` / `CNN` | `N216` `BZ` / `AffP` / `PX` / `OF3` / `Chai` / `CNN` |
+|---|---:|---:|
+| `36en` | 0.421 / 0.195 / 0.434 / 0.579 / 0.398 / 0.662 | 0.533 / 0.181 / 0.611 / 0.574 / 0.504 / 0.515 |
+| `9o0z` | 0.678 / 0.584 / 0.385 / 0.424 / 0.643 / 0.765 | 0.682 / 0.694 / 0.360 / 0.408 / 0.673 / 0.885 |
+| `21er` | 0.831 / 0.642 / 0.692 / 0.670 / 0.811 / 0.813 | 0.837 / 0.799 / 0.692 / 0.685 / 0.822 / 0.827 |
+| `9tht` | 0.357 / 0.388 / 0.279 / 0.156 / 0.493 / 0.654 | 0.492 / 0.533 / 0.337 / 0.213 / 0.411 / 0.695 |
+
+- **Exact paired Wilcoxon `N216_vs_N108`:** BZ `+0.065` (`5W/0T/3L`, `p=0.1953`, `p_H=1.0000`); AffP `+0.100` (`7W/0T/1L`, `p=0.0234`, `p_H=0.2340`); PX `+0.052` (`6W/0T/2L`, `p=0.1953`, `p_H=1.0000`); OF3 `+0.013` (`5W/0T/3L`, `p=0.4609`, `p_H=1.0000`); calChai `-0.014` (`2W/0T/4L`, `p=0.6875`, `p_H=1.0000`); CNN `+0.007` (`4W/0T/4L`, `p=0.6406`, `p_H=1.0000`); cfCNN `+0.012` (`5W/0T/3L`, `p=0.6406`, `p_H=1.0000`); Vina `-0.027` (`4W/0T/4L`, `p=0.6406`, `p_H=1.0000`); BZ↔OF3 `+0.704` (`2W/0T/6L`, `p=0.1484`, `p_H=1.0000`); calBZ↔Ch `+1.545` (`2W/0T/4L`, `p=0.3125`, `p_H=1.0000`).
+
+*Honest scaling finding (`1× -> 2×`, `n = 8`):* Doubling search budget (`324 -> 648` folds) lifts every optimized oracle (`BZ +0.065`, `AffP +0.100 [7W/1L, p = 0.0234]`, `PX +0.052`, `OF3 +0.013`, `ΔE 21.1 -> 19.2 kcal/mol`) and raises strictly unseen `Chai-1` on 3 of 4 targets (`21ER 0.811 -> 0.822` with `0.14 Å` `BZ↔Chai` on `S0`; `9O0Z 0.643 -> 0.673` with `S1` reaching `Chai 0.730 = 122%` of crystal and `CNN 0.905`; `36EN 0.398 -> 0.504` with `S1 rk2` entering Switch-II in blind `Chai-1` at `inP = 1.00, 0.643 > crystal`). On shallow allosteric `9THT`, however, `2×` improves `BZ` (`+0.135`), `OF3` (`+0.057`), `Vina` (`-1.14`), and `CNN` (`+0.041`), yet unseen `Chai-1` dips (`0.493 -> 0.411`) and a single Boltz-2 HF pose flip on `9THT S1 rk3` (`22.9 Å`) inflates mean `calBZ↔Ch` (`1.13 -> 2.68 Å`) while the median stays tight (`0.93 -> 1.11 Å`, `18/18` in-pocket). `Phase 28C` (`3×`, `N = 324`, `972` folds) and compute-matched `2-AF3` (`Phase 28B/28D`, `336 / 432 / 648` folds) are actively running to resolve `3×` convergence and equal-compute efficiency.

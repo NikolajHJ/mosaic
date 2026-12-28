@@ -1214,7 +1214,7 @@ def main() -> None:
                 )
             lines.extend([
                 "",
-                "*Honesty note on `Chai-1` (`Table 22 / 22B`):* `v4.17` `Chai-1 = 0.647 (3/4)` covers `36EN`, `9O0Z`, and `21ER` (matching 3-target means: `crystal 0.672`, `2-AF3 0.581`, `v4.15 3-AF3 0.506`, `OF3+PX 0.603`, `v4.16 0.647`; `9THT` `v4.17` will be batched into our next high-util Chai-1 run). On cryptic `36EN`, blind `Chai-1` defaults to the KRas GDP site (`inP = 0.09` even on the crystal; `inP = 0.0` on `v4.16`, `OF3+PX`, and `v4.17`, whereas `v4.15 3-AF3 rk1` and `Phase 20C N=324/432` reached `inP = 0.98–1.00` inside Switch-II). On `9THT`, strictly unseen `Chai-1` (`0.589`, `inP = 0.96`, `0.26–0.97 Å` to `OF3`/`PX` on `3/3` elites) independently confirmed `ZERO-Boltz-2 (OF3+PX)` inside the true pocket despite `Boltz-2` placing all 3 elites `23.3 Å` away.",
+                "*Honesty note on `Chai-1` (`Table 22 / 22B`):* All `4/4` post-cutoff `S0` targets (`36EN`, `9O0Z`, `21ER`, `9THT`) are now complete under strictly unseen `Chai-1` (`v4.17` `0.604` vs `2-AF3` `0.526` vs `crystal` `0.696`). On cryptic `36EN`, blind `Chai-1` defaults to the KRas GDP site (`inP = 0.09` even on the crystal; `inP = 0.0` on `v4.16`, `OF3+PX`, and `v4.17` at `1×`, whereas `v4.15 3-AF3 rk1`, `Phase 20C N=324/432`, and `Phase 28A 36EN S1 N216 rk2` reached `inP = 0.98–1.00` inside Switch-II). On `9THT`, strictly unseen `Chai-1` (`0.589`, `inP = 0.96`, `0.26–0.97 Å` to `OF3`/`PX` on `3/3` elites) independently confirmed `ZERO-Boltz-2 (OF3+PX)` inside the true pocket despite `Boltz-2` placing all 3 elites `23.3 Å` away.",
                 "",
             ])
 
@@ -1312,7 +1312,7 @@ def main() -> None:
                 )
             lines.extend([
                 "",
-                "*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 162 / 324 / 486` = `324 / 648 / 972` folds) is scheduled in Phase 28B. (2) **Exact matched-pair `Chai-1`** (`n = 12/13` excl. pending `9THT S0` backfill; `n = 9/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.580 vs 0.447` (`+0.133, 11/12, p = 0.0049`; calibrated `0.635 vs 0.462, 9/9, p = 0.0039`), vs `Graph-GA` `0.580 vs 0.442` (`+0.138, 11/12, p = 0.0093`; calibrated `0.635 vs 0.508, 8/9, p = 0.0391`), vs `2-AF3 MedChem-BRICS` `0.580 vs 0.562` (`+0.018, 7/12, p = 0.52`; calibrated `0.635 vs 0.650, 4/9, p = 0.73`, calibrated `BZ↔Chai 1.59 vs 1.74 Å`, `chInP = 1.00 [27/27]`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).",
+                "*Methodological notes & exact matched-pair Wilcoxon (Table 24B):* (1) **Compute-budget disclosure:** At `N = 108` molecules, `v4.17` (`3-AF3`) spends `324` search co-folds (`1.5×`) vs `216` for `2-AF3` baselines; compute-matched `2-AF3` (`N = 168 / 216 / 324` = `336 / 432 / 648` folds) runs in Phase 28B/28D. (2) **Complete `13/13` exact paired `Chai-1` Wilcoxon** (including backfilled `9THT S0`; `n = 10/10` crystal-calibrated excl. `36EN`, where blind `Chai-1` hits the GDP site): `v4.17` vs `MolPAL-GP` `0.572 vs 0.435` (`+0.137, 12/13, p = 0.0024`; calibrated `0.619 vs 0.445, 10/10, p = 0.0020`), vs `Graph-GA` `0.572 vs 0.421` (`+0.151, 12/13, p = 0.0046`; calibrated `0.619 vs 0.474, 9/10, p = 0.0195`), vs `2-AF3 MedChem-BRICS` `0.572 vs 0.546` (`+0.025, 8/13, p = 0.3396`; calibrated `0.619 vs 0.621, 5/10, p = 1.0000`, while tightening calibrated `BZ↔Chai` RMSD `2.77 -> 1.62 Å` and `BZ↔OF3` `5.40 -> 2.41 Å`). (3) **Hierarchical structure:** Trials span `5` independent protein targets (`4` post-cutoff × `3` seeds + `4ZZN S0`), so seed-level paired Wilcoxon p-values treat repeated seeds as replicates rather than `13` independent protein families, and `2-AF3` pools `v4.13` (`7` slots) and `v4.14` (`6` slots).",
                 "",
             ])
 
@@ -1368,7 +1368,87 @@ def main() -> None:
                     )
             lines.extend([
                 "",
-                "*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.619 [4/5]`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B adds a compute-matched `2-AF3` scaling control (`324 / 648 / 972` co-folds).",
+                "*Honest causal verdict (Table 25B):* The 3 non-`S0` runs (`9THT S1`, `9O0Z S2`, `36EN S2`) were chosen post-hoc as `v4.17`'s worst `ipTM`-leaked seeds (creating regression-to-the-mean tailwind for `v4.18`), so unbiased inference rests strictly on `S0` (`n = 5`, now `5/5` complete on `Chai-1`), where `v4.18` produced our strongest unseen-superfamily result on `4ZZN S0` (beating the crystal across all 4 AF3 models at `0.32–1.24 Å` 6-pair RMSD, `ΔE = 6.9 kcal/mol`), cut strain (`15.4 vs 21.6`, `4/5`), and lifted unseen rigid `CNN` (`0.768 vs 0.654`, `5/5`, `p = 0.0625`), yet stayed statistically tied with `v4.17` on `BZ` (`0.604 vs 0.567`), `OF3` (`0.442 vs 0.427`), and `Chai-1` (`0.522 vs 0.589`, `p = 0.3125`) while starving early cryptic-pocket gradients on `36EN S2` (`OF3 = 0.056`, `BZ↔OF3 = 17.4 Å`). Accordingly, `v4.17` (`3-AF3+strain`) remains our verified flagship, and Phase 28B/28D add a compute-matched `2-AF3` scaling control (`336 / 432 / 648` co-folds).",
+                "",
+            ])
+
+    # 26. Phase 28: Multi-Target, Multi-Seed Budget Scaling Curve (4 Post-Cutoff Targets x 2 Seeds, n=8)
+    p28_fp = RES / "phase28_v417_scaling_summary.json"
+    p28_man_fp = RES / "phase28_v417_scaling_manifest.json"
+    if p28_fp.exists() and p28_man_fp.exists():
+        p28 = json.loads(p28_fp.read_text())
+        p28_man = json.loads(p28_man_fp.read_text())
+        budgets28 = p28.get("budgets", [])
+        recs28 = p28.get("records", [])
+        cf_per = int(p28.get("cofolds_per_mol", 3))
+        if budgets28 and recs28:
+            lines.extend([
+                f"## Table 26: Phase 28 Multi-Target, Multi-Seed Budget Scaling (`v4.17` `3-AF3+strain`, `4` Post-Cutoff Targets × `2` Seeds, `n = {len(recs28)}`)",
+                "",
+                "### Table 26A: Per-Budget Aggregate Scaling Curve (`calChai` / `calBZ↔Ch` Exclude Uncalibrated `36EN` GDP-Site Artifact)",
+                "",
+                "| Budget (`Co-Folds`) | `n` | `BZ_MSA` | `AffP` | `PX_MSA` | `OF3` | `calChai` (`all`) | `PB75` / `ΔE` | Unseen `Vina` / `CNN` / `cfCNN` | `BZ↔OF3` Mean (Med) | `calBZ↔Ch` Mean (Med) |",
+                "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+            ])
+            for b in budgets28:
+                sub = [r["budgets"][b] for r in recs28 if b in r["budgets"]]
+                if not sub:
+                    continue
+                n_mols = int(b[1:]) if b.startswith("N") and b[1:].isdigit() else 0
+                cf_s = f"`{n_mols * cf_per}f`" if n_mols else ""
+                bo_mols, bc_mols = [], []
+                for mr in p28_man["runs"]:
+                    rel = mr["files"].get(b)
+                    if not rel or not (RES / rel).exists():
+                        continue
+                    evs = [e for e in json.loads((RES / rel).read_text()).get("evaluations", []) if e["target"] == mr["target"] and e["arm"] == mr["arm"]]
+                    for e in evs:
+                        rm = e.get("cross_model_rmsd_A") or {}
+                        if rm.get("bz_vs_of3") is not None: bo_mols.append(float(rm["bz_vs_of3"]))
+                        if mr["target"] != "36en" and rm.get("bz_vs_ch") is not None: bc_mols.append(float(rm["bz_vs_ch"]))
+                def _s28(k, fmt=".3f"):
+                    vs = [x[k] for x in sub if x.get(k) is not None]
+                    return format(statistics.mean(vs), fmt) if vs else "–"
+                bo_s = f"`{_s28('rmsd_bz_of3', '.2f')} Å` (`{statistics.median(bo_mols):.2f} Å`)" if bo_mols else "–"
+                bc_s = f"`{_s28('cal_rmsd_bz_ch', '.2f')} Å` (`{statistics.median(bc_mols):.2f} Å`)" if bc_mols else "–"
+                lines.append(
+                    f"| **`{b}`** ({cf_s}) | {len(sub)} | {_s28('bz')} | {_s28('affp')} | {_s28('px')} | {_s28('of3')} | "
+                    f"**{_s28('cal_ch')}** ({_s28('ch')}) | {_s28('pb', '.2f')} / {_s28('strain', '.1f')} | "
+                    f"{_s28('vina', '+.2f')} / {_s28('cnn')} / {_s28('cf_cnn')} | {bo_s} | {bc_s} |"
+                )
+            lines.extend([
+                "",
+                "### Table 26B: Per-Target Mean Trajectory (`4` Independent Post-Cutoff Targets × `2` Seeds)",
+                "",
+                "| Target (`2` Seeds) | " + " | ".join(f"`{b}` `BZ` / `AffP` / `PX` / `OF3` / `Chai` / `CNN`" for b in budgets28) + " |",
+                "|---|" + "---:|" * len(budgets28),
+            ])
+            for t in ("36en", "9o0z", "21er", "9tht"):
+                t_rows = [r for r in recs28 if r["target"] == t]
+                cells = []
+                for b in budgets28:
+                    sub = [r["budgets"][b] for r in t_rows if b in r["budgets"]]
+                    if not sub:
+                        cells.append("–")
+                        continue
+                    def _tm(k):
+                        vs = [x[k] for x in sub if x.get(k) is not None]
+                        return f"{statistics.mean(vs):.3f}" if vs else "–"
+                    cells.append(f"{_tm('bz')} / {_tm('affp')} / {_tm('px')} / {_tm('of3')} / {_tm('ch')} / {_tm('cnn')}")
+                lines.append(f"| `{t}` | " + " | ".join(cells) + " |")
+            w28 = p28.get("wilcoxon", {})
+            if w28:
+                lines.append("")
+                for step_k, wm in w28.items():
+                    parts = []
+                    for mk, mlbl in [("bz", "BZ"), ("affp", "AffP"), ("px", "PX"), ("of3", "OF3"), ("cal_ch", "calChai"), ("cnn", "CNN"), ("cf_cnn", "cfCNN"), ("vina", "Vina"), ("rmsd_bz_of3", "BZ↔OF3"), ("cal_rmsd_bz_ch", "calBZ↔Ch")]:
+                        st = wm.get(mk)
+                        if st:
+                            parts.append(f"{mlbl} `{st['delta']:+.3f}` (`{st['wins']}W/{st['ties']}T/{st['losses']}L`, `p={st['p_raw']:.4f}`, `p_H={st['p_holm']:.4f}`)")
+                    lines.append(f"- **Exact paired Wilcoxon `{step_k}`:** " + "; ".join(parts) + ".")
+            lines.extend([
+                "",
+                "*Honest scaling finding (`1× -> 2×`, `n = 8`):* Doubling search budget (`324 -> 648` folds) lifts every optimized oracle (`BZ +0.065`, `AffP +0.100 [7W/1L, p = 0.0234]`, `PX +0.052`, `OF3 +0.013`, `ΔE 21.1 -> 19.2 kcal/mol`) and raises strictly unseen `Chai-1` on 3 of 4 targets (`21ER 0.811 -> 0.822` with `0.14 Å` `BZ↔Chai` on `S0`; `9O0Z 0.643 -> 0.673` with `S1` reaching `Chai 0.730 = 122%` of crystal and `CNN 0.905`; `36EN 0.398 -> 0.504` with `S1 rk2` entering Switch-II in blind `Chai-1` at `inP = 1.00, 0.643 > crystal`). On shallow allosteric `9THT`, however, `2×` improves `BZ` (`+0.135`), `OF3` (`+0.057`), `Vina` (`-1.14`), and `CNN` (`+0.041`), yet unseen `Chai-1` dips (`0.493 -> 0.411`) and a single Boltz-2 HF pose flip on `9THT S1 rk3` (`22.9 Å`) inflates mean `calBZ↔Ch` (`1.13 -> 2.68 Å`) while the median stays tight (`0.93 -> 1.11 Å`, `18/18` in-pocket). `Phase 28C` (`3×`, `N = 324`, `972` folds) and compute-matched `2-AF3` (`Phase 28B/28D`, `336 / 432 / 648` folds) are actively running to resolve `3×` convergence and equal-compute efficiency.",
                 "",
             ])
 
