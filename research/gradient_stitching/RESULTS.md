@@ -111,7 +111,17 @@ Folder: `results/m2_36en_s0_all9_r17/`
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
 
-### 9. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, `--hop2-cap 512`)
+Folder: `results/m2_9tht_s1_top2_r17/`
+
+| Arm (`9THT s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.376 (0.425 / -0.89) | **0.460** | **0.380** | **0.109** | **0.332** | 4.55 A | 0.503 | 100% | **27.1** |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | **0.488** (0.436 / -1.12) | 0.341 | 0.294 | 0.090 | 0.303 | **4.42 A** | **0.720** | 100% | 27.2 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.410 (0.428 / -0.78) | 0.493 | 0.313 | 0.128 | 0.336 | 7.56 A | 0.568 | 100% | 21.9 |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.409 (0.390 / -0.80) | 0.446 | 0.224 | 0.117 | 0.299 | 4.08 A | 0.581 | 100% | 27.1 |
+
+### 10. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
