@@ -96,6 +96,7 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | `Base_GP_Pre1500` (`R=17`, equal-budget `1,500` pre-anchors + online folds + `FixedMRCCA` Hop 1) | 0.570 (0.478 / -1.22) | 0.603 | 0.715 | 0.338 | 0.556 | **0.96 A** | **0.925** | **100%** | 37.2 |
 | `Base_GP_Full` (`R=17`) | 0.528 (0.558 / -1.33) | 0.549 | 0.696 | 0.390 | 0.541 | 2.20 A | 0.849 | 80% | 37.0 |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | 0.618 | 0.726 | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | 23.6 |
+| `M2_bpML3_RawDual_msMP_small_preOnly` (`R=17`, `DSE`, PF-BP ML3 `msMP`, `atR8 = 0.460`) | 0.526 (0.544 / -1.24) | 0.515 | 0.706 | 0.380 | 0.532 | **0.82 A** | **0.910** | **100%** | 34.4 |
 | `M2_bpML3M_FixedMRCCA_ms_small_preOnly` (`R=17`, zero-PCA `FixedMultiRidgeCCA`, PF-BP ML3, `ms`) | 0.494 (0.502 / -1.09) | 0.546 | 0.715 | 0.293 | 0.512 | 1.33 A | **0.892** | **100%** | 25.8 |
 | `M2_bpL63M_FixedMRCCA_ms_small_preOnly` (`R=17`, **L63-only** `FixedMultiRidgeCCA`, zero PF-BP, `ms`) | 0.579 (0.644 / -1.36) | 0.494 | 0.727 | 0.212 | 0.503 | 2.45 A | 0.632 | **100%** | 29.1 |
 | `M2_raw2hL_Links102_ms_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, direct 3-layer, `ms`) | 0.532 (0.525 / -1.02) | 0.463 | 0.763 | 0.250 | 0.502 | **0.83 A** | 0.805 | **100%** | 26.4 |
@@ -158,6 +159,8 @@ Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17
 | Arm (`9O0Z s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_bpL21_RawDual_1s_small_preOnly` | **0.727** (0.651 / -1.01) | 0.497 | **0.871** | **0.496** | **0.648** | 3.40 A | 0.829 | **100%** | 33.1 |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`DSE`, `atR8 = 0.401`, `+0.095` over unconstrained `raw2h ms`!) | 0.654 (0.473 / -1.20) | **0.644** | 0.729 | 0.341 | 0.592 | 3.61 A | 0.718 | **100%** | 30.0 |
+| `M2_1hMR_RawDual_1s_small_preOnly` (`DSE`, **1-hop COATI->G_post**, zero Pairformer, `atR8 = 0.542`) | 0.723 (0.443 / -0.99) | 0.429 | 0.776 | 0.323 | 0.563 | 3.22 A | 0.726 | **100%** | 34.8 |
 | `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`1,500` anchors, `FixedMultiRidgeCCA`, GNINA `-10.50 / 0.843`) | 0.550 (0.552 / -1.56) | **0.558** | 0.665 | 0.388 | 0.540 | 5.36 A | 0.673 | 60% | 35.1 |
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.639 (0.527 / -0.98) | 0.530 | 0.490 | 0.327 | 0.497 | 1.82 A | 0.743 | **100%** | 33.9 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`1,500` anchors, Gen 4 `Links102`, GNINA `-11.20 / 0.880`) | 0.652 (**0.682** / **-1.81**) | 0.451 | 0.497 | 0.384 | 0.496 | **0.77 A** | **0.859** | 80% | 25.0 |
