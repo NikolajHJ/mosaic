@@ -1820,7 +1820,7 @@ def main() -> None:
         t_layers = (21,) if topo == "bpL21" else (21, 42)
         grads_by_smi, diag_bp = backprop_l63_to_layers(
             engine.worker, anc_smis_local, seq=seq, ppos=ppos, msa_path=msa_path,
-            g_v63_list=g_v63_list, target_layers=t_layers, rec=0,
+            g_v63_list=g_v63_list, target_layers=t_layers, rec=3,
             with_pocket=(trunk_mode == "pocket"),
         )
         dZ_list = []
