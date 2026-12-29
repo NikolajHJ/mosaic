@@ -85,13 +85,16 @@ Folder: `results/m2_21er_clean_cap512_1s_r17/`
 *Notable diagnostic signal:* `2hRev SplitMRCCA 1s` (`cap=512`) showed strong Boltz-2 overfitting (`BZ 0.850` vs unseen `PX 0.430 / Chai 0.319 / OF3 0.345`, `4M = 0.486`), and switching Pairformer backprop from `rec=3` to `rec=0` dropped `bpML3 1s` from `0.782` -> `0.618` (we restored `rec=3` while keeping `with_pocket=(trunk_mode == "pocket")`).
 
 ### 7. Hard Target `9THT` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors, `--hop2-cap 512`)
-Folder: `results/m2_9tht_s0_core3_r17/`
+Folders: `results/m2_9tht_s0_core3_r17/` and `results/m2_9tht_s0_ext3_r17/`
 
-| Arm | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| Arm (`9THT s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `Base_GP_Full` (`R=17`) | **0.528** (0.558 / -1.33) | 0.549 | 0.696 | **0.390** | **0.541** | **2.20 A** | **0.849** | 80% | 37.0 |
-| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | **0.618** | **0.726** | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | **23.6** |
+| `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`, zero-PCA, direct, `ms`) | **0.563** (0.593 / -1.73) | 0.600 | **0.838** | **0.406** | **0.602** | 5.02 A | 0.729 | 60% | 30.7 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.526 (0.488 / -1.35) | **0.666** | 0.783 | 0.277 | 0.563 | **1.02 A** | 0.804 | **100%** | **16.1** |
+| `Base_GP_Full` (`R=17`) | 0.528 (0.558 / -1.33) | 0.549 | 0.696 | 0.390 | 0.541 | 2.20 A | **0.849** | 80% | 37.0 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | 0.618 | 0.726 | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | 23.6 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.421 (0.465 / -1.46) | 0.445 | 0.599 | 0.232 | 0.424 | 4.80 A | 0.584 | **100%** | 24.3 |
+| `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | 0.381 (0.489 / -0.96) | 0.361 | 0.388 | 0.135 | 0.316 | 7.14 A | 0.682 | **100%** | 28.0 |
 | `Base_GP_Full_atR8` (`R=8`) | 0.529 (0.514 / -1.35) | 0.589 | 0.690 | 0.369 | 0.544 | 2.03 A | 0.829 | 80% | 37.0 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.441 (0.447 / -1.12) | 0.456 | 0.733 | 0.260 | 0.472 | 5.21 A | 0.609 | 80% | 24.9 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.389 (0.455 / -1.12) | 0.401 | 0.476 | 0.213 | 0.370 | 4.78 A | 0.571 | 80% | 24.9 |
