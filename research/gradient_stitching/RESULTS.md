@@ -109,17 +109,18 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | `M2_bpML3_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.341 (0.360 / -0.79) | 0.458 | 0.424 | 0.142 | 0.341 | 9.69 A | 0.308 | 100% | 23.6 |
 
 ### 8. Hard Target `36EN` Full 9-Arm 3-Axis Factorial + New-Regime `10.5k`-Trunk Runs (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors)
-Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_r17/`
+Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_r17/`, `results/m2_36en_s0_bpl21_links102_ms_10k_r17/`
 
 | Arm (`36EN s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Base_GP_Full` | 0.667 (0.419 / -0.58) | 0.471 | 0.579 | **0.608** | **0.581** | **3.59 A** | **0.895** | 80% | 26.6 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` | **0.778** (0.662 / -0.62) | 0.357 | 0.585 | 0.344 | 0.516 | 14.37 A | 0.270 | 60% | 32.3 |
-| `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | **0.633** | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
-| `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | **3.79 A** | **0.819** | 80% | 18.1 |
-| `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | **0.426** | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
+| `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | 0.633 | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
+| `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | 3.79 A | 0.819 | 80% | 18.1 |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | 0.426 | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
 | `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`10.5k` trunks, bug-fixed `FixedMultiRidgeCCA`, GNINA `-8.96 / 0.734`) | 0.750 (0.569 / -0.59) | 0.412 | 0.430 | 0.296 | 0.472 | 8.95 A | 0.599 | **100%** | 31.6 |
-| `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.561 (0.409 / -0.42) | 0.428 | **0.633** | 0.219 | 0.460 | 18.67 A | 0.042 | 80% | 25.2 |
+| `M2_bpL21L_Links102_ms_small_preOnly` (`10.5k` trunks, Gen 4 `Links102 ms`, GNINA `-9.15 / 0.900`) | 0.676 (0.362 / +0.26) | 0.373 | **0.683** | 0.152 | 0.471 | 13.20 A | 0.265 | **100%** | 20.9 |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.561 (0.409 / -0.42) | 0.428 | 0.633 | 0.219 | 0.460 | 18.67 A | 0.042 | 80% | 25.2 |
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.593 (0.418 / -0.15) | **0.552** | 0.432 | 0.236 | 0.453 | 7.77 A | 0.537 | 80% | 37.7 |
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
@@ -171,16 +172,18 @@ Folder: `results/m2_21er_s1_top3_r17/`
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.610 / -1.12) | 0.553 | 0.798 | 0.562 | 0.656 | 2.04 A | 0.933 | 100% | 34.0 | -9.07 / 0.921 |
 | `M2_bpL21_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.716 (0.441 / -0.82) | 0.484 | 0.859 | 0.538 | 0.649 | 1.06 A | 0.965 | 100% | 24.4 | -8.93 / 0.909 |
 
-### 13. `21ER` `R = 17` Zero-PCA `RawDual` `1s` Head-to-Head (`balanced`, `s=0`, `1,498` pre-anchors)
-Folder: `results/m2_21er_nopca_1s_r17/`
+### 13. `21ER` `R = 17` Zero-PCA Head-to-Head (`balanced`, `s=0`, `1,498` pre-anchors)
+Folders: `results/m2_21er_nopca_1s_r17/`, `results/m2_21er_s0_bpl21_links102_10k_r17/`
 
 | Arm (`21ER s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.834 (0.855 / -2.07) | **0.921** | 0.970 | **0.841** | **0.891** | 0.51 A | 0.989 | **100%** | 23.0 | -10.12 / 0.933 |
 | `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | 0.849 (**0.911** / -2.02) | 0.919 | **0.976** | 0.731 | 0.869 | **0.35 A** | **1.000** | **100%** | **12.9** | -11.50 / **0.952** |
+| `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k`, `R=17`) | 0.825 (0.761 / -1.40) | 0.583 | 0.931 | 0.682 | 0.755 | 1.00 A | 0.966 | **100%** | 24.8 | -10.53 / 0.877 |
 | `M2_bpML3_RawDual_1s_small_preOnly` (`R=17`) | **0.850** (0.713 / -1.40) | 0.561 | 0.652 | 0.565 | 0.657 | 1.69 A | 0.944 | **100%** | 22.6 | **-11.92** / 0.923 |
 | `M2_bpL21_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.843 (0.885 / -1.61) | 0.885 | 0.976 | 0.715 | 0.855 | 0.69 A | 1.000 | 100% | 12.8 | -11.51 / 0.951 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.820 (0.628 / -1.21) | 0.706 | 0.825 | 0.647 | 0.750 | 0.86 A | 0.967 | 80% | 27.9 | -10.28 / 0.936 |
+| `M2_bpL21L_Links102_1s_small_preOnly_atR8` (`10.5k`, `R=8`) | 0.790 (0.588 / -1.11) | 0.538 | 0.766 | 0.616 | 0.677 | 2.11 A | 0.944 | 80% | 33.7 | -10.37 / 0.948 |
 | `M2_bpML3_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.805 (0.608 / -1.17) | 0.639 | 0.521 | 0.542 | 0.626 | 2.22 A | 0.966 | 100% | 25.0 | -10.75 / 0.853 |
 
 ### 14. Hard Target `2P15` 4-Arm Head-to-Head (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors, zero-PCA `RawDual` vs `Base_GP_Full`)
@@ -220,8 +223,10 @@ Folder: `results/m2_36en_s1_all6_r17/`
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
 
-## Active Zero-PCA Generation 4 `Links102` + `FixedMultiRidgeCCA` + `10,500`-Trunk Wave (2026-12-29)
-- **HPC `gpuv100` (5/5 running + 1 queued):** `9THT s=0` `bpL21L Links102 1s` (`31162115`), `9THT s=0` `bpL21M FixedMRCCA 1s` (`31162118`), `36EN s=0` `10.5k` trunks `bpL21L Links102 1s` (`31162120`), `21ER s=0` `10.5k` trunks `bpL21L Links102 1s` (`31162122`), `2P15 s=0` `bpL21L Links102 1s` (`31162460`), and queued `36EN s=0` `10.5k` trunks `bpL21L Links102 ms` (`31162462`).
-- **DSE Cluster (6/6 running with Windows-safe `LINKS102_DEV=cpu`):** `9THT s=0` `bpL21L Links102 ms` (`DSK-LYN-001`), `9THT s=0` `raw2hL Links102 ms` (`DSE-LYN85`), `36EN s=0` `1.5k` trunks `bpL21L Links102 1s` (`DSE-LYN86`), `21ER s=0` `bpL21L Links102 1s` (`DSE-LYN87`), `9O0Z s=0` `bpL21L Links102 1s` (`DSE-LYN83`), `9THT s=1` `bpL21L Links102 1s` (`DSE-LYN84`).
-- **`mypc` RTX 4080:** Auditing merged 6-arm `36EN s=1` multi-seed panel + `9O0Z s=0` `2hRev SplitMRCCA ms` (all 5 oracles).
-- **HPC `gpua100` (2/2 running):** `3ZME` (`31159620`) and `4ZZN` (`31159621`) `1,500`-anchor mining.
+## Active Wave & 7-Protein CPU Probing Suite (2026-12-29 13:45 CET)
+- **All 7 protein `1,500`-anchor banks COMPLETE:** `21ER`, `36EN`, `9O0Z`, `9THT`, `2P15`, `3ZME`, and `4ZZN` (`31159621` finished 60/60).
+- **HPC `-q hpc` (7 parallel 4-CPU jobs):** Strictly 5-fold OOF mechanistic probes (`probe_21er..probe_4zzn`, jobs `31163516`–`31163523`).
+- **HPC `gpuv100` (4/5 active M2 + queued):** `36EN s=0 10.5k bpML3M FixedMRCCA ms` (`31163245`), `36EN s=0 10.5k bpL21L Links102 ms` (`31162462`, in audit), `2P15 s=0 bpL21L Links102 1s` (`31162808`), `9O0Z s=0 bpL21L Links102 1s` (`31162811`); queued `21ER s=0 10.5k bpL21M FixedMRCCA 1s` (`31163358`) and `9O0Z s=0 bpL21M FixedMRCCA 1s` (`31163360`).
+- **DSE Cluster (6/6 active):** `DSK-LYN-001` (`9THT s=0 bpL63M FixedMRCCA 1s+ms`, L63-only test), `DSE-LYN86` (`9THT s=0 raw2hM FixedMRCCA ms`), `DSE-LYN83` (`36EN s=0 bpL21M FixedMRCCA ms`), `DSE-LYN85` (`9THT s=0 raw2hL Links102 ms`, R17), `DSE-LYN84` (`9THT s=1 bpL21L 1s`), `DSE-LYN87` (`21ER s=0 bpL21L 1s`).
+- **`mypc` RTX 4080:** `9THT s=0 bpML3M FixedMRCCA ms` (`R5` already `Top5 ip=0.480, J=-2.426`, ahead of `bpL21M ms` R17!).
+- **HPC `gpua100`:** `trunks_9tht_10k` (`31162813`) queued next.
