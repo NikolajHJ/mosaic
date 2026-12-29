@@ -1,6 +1,6 @@
 \documentclass[9pt,a4paper]{extarticle}
 
-\usepackage[top=0.38in, bottom=0.38in, left=0.46in, right=0.46in]{geometry}
+\usepackage[top=0.34in, bottom=0.34in, left=0.45in, right=0.45in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -15,8 +15,8 @@
 
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{2.8pt}
-\linespread{1.01}
+\setlength{\parskip}{2.3pt}
+\linespread{0.99}
 
 \definecolor{ink}{HTML}{0F172A}
 \definecolor{navy}{HTML}{1D4ED8}
@@ -51,7 +51,7 @@
 
 \section{1. Plain Dual Ridge vs.\ Complex Bridges and Diffusion Linearity}
 
-{\centering\includegraphics[width=0.97\textwidth]{figs/fig1_bridges_and_linearity.pdf}\par}\vspace{2pt}
+{\centering\includegraphics[width=0.94\textwidth]{figs/fig1_bridges_and_linearity.pdf}\par}\vspace{1pt}
 
 \textbf{Simplicity wins on unseen 3D co-folders (Figure~1A).}
 At round~17 ($1{,}500$ pre-anchors), Plain Dual Ridge beats Links102 five-for-five (\texttt{21ER}: $0.891$ vs.\ $0.755$; \texttt{9O0Z}: $0.648$ vs.\ $0.496$; \texttt{2P15}: $0.628$ vs.\ $0.580$; \texttt{9THT}: $0.602$ vs.\ $0.502$; \texttt{36EN}: $0.498$ vs.\ $0.471$) and leads every zero-PCA Multi-Ridge CCA arm audited to date (\texttt{21ER}: $0.891$ vs.\ $0.782$ even with $10.5\text{k}$ trunks; \texttt{9O0Z}: $0.648$ vs.\ $0.540$; \texttt{9THT}: $0.602$ vs.\ $0.512$; \texttt{36EN}: $0.498$ vs.\ $0.491$).
@@ -61,12 +61,12 @@ Plain Dual Ridge has one analytic parameter ($\lambda$), zero Boltz-specific tun
 \textbf{Why a linear bridge suffices across diffusion (Figure~1B).}
 Strictly 5-fold out-of-fold probes across \NumProbes{} proteins (\TotalAnchors{} anchors) show Plain Dual Ridge ($\rho = \RawMeanRho$) matches or beats nonlinear RBF-kernel regression ($\RbfMeanRho$) and a 2-layer residual MLP ($\MlpMeanRho$).
 Fitting an RBF kernel to the linear bridge's out-of-fold residuals yields negative $R^2$ on every protein (\ResidRange), proving zero recoverable nonlinear residual across Boltz-2 diffusion at $N = 1{,}500$.
-Two facts explain this: post-diffusion confidence inputs lie on a low-rank manifold (effective rank $\ERankRange$ inside $4{,}000\text{--}9{,}600$ coordinates, Figure~2B), and Method~2 keeps Boltz-2's exact nonlinear readout heads inside the gradient graph so the bridge only transports the local tangent space.
+Two facts explain this: post-diffusion confidence inputs lie on a low-rank manifold (effective rank \ERankRange{} inside $4{,}000\text{--}9{,}600$ coordinates, Figure~2B), and Method~2 keeps Boltz-2's exact nonlinear readout heads inside the gradient graph so the bridge only transports the local tangent space.
 Strictly out-of-fold COATI neighbor alignment confirms Plain Dual Ridge matches or exceeds Multi-Ridge CCA on realized chemical steps ($\RawAlignMean$ vs.\ $\MrccaAlignMean$).
 
 \section{2. Method 2 vs.\ Frozen-Pose Method 1 and Pocket Bimodality}
 
-{\centering\includegraphics[width=0.97\textwidth]{figs/fig2_m2_vs_m1_and_bimodality.pdf}\par}\vspace{2pt}
+{\centering\includegraphics[width=0.94\textwidth]{figs/fig2_m2_vs_m1_and_bimodality.pdf}\par}\vspace{1pt}
 
 \textbf{Forensic verdict on Method~1 (Figure~2A).}
 Method~1 backpropagates through the readout heads while freezing diffused 3D coordinates ($x_{\text{pred}}$).
@@ -85,7 +85,7 @@ On \texttt{9THT}, an equal-budget GP given all $1{,}500$ pre-anchors plus online
 % ===== PAGE 2 =====
 \section{3. Information-Theoretic Layer Selection Across the Pairformer}
 
-{\centering\includegraphics[width=0.97\textwidth]{figs/fig3_layer_information_bottleneck.pdf}\par}\vspace{2pt}
+{\centering\includegraphics[width=0.94\textwidth]{figs/fig3_layer_information_bottleneck.pdf}\par}\vspace{1pt}
 
 \textbf{Complementary information across Pairformer depth (Figure~3A--B).}
 Stitching three Pairformer layers (Layer~21, Layer~42, and Layer~63; \texttt{ML3}) resolves a clear depth trade-off verified strictly out-of-fold across all \NumProbes{} proteins.
@@ -93,12 +93,11 @@ Chemical recoverability from trunk features into COATI latent space peaks at mid
 In contrast, predictability of post-diffusion readout inputs rises monotonically from Layer~21 ($\LTwoOneHopRho$) to Layer~63 ($\LSixThreeHopRho$).
 
 Combining all three layers (\texttt{ML3}) dominates every individual layer on every target (Figure~3B), recovering $\MLThreeChemGain$ COATI $R^2$ over Layer~63 ($\MLThreeRone\%$ R@1) while matching or beating Layer~63's structural accuracy ($\MLThreeHopRho$, gaining $\MLThreeStrGain$ over Layer~21).
-This explains why single-layer early stitching (\texttt{L21}) lags on hard pockets (\texttt{9THT}: $0.428$ vs.\ $0.512$ for \texttt{ML3}) and why direct 3-layer stitching without Pairformer backpropagation (\texttt{raw2h}) is both simpler and stronger.
-Because a live Layer~63-only test (\texttt{bpL63M}) posted strong training scores on \texttt{9THT}, we are auditing Layer~63-only panels on all four unseen co-folders before finalizing layer pruning.
+Live unseen 4-cofolder audits on \texttt{9THT} confirm this directly: single-layer early stitching (\texttt{bpL21M}: $0.428$) loses 3D accuracy, final-layer-only stitching (\texttt{bpL63M}: $0.413$ single-step, $0.503$ multi-step) overfits Boltz-2 ($0.579$ vs.\ $0.212$ OpenFold-3), and 3-layer stitching outperforms both (\texttt{bpML3M}: $0.512$; direct 3-layer Plain Dual Ridge without Pairformer backprop: $0.602$).
 
 \section{4. Curved Multi-Step Ascent and the Mahalanobis Trust Region}
 
-{\centering\includegraphics[width=0.97\textwidth]{figs/fig4_multistep_and_trust_region.pdf}\par}\vspace{2pt}
+{\centering\includegraphics[width=0.94\textwidth]{figs/fig4_multistep_and_trust_region.pdf}\par}\vspace{1pt}
 
 \textbf{When multi-step ascent helps and why unconstrained steps fail (Figure~4A).}
 Single-step ascent evaluates one readout gradient at the anchor, whereas curved multi-step ascent takes 24 cheap CPU steps through the linear Hop~2 bridge and Boltz-2's frozen nonlinear heads (zero extra diffusion calls).
@@ -122,9 +121,8 @@ Direct 3-layer (\texttt{ML3}) \textbf{Plain Dual Ridge} for Hop~1 and Hop~2 (zer
 
 \textbf{Live Unseen-3D Verifications In Flight (No Premature Conclusions).}
 (1)~Multi-seed 4-cofolder audits of Plain Dual Ridge with Mahalanobis-projected trust region + saturation gating across bimodal (\texttt{9THT}, \texttt{36EN}) and unimodal (\texttt{21ER}, \texttt{4ZZN}) pockets;
-(2)~single-hop (\texttt{COATI} $\to G_{\text{post}}$) Plain Dual Ridge vs.\ two-hop across targets following the strong $0.589$ \texttt{9THT} signal, plus equal-budget GP on \texttt{36EN};
-(3)~unseen 4-cofolder audit of final-layer-only stitching (\texttt{bpL63M}) finishing now on \texttt{9THT} and \texttt{36EN}; and
-(4)~online bridge updating (\texttt{online+pre}) on bimodal \texttt{36EN}.
+(2)~single-hop (\texttt{COATI} $\to G_{\text{post}}$) Plain Dual Ridge vs.\ two-hop across \texttt{9THT} and \texttt{21ER} following the strong $0.589$ \texttt{9THT} signal, plus equal-budget GP on \texttt{36EN};
+(3)~unseen 4-cofolder audit of final-layer-only stitching (\texttt{bpL63M}) and online bridge updating (\texttt{online+pre}) on bimodal \texttt{36EN}.
 \end{tcolorbox}
 
 \end{document}

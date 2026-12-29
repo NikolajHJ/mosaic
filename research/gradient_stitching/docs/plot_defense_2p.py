@@ -153,7 +153,7 @@ def make_fig2(probes: dict[str, dict]) -> None:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 2.22), gridspec_kw={"width_ratios": [1.05, 1.0]})
 
     # --- Panel A: Verified v4/v5/R8 Unseen 3D Comparison (Method 2 vs Bug-Free Method 1 vs Random / GP) ---
-    cats = ["21ER\n(Bal.)", "9O0Z\n(Bal.)", "9THT\n(Bal.)", "21ER\n(Intf., 0-shot)", "21ER\n(Aff., 0-shot)"]
+    cats = ["21ER\n(Bal.)", "9O0Z\n(Bal.)", "9THT\n(Bal.)", "21ER\n(Intf. 0-shot)", "21ER\n(Aff. 0-shot)"]
     m2_vals  = [0.842, 0.635, 0.563, 0.798, 0.788]  # Pure M2 (v5 0-pre 21ER, v4 9O0Z, 9THT, zero-shot intf & aff)
     m1_vals  = [0.662, 0.411, 0.389, np.nan, np.nan]  # Bug-free M1B_Rev (with GP screen!)
     ref_vals = [0.619, 0.472, 0.549, 0.598, 0.706]    # GP Baseline on 21ER / Intf / Aff; RandDir on 9O0Z & 9THT
@@ -171,7 +171,7 @@ def make_fig2(probes: dict[str, dict]) -> None:
 
     ax1.axvline(2.5, color="#CBD5E1", linestyle=":", lw=1.0)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(cats, fontweight="bold", fontsize=8.0)
+    ax1.set_xticklabels(cats, fontweight="bold", fontsize=7.5)
     ax1.set_ylabel("4-Cofolder Mean Pocket ipSAE")
     ax1.set_ylim(0.0, 1.24)
     ax1.yaxis.grid(True, linestyle="--", zorder=0)
@@ -262,16 +262,16 @@ def make_fig3(probes: dict[str, dict]) -> None:
     ax2.bar(x2 + w / 2, d_str,  w, color=C_TEAL, label="Structure Gain: ML3 minus L21 ($\\Delta \\rho$)", zorder=3)
     ax2.axhline(0, color="#64748B", lw=0.8)
     for xi, (dc, ds) in enumerate(zip(d_chem, d_str)):
-        ax2.text(xi - w / 2, dc + 0.004, f"+{dc:.2f}", ha="center", va="bottom", fontsize=7.0, color=C_NAVY, fontweight="bold")
-        ax2.text(xi + w / 2, ds + 0.004, f"+{ds:.2f}", ha="center", va="bottom", fontsize=7.0, color=C_TEAL, fontweight="bold")
+        ax2.text(xi - 0.03, dc + 0.004, f"+{dc:.2f}", ha="right", va="bottom", fontsize=6.4, color=C_NAVY, fontweight="bold")
+        ax2.text(xi + 0.03, ds + 0.004, f"+{ds:.2f}", ha="left",  va="bottom", fontsize=6.4, color=C_TEAL, fontweight="bold")
 
     ax2.set_xticks(x2)
     ax2.set_xticklabels([t.upper() for t in avail], fontweight="bold")
     ax2.set_ylabel("Strict 5-Fold OOF Gain")
-    ax2.set_ylim(0.0, max(max(d_chem), max(d_str)) * 1.32)
+    ax2.set_ylim(0.0, max(max(d_chem), max(d_str)) * 1.78)
     ax2.yaxis.grid(True, linestyle="--", zorder=0)
     ax2.set_title("B. Why 3 Layers Beat Any Single Layer on Every Protein")
-    ax2.legend(frameon=False, loc="upper right", fontsize=7.6)
+    ax2.legend(frameon=False, loc="upper right", fontsize=7.2)
 
     fig.tight_layout(w_pad=1.8)
     fig.savefig(FIGS_DIR / "fig3_layer_information_bottleneck.pdf", bbox_inches="tight")
@@ -318,10 +318,10 @@ def make_fig4(probes: dict[str, dict], mahal: dict[str, dict]) -> None:
     ax1.set_xticks(x)
     ax1.set_xticklabels([t.upper() for t in avail], fontweight="bold")
     ax1.set_ylabel("Off-Manifold Drift (Mahalanobis $\\sigma$)")
-    ax1.set_ylim(0, max(dm_euc) * 1.38)
+    ax1.set_ylim(0, max(dm_euc) * 1.85)
     ax1.yaxis.grid(True, linestyle="--", zorder=0)
     ax1.set_title("A. Why Euclidean Multi-Step Drifts Off-Manifold")
-    ax1.legend(frameon=False, loc="upper right", fontsize=7.2)
+    ax1.legend(frameon=False, loc="upper right", ncol=1, fontsize=7.0, handlelength=1.2)
 
     # --- Panel B: Strictly OOF Realized Neighbor Directional Alignment across Ascent Modes ---
     ax2.plot(x, al_1s,   "-o", color=C_NAVY,   lw=2.0, ms=5.2, label="Plain Ridge Single-Step (1s)", zorder=4)
@@ -333,10 +333,10 @@ def make_fig4(probes: dict[str, dict], mahal: dict[str, dict]) -> None:
     ax2.set_xticklabels([t.upper() for t in avail], fontweight="bold")
     ax2.set_ylabel("5-Fold OOF Neighbor Dir. Alignment ($\\rho$)")
     all_al = al_1s + al_euc + al_mprj + al_mnat
-    ax2.set_ylim(max(0.20, min(all_al) - 0.06), min(0.82, max(all_al) + 0.14))
+    ax2.set_ylim(0.28, 0.86)
     ax2.yaxis.grid(True, linestyle="--", zorder=0)
     ax2.set_title("B. Realized COATI Neighbor Alignment (80 Starts / Protein)")
-    ax2.legend(frameon=False, loc="lower left", ncol=2, fontsize=6.7, handlelength=1.1, columnspacing=0.6)
+    ax2.legend(frameon=False, loc="upper right", ncol=2, fontsize=6.6, handlelength=1.1, columnspacing=0.6)
 
     fig.tight_layout(w_pad=1.8)
     fig.savefig(FIGS_DIR / "fig4_multistep_and_trust_region.pdf", bbox_inches="tight")
