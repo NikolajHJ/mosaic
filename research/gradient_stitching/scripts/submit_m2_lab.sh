@@ -35,16 +35,12 @@ if [ -n "${M2_DEP_JID:-}" ]; then
 fi
 
 PRE_FLAG=""
-HOP2_CAP="${M2_HOP2_CAP:-256}"
+if [ -n "${M2_TRUNKS_PT:-}" ]; then
+  PRE_FLAG="--trunks-pt ${M2_TRUNKS_PT}"
+fi
+HOP2_CAP="${M2_HOP2_CAP:-512}"
 if [ "$MAX_PRE" -gt 0 ]; then
-  PRE_FLAG="--post-anchors-dir ${ANC_DIR} --max-pre-anchors ${MAX_PRE}"
-  if [ -z "${M2_HOP2_CAP:-}" ]; then
-    if [ "$MAX_PRE" -ge 900 ]; then
-      HOP2_CAP=0
-    elif [ "$MAX_PRE" -ge 250 ]; then
-      HOP2_CAP=512
-    fi
-  fi
+  PRE_FLAG="${PRE_FLAG} --post-anchors-dir ${ANC_DIR} --max-pre-anchors ${MAX_PRE}"
 fi
 
 cat <<EOF > /tmp/m2lab_gpu.bsub

@@ -132,12 +132,38 @@ Folder: `results/m2_9o0z_s0_core5_r17/`
 | `Base_GP_Full` | 0.580 (0.445 / -1.17) | 0.478 | 0.592 | 0.310 | 0.490 | **1.76 A** | 0.773 | 100% | 22.4 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.551 (0.537 / -1.57) | 0.312 | 0.373 | 0.271 | 0.377 | 2.61 A | 0.755 | 100% | **12.5** |
 
-### 11. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
+Folder: `results/m2_21er_r17_split_raw_gp/`
+
+| Arm (`21ER s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`) | **0.882** (0.861 / -2.00) | **0.797** | **0.805** | **0.612** | **0.774** | **0.94 A** | **0.978** | **100%** | **26.1** | -10.46 / **0.951** |
+| `Base_GP_Full` (`R=17`) | 0.832 (0.697 / -0.95) | 0.627 | 0.497 | 0.520 | 0.619 | 2.96 A | 0.956 | 100% | 27.7 | -10.55 / 0.911 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.878 (0.739 / -1.58) | 0.522 | 0.374 | 0.381 | 0.539 | 0.99 A | 0.955 | 80% | 28.6 | **-11.20** / 0.896 |
+| `M2_raw2h_RawDual_ms_small_preOnly_atR8` (`R=8`) | 0.846 (0.748 / -1.42) | 0.739 | 0.949 | 0.730 | 0.816 | 1.44 A | 0.967 | 100% | 21.5 | -10.40 / 0.950 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.721 (0.594 / -1.12) | 0.607 | 0.707 | 0.587 | 0.655 | 1.10 A | 0.954 | 80% | 26.7 | -9.86 / 0.877 |
+| `Base_GP_Full_atR8` (`R=8`) | 0.803 (0.667 / -1.06) | 0.585 | 0.680 | 0.368 | 0.609 | 4.45 A | 0.922 | 80% | 31.6 | -10.52 / 0.941 |
+
+### 12. `21ER` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,498` pre-anchors, `--hop2-cap 512`)
+Folder: `results/m2_21er_s1_top3_r17/`
+
+| Arm (`21ER s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`, zero-PCA + BP + `1s`) | **0.854** (0.782 / -1.67) | 0.865 | **0.954** | **0.668** | **0.835** | 1.16 A | **1.000** | 80% | 22.6 | **-10.94** / 0.883 |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.837 (0.898 / -1.80) | **0.931** | 0.779 | 0.604 | 0.788 | **0.91 A** | 0.922 | **100%** | 28.0 | -10.70 / **0.948** |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.760 (0.603 / -0.99) | 0.625 | 0.852 | 0.608 | 0.711 | 1.92 A | 0.919 | **100%** | **20.9** | -9.06 / 0.946 |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.805 (0.754 / -1.06) | 0.762 | 0.631 | 0.537 | 0.684 | 1.97 A | 0.856 | 100% | 40.0 | -10.12 / 0.842 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.610 / -1.12) | 0.553 | 0.798 | 0.562 | 0.656 | 2.04 A | 0.933 | 100% | 34.0 | -9.07 / 0.921 |
+| `M2_bpL21_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.716 (0.441 / -0.82) | 0.484 | 0.859 | 0.538 | 0.649 | 1.06 A | 0.965 | 100% | 24.4 | -8.93 / 0.909 |
+
+### 13. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
 
-## In-Flight Overnight Confirmation Suite (2026-12-28 / 2026-12-29)
-- `21ER` `R=17` (`1,498` anchors): HPC `31159218` (`bpL21`/`bpML3` `SplitMRCCA ms`), `31159220` (`2hRev SplitMRCCA ms` vs `raw2h RawDual ms` vs `Base_GP_Full`), `31159522` (`RawDual 1s` direct + backprop), and `mypc` (`2hRev` vs `bpML3` full-rank `--hop2-cap 0` `SplitMRCCA 1s`).
-- `36EN`, `9O0Z`, `9THT` `1,500`-anchor banks ALL COMPLETED on DSE (`60/60` chunks each); `36EN` 7-arm `R=17` factorial (`1,500` anchors, `s=0`) running across all 6 DSE GPUs now.
-- Extra background `1,500`-anchor mining (`2P15`, `3ZME`, `4ZZN`) queued on HPC `gpua100` (`31159619`–`31159621`).
+## Active Morning Confirmation Wave (`08:30–10:00 CET`, 2026-12-29)
+- `21ER s=0` zero-PCA `1s` audit (`m2_21er_nopca_1s_r17`: `bpL21 RawDual 1s`, `bpML3 RawDual 1s`, `raw2h RawDual 1s`) running on HPC `gpuv100` (`31161673` + chained GNINA `31161674`).
+- `9THT s=0` extension audit (`m2_9tht_s0_ext3_r17`: `bpL21 RawDual 1s`, `raw2h RawDual ms`, `2hRev SplitMRCCA ms`) finishing on `mypc`.
+- `36EN s=1` multi-seed confirmation (6 arms) finishing on DSE (`~09:05–09:15 CET`).
+- `2P15` (`60/60 = 1,500` anchors completed overnight on `gpua100`) 4-arm single-arm parallel wave launching on HPC `gpuv100` (`bpL21 RawDual 1s`, `bpL21 RawDual ms`, `raw2h RawDual 1s`, `Base_GP_Full`).
+- `3ZME` (`31159620`) and `4ZZN` (`31159621`) `1,500`-anchor mining running on HPC `gpua100`.
