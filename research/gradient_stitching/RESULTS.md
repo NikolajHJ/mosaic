@@ -96,7 +96,22 @@ Folder: `results/m2_9tht_s0_core3_r17/`
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.441 (0.447 / -1.12) | 0.456 | 0.733 | 0.260 | 0.472 | 5.21 A | 0.609 | 80% | 24.9 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.389 (0.455 / -1.12) | 0.401 | 0.476 | 0.213 | 0.370 | 4.78 A | 0.571 | 80% | 24.9 |
 
-### 8. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 8. Hard Target `36EN` Full 9-Arm 3-Axis Factorial (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors, `--hop2-cap 512`)
+Folder: `results/m2_36en_s0_all9_r17/`
+
+| Arm (`36EN s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Base_GP_Full` | 0.667 (0.419 / -0.58) | 0.471 | 0.579 | **0.608** | **0.581** | **3.59 A** | **0.895** | 80% | 26.6 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly` | **0.778** (0.662 / -0.62) | 0.357 | 0.585 | 0.344 | 0.516 | 14.37 A | 0.270 | 60% | 32.3 |
+| `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | **0.633** | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
+| `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | **3.79 A** | **0.819** | 80% | **18.1** |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | **0.426** | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.561 (0.409 / -0.42) | 0.428 | **0.633** | 0.219 | 0.460 | 18.67 A | 0.042 | 80% | 25.2 |
+| `M2_raw2h_RawDual_ms_small_preOnly` | 0.593 (0.418 / -0.15) | **0.552** | 0.432 | 0.236 | 0.453 | 7.77 A | 0.537 | 80% | 37.7 |
+| `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
+| `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
+
+### 9. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
