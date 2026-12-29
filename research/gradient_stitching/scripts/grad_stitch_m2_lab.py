@@ -1923,7 +1923,7 @@ def main() -> None:
     ap.add_argument("--generator", default="coati", choices=["coati", "cddd", "lolbo"], help="Molecular latent encoder/decoder")
     ap.add_argument("--anchor-filter", default="none", choices=["none", "in_pocket", "in_pocket_soft20", "top50_ipsae"], help="Generalizable pre-anchor filter")
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
-    ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct"], help="screen = 40 noisy decodes + 40->10 screening; direct = decode stepped gradient points directly (no noise cloud, no screening)")
+    ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = 40 noisy decodes + 40->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--arms", nargs="+", required=True)
@@ -2784,18 +2784,74 @@ def main() -> None:
         # Fair exclusion: online-only Base_GP_Full never trains on pre-anchors, so only exclude cold seeds for it!
         excl_arm = set(cold_smis_set) if cfg["kind"] == "gp_full" else set(excl_base)
         round_logs = []
+        # Sequential 1-molecule-at-a-time chain state (used only when --propose-mode chain)
+        chain_cur_idx: Optional[int] = None
+        chain_exhausted: set[str] = set()
+        chain_exhausted_fps: list[Any] = []
+        chain_fails = 0
+        chain_accepts = 0
+        chain_restarts = 0
+        chain_streak = 0
+        mid_rd = max(1, int(round(80.0 / max(1, int(args.per_round)))))
 
         for rd in range(1, args.rounds + 1):
             t_rd = time.time()
-            anc_idx = select_diverse_top_anchors(folded, mfg, max_k=(max(10, int(args.per_round)) if args.propose_mode == "direct" else 8))
+            if args.propose_mode == "chain" and cfg["kind"] == "m2":
+                if chain_cur_idx is None or chain_fails >= 5:
+                    if chain_cur_idx is not None:
+                        ex_s = folded[chain_cur_idx]["smiles"]
+                        chain_exhausted.add(ex_s)
+                        m_ex = Chem.MolFromSmiles(ex_s)
+                        if m_ex is not None:
+                            chain_exhausted_fps.append(mfg.GetFingerprint(m_ex))
+                        chain_restarts += 1
+                    # Pick best diverse unvisited molecule to start/restart a 1-molecule chain
+                    order_c = sorted(range(len(folded)), key=lambda i: -float(folded[i]["J"]))
+                    picked = None
+                    for ii in order_c:
+                        s_ii = folded[ii]["smiles"]
+                        if s_ii in chain_exhausted:
+                            continue
+                        m_ii = Chem.MolFromSmiles(s_ii)
+                        fp_ii = mfg.GetFingerprint(m_ii) if m_ii is not None else None
+                        if fp_ii is not None and any(DataStructs.TanimotoSimilarity(fp_ii, pf) > 0.65 for pf in chain_exhausted_fps):
+                            continue
+                        picked = ii
+                        break
+                    if picked is None:
+                        for ii in order_c:
+                            if folded[ii]["smiles"] not in chain_exhausted:
+                                picked = ii
+                                break
+                    if picked is None:
+                        chain_exhausted.clear()
+                        chain_exhausted_fps.clear()
+                        picked = order_c[0]
+                    chain_cur_idx = picked
+                    chain_fails = 0
+                    chain_streak = 0
+                anc_idx = [chain_cur_idx]
+            else:
+                anc_idx = select_diverse_top_anchors(folded, mfg, max_k=(max(10, int(args.per_round)) if args.propose_mode == "direct" else 8))
             f_smis = [r["smiles"] for r in folded]
-            Z_f, ok_z = gen_encode(enc, tok, embed_fn, f_smis, device="cpu")
-            ok_pos = {orig_i: k for k, orig_i in enumerate(ok_z)}
-            a_orig = [i for i in anc_idx if i in ok_pos]
-            a_pos = [ok_pos[i] for i in a_orig]
-            anc_rows = [folded[i] for i in a_orig]
-            anc_smis = [r["smiles"] for r in anc_rows]
-            Z_anc = Z_f[a_pos]
+            if cfg["kind"] in ("gp_full", "gp_pre"):
+                Z_f, ok_z = gen_encode(enc, tok, embed_fn, f_smis, device="cpu")
+                ok_pos = {orig_i: k for k, orig_i in enumerate(ok_z)}
+                a_orig = [i for i in anc_idx if i in ok_pos]
+                a_pos = [ok_pos[i] for i in a_orig]
+                anc_rows = [folded[i] for i in a_orig]
+                anc_smis = [r["smiles"] for r in anc_rows]
+                Z_anc = Z_f[a_pos]
+            else:
+                anc_smis_raw = [folded[i]["smiles"] for i in anc_idx]
+                Z_anc, ok_a = gen_encode(enc, tok, embed_fn, anc_smis_raw, device="cpu")
+                a_orig = [anc_idx[i] for i in ok_a]
+                anc_rows = [folded[i] for i in a_orig]
+                anc_smis = [r["smiles"] for r in anc_rows]
+                if not anc_smis:
+                    if args.propose_mode == "chain" and chain_cur_idx is not None:
+                        chain_fails = 5
+                    continue
             shared_decode_seed = 1000 * rd + 100000 * int(args.seed)
             extra_rd: dict[str, Any] = {}
 
@@ -3029,16 +3085,20 @@ def main() -> None:
                             dZ_use = (dZ_fold / dZ_fold.norm(dim=1).mean().clamp_min(1e-6)) + 0.50 * (dZ_chem / dZ_chem.norm(dim=1).mean().clamp_min(1e-6))
                         Z_props = make_interleaved_local_proposals(Z_anc_r, dZ_use, z_step_scale, step_mults=step_mults, n_ckpts=n_rep)
 
-                if args.propose_mode == "direct":
-                    # Direct gradient decoding: ZERO 40-candidate noise pool, ZERO 40->10 surrogate screening!
+                if args.propose_mode in ("direct", "chain"):
+                    # Direct / 1-molecule chain decoding: ZERO 40-candidate noise pool, ZERO 40->10 surrogate screening!
                     k_dir = int(Z_anc_u.shape[0])
                     dZ_dir = dZ_use[-k_dir:] if dZ_use.shape[0] >= k_dir else dZ_use
                     chosen, dir_diag = decode_direct_gradient_molecules(
                         Z_anc_u, dZ_dir, z_step_scale, excl_arm, enc, tok, pcat, bcat, mfg,
-                        cov_noise_L, n_lo, n_hi, shared_decode_seed, per_round=args.per_round, decode_fn=gen_decode,
+                        cov_noise_L, n_lo, n_hi, shared_decode_seed,
+                        per_round=(1 if args.propose_mode == "chain" else args.per_round),
+                        decode_fn=gen_decode,
                     )
                     extra_rd.update(dir_diag)
                     if not chosen:
+                        if args.propose_mode == "chain":
+                            chain_fails = 5
                         continue
                 else:
                     cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, decode_fn=gen_decode)
@@ -3082,6 +3142,18 @@ def main() -> None:
                     rc = dict(r, round=rd)
                     folded.append(rc)
                     rd_ok.append(rc)
+            if args.propose_mode == "chain" and cfg["kind"] == "m2" and chain_cur_idx is not None:
+                if rd_ok and float(rd_ok[0]["J"]) > float(folded[chain_cur_idx]["J"]):
+                    chain_cur_idx = len(folded) - 1
+                    chain_fails = 0
+                    chain_accepts += 1
+                    chain_streak += 1
+                else:
+                    chain_fails += 1
+                extra_rd["ch_acc"] = chain_accepts
+                extra_rd["ch_rst"] = chain_restarts
+                extra_rd["ch_str"] = chain_streak
+                extra_rd["ch_curJ"] = round(float(folded[chain_cur_idx]["J"]), 3)
             top5_now = select_top5_panel(folded, mfg)
             rlog = {
                 "round": rd, "n_ok": len(rd_ok),
@@ -3101,7 +3173,7 @@ def main() -> None:
                 **extra_rd,
             }
             round_logs.append(rlog)
-            if args.rounds >= 14 and rd == 8:
+            if (args.rounds * max(1, args.per_round)) >= 140 and rd == mid_rd:
                 panel_out[f"{arm_name}_atR8"] = [dict(r) for r in top5_now]
                 rows_mid = []
                 for k_m, v_m in panel_out.items():
@@ -3113,13 +3185,14 @@ def main() -> None:
                         row_p["name"] = f"{args.target}_{k_m}_top{rank_i}"
                         rows_mid.append(row_p)
                 (out_dir / f"m2lab_panel_{args.tag}.json").write_text(json.dumps(rows_mid, indent=2))
-            print(
-                f"  [{arm_name} R{rd}] rd_ip={rlog['rd_mean_pkt_ipsae']:.3f} rd_ap={rlog['rd_mean_affp']:.3f} "
-                f"rd_av={rlog['rd_mean_affv']:.2f} 3D={rlog['rd_3d_pass']:.0%} | "
-                f"Top5 ip={rlog['cum_top5_pkt_ipsae']:.3f} ap={rlog['cum_top5_affp']:.3f} av={rlog['cum_top5_affv']:.2f} "
-                f"J={rlog['cum_top5_J']:.3f} (bal={rlog['cum_top5_J_bal']:.3f}) ({rlog['elapsed_s']}s) {extra_rd}",
-                flush=True,
-            )
+            if args.rounds <= 30 or rd == 1 or rd == args.rounds or rd % 10 == 0 or (args.propose_mode == "chain" and chain_fails == 0 and rd_ok):
+                print(
+                    f"  [{arm_name} R{rd}] rd_ip={rlog['rd_mean_pkt_ipsae']:.3f} rd_ap={rlog['rd_mean_affp']:.3f} "
+                    f"rd_av={rlog['rd_mean_affv']:.2f} 3D={rlog['rd_3d_pass']:.0%} | "
+                    f"Top5 ip={rlog['cum_top5_pkt_ipsae']:.3f} ap={rlog['cum_top5_affp']:.3f} av={rlog['cum_top5_affv']:.2f} "
+                    f"J={rlog['cum_top5_J']:.3f} (bal={rlog['cum_top5_J_bal']:.3f}) ({rlog['elapsed_s']}s) {extra_rd}",
+                    flush=True,
+                )
 
         top5_final = select_top5_panel(folded, mfg)
         panel_out[arm_name] = top5_final
