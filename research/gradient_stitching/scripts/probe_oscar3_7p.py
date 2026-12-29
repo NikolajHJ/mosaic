@@ -565,9 +565,12 @@ def run_target(
             **al,
         }
 
-    def run_bspace_mode(Ws: list[torch.Tensor], r_b: float = 3.0, n_steps: int = 24, sat_gate: float | None = 0.92) -> dict[str, Any]:
-        """Intrinsic 256-D COATI B-Space Ascent (used for BOTH Clean Alg B Composed 2-Hop AND Pure 1-Hop!)."""
-        db_cur = torch.zeros((K, 256), dtype=torch.float32)
+    def run_bspace_mode(Ws: list[torch.Tensor], r_b: float = 3.0, n_steps: int = 24, sat_gate: float | None = 0.92, slerp_shell: bool = False) -> dict[str, Any]:
+        """Intrinsic COATI B-Space Ascent (d_B = B_anc.shape[1], used for BOTH Clean Alg B Composed 2-Hop AND Pure 1-Hop!)."""
+        d_b = int(B_anc.shape[1])
+        db_cur = torch.zeros((K, d_b), dtype=torch.float32)
+        b0_sel = B_anc[sel_idx].float()
+        b0_norm = b0_sel.norm(dim=1, keepdim=True).clamp_min(1e-6)
         active = torch.ones((K,), dtype=torch.bool)
         step_b = r_b / 12.0
         g0 = None
@@ -584,13 +587,25 @@ def run_target(
             if sat_gate is not None and st >= 2:
                 sat_now = (inf["pkt_ip"].detach() >= sat_gate) | (inf["aff_p"].detach() >= sat_gate)
                 active = active & (~sat_now)
-            gn = g.norm(dim=1, keepdim=True).clamp_min(1e-8)
-            if n_steps == 1:
-                db_cur = step_b * (g / gn)
+            if slerp_shell:
+                # Project gradient onto tangent space of current shell b_cur = b0 + db, step along great circle!
+                b_cur = b0_sel + db_cur
+                b_hat = F.normalize(b_cur, dim=1)
+                g_tan = g - (g * b_hat).sum(dim=1, keepdim=True) * b_hat
+                gt_hat = F.normalize(g_tan, dim=1)
+                theta = (step_b / b0_norm) * active.float().unsqueeze(1)
+                b_next = b0_norm * (torch.cos(theta) * b_hat + torch.sin(theta) * gt_hat)
+                db_try = b_next - b0_sel
+                dn = db_try.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                db_cur = db_try * (dn.clamp_max(r_b) / dn)
             else:
-                db_cur = db_cur + step_b * (g / gn) * active.float().unsqueeze(1)
-                dn = db_cur.norm(dim=1, keepdim=True).clamp_min(1e-8)
-                db_cur = db_cur * (dn.clamp_max(r_b) / dn)
+                gn = g.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                if n_steps == 1:
+                    db_cur = step_b * (g / gn)
+                else:
+                    db_cur = db_cur + step_b * (g / gn) * active.float().unsqueeze(1)
+                    dn = db_cur.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                    db_cur = db_cur * (dn.clamp_max(r_b) / dn)
         dZ_out = (db_cur.double() @ V_s.T).float()
         al = eval_dz_alignment(dZ_out, sel_idx, Z_anc, J_true, nn_sel, nn_sel_shell, n_low_split=40)
         return {
@@ -600,7 +615,28 @@ def run_target(
             **al,
         }
 
+    # Quick high-D latent geometry diagnostics (Subagent 3): COATI cone/shell stats + Boltz readout gradient capture in anchor span!
+    z_norms = Z_anc.norm(dim=1)
+    z_mean_dir = F.normalize(Z_anc.mean(0, keepdim=True), dim=1)
+    z_cone_cos = float((F.normalize(Z_anc, dim=1) @ z_mean_dir.T).mean().item())
+    # Fraction of Boltz-2 readout gradient dL/dG captured by top-64 & full anchor span of G_cat
+    Gc = G_cat - G_cat.mean(0, keepdim=True)
+    _, Sg, Vhg = torch.linalg.svd(Gc.double(), full_matrices=False)
+    r_g = int((Sg > 1e-6).sum().item())
+    gh_proj_full = (dL_dG_all[sel_idx].double() @ Vhg[:r_g].T).pow(2).sum(dim=1)
+    gh_proj_64 = (dL_dG_all[sel_idx].double() @ Vhg[:min(64, r_g)].T).pow(2).sum(dim=1)
+    gh_tot = dL_dG_all[sel_idx].double().pow(2).sum(dim=1).clamp_min(1e-12)
+    geom_diag = {
+        "d_B_active": int(B_anc.shape[1]),
+        "Z_norm_mean": round(float(z_norms.mean().item()), 3),
+        "Z_norm_cv": round(float((z_norms.std() / z_norms.mean()).item()), 4),
+        "Z_cone_mean_cos": round(z_cone_cos, 4),
+        "dLdG_captured_by_anchor_span_pct": round(float(100.0 * (gh_proj_full / gh_tot).mean().item()), 2),
+        "dLdG_captured_by_top64_G_PCs_pct": round(float(100.0 * (gh_proj_64 / gh_tot).mean().item()), 2),
+    }
+
     block_c = {
+        "geom_diagnostics": geom_diag,
         "2h_1s": run_x_mode("1s", sat_gate=None),
         "2h_ms_Euclid": run_x_mode("Euclid", sat_gate=None),
         "2h_ms_RadialProj_msMP": run_x_mode("RadialProj", r_m=3.0, sat_gate=0.92),
@@ -608,9 +644,11 @@ def run_target(
         "2h_ms_AlgA_DualMirror_r30": run_alg_a_dual_mirror(r_m=3.0, sat_gate=0.92),
         "2h_ms_AlgB_Bspace_r25": run_bspace_mode(W_comp_full, r_b=2.5, n_steps=24, sat_gate=0.92),
         "2h_ms_AlgB_Bspace_r35": run_bspace_mode(W_comp_full, r_b=3.5, n_steps=24, sat_gate=0.92),
+        "2h_ms_AlgB_SLERP_r35": run_bspace_mode(W_comp_full, r_b=3.5, n_steps=24, sat_gate=0.92, slerp_shell=True),
         "1h_1s_Bspace": run_bspace_mode(W_b2g_full, r_b=3.0, n_steps=1, sat_gate=None),
         "1h_ms_Bspace_r25": run_bspace_mode(W_b2g_full, r_b=2.5, n_steps=24, sat_gate=0.92),
         "1h_ms_Bspace_r35": run_bspace_mode(W_b2g_full, r_b=3.5, n_steps=24, sat_gate=0.92),
+        "1h_ms_SLERP_r35": run_bspace_mode(W_b2g_full, r_b=3.5, n_steps=24, sat_gate=0.92, slerp_shell=True),
         "1h_ms_Bspace_r35_noGate": run_bspace_mode(W_b2g_full, r_b=3.5, n_steps=24, sat_gate=None),
     }
 

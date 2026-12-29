@@ -45,6 +45,9 @@ HOP2_CAP="${M2_HOP2_CAP:-512}"
 if [ "$MAX_PRE" -gt 0 ]; then
   PRE_FLAG="${PRE_FLAG} --post-anchors-dir ${ANC_DIR} --max-pre-anchors ${MAX_PRE}"
 fi
+if [ -n "${M2_EXTRA_ARGS:-}" ]; then
+  PRE_FLAG="${PRE_FLAG} ${M2_EXTRA_ARGS}"
+fi
 
 cat <<EOF > /tmp/m2lab_gpu.bsub
 #!/bin/sh
