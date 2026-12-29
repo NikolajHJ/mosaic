@@ -124,6 +124,7 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `Base_GP_Full` | 0.667 (0.419 / -0.58) | 0.471 | 0.579 | **0.608** | **0.581** | **3.59 A** | **0.895** | 80% | 26.6 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` | **0.778** (0.662 / -0.62) | 0.357 | 0.585 | 0.344 | 0.516 | 14.37 A | 0.270 | 60% | 32.3 |
 | `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | 0.633 | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
+| `M2_bpL21M_FixedMRCCA_ms_small_preOnly` (`DSE`, `FixedMultiRidgeCCA` PF-BP L21 `ms`, `atR8 = 0.441`) | 0.624 (0.468 / +0.02) | 0.511 | **0.700** | 0.158 | 0.498 | 4.65 A | 0.713 | **100%** | 29.6 |
 | `M2_bpML3M_FixedMRCCA_ms_small_preOnly` (`10.5k` trunks, `FixedMultiRidgeCCA` PF-BP ML3 `ms`, GNINA `-9.59 / 0.811`) | 0.612 (0.472 / -0.07) | 0.381 | 0.655 | 0.314 | 0.491 | 10.22 A | 0.432 | 80% | 28.7 |
 | `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | 3.79 A | 0.819 | 80% | 18.1 |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | 0.426 | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
@@ -134,6 +135,8 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k` trunks, Gen 4 `Links102`, GNINA `-9.13 / 0.757`) | 0.594 (0.446 / -0.02) | 0.289 | 0.316 | 0.417 | 0.404 | 11.52 A | 0.460 | **100%** | **15.3** |
+| `M2_bpL63M_FixedMRCCA_1s_small_preOnly` (`DSE`, final-layer-only L63 `1s`, `atR8 = 0.472` -> overfitted Boltz-2!) | 0.660 (0.496 / -0.30) | 0.255 | 0.540 | 0.176 | 0.408 | 11.37 A | 0.422 | 80% | 18.3 |
+| `M2_raw2hM_FixedMRCCA_1s_small` (`DSE`, **ONLINE+PRE** updating, `atR8 = 0.388`; tight pocket consensus!) | 0.592 (0.361 / +0.01) | 0.344 | 0.403 | 0.175 | 0.378 | 6.79 A | 0.857 | **100%** | 17.2 |
 
 ### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_9tht_s1_top2_r17/`
