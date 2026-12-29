@@ -1742,6 +1742,102 @@ def decode_candidates_coati(
     return cands
 
 
+def decode_direct_gradient_molecules(
+    Z_a: torch.Tensor,
+    dZ_raw: torch.Tensor,
+    z_step_scale: float,
+    excl_arm: set[str],
+    enc, tok, pcat, bcat, mfg,
+    cov_noise_L: torch.Tensor,
+    n_lo: float, n_hi: float,
+    seed_val: int,
+    per_round: int = 10,
+    decode_fn=None,
+) -> tuple[list[str], dict[str, Any]]:
+    """Direct gradient-step decoding (ZERO 40-candidate noise cloud, ZERO surrogate screening!).
+
+    For each anchor i, steps deterministically along its gradient ray `z_i + alpha * z_step_scale * d_i`
+    (zero noise, inv_temp=1.8) and takes the first new valid drug-like molecule decoded directly from that point.
+    """
+    _dec_fn = decode_fn if decode_fn is not None else coati_decode_batch
+    rms = dZ_raw.norm(dim=1).mean().clamp_min(1e-6)
+    dv = dZ_raw / rms
+    vn = dv.norm(dim=1, keepdim=True).clamp_min(1e-6)
+    d_step = dv * (vn.clamp(min=0.35, max=2.20) / vn)
+
+    K = int(Z_a.shape[0])
+    alphas = (0.45, 0.75, 0.20, 1.05, 1.35)
+    # Batch-decode all K anchors at each deterministic ray step (fast single GPU/CPU batch call per alpha!)
+    ray_smis: list[list[str]] = []
+    for a in alphas:
+        Zp = Z_a + (float(a) * float(z_step_scale)) * d_step
+        rn = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        Zp = Zp * (rn.clamp(min=n_lo, max=n_hi) / rn)
+        ray_smis.append(_dec_fn(enc, tok, Zp, device="cpu", inv_temp=1.8))
+
+    chosen: list[str] = []
+    ch_fps = []
+    seen = set()
+    used_anchor = [False] * K
+    dir_a045_n = 0
+    dir_exact_n = 0
+    dir_jit_n = 0
+
+    def _try_add(smi: str) -> bool:
+        info = is_clean_drug(smi, excl_arm, pcat, bcat, medchem_mode="clean")
+        if info is None or info["smiles"] in seen:
+            return False
+        m = Chem.MolFromSmiles(info["smiles"])
+        fp = mfg.GetFingerprint(m)
+        if any(DataStructs.TanimotoSimilarity(fp, pf) > 0.80 for pf in ch_fps):
+            return False
+        seen.add(info["smiles"])
+        ch_fps.append(fp)
+        chosen.append(info["smiles"])
+        return True
+
+    # Pass 1: exact 1 molecule per anchor (first valid new molecule along each anchor's deterministic ray)
+    for i in range(K):
+        if len(chosen) >= per_round:
+            break
+        for ai, smi_list in enumerate(ray_smis):
+            if i < len(smi_list) and _try_add(smi_list[i]):
+                used_anchor[i] = True
+                dir_exact_n += 1
+                if ai == 0:
+                    dir_a045_n += 1
+                break
+
+    # Pass 2 (if < per_round): take additional deterministic ray steps from remaining points (still ZERO noise!)
+    if len(chosen) < per_round:
+        for ai, smi_list in enumerate(ray_smis):
+            for i in range(min(K, len(smi_list))):
+                if len(chosen) >= per_round:
+                    break
+                if _try_add(smi_list[i]):
+                    dir_exact_n += 1
+            if len(chosen) >= per_round:
+                break
+
+    # Minimal fallback ONLY if deterministic rays could not fill per_round (explicitly logged via dir_jit_n)
+    if len(chosen) < per_round:
+        torch.manual_seed(seed_val)
+        Z_base = Z_a + (0.45 * float(z_step_scale)) * d_step
+        for sig_n in (0.08, 0.18, 0.30):
+            if len(chosen) >= per_round:
+                break
+            Zp = Z_base + sig_n * (torch.randn_like(Z_base) @ cov_noise_L)
+            rn = Zp.norm(dim=1, keepdim=True).clamp_min(1e-6)
+            Zp = Zp * (rn.clamp(min=n_lo, max=n_hi) / rn)
+            for s in _dec_fn(enc, tok, Zp, device="cpu", inv_temp=1.8):
+                if len(chosen) >= per_round:
+                    break
+                if _try_add(s):
+                    dir_jit_n += 1
+
+    return chosen, {"dir_exact": dir_exact_n, "dir_a045": dir_a045_n, "dir_jit": dir_jit_n}
+
+
 def pick_diverse_top(c_ok: list[dict], scores: np.ndarray, mfg, per_round: int = 10) -> list[str]:
     ord_c = np.argsort(-scores)
     chosen, ch_fps = [], []
@@ -1827,6 +1923,7 @@ def main() -> None:
     ap.add_argument("--generator", default="coati", choices=["coati", "cddd", "lolbo"], help="Molecular latent encoder/decoder")
     ap.add_argument("--anchor-filter", default="none", choices=["none", "in_pocket", "in_pocket_soft20", "top50_ipsae"], help="Generalizable pre-anchor filter")
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
+    ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct"], help="screen = 40 noisy decodes + 40->10 screening; direct = decode stepped gradient points directly (no noise cloud, no screening)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--arms", nargs="+", required=True)
@@ -2690,7 +2787,7 @@ def main() -> None:
 
         for rd in range(1, args.rounds + 1):
             t_rd = time.time()
-            anc_idx = select_diverse_top_anchors(folded, mfg, max_k=8)
+            anc_idx = select_diverse_top_anchors(folded, mfg, max_k=(max(10, int(args.per_round)) if args.propose_mode == "direct" else 8))
             f_smis = [r["smiles"] for r in folded]
             Z_f, ok_z = gen_encode(enc, tok, embed_fn, f_smis, device="cpu")
             ok_pos = {orig_i: k for k, orig_i in enumerate(ok_z)}
@@ -2932,37 +3029,50 @@ def main() -> None:
                             dZ_use = (dZ_fold / dZ_fold.norm(dim=1).mean().clamp_min(1e-6)) + 0.50 * (dZ_chem / dZ_chem.norm(dim=1).mean().clamp_min(1e-6))
                         Z_props = make_interleaved_local_proposals(Z_anc_r, dZ_use, z_step_scale, step_mults=step_mults, n_ckpts=n_rep)
 
-                cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, decode_fn=gen_decode)
-                if topo not in ("1hMR", "1hZ"):
-                    engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
-                    cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
-                else:
-                    cands = cands_raw
-                if not cands:
-                    continue
-                if topo == "1hZScr":
-                    # Deconfounded ablation: 1-hop raw Z pullback + Pairformer trunk screening!
-                    scr_map, scr_rho, _ = build_hop2_for_round(folded, topo="raw2hZ", hop2_kind=hop2_kind, pre_only=pre_only)
-                    extra_rd["scr_oof_rho"] = scr_rho
-                    ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo="raw2hZ", hop2_kind=hop2_kind)
-                    c_ok = [cands[i] for i in ok_c]
-                    h2_screen_map = scr_map
-                else:
-                    ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo, hop2_kind=hop2_kind)
-                    c_ok = [cands[i] for i in ok_c]
-                    h2_screen_map = h2_map
-                with torch.no_grad():
-                    zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_screen_map.predict_blocks(X_c)
-                    L_hat_c, _ = engine.eval_frozen_readout_heads(
-                        zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c,
-                        mw=[float(c["mw"]) for c in c_ok],
-                        n_lig_tokens=[int(c["ha"]) for c in c_ok],
-                        obj_name=args.objective,
-                        c_aff=c_aff,
+                if args.propose_mode == "direct":
+                    # Direct gradient decoding: ZERO 40-candidate noise pool, ZERO 40->10 surrogate screening!
+                    k_dir = int(Z_anc_u.shape[0])
+                    dZ_dir = dZ_use[-k_dir:] if dZ_use.shape[0] >= k_dir else dZ_use
+                    chosen, dir_diag = decode_direct_gradient_molecules(
+                        Z_anc_u, dZ_dir, z_step_scale, excl_arm, enc, tok, pcat, bcat, mfg,
+                        cov_noise_L, n_lo, n_hi, shared_decode_seed, per_round=args.per_round, decode_fn=gen_decode,
                     )
-                acq = L_hat_c.detach().cpu().numpy() + medchem_bonus_np(c_ok, args.objective)
-
-            chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
+                    extra_rd.update(dir_diag)
+                    if not chosen:
+                        continue
+                else:
+                    cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, decode_fn=gen_decode)
+                    if topo not in ("1hMR", "1hZ"):
+                        engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
+                        cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
+                    else:
+                        cands = cands_raw
+                    if not cands:
+                        continue
+                    if topo == "1hZScr":
+                        # Deconfounded ablation: 1-hop raw Z pullback + Pairformer trunk screening!
+                        scr_map, scr_rho, _ = build_hop2_for_round(folded, topo="raw2hZ", hop2_kind=hop2_kind, pre_only=pre_only)
+                        extra_rd["scr_oof_rho"] = scr_rho
+                        ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo="raw2hZ", hop2_kind=hop2_kind)
+                        c_ok = [cands[i] for i in ok_c]
+                        h2_screen_map = scr_map
+                    else:
+                        ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo, hop2_kind=hop2_kind)
+                        c_ok = [cands[i] for i in ok_c]
+                        h2_screen_map = h2_map
+                    with torch.no_grad():
+                        zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_screen_map.predict_blocks(X_c)
+                        L_hat_c, _ = engine.eval_frozen_readout_heads(
+                            zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c,
+                            mw=[float(c["mw"]) for c in c_ok],
+                            n_lig_tokens=[int(c["ha"]) for c in c_ok],
+                            obj_name=args.objective,
+                            c_aff=c_aff,
+                        )
+                    acq = L_hat_c.detach().cpu().numpy() + medchem_bonus_np(c_ok, args.objective)
+                    chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
+            if cfg["kind"] in ("gp_full", "gp_pre"):
+                chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
             new_rows = engine.fold_and_capture_batch(chosen, seed=17 + 100 * args.seed + rd, obj_name=args.objective, c_aff=c_aff)
             engine.extract_trunks_batch([r["smiles"] for r in new_rows if r.get("ok")], layers=[21, 42, 63])
             rd_ok = []
