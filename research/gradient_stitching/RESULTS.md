@@ -197,6 +197,7 @@ Folders: `results/m2_21er_nopca_1s_r17/`, `results/m2_21er_s0_bpl21_links102_10k
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.834 (0.855 / -2.07) | **0.921** | 0.970 | **0.841** | **0.891** | 0.51 A | 0.989 | **100%** | 23.0 | -10.12 / 0.933 |
 | `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | 0.849 (**0.911** / -2.02) | 0.919 | **0.976** | 0.731 | 0.869 | **0.35 A** | **1.000** | **100%** | **12.9** | -11.50 / **0.952** |
+| `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`, legacy radial `msMP`, `atR8 = 0.618`) | **0.878** (0.800 / -1.53) | 0.743 | 0.924 | 0.701 | 0.811 | 1.41 A | **1.000** | **100%** | 31.0 | -11.80 / **0.958** |
 | `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`10.5k`, `R=17`, `FixedMultiRidgeCCA`) | 0.820 (0.793 / -1.65) | 0.828 | 0.910 | 0.569 | 0.782 | 1.05 A | 0.978 | **100%** | 25.3 | -10.53 / 0.864 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k`, `R=17`) | 0.825 (0.761 / -1.40) | 0.583 | 0.931 | 0.682 | 0.755 | 1.00 A | 0.966 | **100%** | 24.8 | -10.53 / 0.877 |
 | `M2_bpML3_RawDual_1s_small_preOnly` (`R=17`) | **0.850** (0.713 / -1.40) | 0.561 | 0.652 | 0.565 | 0.657 | 1.69 A | 0.944 | **100%** | 22.6 | **-11.92** / 0.923 |
@@ -247,15 +248,23 @@ Folder: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | **0.755** (**0.724** / **-1.45**) | 0.624 | **0.813** | **0.611** | **0.701** | **0.91 A** | **0.942** | **100%** | **18.3** | **-8.23** / 0.693 |
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | **0.674** | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | **100%** | 19.0 | -7.64 / **0.836** |
 
-### 17. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
+Folder (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`
+
+| Arm (`9THT s=0`, `--objective affinity`) | BZ3s ipSAE (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | **0.471** (0.545 / -1.01) | 0.435 | 0.530 | **0.232** | **0.417** | 6.53 A | 0.729 | **100%** | **30.2** |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`) | 0.405 (**0.603** / **-1.49**) | **0.461** | **0.558** | 0.175 | 0.400 | **1.64 A** | **0.805** | **100%** | 48.5 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.437 (0.491 / -0.87) | 0.442 | **0.615** | **0.356** | **0.463** | 10.03 A | 0.476 | **100%** | **26.8** |
+
+### 18. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
 
-## Active Wave & 7-Protein CPU Probing Suite (2026-12-29 15:30 CET)
-- **All 7 protein `1,500`-anchor banks COMPLETE:** `21ER`, `36EN`, `9O0Z`, `9THT`, `2P15`, `3ZME`, and `4ZZN`.
-- **HPC `-q hpc` (7 parallel 4-CPU jobs):** Strictly OOF mechanistic probes (`p5m_21er..p5m_9tht`, jobs `31164121`–`31164127`, `W 2:00`, `40 GB` RAM) across all 7 proteins (10,500 folded anchors total).
-- **HPC `gpuv100` (active + queued):** `21ER s=0 10.5k bpL21M FixedMRCCA 1s` (`31163358`, R11/17), `9O0Z s=0 bpL21M FixedMRCCA 1s` (`31163360`, R10/17); queued `2P15 s=0 bpML3M msSat` (`31163643`), `36EN s=0 Base_GP_Pre1500` (`31163645`), `3ZME s=0 bpML3M msSat` (`31163647`).
-- **`mypc` RTX 4080:** Running `9THT s=0 Base_GP_Pre1500` (R10/17) followed automatically by `M2_1hMR_FixedMRCCA_1s_small_preOnly` + full 5-oracle audit.
-- **DSE Cluster (6/6 active):** `DSK-LYN-001` (`9THT s=0 bpL63M FixedMRCCA 1s+ms`, `1s` finished at `J=-2.114`), `DSE-LYN83` (`36EN s=0 bpL21M FixedMRCCA ms`, R16/17), `DSE-LYN86` (`9THT s=0 raw2hM FixedMRCCA ms`), `DSE-LYN85` (`36EN s=0 raw2hM FixedMRCCA 1s online+pre`), `DSE-LYN87` (`36EN s=0 bpL63M FixedMRCCA 1s`), `DSE-LYN84` (`9THT s=1 raw2h RawDual msSat`).
-- **HPC `gpua100`:** `trunks_9tht_10k` (`31162813`) queued next.
+## Active Wave (2026-12-29 20:50 CET)
+- **7-Protein (`10,500`-anchor) + 3-Decoder (`COATI`, `CDDD`, `LOL-BO`) 5-Fold OOF CPU Diagnostics Complete:** Stored in `results/probe_oscar3_7p/` and `results/probe_3decoders/`; live end-to-end 3D verification now running across all 3 clusters.
+- **HPC `gpuv100` (4/5 active + 3 queued, all with chained GNINA):** `31165655` (`21ER s=0 CDDD` `1hZ 1s` finished at `Top5 ip=0.856, ap=0.842, J=-0.753`, now R3/17 of `raw2hZ`), `31165657` (`21ER s=0 LOL-BO` Arm 2 `raw2hZ` R14/17), `31166233` (`9THT s=0` COATI `1hZ 1s + 1hZ msSat + raw2hZ 1s`, R4/17), `31164320` (`4ZZN s=0`, 7th protein, R12/17); queued `31166235` (`36EN` `in_pocket_soft20`), `31166237` (`36EN` matched-`N` `rand620` control), `31166239` (`3ZME` `1hZ + raw2hZ`).
+- **HPC `gpua100`:** `31162813` (`trunks_9tht_10k`, 81% done), `31166603` (`trunks_36en_10k` queued).
+- **`mypc` RTX 4080:** Auditing `dse_9o0z_s0_msmp_1hmr` (`9O0Z` `msMP + 1hMR`, Chai-1 stage), `dse_9tht_s0_bpml3_msmp`, and `dse_36en_s1_raw2h_msmp`, chained into `9THT s=0` unseen-objective `affinity` raw-`Z` (`1hZ 1s`, `raw2hZ 1s`, `raw2hZ msBS`) + 5-oracle audit.
+- **DSE Cluster (6/6 active):** `DSK-LYN-001` (`9THT s=0` `1hZScr 1s` R9/17 + intrinsic `raw2hZ msBS`), `DSE-LYN83` (`9O0Z s=0` `1hZ 1s + raw2hZ 1s`), `DSE-LYN84` (`9THT s=1` `1hZ 1s + raw2hZ msBS`), `DSE-LYN86` (`36EN s=0` full-1,498 `1hZ 1s + raw2hZ 1s` matched control for HPC filter test), plus finishing `DSE-LYN85` (`9THT` `1hMR`, R15/17) and `DSE-LYN87` (`21ER` `1hMR`).
