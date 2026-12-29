@@ -12,13 +12,15 @@ three measures are tried on each side, with five ridges, and all these forms are
 No network is trained."""
 import functools
 import math
+import os
+import sys
 import numpy as np, torch
 from scipy.optimize import isotonic_regression, minimize
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
 __name__ = "links102"
-DEV = "cuda" if torch.cuda.is_available() else "cpu"
+DEV = os.environ.get("LINKS102_DEV") or ("cpu" if sys.platform == "win32" else ("cuda" if torch.cuda.is_available() else "cpu"))
 FOLDS, AXES, JUDGES, HEARD, BLOCK = 5, 4096, 256, 2048, 8192     # parts of the pairs; own axes at most; pairs of a part that judge, and as many strangers; things that say how loud a number is; rows at a time
 KEPT = (0.95, 0.75, 0.45, 0.15, 0.03)                            # smoothing: how many directions stay, as a share of those that the smaller side has
 TOLD = (1.0, 1e1, 1e2, 1e3, 1e4)                                 # smoothing when one side foretells the other, in units of the mean variance

@@ -479,6 +479,15 @@ class Links102LinearBridge:
         self.mu_y_raw = Y_raw.mean(0)
         Y_raw_c = Y_raw - self.mu_y_raw
 
+        # Precompute exact [ky, ky] population covariance of Y_sp.own once so we NEVER materialize [N_Y, m]!
+        Y_own_full = self.Y_sp.own.double()  # [N_Y, ky]
+        mu_y_own_cpu = Y_own_full.mean(0, keepdim=True)  # [1, ky]
+        Y_own_c = Y_own_full - mu_y_own_cpu
+        C_y_own_cpu = (Y_own_c.T @ Y_own_c) / float(len(Y_own_full))  # [ky, ky]
+        C_y_own_cpu = 0.5 * (C_y_own_cpu + C_y_own_cpu.T)
+        Y_own_paired_cpu = Y_own_full[:n].contiguous()  # [n, ky]
+        del Y_own_c
+
         # For each fold f=0..FOLDS-1 compute exact OOF raw prediction, and for f=FOLDS compute final W_raw!
         def _form_to_raw_linear(form, use_new: bool):
             # Exact Use.expected @ Use.reading in double precision on CPU/DEV
@@ -488,10 +497,7 @@ class Links102LinearBridge:
             M_mat = form.C.double()  # [m, m]
             N_mat = form.Cy.double()  # [m, m]
 
-            q_all = self.Y_sp.own.double().to(dev) @ V_mat  # [N_Y, m]
-            q_mean = q_all.mean(0, keepdim=True)
-            q_c = q_all - q_mean
-            S_q = (q_c.T @ q_c) / float(len(q_all))  # [m, m]
+            S_q = V_mat.T @ C_y_own_cpu.to(dev) @ V_mat  # [m, m], exact without [N_Y, m] allocation!
             S_q = 0.5 * (S_q + S_q.T)
             # expected(p): E_q = (p @ U @ M) @ S_q @ (I + N @ S_q)^{-1}
             # Solve (I + S_q @ N) X = S_q  => X^T = S_q @ (I + N @ S_q)^{-1}
@@ -500,7 +506,7 @@ class Links102LinearBridge:
             post_op = torch.linalg.solve(eye_m + S_q @ N_mat + 1e-6 * eye_m, S_q).T  # [m, m]
 
             # Reading: map q_paired -> Y_raw_c (exact ridge regression on paired items, zero PCA cap!)
-            q_p = q_all[:n]
+            q_p = Y_own_paired_cpu.to(dev) @ V_mat  # [n, m]
             q_p_c = q_p - q_p.mean(0, keepdim=True)
             S_r = q_p_c.T @ q_p_c
             reg = float(ridge_read) * float(S_r.diagonal().mean().clamp_min(1e-12).item())
@@ -521,14 +527,14 @@ class Links102LinearBridge:
             V_mat = form_f.B.double()
             M_mat = form_f.C.double()
             N_mat = form_f.Cy.double()
-            q_all = self.Y_sp.own.double().to(dev) @ V_mat
-            q_c = q_all - q_all.mean(0, keepdim=True)
-            S_q = (q_c.T @ q_c) / float(len(q_all))
+            S_q = V_mat.T @ C_y_own_cpu.to(dev) @ V_mat
+            S_q = 0.5 * (S_q + S_q.T)
+            q_mean_all = mu_y_own_cpu.to(dev) @ V_mat
             m = S_q.shape[0]
             eye_m = torch.eye(m, dtype=DTYPE64, device=dev)
             post_op = torch.linalg.solve(eye_m + S_q @ N_mat + 1e-6 * eye_m, S_q).T
             # Fit reading strictly on training fold `tr`!
-            q_tr = q_all[tr]
+            q_tr = Y_own_paired_cpu[tr].to(dev) @ V_mat
             mu_q_tr = q_tr.mean(0, keepdim=True)
             q_tr_c = q_tr - mu_q_tr
             Y_tr = Y_raw[tr].to(dev)
@@ -539,7 +545,7 @@ class Links102LinearBridge:
             # Predict held-out fold `va`!
             p_va = self.X_sp.own[va].double().to(dev)
             e_q_va = (p_va @ U_mat @ M_mat) @ post_op
-            Y_oof[va] = (mu_y_tr + (e_q_va + q_all.mean(0, keepdim=True) - mu_q_tr) @ W_q2y_f).cpu()
+            Y_oof[va] = (mu_y_tr + (e_q_va + q_mean_all - mu_q_tr) @ W_q2y_f).cpu()
 
         self.Y_oof = Y_oof.float()
         self.oof_raw_r2 = round(1.0 - float((Y_raw - Y_oof).pow(2).sum().item()) / max(float(Y_raw_c.pow(2).sum().item()), 1e-12), 4)
