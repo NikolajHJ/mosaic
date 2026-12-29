@@ -107,20 +107,21 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | `M2_bpL21L_Links102_1s_small_preOnly_atR8` (`R=8`) | 0.330 (0.528 / -0.96) | 0.375 | 0.498 | 0.231 | 0.358 | 1.45 A | 0.771 | 60% | 26.7 |
 | `M2_bpML3_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.341 (0.360 / -0.79) | 0.458 | 0.424 | 0.142 | 0.341 | 9.69 A | 0.308 | 100% | 23.6 |
 
-### 8. Hard Target `36EN` Full 9-Arm 3-Axis Factorial (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors, `--hop2-cap 512`)
-Folder: `results/m2_36en_s0_all9_r17/`
+### 8. Hard Target `36EN` Full 9-Arm 3-Axis Factorial + New-Regime `10.5k`-Trunk Runs (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors)
+Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_r17/`
 
 | Arm (`36EN s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Base_GP_Full` | 0.667 (0.419 / -0.58) | 0.471 | 0.579 | **0.608** | **0.581** | **3.59 A** | **0.895** | 80% | 26.6 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` | **0.778** (0.662 / -0.62) | 0.357 | 0.585 | 0.344 | 0.516 | 14.37 A | 0.270 | 60% | 32.3 |
 | `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | **0.633** | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
-| `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | **3.79 A** | **0.819** | 80% | **18.1** |
+| `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | **3.79 A** | **0.819** | 80% | 18.1 |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | **0.426** | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.561 (0.409 / -0.42) | 0.428 | **0.633** | 0.219 | 0.460 | 18.67 A | 0.042 | 80% | 25.2 |
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.593 (0.418 / -0.15) | **0.552** | 0.432 | 0.236 | 0.453 | 7.77 A | 0.537 | 80% | 37.7 |
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
+| `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k` trunks, Gen 4 `Links102`, GNINA `-9.13 / 0.757`) | 0.594 (0.446 / -0.02) | 0.289 | 0.316 | 0.417 | 0.404 | 11.52 A | 0.460 | **100%** | **15.3** |
 
 ### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_9tht_s1_top2_r17/`
