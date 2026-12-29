@@ -231,7 +231,8 @@ Folder: `results/m2_36en_s1_all6_r17/`
 | Arm (`36EN s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Base_GP_Full` (`R=17`) | 0.632 (0.406 / -0.15) | 0.268 | **0.653** | 0.301 | **0.464** | 9.91 A | 0.338 | **100%** | 34.2 | **-9.27** / 0.805 |
-| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.607 (**0.554** / **-0.37**) | **0.314** | 0.524 | **0.330** | 0.444 | 12.46 A | 0.415 | **100%** | 20.3 | -8.65 / 0.517 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.607 (**0.554** / **-0.37**) | 0.314 | 0.524 | **0.330** | 0.444 | 12.46 A | 0.415 | **100%** | 20.3 | -8.65 / 0.517 |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`, `DSE`, `atR8 = 0.433`, `+0.088` over `raw2h ms`!) | 0.532 (0.374 / -0.25) | **0.434** | 0.536 | 0.266 | 0.442 | 17.08 A | 0.115 | 80% | 18.0 | — |
 | `M2_2hRev_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.458 (0.362 / +0.05) | 0.269 | 0.493 | 0.246 | 0.367 | 10.94 A | 0.339 | **100%** | 16.1 | -6.80 / 0.473 |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.542 (0.389 / -0.31) | 0.239 | 0.430 | 0.224 | 0.359 | **7.52 A** | **0.677** | 40% | 31.0 | -8.92 / 0.451 |
 | `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`) | 0.544 (0.488 / -0.31) | 0.264 | 0.444 | 0.165 | 0.354 | 11.62 A | 0.372 | 60% | 27.8 | -8.21 / 0.586 |
@@ -260,7 +261,19 @@ Folder (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`
 | `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`) | 0.405 (**0.603** / **-1.49**) | **0.461** | **0.558** | 0.175 | 0.400 | **1.64 A** | **0.805** | **100%** | 48.5 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.437 (0.491 / -0.87) | 0.442 | **0.615** | **0.356** | **0.463** | 10.03 A | 0.476 | **100%** | **26.8** |
 
-### 18. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 18. Decoder-Agnostic Generalization (`21ER s=0`, `balanced`, `R=17` vs `atR8`, `998` pre-anchors, raw-`Z` ZERO `Y_space`)
+Folder (HPC): `results_m2lab_m2_21er_s0_lolbo_1hz_raw2hz_r17/` (`CDDD` 512-D GRU currently in 5-oracle audit)
+
+| Decoder & Arm (`21ER s=0`, `n=998` anchors) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `LOL-BO` (256-D SELFIES VAE) `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **zero Pairformer!**) | **0.798** (0.541 / -0.55) | 0.502 | **0.833** | 0.371 | **0.626** | 1.55 A | **0.966** | 80% | **26.1** | **-10.89** / **0.887** |
+| `LOL-BO` (256-D SELFIES VAE) `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`) | 0.707 (0.520 / -0.48) | **0.668** | 0.565 | **0.404** | 0.586 | **1.44 A** | 0.965 | 80% | 29.3 | -8.72 / 0.697 |
+| `LOL-BO` `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.767 (0.496 / -0.35) | 0.564 | 0.546 | 0.245 | 0.531 | 0.89 A | 0.922 | 80% | 25.9 | -10.46 / 0.879 |
+| `LOL-BO` `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.707 (0.517 / -0.44) | 0.609 | 0.459 | 0.312 | 0.522 | 1.38 A | 0.954 | 80% | 29.3 | -9.02 / 0.761 |
+
+*Key finding:* Pure 1-hop raw-`Z` (`1hZ`, zero Pairformer trunk, zero `Y_space`) works out-of-the-box on a completely different molecular decoder (`LOL-BO` SELFIES VAE, `4M = 0.626`, GNINA `-10.89 / 0.887`), beating `Base_GP_Full` on COATI (`0.619`) and beating 2-hop `raw2hZ` (`0.586`) despite `raw2hZ` having higher offline CPU alignment (`+0.048`) — illustrating why downstream 3D audits are mandatory.
+
+### 19. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
