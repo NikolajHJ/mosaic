@@ -264,9 +264,10 @@ def _propose_v50_worker(task: tuple) -> tuple:
     t, arm, wave, evals, seen, run_seed, lib_override = task
     is_v51 = arm.startswith("v51_")
     is_v52 = arm.startswith("v52_")
+    is_v53 = arm.startswith("v53_")
     if lib_override is not None:
         lib_smis, lib_fp = lib_override
-    elif is_v52:
+    elif is_v52 or is_v53:
         lib_smis, lib_fp = _G_LIB_V52
     elif is_v51:
         lib_smis, lib_fp = _G_LIB_V51
@@ -275,7 +276,14 @@ def _propose_v50_worker(task: tuple) -> tuple:
     orcs = p22.ARM_SPECS[arm]["oracles"]
     arm_hash = int(hashlib.sha256(f"{arm[:3]}:{t}:{arm}".encode()).hexdigest()[:8], 16) % 99991
     rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + arm_hash)
-    if is_v52:
+    if is_v53:
+        batch, loo_r2 = c5.propose_wave_v5(
+            evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
+            n_generations=3, n_brics_per_gen=250, qed_power=0.0,
+            max_ro5_viol=0, max_arom_rings=3, min_qed=0.60,
+            only_56_rings=True, simple_uniform_brics=True, n_global_lib=3,
+        )
+    elif is_v52:
         batch, loo_r2 = c5.propose_wave_v5(
             evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
             n_generations=1, n_brics_per_gen=500, qed_power=0.0,
@@ -316,8 +324,8 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
     has_v50 = any(r["arm"].startswith("v50_") for r in runs_spec)
     has_v51 = any(r["arm"].startswith("v51_") for r in runs_spec)
-    has_v52 = any(r["arm"].startswith("v52_") for r in runs_spec)
-    has_legacy = any(not r["arm"].startswith(("v50_", "v51_", "v52_")) for r in runs_spec)
+    has_v52 = any(r["arm"].startswith(("v52_", "v53_")) for r in runs_spec)
+    has_legacy = any(not r["arm"].startswith(("v50_", "v51_", "v52_", "v53_")) for r in runs_spec)
     if has_legacy:
         p22._G_LIB = p3.load_or_build_zinc_features(Path(camp["zinc"]), shared_cache / "zinc10k_feats_v41.npz")
     if has_v50:
@@ -342,7 +350,7 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
         if any(w["wave"] == wave for w in st["wave_stats"]):
             continue
         rk = r["run_id"]
-        if r["arm"].startswith(("v50_", "v51_", "v52_")):
+        if r["arm"].startswith(("v50_", "v51_", "v52_", "v53_")):
             keys_v50.append((rk, r))
             tasks_v50.append((r["target"], r["arm"], wave, st["evaluated"], st["seen"], int(r["seed"]), None))
         else:
@@ -1150,10 +1158,11 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
 
         pkt_by_smi = {e["smi"]: e for e in st["evaluated"] if e.get("used_pkt", False)}
         deltas = []
-        is_v50 = arm.startswith(("v50_", "v51_", "v52_"))
+        is_v50 = arm.startswith(("v50_", "v51_", "v52_", "v53_"))
         is_v51 = arm.startswith("v51_")
         is_v52 = arm.startswith("v52_")
-        eps_v5 = 0.01 if is_v52 else c5.EPS_SMOOTH
+        is_v53 = arm.startswith("v53_")
+        eps_v5 = 0.01 if (is_v52 or is_v53) else c5.EPS_SMOOTH
         for smi in prop["batch"]:
             os_map: dict[str, float] = {}
             bz, pxd, of3d, chd = {}, {}, {}, {}

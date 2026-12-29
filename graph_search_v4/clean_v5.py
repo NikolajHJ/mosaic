@@ -781,8 +781,16 @@ def select_batch_kriging_believer_v5(
     beta: float = 2.0,
     max_tanimoto: float = 0.70,
     cand_weight: np.ndarray | None = None,
+    is_lib: np.ndarray | None = None,
+    n_global_lib: int = 0,
 ) -> list[str]:
-    """Textbook Kriging Believer (Ginsbourger et al. 2010) with ONE fixed beta = 2.0 and optional exact gray-box weight."""
+    """Textbook Kriging Believer (Ginsbourger et al. 2010) with ONE fixed beta = 2.0.
+
+    When `n_global_lib > 0` and `is_lib` is supplied (v5.3: `n_global_lib = 3`, i.e., 25% global
+    library exploration), the first `n_global_lib` fantasy-updated KB picks are drawn from the
+    admissible ZINC library (`is_lib == True`) before drawing the remaining picks from `C_gen U C_lib`,
+    preventing stationary Tanimoto UCB from collapsing to Wave-0 scaffolds alone.
+    """
     if not cand_smis:
         return []
     assert gp.X_tr is not None
@@ -804,24 +812,30 @@ def select_batch_kriging_believer_v5(
     for b_i in range(min(batch_size, len(cand_smis))):
         acq = np.maximum(mu + beta * cur_sd, 0.0) * w_arr
         order = np.argsort(-acq)
+        req_lib = bool(is_lib is not None and b_i < n_global_lib)
         picked = -1
-        for idx in order:
-            i = int(idx)
-            if i in chosen:
-                continue
-            if chosen:
-                c_vec = cand_fp[i]
-                c_sum = float(cand_sums[i])
-                too_close = False
-                for j in chosen:
-                    inter = float(np.dot(c_vec, cand_fp[j]))
-                    if inter / max(c_sum + float(cand_sums[j]) - inter, 1e-8) >= max_tanimoto:
-                        too_close = True
-                        break
-                if too_close:
+        for enforce_lib in ([True, False] if req_lib else [False]):
+            for idx in order:
+                i = int(idx)
+                if i in chosen:
                     continue
-            picked = i
-            break
+                if enforce_lib and not bool(is_lib[i]):
+                    continue
+                if chosen:
+                    c_vec = cand_fp[i]
+                    c_sum = float(cand_sums[i])
+                    too_close = False
+                    for j in chosen:
+                        inter = float(np.dot(c_vec, cand_fp[j]))
+                        if inter / max(c_sum + float(cand_sums[j]) - inter, 1e-8) >= max_tanimoto:
+                            too_close = True
+                            break
+                    if too_close:
+                        continue
+                picked = i
+                break
+            if picked >= 0:
+                break
         if picked < 0:
             for idx in order:
                 if int(idx) not in chosen:
@@ -875,6 +889,7 @@ def propose_wave_v5(
     min_qed: float = 0.0,
     only_56_rings: bool = False,
     simple_uniform_brics: bool = False,
+    n_global_lib: int = 0,
 ) -> tuple[list[str], float | None]:
     """Propose one 100% blind wave under Clean-v5 / Clean-v5.1 (unified C_gen U C_lib, single beta=2.0).
 
@@ -960,10 +975,13 @@ def propose_wave_v5(
     if lib_keep:
         union_smis = gen_sub_smis + [lib_sub_smis[i] for i in lib_keep]
         union_fp = np.vstack([gen_sub_fp, lib_sub_fp[lib_keep]]) if gen_sub_smis else lib_sub_fp[lib_keep]
+        is_lib = np.array([False] * len(gen_sub_smis) + [True] * len(lib_keep), dtype=bool)
     else:
         union_smis, union_fp = gen_sub_smis, gen_sub_fp
+        is_lib = np.zeros(len(union_smis), dtype=bool)
 
     chosen = select_batch_kriging_believer_v5(
-        union_smis, union_fp, gp, batch_size, beta=beta, max_tanimoto=max_tanimoto, cand_weight=_w(union_smis),
+        union_smis, union_fp, gp, batch_size, beta=beta, max_tanimoto=max_tanimoto,
+        cand_weight=_w(union_smis), is_lib=is_lib, n_global_lib=n_global_lib,
     )
     return chosen, gp.loo_r2
