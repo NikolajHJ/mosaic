@@ -1,0 +1,92 @@
+{
+  "21er": {
+    "1s": {
+      "dM_mean": 0.0,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 82.5,
+      "active_end_pct": 100.0,
+      "cos_g0_dX": 1.0,
+      "dir_spearman": 0.5338,
+      "lift_low": 0.7517,
+      "lift_elite": 0.91,
+      "lift_all": 0.8309
+    },
+    "ms_Euclid": {
+      "dM_mean": 11.33,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 100.0,
+      "cos_g0_dX": 0.919,
+      "dir_spearman": 0.5362,
+      "lift_low": 0.7524,
+      "lift_elite": 0.982,
+      "lift_all": 0.8672
+    },
+    "ms_Euclid_Sat092": {
+      "dM_mean": 10.5,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 60.0,
+      "cos_g0_dX": 0.931,
+      "dir_spearman": 0.5333,
+      "lift_low": 0.7524,
+      "lift_elite": 0.982,
+      "lift_all": 0.8672
+    },
+    "ms_MahalNat_r25_Sat092": {
+      "dM_mean": 2.47,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 98.8,
+      "cos_g0_dX": 0.308,
+      "dir_spearman": 0.3704,
+      "lift_low": 0.5841,
+      "lift_elite": 0.6131,
+      "lift_all": 0.5986
+    },
+    "ms_MahalNat_r30_Sat092": {
+      "dM_mean": 2.95,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 95.0,
+      "cos_g0_dX": 0.305,
+      "dir_spearman": 0.3651,
+      "lift_low": 0.7307,
+      "lift_elite": 0.5463,
+      "lift_all": 0.6385
+    },
+    "ms_MahalNat_r30_noGate": {
+      "dM_mean": 2.96,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 100.0,
+      "cos_g0_dX": 0.305,
+      "dir_spearman": 0.3639,
+      "lift_low": 0.7307,
+      "lift_elite": 0.5463,
+      "lift_all": 0.6385
+    },
+    "ms_MahalProj_r25_Sat092": {
+      "dM_mean": 2.5,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 100.0,
+      "cos_g0_dX": 0.977,
+      "dir_spearman": 0.5399,
+      "lift_low": 0.7358,
+      "lift_elite": 1.0191,
+      "lift_all": 0.8774
+    },
+    "ms_MahalProj_r30_Sat092": {
+      "dM_mean": 3.0,
+      "sat_ip_pct": 0.0,
+      "sat_ap_pct": 0.0,
+      "active_end_pct": 100.0,
+      "cos_g0_dX": 0.969,
+      "dir_spearman": 0.5382,
+      "lift_low": 0.7358,
+      "lift_elite": 0.9956,
+      "lift_all": 0.8657
+    }
+  }
+}

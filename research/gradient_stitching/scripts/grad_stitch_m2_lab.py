@@ -1156,12 +1156,15 @@ class M2BoltzEngine:
         whitened_space: bool = False,
         sat_gate: Optional[float] = None,
         r_cap_override: Optional[float] = None,
+        mahal_proj_v: Optional[torch.Tensor] = None,
+        mahal_r_cap: float = 3.0,
     ) -> tuple[torch.Tensor, dict[str, float]]:
         """Curved multi-step trust-region ascent directly through Boltz-2's frozen nonlinear readout heads (ZERO GP!).
 
         Uses exact anchored local bridge `G_local(x) = G_true(a) + (x - x_a) @ W_x2g` so at step 0
         `G_local(x_a) == G_true(a)` identically, then follows the curved nonlinear readout landscape
-        inside a tight trust-region ball `||x - x_a||_rms <= max_radius` (preventing OOD saturation)
+        inside a tight trust-region ball (Euclidean `||x - x_a||_rms <= max_radius`, whitened `<= 3.0`,
+        or Mahalanobis-projected Euclidean `||dx @ V_mahal||_2 <= mahal_r_cap` when `mahal_proj_v` is passed)
         and returns stacked checkpoints `[n_ckpt*K, dx]` plus post-step saturation diagnostics.
         """
         K, dx = X_anc.shape
@@ -1195,6 +1198,8 @@ class M2BoltzEngine:
 
         W = hop2_map.W_x2g.float()  # [dx, D_tot] on CPU
         dx_cur = torch.zeros((K, dx), dtype=torch.float32)
+        if mahal_proj_v is not None:
+            mahal_proj_v = mahal_proj_v.float().cpu()
         active = torch.ones((K,), dtype=torch.bool)
         ckpts: list[torch.Tensor] = []
         ckpt_set = set(int(s) for s in ckpt_steps)
@@ -1216,8 +1221,12 @@ class M2BoltzEngine:
             g = dx_var.grad.detach().cpu()
             gn = g.norm(dim=1, keepdim=True).clamp_min(1e-8)
             dx_cur = dx_cur + step_size * (g / gn) * active.float().unsqueeze(1)
-            dn = dx_cur.norm(dim=1, keepdim=True).clamp_min(1e-8)
-            dx_cur = dx_cur * (dn.clamp_max(r_cap) / dn)
+            if mahal_proj_v is not None:
+                dm = (dx_cur @ mahal_proj_v).norm(dim=1, keepdim=True).clamp_min(1e-8)
+                dx_cur = dx_cur * (dm.clamp_max(float(mahal_r_cap)) / dm)
+            else:
+                dn = dx_cur.norm(dim=1, keepdim=True).clamp_min(1e-8)
+                dx_cur = dx_cur * (dn.clamp_max(r_cap) / dn)
             if st in ckpt_set:
                 ckpts.append((X_anc.float().cpu() + dx_cur).clone())
                 with torch.no_grad():
@@ -1234,6 +1243,8 @@ class M2BoltzEngine:
         diag_out = {"ms_sat_ip": round(sat_ip_last, 2), "ms_sat_ap": round(sat_ap_last, 2)}
         if sat_gate is not None:
             diag_out["ms_active_end"] = round(float(active.float().mean().item()), 2)
+        if mahal_proj_v is not None:
+            diag_out["ms_dM_mean"] = round(float((dx_cur @ mahal_proj_v).norm(dim=1).mean().item()), 2)
         return torch.cat(ckpts, dim=0), diag_out
 
 
@@ -1422,7 +1433,7 @@ def parse_arm_spec(name: str) -> dict[str, Any]:
     assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual"), f"Bad hop2: {hop2}"
     if topo == "bpL63M":
         assert hop2 == "FixedMRCCA", f"bpL63M requires hop2=FixedMRCCA (got {hop2})"
-    assert ascent in ("1s", "ms", "msSat"), f"Bad ascent: {ascent}"
+    assert ascent in ("1s", "ms", "msSat", "msMN", "msMP"), f"Bad ascent: {ascent}"
     assert lr in LR_PRESETS, f"Bad lr: {lr}"
     return {"kind": "m2", "topo": topo, "hop2": hop2, "ascent": ascent, "lr": lr, "pre_only": pre_only}
 
@@ -2027,7 +2038,19 @@ def main() -> None:
             seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
             x_view_dims=x_vdims, x_unpaired_tables=x_unp,
         )
-        x_std_rms = max(float((X_fit.float() - X_fit.float().mean(0, keepdim=True)).pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
+        X_fit_centered = X_fit.float() - X_fit.float().mean(0, keepdim=True)
+        x_std_rms = max(float(X_fit_centered.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
+        v_mahal_fit = None
+        if hop2_kind in ("RawDual", "Links102") and any(c.get("ascent") in ("msMN", "msMP") for c in parsed_arms.values()):
+            # Exact empirical Mahalanobis metric on training anchor span (zero extra hyperparams, preserves Euclidean direction!)
+            Xc_d = X_fit_centered.double()
+            ev_m, U_m = torch.linalg.eigh(Xc_d @ Xc_d.T)
+            k_m = min(256, int((ev_m > 1e-8).sum().item()))
+            if k_m > 0:
+                s_m = ev_m[-k_m:].flip(0).sqrt().clamp_min(1e-6)
+                Vt_m = (U_m[:, -k_m:].flip(1).T @ Xc_d) / s_m[:, None]
+                sig_m = (s_m / math.sqrt(float(Xc_d.shape[0]))).clamp_min(1e-4)
+                v_mahal_fit = (Vt_m.T / sig_m[None, :]).float()
 
         with torch.no_grad():
             zc_pl_o, zc_lp_o, sc_lig_o, g1_o, g2_o = h2_map.split_blocks(h2_map.Y_oof_cat)
@@ -2039,7 +2062,8 @@ def main() -> None:
         meta = {
             "topo": topo, "hop2": hop2_kind,
             "d_a": int(X_sp_256.axes.shape[1]) if X_sp_256 is not None else 0,
-            "d_b": int(Y_space.axes.shape[1]), "gamma_b": 0.65, "x_std_rms": x_std_rms, **h2_map.diag,
+            "d_b": int(Y_space.axes.shape[1]), "gamma_b": 0.65, "x_std_rms": x_std_rms,
+            "V_mahal": v_mahal_fit, **h2_map.diag,
         }
         if pre_only and pre_bank is not None:
             pre_only_cache[(topo, hop2_kind)] = (h2_map, rho_oof, meta)
@@ -2356,8 +2380,10 @@ def main() -> None:
                         n_steps=24, lr=0.03, max_radius=float(args.ms_radius), ckpt_steps=ckpt_req,
                         x_ref_rms=h2_meta.get("x_std_rms"),
                         whitened_space=is_whitened_x,
-                        sat_gate=(0.92 if ascent == "msSat" else None),
-                        r_cap_override=(2.5 if (ascent == "msSat" and is_whitened_x) else None),
+                        sat_gate=(0.92 if ascent in ("msSat", "msMN", "msMP") else None),
+                        r_cap_override=(2.5 if (ascent in ("msSat", "msMN", "msMP") and is_whitened_x) else None),
+                        mahal_proj_v=(h2_meta.get("V_mahal") if (ascent in ("msMN", "msMP") and not is_whitened_x) else None),
+                        mahal_r_cap=3.0,
                     )
                     extra_rd.update(ms_diag)
                     n_rep = max(1, X_opt.shape[0] // X_anc.shape[0])
