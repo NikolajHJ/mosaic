@@ -94,6 +94,7 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.526 (0.488 / -1.35) | **0.666** | 0.783 | 0.277 | 0.563 | **1.02 A** | 0.804 | **100%** | **16.1** |
 | `Base_GP_Full` (`R=17`) | 0.528 (0.558 / -1.33) | 0.549 | 0.696 | 0.390 | 0.541 | 2.20 A | **0.849** | 80% | 37.0 |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | 0.618 | 0.726 | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | 23.6 |
+| `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`R=17`, zero-PCA bug-fixed `FixedMultiRidgeCCA`, PF-BP L21, `1s`, GNINA `-6.22 / 0.623`) | 0.433 (0.420 / -0.90) | 0.489 | 0.674 | 0.215 | 0.453 | 1.98 A | 0.702 | 80% | 21.2 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.421 (0.465 / -1.46) | 0.445 | 0.599 | 0.232 | 0.424 | 4.80 A | 0.584 | **100%** | 24.3 |
 | `M2_bpL21L_Links102_ms_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, PF-BP L21, `ms`) | 0.427 (0.495 / -0.81) | 0.472 | 0.535 | 0.239 | 0.418 | 5.34 A | 0.620 | **100%** | 23.3 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, PF-BP L21, `1s`) | 0.431 (0.600 / -1.00) | 0.444 | 0.507 | 0.151 | 0.383 | 5.48 A | 0.765 | **100%** | 35.1 |
@@ -117,6 +118,7 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | **0.633** | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
 | `M2_2hRev_SplitMRCCA_1s_small_preOnly` | 0.672 (0.372 / -0.05) | 0.489 | 0.485 | 0.311 | 0.489 | **3.79 A** | **0.819** | 80% | 18.1 |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly` | 0.632 (0.422 / -0.45) | 0.364 | 0.504 | **0.426** | 0.481 | 8.38 A | 0.503 | **100%** | 29.3 |
+| `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`10.5k` trunks, bug-fixed `FixedMultiRidgeCCA`, GNINA `-8.96 / 0.734`) | 0.750 (0.569 / -0.59) | 0.412 | 0.430 | 0.296 | 0.472 | 8.95 A | 0.599 | **100%** | 31.6 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.561 (0.409 / -0.42) | 0.428 | **0.633** | 0.219 | 0.460 | 18.67 A | 0.042 | 80% | 25.2 |
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.593 (0.418 / -0.15) | **0.552** | 0.432 | 0.236 | 0.453 | 7.77 A | 0.537 | 80% | 37.7 |
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
