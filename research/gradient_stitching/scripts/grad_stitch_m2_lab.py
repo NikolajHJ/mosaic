@@ -514,7 +514,8 @@ def fit_unified_hop2(
             conf_dims = block_dims[:3]
             aff_dims = block_dims[3:]
 
-            cap_conf = max(8, n - 2) if full_rank_g else min(384, max(8, n - 2))
+            # Always cap confidence G-space at 384 PCs (unbounded N-2 explodes cond_nll / OOF rho)
+            cap_conf = min(384, max(8, n - 2))
             cap_aff = min(256, max(8, n - 2))  # 256 raw dims total -> zero PCA truncation!
 
             G_conf_sp = GenerativeSpace(

@@ -62,7 +62,17 @@ Folder: `results/m2_21er_pf_bp_1s_r17/`
 | `M2_bpL21_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.793 (0.719 / -1.01) | 0.546 | 0.539 | 0.482 | 0.590 | 1.24 A | 0.922 | 100% | 31.0 |
 | `M2_bpL63_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.745 (0.613 / -1.03) | 0.570 | 0.674 | 0.517 | 0.626 | 0.76 A | 1.000 | 100% | 26.8 |
 
-### 5. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 5. `21ER` Exact Pairformer Backprop `ms` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, `SplitMRCCA` `--hop2-cap 512`)
+Folder: `results/results_m2lab_m2_21er_pf_bp_ms_r17/`
+
+| Arm | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Raw / Min Vina & CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly` (`R=17`) | **0.845** (0.773 / -1.79) | **0.897** | **0.963** | **0.796** | **0.875** | **0.33 A** | **0.989** | 100% | 36.0 | -8.37/-9.25, CNN **0.869/0.938** |
+| `M2_bpML3_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.834 (0.748 / -1.24) | 0.606 | 0.956 | 0.761 | 0.789 | 2.93 A | 0.865 | 100% | **20.5** | -8.05/-9.01, CNN 0.852/0.881 |
+| `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.751 (0.491 / -1.12) | 0.596 | 0.631 | 0.573 | 0.637 | 0.73 A | 0.933 | 80% | 24.8 | -7.44/-8.65, CNN 0.716/0.863 |
+| `M2_bpML3_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.813 (0.725 / -1.03) | 0.577 | 0.949 | 0.708 | 0.762 | 3.35 A | 0.876 | 80% | 24.8 | -7.25/-8.69, CNN 0.768/0.800 |
+
+### 6. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
