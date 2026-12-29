@@ -84,8 +84,8 @@ Folder: `results/m2_21er_clean_cap512_1s_r17/`
 
 *Notable diagnostic signal:* `2hRev SplitMRCCA 1s` (`cap=512`) showed strong Boltz-2 overfitting (`BZ 0.850` vs unseen `PX 0.430 / Chai 0.319 / OF3 0.345`, `4M = 0.486`), and switching Pairformer backprop from `rec=3` to `rec=0` dropped `bpML3 1s` from `0.782` -> `0.618` (we restored `rec=3` while keeping `with_pocket=(trunk_mode == "pocket")`).
 
-### 7. Hard Target `9THT` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors, `--hop2-cap 512`)
-Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, and `results/m2_9tht_s0_bpml3_r17/`
+### 7. Hard Target `9THT` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors)
+Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `results/m2_9tht_s0_bpml3_r17/`, `results/m2_9tht_s0_bpl21_links102_r17/`, and `results/m2_9tht_s0_bpl21l_ms/`
 
 | Arm (`9THT s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -95,12 +95,16 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, and `r
 | `Base_GP_Full` (`R=17`) | 0.528 (0.558 / -1.33) | 0.549 | 0.696 | 0.390 | 0.541 | 2.20 A | **0.849** | 80% | 37.0 |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | 0.618 | 0.726 | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | 23.6 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.421 (0.465 / -1.46) | 0.445 | 0.599 | 0.232 | 0.424 | 4.80 A | 0.584 | **100%** | 24.3 |
+| `M2_bpL21L_Links102_ms_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, PF-BP L21, `ms`) | 0.427 (0.495 / -0.81) | 0.472 | 0.535 | 0.239 | 0.418 | 5.34 A | 0.620 | **100%** | 23.3 |
+| `M2_bpL21L_Links102_1s_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, PF-BP L21, `1s`) | 0.431 (0.600 / -1.00) | 0.444 | 0.507 | 0.151 | 0.383 | 5.48 A | 0.765 | **100%** | 35.1 |
 | `M2_bpML3_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, PF-BP ML3, `1s`) | 0.458 (0.465 / -0.88) | 0.407 | 0.403 | 0.191 | 0.365 | 5.18 A | 0.610 | **100%** | 22.6 |
 | `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | 0.381 (0.489 / -0.96) | 0.361 | 0.388 | 0.135 | 0.316 | 7.14 A | 0.682 | **100%** | 28.0 |
 | `Base_GP_Full_atR8` (`R=8`) | 0.529 (0.514 / -1.35) | 0.589 | 0.690 | 0.369 | 0.544 | 2.03 A | 0.829 | 80% | 37.0 |
 | `M2_bpML3_RawDual_ms_small_preOnly_atR8` (`R=8`) | 0.495 (0.503 / -1.03) | 0.438 | 0.757 | 0.307 | 0.499 | 1.04 A | 0.926 | 80% | 28.1 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.441 (0.447 / -1.12) | 0.456 | 0.733 | 0.260 | 0.472 | 5.21 A | 0.609 | 80% | 24.9 |
+| `M2_bpL21L_Links102_ms_small_preOnly_atR8` (`R=8`) | 0.444 (0.509 / -0.78) | 0.491 | 0.605 | 0.259 | 0.450 | 5.84 A | 0.587 | 100% | 25.1 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.389 (0.455 / -1.12) | 0.401 | 0.476 | 0.213 | 0.370 | 4.78 A | 0.571 | 80% | 24.9 |
+| `M2_bpL21L_Links102_1s_small_preOnly_atR8` (`R=8`) | 0.330 (0.528 / -0.96) | 0.375 | 0.498 | 0.231 | 0.358 | 1.45 A | 0.771 | 60% | 26.7 |
 | `M2_bpML3_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.341 (0.360 / -0.79) | 0.458 | 0.424 | 0.142 | 0.341 | 9.69 A | 0.308 | 100% | 23.6 |
 
 ### 8. Hard Target `36EN` Full 9-Arm 3-Axis Factorial (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors, `--hop2-cap 512`)
@@ -137,6 +141,7 @@ Folder: `results/m2_9o0z_s0_core5_r17/`
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.639 (0.527 / -0.98) | 0.530 | 0.490 | 0.327 | 0.497 | 1.82 A | 0.743 | 100% | 33.9 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.637 (0.617 / -1.29) | **0.556** | 0.540 | 0.244 | 0.494 | 1.80 A | 0.730 | 100% | 29.4 |
 | `Base_GP_Full` | 0.580 (0.445 / -1.17) | 0.478 | 0.592 | 0.310 | 0.490 | **1.76 A** | 0.773 | 100% | 22.4 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly` | 0.611 (0.433 / -1.32) | 0.444 | 0.563 | 0.190 | 0.452 | 2.73 A | 0.741 | 100% | 24.6 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.551 (0.537 / -1.57) | 0.312 | 0.373 | 0.271 | 0.377 | 2.61 A | 0.755 | 100% | **12.5** |
 
 ### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
