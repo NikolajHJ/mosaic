@@ -262,16 +262,20 @@ Folder (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.437 (0.491 / -0.87) | 0.442 | **0.615** | **0.356** | **0.463** | 10.03 A | 0.476 | **100%** | **26.8** |
 
 ### 18. Decoder-Agnostic Generalization (`21ER s=0`, `balanced`, `R=17` vs `atR8`, `998` pre-anchors, raw-`Z` ZERO `Y_space`)
-Folder (HPC): `results_m2lab_m2_21er_s0_lolbo_1hz_raw2hz_r17/` (`CDDD` 512-D GRU currently in 5-oracle audit)
+Folders (HPC): `results_m2lab_m2_21er_s0_cddd_1hz_raw2hz_r17/`, `results_m2lab_m2_21er_s0_lolbo_1hz_raw2hz_r17/`
 
 | Decoder & Arm (`21ER s=0`, `n=998` anchors) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `LOL-BO` (256-D SELFIES VAE) `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **zero Pairformer!**) | **0.798** (0.541 / -0.55) | 0.502 | **0.833** | 0.371 | **0.626** | 1.55 A | **0.966** | 80% | **26.1** | **-10.89** / **0.887** |
-| `LOL-BO` (256-D SELFIES VAE) `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`) | 0.707 (0.520 / -0.48) | **0.668** | 0.565 | **0.404** | 0.586 | **1.44 A** | 0.965 | 80% | 29.3 | -8.72 / 0.697 |
+| `CDDD` (512-D GRU) `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`) | **0.862** (**0.928** / **-2.10**) | 0.913 | 0.971 | **0.741** | **0.872** | 0.36 A | **1.000** | **100%** | 45.0 | **-11.12** / 0.934 |
+| `CDDD` (512-D GRU) `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **zero Pairformer!**) | 0.858 (0.839 / -1.59) | **0.939** | **0.972** | 0.658 | 0.856 | **0.35 A** | 0.978 | **100%** | **17.7** | -10.62 / **0.963** |
+| `CDDD` `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.884 (0.888 / -1.64) | 0.817 | 0.963 | 0.718 | 0.845 | 0.59 A | 1.000 | 100% | 30.8 | -11.71 / 0.930 |
+| `CDDD` `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.816 (0.679 / -1.28) | 0.834 | 0.859 | 0.584 | 0.773 | 0.42 A | 0.966 | 100% | 26.4 | -9.87 / 0.878 |
+| `LOL-BO` (256-D SELFIES VAE) `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **zero Pairformer!**) | 0.798 (0.541 / -0.55) | 0.502 | 0.833 | 0.371 | 0.626 | 1.55 A | 0.966 | 80% | 26.1 | -10.89 / 0.887 |
+| `LOL-BO` (256-D SELFIES VAE) `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`) | 0.707 (0.520 / -0.48) | 0.668 | 0.565 | 0.404 | 0.586 | 1.44 A | 0.965 | 80% | 29.3 | -8.72 / 0.697 |
 | `LOL-BO` `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.767 (0.496 / -0.35) | 0.564 | 0.546 | 0.245 | 0.531 | 0.89 A | 0.922 | 80% | 25.9 | -10.46 / 0.879 |
 | `LOL-BO` `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.707 (0.517 / -0.44) | 0.609 | 0.459 | 0.312 | 0.522 | 1.38 A | 0.954 | 80% | 29.3 | -9.02 / 0.761 |
 
-*Key finding:* Pure 1-hop raw-`Z` (`1hZ`, zero Pairformer trunk, zero `Y_space`) works out-of-the-box on a completely different molecular decoder (`LOL-BO` SELFIES VAE, `4M = 0.626`, GNINA `-10.89 / 0.887`), beating `Base_GP_Full` on COATI (`0.619`) and beating 2-hop `raw2hZ` (`0.586`) despite `raw2hZ` having higher offline CPU alignment (`+0.048`) — illustrating why downstream 3D audits are mandatory.
+*Key finding:* Raw-`Z` gradient stitching generalizes out-of-the-box across three distinct decoder families (`COATI`, `CDDD`, `LOL-BO`). On `CDDD` (512-D GRU, only `998` anchors), pure 1-hop `1hZ` (zero Pairformer trunk) hit **`4M = 0.856`, `PX = 0.939` (all-time unseen Protenix high), `Chai = 0.972`, `CentA = 0.35 A`, `PB75 100%`, `MMFF = 17.7`, `GNINA CNN = 0.963`**, closely matching 2-hop `raw2hZ` (`4M = 0.872`, `AP = 0.928`, `OF3 = 0.741`, `MMFF = 45.0`). On `LOL-BO` (256-D SELFIES VAE), `1hZ` (`0.626`) beat both COATI `Base_GP_Full` (`0.619`) and `raw2hZ` (`0.586`).
 
 ### 19. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.

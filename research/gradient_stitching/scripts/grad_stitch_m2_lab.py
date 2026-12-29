@@ -33,6 +33,7 @@ os.environ.setdefault("CUEQ_DISABLE_AOT_TUNING", "1")
 
 import numpy as np
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 
 if not hasattr(torch.jit, "script"):
@@ -334,25 +335,31 @@ class FiveFoldCVRidge:
 
 
 class UnifiedHop2Map:
-    """Exact differentiable affine map `X_in [B, dx] -> G_post_cat [B, D_tot]` across all 5 readout blocks.
+    """Exact differentiable map `X_in [B, dx] -> G_post_cat [B, D_tot]` across all 5 readout blocks.
 
     Supports:
-      - `Ridge` : 5 separate FiveFoldCVRidge blocks
-      - `LOO`   : PerTargetLOORidge into multi-view G_space (per-PC LOO shrinkage!)
-      - `MRCCA` : Full StitchV5 MultiRidgeCCA stitching bridge into multi-view G_space!
+      - `RawDual`    : Exact closed-form LOO dual ridge directly on raw features -> raw G_post
+      - `NNLin`      : Plain learned PyTorch `nn.Linear` layer trained with AdamW + early stopping (baseline)
+      - `NNMLP`      : Plain learned 2-layer PyTorch MLP (Linear + LayerNorm + GELU + Dropout) trained with AdamW (baseline)
+      - `Links102`   : Gen 4 covariance-safe linear bridge
+      - `FixedMRCCA` / `SplitMRCCA` / `MRCCA` / `Ridge` / `LOO`
     """
 
     def __init__(
         self,
-        W_x2g: torch.Tensor,
-        b_x2g: torch.Tensor,
+        W_x2g: Optional[torch.Tensor],
+        b_x2g: Optional[torch.Tensor],
         Y_oof_cat: torch.Tensor,
         block_dims: list[int],
         P: int,
         diag: dict[str, Any],
+        nn_net: Optional[nn.Module] = None,
+        nn_norm: Optional[tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = None,
     ):
-        self.W_x2g = W_x2g.float().cpu()      # [dx, D_tot]
-        self.b_x2g = b_x2g.float().cpu()      # [D_tot]
+        self.W_x2g = W_x2g.float().cpu() if W_x2g is not None else None      # [dx, D_tot]
+        self.b_x2g = b_x2g.float().cpu() if b_x2g is not None else None      # [D_tot]
+        self.nn_net = nn_net.cpu().eval() if nn_net is not None else None
+        self.nn_norm = tuple(t.float().cpu() for t in nn_norm) if nn_norm is not None else None
         self.Y_oof_cat = Y_oof_cat.float().cpu()
         self.block_dims = list(block_dims)
         self.P = int(P)
@@ -371,6 +378,12 @@ class UnifiedHop2Map:
 
     def forward_cat(self, X: torch.Tensor) -> torch.Tensor:
         dev = X.device
+        if self.nn_net is not None:
+            assert self.nn_norm is not None
+            mx, sx, my, sy = (t.to(dev) for t in self.nn_norm)
+            self.nn_net.to(dev).eval()
+            return self.nn_net((X.float() - mx) / sx) * sy + my
+        assert self.W_x2g is not None and self.b_x2g is not None
         return X.float() @ self.W_x2g.to(dev) + self.b_x2g.to(dev)[None, :]
 
     def predict_blocks(self, X: torch.Tensor):
@@ -378,10 +391,111 @@ class UnifiedHop2Map:
 
     @torch.no_grad()
     def pullback_cat(self, g_G_cat: torch.Tensor) -> torch.Tensor:
+        assert self.W_x2g is not None, "pullback_cat requires linear W_x2g; use pullback_at_x for nonlinear nn_net"
         dev = g_G_cat.device
         if self.W_x2g.numel() > 50_000_000:
             return (g_G_cat.float() @ self.W_x2g.float().to(dev).T).double().reshape(-1)
         return (g_G_cat.double() @ self.W_x2g.double().to(dev).T).reshape(-1)
+
+    def pullback_at_x(self, x_row: torch.Tensor, g_G_cat: torch.Tensor) -> torch.Tensor:
+        """Exact vector-Jacobian pullback `(d f(x_row) / dx)^T @ g_G_cat` for both linear and MLP bridges."""
+        if self.nn_net is None:
+            return self.pullback_cat(g_G_cat)
+        xv = x_row.float().detach().cpu().reshape(1, -1).requires_grad_(True)
+        with torch.enable_grad():
+            g_out = self.forward_cat(xv)
+            (gx,) = torch.autograd.grad(g_out, xv, grad_outputs=g_G_cat.float().detach().cpu().reshape(1, -1))
+        return gx.detach().reshape(-1).double()
+
+
+def _train_nn_bridge_split(
+    X_tr: torch.Tensor,
+    Y_tr: torch.Tensor,
+    kind: str,
+    seed: int = 7,
+    steps: int = 600,
+    bs: int = 128,
+) -> tuple[nn.Module, tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor], dict[str, Any]]:
+    """Train a plain PyTorch `nn.Linear` (`NNLin`) or 2-layer `GELU` MLP (`NNMLP`) with AdamW + 12%-val early stopping.
+
+    Zero ridge, zero CCA, zero IRP, zero SVD — standard supervised deep-learning baseline (matching Claude's `pub_bench_bridges.py`).
+    """
+    dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(int(seed))
+    n, dx = X_tr.shape
+    dy = Y_tr.shape[1]
+    perm = torch.randperm(n, generator=torch.Generator().manual_seed(int(seed)))
+    n_val = max(int(0.12 * n), min(24, max(n // 5, 8)))
+    val_ix, fit_ix = perm[:n_val], perm[n_val:]
+
+    mx = X_tr[fit_ix].float().mean(0, keepdim=True)
+    sx = X_tr[fit_ix].float().std(0, keepdim=True).clamp_min(1e-5)
+    my = Y_tr[fit_ix].float().mean(0, keepdim=True)
+    sy = Y_tr[fit_ix].float().std(0, keepdim=True).clamp_min(1e-5)
+
+    Xf = ((X_tr[fit_ix].float() - mx) / sx).to(dev)
+    Yf = ((Y_tr[fit_ix].float() - my) / sy).to(dev)
+    Xv = ((X_tr[val_ix].float() - mx) / sx).to(dev)
+    Yv = ((Y_tr[val_ix].float() - my) / sy).to(dev)
+
+    if kind == "NNLin":
+        if dx <= 4096:
+            net: nn.Module = nn.Linear(dx, dy).to(dev)
+            lr, wd = 3e-3, 1e-2
+        else:
+            # Factorized pure linear map (no activation) to avoid 375M-param OOM on raw 29k-71k trunk features
+            net = nn.Sequential(nn.Linear(dx, 256, bias=False), nn.Linear(256, dy)).to(dev)
+            lr, wd = 1e-3, 1e-2
+    elif kind == "NNMLP":
+        hid = 512 if dx <= 4096 else 384
+        net = nn.Sequential(
+            nn.Linear(dx, hid),
+            nn.LayerNorm(hid),
+            nn.GELU(),
+            nn.Dropout(0.20),
+            nn.Linear(hid, hid),
+            nn.LayerNorm(hid),
+            nn.GELU(),
+            nn.Dropout(0.20),
+            nn.Linear(hid, dy),
+        ).to(dev)
+        lr, wd = 1.5e-3, 2e-2
+    else:
+        raise ValueError(f"Unknown NN bridge kind: {kind}")
+
+    opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=wd)
+    sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=steps)
+    bs_use = min(int(bs), int(len(fit_ix)))
+    best_val, best_step, best_state = 1e30, 0, None
+    g_cpu = torch.Generator().manual_seed(int(seed) + 101)
+
+    with torch.enable_grad():
+        for st in range(1, steps + 1):
+            net.train()
+            ix = torch.randint(0, len(fit_ix), (bs_use,), generator=g_cpu)
+            pred = net(Xf[ix])
+            loss = F.mse_loss(pred, Yf[ix])
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            if st % 15 == 0 or st == steps:
+                net.eval()
+                with torch.no_grad():
+                    vl = float(F.mse_loss(net(Xv), Yv).item())
+                if vl < best_val:
+                    best_val = vl
+                    best_step = st
+                    best_state = {k: v.detach().cpu().clone() for k, v in net.state_dict().items()}
+
+    if best_state is not None:
+        net.load_state_dict(best_state)
+    net = net.cpu().eval()
+    del Xf, Yf, Xv, Yv, opt, sched
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+    return net, (mx.cpu(), sx.cpu(), my.cpu(), sy.cpu()), {"val_std_mse": round(best_val, 4), "best_step": best_step}
 
 
 def _unmap_g_space_matrix(G_space: GenerativeSpace, block_dims: list[int]) -> tuple[torch.Tensor, torch.Tensor]:
@@ -503,6 +617,46 @@ def fit_unified_hop2(
             "kg_conf": int(G_conf_tr.shape[1]), "kg_aff": int(G_aff_tr.shape[1]),
             "conf_r2": mr_conf.oof_raw_r2, "aff_r2": mr_aff.oof_raw_r2,
         })
+
+    if hop2_kind in ("NNLin", "NNMLP"):
+        # Plain PyTorch learned linear layer (`NNLin`) or 2-layer GELU MLP (`NNMLP`), zero ridge/CCA/IRP!
+        Xf_all = X_in.float().cpu()
+        Yf_all = G_cat_true.float().cpu()
+        # Honest 5-fold OOF predictions for logging `m2_oof_rho`
+        perm_cv = torch.randperm(n, generator=torch.Generator().manual_seed(int(seed) + 17))
+        Y_oof = torch.zeros_like(Yf_all)
+        n_folds = 5
+        for fi in range(n_folds):
+            va = perm_cv[fi::n_folds]
+            tr_mask = torch.ones(n, dtype=torch.bool)
+            tr_mask[va] = False
+            tr = torch.where(tr_mask)[0]
+            f_net, (f_mx, f_sx, f_my, f_sy), _ = _train_nn_bridge_split(Xf_all[tr], Yf_all[tr], kind=hop2_kind, seed=int(seed) + 31 * fi, steps=450)
+            Y_oof[va] = (f_net((Xf_all[va] - f_mx) / f_sx) * f_sy + f_my).detach().cpu()
+        # Final deployment model on all anchors (with 12%-val early stopping)
+        net, (mx, sx, my, sy), nn_diag = _train_nn_bridge_split(Xf_all, Yf_all, kind=hop2_kind, seed=int(seed), steps=600)
+        tot_var = float((Yf_all - Yf_all.mean(0, keepdim=True)).pow(2).sum().item())
+        oof_r2 = round(1.0 - float((Y_oof - Yf_all).pow(2).sum().item()) / max(tot_var, 1e-12), 4)
+        if hop2_kind == "NNLin":
+            # Exact algebraic folding of the learned affine layer(s) into (W_x2g, b_x2g)
+            if isinstance(net, nn.Linear):
+                W_std = net.weight.detach().double().T  # [dx, dy]
+                b_std = net.bias.detach().double()      # [dy]
+            else:
+                W_std = net[0].weight.detach().double().T @ net[1].weight.detach().double().T
+                b_std = net[1].bias.detach().double()
+            sx_d, sy_d = sx.double().reshape(-1), sy.double().reshape(-1)
+            mx_d, my_d = mx.double().reshape(-1), my.double().reshape(-1)
+            W_eff = (W_std / sx_d[:, None]) * sy_d[None, :]
+            b_eff = my_d + b_std * sy_d - (mx_d @ W_eff)
+            return UnifiedHop2Map(W_eff.float(), b_eff.float(), Y_oof, block_dims, P, {
+                "hop2": "NNLin", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+                "oof_r2": oof_r2, **nn_diag,
+            })
+        return UnifiedHop2Map(None, None, Y_oof, block_dims, P, {
+            "hop2": "NNMLP", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "oof_r2": oof_r2, **nn_diag,
+        }, nn_net=net, nn_norm=(mx, sx, my, sy))
 
     if hop2_kind == "RawDual":
         # ZERO PCA, ZERO whitening, ZERO truncation: exact closed-form LOO dual ridge directly on raw X_in -> raw G_views!
@@ -1196,9 +1350,12 @@ class M2BoltzEngine:
         mw_list = [float(self.fold_cache[s].get("mw", 380.0)) for s in anchor_smis]
         nlig_list = [int(self.post_cache[s].get("n_lig_tokens", 26)) for s in anchor_smis]
 
-        W = W_override.float().cpu() if W_override is not None else hop2_map.W_x2g.float()
+        use_nn_map = (W_override is None and hop2_map.nn_net is not None)
+        W = W_override.float().cpu() if W_override is not None else (hop2_map.W_x2g.float() if not use_nn_map else None)
         dx_cur = torch.zeros((K, dx), dtype=torch.float32)
         x0_cpu = X_anc.float().cpu()
+        with torch.no_grad():
+            G_pred_x0 = hop2_map.forward_cat(x0_cpu).detach().cpu() if use_nn_map else None
         x0_norm = x0_cpu.norm(dim=1, keepdim=True).clamp_min(1e-6)
         if mahal_proj_v is not None:
             mahal_proj_v = mahal_proj_v.float().cpu()
@@ -1210,7 +1367,7 @@ class M2BoltzEngine:
         for st in range(1, int(n_steps) + 1):
             dx_var = dx_cur.detach().clone().requires_grad_(True)
             with torch.enable_grad():
-                G_cur = G_true_cat + dx_var @ W
+                G_cur = (G_true_cat + (hop2_map.forward_cat(x0_cpu + dx_var) - G_pred_x0)) if use_nn_map else (G_true_cat + dx_var @ W)
                 zc_pl, zc_lp, sc_lig, g1, g2 = hop2_map.split_blocks(G_cur)
                 L, info = self.eval_frozen_readout_heads(
                     zc_pl, zc_lp, sc_lig, g1, g2,
@@ -1244,7 +1401,8 @@ class M2BoltzEngine:
             if st in ckpt_set:
                 ckpts.append((x0_cpu + dx_cur).clone())
                 with torch.no_grad():
-                    zc_pl2, zc_lp2, sc_lig2, g1_2, g2_2 = hop2_map.split_blocks(G_true_cat + dx_cur @ W)
+                    G_post_eval = (G_true_cat + (hop2_map.forward_cat(x0_cpu + dx_cur) - G_pred_x0)) if use_nn_map else (G_true_cat + dx_cur @ W)
+                    zc_pl2, zc_lp2, sc_lig2, g1_2, g2_2 = hop2_map.split_blocks(G_post_eval)
                     _, info_post = self.eval_frozen_readout_heads(
                         zc_pl2, zc_lp2, sc_lig2, g1_2, g2_2,
                         mw=mw_list, n_lig_tokens=nlig_list, obj_name=obj_name, c_aff=c_aff,
@@ -1643,7 +1801,7 @@ def parse_arm_spec(name: str) -> dict[str, Any]:
     topo, hop2, ascent, lr = parts[1], parts[2], parts[3], parts[4]
     pre_only = ("preOnly" in parts[5:])
     assert topo in ("2hRev", "2hMR", "1hMR", "1hZ", "1hZScr", "hybMR", "raw2h", "raw2hZ", "raw2hL", "raw2hM", "bpL63", "bpL63M", "bpL21", "bpL21L", "bpL21M", "bpML3", "bpML3L", "bpML3M"), f"Bad topo: {topo}"
-    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual"), f"Bad hop2: {hop2}"
+    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual", "NNLin", "NNMLP"), f"Bad hop2: {hop2}"
     if topo == "bpL63M":
         assert hop2 == "FixedMRCCA", f"bpL63M requires hop2=FixedMRCCA (got {hop2})"
     assert ascent in ("1s", "ms", "msSat", "msMN", "msMP", "msZS", "msBS", "msDM"), f"Bad ascent: {ascent}"
@@ -2237,7 +2395,7 @@ def main() -> None:
             elif topo == "raw2hM":
                 X_parts.append(pre_ArawM)
             elif topo in BP_TOPOS:
-                X_parts.append(pre_UL63_raw if hop2_kind in ("RawDual", "Links102") else pre_AL63)
+                X_parts.append(pre_UL63_raw if hop2_kind in ("RawDual", "Links102", "NNLin", "NNMLP") else pre_AL63)
             elif topo == "hybMR":
                 d_a, d_b = pre_A256.shape[1], pre_B.shape[1]
                 X_parts.append(torch.cat([pre_A256 / math.sqrt(float(d_a)), (pre_B / math.sqrt(float(d_b))) * 0.65], dim=1))
@@ -2275,7 +2433,7 @@ def main() -> None:
                 X_parts.append(X_sp_raw_mrcca.transform([v.float() for v in vs_on], apply_fresh=False))
             elif topo in BP_TOPOS:
                 vs_l63 = views_for_smis(f_s, engine.trunk_cache, layers=[63], include_c_mean=True)
-                X_parts.append(views_to_raw_l63(vs_l63) if hop2_kind in ("RawDual", "Links102") else X_sp_L63.transform(vs_l63, apply_fresh=False))
+                X_parts.append(views_to_raw_l63(vs_l63) if hop2_kind in ("RawDual", "Links102", "NNLin", "NNMLP") else X_sp_L63.transform(vs_l63, apply_fresh=False))
             else:
                 A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
                 X_parts.append(A_on)
@@ -2297,7 +2455,7 @@ def main() -> None:
         x_sp_hint = (
             Y_space if topo == "1hMR"
             else (X_sp_raw_mrcca if topo == "raw2hM"
-                  else (X_sp_L63 if (topo in BP_TOPOS and hop2_kind not in ("RawDual", "Links102"))
+                  else (X_sp_L63 if (topo in BP_TOPOS and hop2_kind not in ("RawDual", "Links102", "NNLin", "NNMLP"))
                         else (X_sp_256 if topo in ("2hRev", "2hMR") else None)))
         )
         x_vdims = (
@@ -2368,7 +2526,7 @@ def main() -> None:
             return list(range(len(smis))), X_sp_raw_mrcca.transform([v.float() for v in vs_c], apply_fresh=False)
         if topo in BP_TOPOS:
             vs_l63 = views_for_smis(smis, engine.trunk_cache, layers=[63], include_c_mean=True)
-            if hop2_kind in ("RawDual", "Links102"):
+            if hop2_kind in ("RawDual", "Links102", "NNLin", "NNMLP"):
                 return list(range(len(smis))), views_to_raw_l63(vs_l63)
             return list(range(len(smis))), X_sp_L63.transform(vs_l63, apply_fresh=False)
         if topo == "hybMR":
@@ -2616,13 +2774,13 @@ def main() -> None:
                 if ascent == "1s":
                     G_grads = engine.compute_m2_head_gradients_cat(anc_smis_u, obj_name=args.objective, c_aff=c_aff)
                     if topo in BP_TOPOS:
-                        g_a63_mat = torch.stack([h2_map.pullback_cat(G_grads[gi]) for gi in range(G_grads.shape[0])], dim=0)
-                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102")))
+                        g_a63_mat = torch.stack([h2_map.pullback_at_x(X_anc[gi], G_grads[gi]) for gi in range(G_grads.shape[0])], dim=0)
+                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102", "NNLin", "NNMLP")))
                         extra_rd.update(diag_bp)
                     else:
                         dZ_list = []
                         for gi in range(G_grads.shape[0]):
-                            g_in = h2_map.pullback_cat(G_grads[gi])
+                            g_in = h2_map.pullback_at_x(X_anc[gi], G_grads[gi])
                             if topo == "2hRev":
                                 # Fix C1: g_in is already dL/dA_unfresh -> direct pullback through rev_ml3_256!
                                 g_b = rev_ml3_256.pullback(g_in)
@@ -2710,7 +2868,7 @@ def main() -> None:
                             dZ_use = (Y_space.unmap_single_view(B_opt) - Y_space.unmap_single_view(B_anc_u.repeat(n_rep, 1))).float()
                         Z_props = make_interleaved_local_proposals(Z_anc_r, dZ_use, z_step_scale, step_mults=step_mults, n_ckpts=n_rep)
                     else:
-                        is_whitened_x = (topo in ("2hRev", "2hMR", "1hMR", "raw2hM") or (topo in BP_TOPOS and hop2_kind not in ("RawDual", "Links102")))
+                        is_whitened_x = (topo in ("2hRev", "2hMR", "1hMR", "raw2hM") or (topo in BP_TOPOS and hop2_kind not in ("RawDual", "Links102", "NNLin", "NNMLP")))
                         X_opt, ms_diag = engine.multistep_readout_ascent(
                             X_anc, anc_smis_u, h2_map, obj_name=args.objective, c_aff=c_aff,
                             n_steps=24, lr=0.03, max_radius=float(args.ms_radius), ckpt_steps=ckpt_req,
@@ -2728,7 +2886,7 @@ def main() -> None:
                         Z_anc_r = Z_anc_u.repeat(n_rep, 1)
                         if topo in BP_TOPOS:
                             dA63 = X_opt.double() - X_anc_r.double()
-                            dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102")))
+                            dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102", "NNLin", "NNMLP")))
                             extra_rd.update(diag_bp)
                         elif topo == "2hMR":
                             dZ_use = lift_a256_delta_to_mrcca_dz(X_opt, X_anc_r)
