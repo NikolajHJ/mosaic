@@ -139,13 +139,15 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_bpL63M_FixedMRCCA_1s_small_preOnly` (`DSE`, final-layer-only L63 `1s`, `atR8 = 0.472` -> overfitted Boltz-2!) | 0.660 (0.496 / -0.30) | 0.255 | 0.540 | 0.176 | 0.408 | 11.37 A | 0.422 | 80% | 18.3 |
 | `M2_raw2hM_FixedMRCCA_1s_small` (`DSE`, **ONLINE+PRE** updating, `atR8 = 0.388`; tight pocket consensus!) | 0.592 (0.361 / +0.01) | 0.344 | 0.403 | 0.175 | 0.378 | 6.79 A | 0.857 | **100%** | 17.2 |
 
-### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, `--hop2-cap 512`)
-Folder: `results/m2_9tht_s1_top2_r17/`
+### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors)
+Folders: `results/m2_9tht_s1_top2_r17/`, `results/dse_9tht_s1_msmp_vs_mssat/`
 
 | Arm (`9THT s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.376 (0.425 / -0.89) | **0.460** | **0.380** | **0.109** | **0.332** | 4.55 A | 0.503 | 100% | **27.1** |
-| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | **0.488** (0.436 / -1.12) | 0.341 | 0.294 | 0.090 | 0.303 | **4.42 A** | **0.720** | 100% | 27.2 |
+| `M2_raw2h_RawDual_msSat_small_preOnly` (`R=17`, Euclidean `ms` + sat-gate, `atR8 = 0.315`) | **0.506** (0.479 / **-1.55**) | **0.487** | **0.543** | **0.244** | **0.445** | 5.80 A | 0.605 | 80% | 32.5 |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`, Mahal-proj `3.0 sigma` + sat-gate, `atR8 = 0.380`) | 0.444 (**0.561** / -1.46) | **0.487** | 0.535 | 0.233 | 0.425 | 5.02 A | 0.583 | **100%** | **19.2** |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`, `--hop2-cap 512`) | 0.376 (0.425 / -0.89) | 0.460 | 0.380 | 0.109 | 0.332 | 4.55 A | 0.503 | **100%** | 27.1 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, `--hop2-cap 512`) | 0.488 (0.436 / -1.12) | 0.341 | 0.294 | 0.090 | 0.303 | **4.42 A** | **0.720** | **100%** | 27.2 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.410 (0.428 / -0.78) | 0.493 | 0.313 | 0.128 | 0.336 | 7.56 A | 0.568 | 100% | 21.9 |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.409 (0.390 / -0.80) | 0.446 | 0.224 | 0.117 | 0.299 | 4.08 A | 0.581 | 100% | 27.1 |
 
