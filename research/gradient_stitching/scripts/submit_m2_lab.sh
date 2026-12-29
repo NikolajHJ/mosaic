@@ -38,6 +38,9 @@ PRE_FLAG=""
 if [ -n "${M2_TRUNKS_PT:-}" ]; then
   PRE_FLAG="--trunks-pt ${M2_TRUNKS_PT}"
 fi
+if [ -n "${M2_HOP1_MAX:-}" ]; then
+  PRE_FLAG="${PRE_FLAG} --hop1-max-anchors ${M2_HOP1_MAX}"
+fi
 HOP2_CAP="${M2_HOP2_CAP:-512}"
 if [ "$MAX_PRE" -gt 0 ]; then
   PRE_FLAG="${PRE_FLAG} --post-anchors-dir ${ANC_DIR} --max-pre-anchors ${MAX_PRE}"

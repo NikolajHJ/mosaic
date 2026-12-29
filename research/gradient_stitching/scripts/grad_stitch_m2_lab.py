@@ -98,6 +98,17 @@ try:
 except ImportError:
     backprop_l63_to_layers = None
 
+try:
+    from m2_fixed_stitch import (
+        FixedMultiRidgeCCA,
+        Links102LinearBridge,
+        raw_cotangent_to_space_cotangent,
+    )
+except ImportError:
+    FixedMultiRidgeCCA = None
+    Links102LinearBridge = None
+    raw_cotangent_to_space_cotangent = None
+
 
 # ---------------------------------------------------------------------------
 # Multi-Objective Definitions (Head Loss + Matching Scalar Objective)
@@ -394,12 +405,104 @@ def fit_unified_hop2(
     x_space_for_mrcca: Optional[GenerativeSpace] = None,
     seed: int = 7,
     full_rank_g: bool = False,
+    x_view_dims: Optional[list[int]] = None,
+    x_unpaired_tables: Optional[list[torch.Tensor]] = None,
 ) -> UnifiedHop2Map:
-    """Fit Hop 2 bridge (`Ridge`, `LOO`, or `MRCCA`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
+    """Fit Hop 2 bridge (`RawDual`, `Links102`, `FixedMRCCA`, `SplitMRCCA`, `MRCCA`, `Ridge`, `LOO`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
     t0 = time.time()
     n, dx = X_in.shape
     block_dims = [int(v.shape[1]) for v in G_views]
     G_cat_true = torch.cat([v.float().cpu() for v in G_views], dim=1)
+
+    if hop2_kind == "Links102":
+        assert Links102LinearBridge is not None, "m2_fixed_stitch.py / links102.py not importable"
+        # Split X_in back into per-view tables (already centered & block-scaled) for Gen 4 links102!
+        if x_view_dims is not None and sum(x_view_dims) == dx:
+            X_tabs, off = [], 0
+            for d_i in x_view_dims:
+                X_tabs.append(X_in[:, off : off + d_i].float().cpu())
+                off += d_i
+        else:
+            X_tabs = [X_in.float().cpu()]
+        conf_views = [v.float().cpu() for v in G_views[:3]]
+        aff_views = [v.float().cpu() for v in G_views[3:]]
+        l_conf = Links102LinearBridge(X_tabs, conf_views, X_unpaired=x_unpaired_tables)
+        l_aff = Links102LinearBridge(X_tabs, aff_views, X_unpaired=x_unpaired_tables)
+        W_x2g = torch.cat([l_conf.W_raw, l_aff.W_raw], dim=1)
+        b_x2g = torch.cat([l_conf.b_raw, l_aff.b_raw], dim=0)
+        Y_oof_cat = torch.cat([l_conf.Y_oof, l_aff.Y_oof], dim=1)
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "Links102", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "conf_r2": l_conf.oof_raw_r2, "aff_r2": l_aff.oof_raw_r2,
+            "knows_conf": round(l_conf.knows, 1), "knows_aff": round(l_aff.knows, 1),
+        })
+
+    if hop2_kind == "FixedMRCCA":
+        assert FixedMultiRidgeCCA is not None, "m2_fixed_stitch.py not importable"
+        X_cpu = X_in.float().cpu()
+        if x_space_for_mrcca is not None and int(x_space_for_mrcca.axes.shape[1]) == dx:
+            X_sp_use = x_space_for_mrcca
+            A_use = X_cpu
+            M_x_in = None
+            mu_x_in = None
+        else:
+            cap_x = max(8, n - 1)
+            X_sp_use = GenerativeSpace(
+                [X_cpu], cap=cap_x, view_scale_mode="per_coord",
+                compute_fresh=False, compute_even=False, device=torch.device("cpu"),
+            )
+            A_use = X_sp_use.transform([X_cpu], apply_fresh=False)
+            M_x_in = (X_sp_use.axes.double() / float(X_sp_use.size[0]))
+            mu_x_in = X_sp_use.mean.double() * float(X_sp_use.size[0])
+        conf_views = [v.float().cpu() for v in G_views[:3]]
+        aff_views = [v.float().cpu() for v in G_views[3:]]
+        conf_dims = block_dims[:3]
+        aff_dims = block_dims[3:]
+        # ZERO PCA truncation: full rank cap = n - 1 on G_conf, min(256, n - 1) on G_aff!
+        G_conf_sp = GenerativeSpace(
+            conf_views, cap=max(8, n - 1), view_scale_mode="per_block",
+            compute_fresh=False, compute_even=False, device=torch.device("cpu"),
+        )
+        G_conf_tr = G_conf_sp.transform(conf_views, apply_fresh=False)
+        M_conf, mu_conf_raw = _unmap_g_space_matrix(G_conf_sp, conf_dims)
+        G_aff_sp = GenerativeSpace(
+            aff_views, cap=min(256, max(8, n - 1)), view_scale_mode="per_block",
+            compute_fresh=False, compute_even=False, device=torch.device("cpu"),
+        )
+        G_aff_tr = G_aff_sp.transform(aff_views, apply_fresh=False)
+        M_aff, mu_aff_raw = _unmap_g_space_matrix(G_aff_sp, aff_dims)
+        mr_conf = FixedMultiRidgeCCA(
+            X_sp_use, G_conf_sp, A_use, G_conf_tr,
+            y_damping="pop_knee", allow_read_search=False, l1_reg=1e-4,
+            weight_mode="raw_mse", simplex_weights=True, use_tx_knee=True, adaptive_rcap=True,
+        )
+        mr_aff = FixedMultiRidgeCCA(
+            X_sp_use, G_aff_sp, A_use, G_aff_tr,
+            y_damping="pop_knee", allow_read_search=False, l1_reg=1e-4,
+            weight_mode="raw_mse", simplex_weights=True, use_tx_knee=True, adaptive_rcap=True,
+        )
+        def _to_raw_lin(mr_sub, M_sub, mu_sub):
+            W_m = mr_sub.linear_map_in_space("mean").double()
+            b_m = (mr_sub.mu_b.double() - mr_sub.mu_a.double() @ W_m).reshape(-1)
+            if M_x_in is not None:
+                W_x = M_x_in @ W_m
+                b_x = b_m - (mu_x_in @ M_x_in) @ W_m
+            else:
+                W_x, b_x = W_m, b_m
+            return W_x @ M_sub, b_x @ M_sub + mu_sub
+        W_c, b_c = _to_raw_lin(mr_conf, M_conf, mu_conf_raw)
+        W_a, b_a = _to_raw_lin(mr_aff, M_aff, mu_aff_raw)
+        W_x2g = torch.cat([W_c, W_a], dim=1)
+        b_x2g = torch.cat([b_c, b_a], dim=0)
+        Y_oof_cat = torch.cat([
+            (mr_conf.Y_oof.double() @ M_conf + mu_conf_raw[None, :]).float(),
+            (mr_aff.Y_oof.double() @ M_aff + mu_aff_raw[None, :]).float(),
+        ], dim=1)
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": "FixedMRCCA", "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "kg_conf": int(G_conf_tr.shape[1]), "kg_aff": int(G_aff_tr.shape[1]),
+            "conf_r2": mr_conf.oof_raw_r2, "aff_r2": mr_aff.oof_raw_r2,
+        })
 
     if hop2_kind == "RawDual":
         # ZERO PCA, ZERO whitening, ZERO truncation: exact closed-form LOO dual ridge directly on raw X_in -> raw G_views!
@@ -1050,6 +1153,7 @@ class M2BoltzEngine:
         max_radius: float = 0.50,
         ckpt_steps: Sequence[int] = (8, 16, 24),
         x_ref_rms: Optional[float] = None,
+        whitened_space: bool = False,
     ) -> tuple[torch.Tensor, dict[str, float]]:
         """Curved multi-step trust-region ascent directly through Boltz-2's frozen nonlinear readout heads (ZERO GP!).
 
@@ -1066,6 +1170,10 @@ class M2BoltzEngine:
             x_rms = max(float(xc.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
         r_cap = float(max_radius) * x_rms
         step_size = float(lr) * x_rms
+        if whitened_space:
+            # P0-6 fix: prevent 0.5*sqrt(k_x) = 11-19 sigma OOD overshoot in whitened A-space!
+            r_cap = min(r_cap, 3.0)
+            step_size = min(step_size, r_cap / 12.0)
 
         G_true_cat = torch.stack([
             torch.cat([
@@ -1283,8 +1391,8 @@ def parse_arm_spec(name: str) -> dict[str, Any]:
         raise ValueError(f"Invalid arm spec '{name}'. Expected Base_GP_Full or M2_<topo>_<hop2>_<ascent>_<lr>[_preOnly]")
     topo, hop2, ascent, lr = parts[1], parts[2], parts[3], parts[4]
     pre_only = ("preOnly" in parts[5:])
-    assert topo in ("2hRev", "2hMR", "1hMR", "hybMR", "raw2h", "bpL63", "bpL21", "bpML3"), f"Bad topo: {topo}"
-    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "RawDual"), f"Bad hop2: {hop2}"
+    assert topo in ("2hRev", "2hMR", "1hMR", "hybMR", "raw2h", "raw2hL", "bpL63", "bpL21", "bpL21L", "bpL21M", "bpML3"), f"Bad topo: {topo}"
+    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual"), f"Bad hop2: {hop2}"
     assert ascent in ("1s", "ms"), f"Bad ascent: {ascent}"
     assert lr in LR_PRESETS, f"Bad lr: {lr}"
     return {"kind": "m2", "topo": topo, "hop2": hop2, "ascent": ascent, "lr": lr, "pre_only": pre_only}
@@ -1304,6 +1412,7 @@ def main() -> None:
     ap.add_argument("--gp-max-radius", type=float, default=2.0)
     ap.add_argument("--ms-radius", type=float, default=0.50)
     ap.add_argument("--hop2-cap", type=int, default=256, help="Trunk PC cap for Hop 2 & 2hRev Hop 1 (0 = full N-1, no truncation)")
+    ap.add_argument("--hop1-max-anchors", type=int, default=1500, help="Number of Pairformer trunk anchors for Hop 1 (e.g. 1500 or 10500)")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--arms", nargs="+", required=True)
@@ -1363,31 +1472,33 @@ def main() -> None:
         compute_fresh=False, compute_even=False, device=torch.device("cpu"),
     )
 
-    # Fit Hop 1 bridges from the 1,500 trunk anchors
+    # Fit Hop 1 bridges from up to --hop1-max-anchors trunk anchors (1,500 default, or 10,500 on 10k trunks!)
     t_br = time.time()
-    n_use_trk = min(1500, len(trunks["bank_indices"]))
+    n_use_trk = min(int(args.hop1_max_anchors), len(trunks["bank_indices"]))
     pos_trk = select_anchor_positions(trunks, "rand", n_use_trk)
     n_pos_trk = len(pos_trk)
     bidx_trk = [trunks["bank_indices"][p] for p in pos_trk]
     v_trk = extract_ml3_views(trunks, pos_trk, [21, 42, 63])
+    need_mr_ml3 = any(c.get("kind") == "gp_full" or c.get("topo") in ("2hMR", "hybMR") for c in parsed_arms.values())
+    need_rev = any(c.get("topo") == "2hRev" for c in parsed_arms.values())
     X_sp_ml3 = GenerativeSpace(
         v_trk, cap=min(1499, n_pos_trk - 1), view_scale_mode="per_block",
-        compute_fresh=True, compute_even=True, device=torch.device("cpu"),
-    )
-    A_trk_full = X_sp_ml3.transform(v_trk, apply_fresh=False)
+        compute_fresh=need_mr_ml3, compute_even=(need_mr_ml3 or need_rev), device=torch.device("cpu"),
+    ) if (need_mr_ml3 or need_rev) else None
+    A_trk_full = X_sp_ml3.transform(v_trk, apply_fresh=False) if X_sp_ml3 is not None else None
     B_trk = Y_space.transform([Z_50k[bidx_trk]], apply_fresh=False)
     mr_ml3 = MultiRidgeCCA(
         X_sp_ml3, Y_space, A_trk_full, B_trk,
         y_damping="sample", allow_read_search=True, l1_reg=1e-4,
         weight_mode="cond_nll", simplex_weights=False,
         use_tx_knee=True, adaptive_rcap=True, use_near=False,
-    )
+    ) if need_mr_ml3 else None
 
     # Trunk space for Hop 2 & 2hRev Hop 1 (0 = full N-1 zero truncation, reusing X_sp_ml3 directly!)
-    # CRITICAL FIX (peer review): inherit X_sp_ml3.new_var[:k_256] instead of recomputing _fresh()
-    # inside a truncated subspace, which otherwise suffers 5.2x Marchenko-Pastur tail inflation!
     req_cap = (n_pos_trk - 1) if int(args.hop2_cap) <= 0 else min(int(args.hop2_cap), n_pos_trk - 1)
-    if req_cap >= int(X_sp_ml3.axes.shape[1]):
+    if X_sp_ml3 is None:
+        X_sp_256, k_256, A_trk_256 = None, req_cap, None
+    elif req_cap >= int(X_sp_ml3.axes.shape[1]):
         X_sp_256 = X_sp_ml3
         k_256 = int(X_sp_256.axes.shape[1])
         A_trk_256 = A_trk_full
@@ -1397,19 +1508,19 @@ def main() -> None:
             compute_fresh=False, compute_even=True, device=torch.device("cpu"),
         )
         k_256 = int(X_sp_256.axes.shape[1])
-        X_sp_256.new_var = X_sp_ml3.new_var[:k_256].clone()
+        if X_sp_ml3.new_var is not None:
+            X_sp_256.new_var = X_sp_ml3.new_var[:k_256].clone()
         A_trk_256 = X_sp_256.transform(v_trk, apply_fresh=False)
-    need_rev = any(c.get("topo") == "2hRev" for c in parsed_arms.values())
     rev_ml3_256 = PerTargetLOORidge(B_trk, A_trk_256) if need_rev else None
 
-    # Optional ZERO-PCA centered block-scaled Hop 1 (50k-whitened Y_space B[256] -> centered U_raw[36,865])
-    # Fixes C3 & H1: centers every raw view using raw_u_means, regresses from 50k-whitened COATI B_trk with
-    # per-view exact closed-form LOO lam + per-coord R^2 noise gating (zeroing uncontrollable raw coords),
-    # so pullback maps through b_grad_to_raw_dz for exact COATI-manifold natural gradients!
-    need_raw = any(c.get("topo") == "raw2h" for c in parsed_arms.values())
+    # Optional ZERO-PCA centered block-scaled Hop 1 (`raw2h`, `raw2hL`)
+    need_raw = any(c.get("topo") in ("raw2h", "raw2hL") for c in parsed_arms.values())
+    need_raw_l102 = any(c.get("topo") == "raw2hL" for c in parsed_arms.values())
     raw_u_means: Optional[list[torch.Tensor]] = None
     raw_u_scales: Optional[list[float]] = None
+    raw_u_view_dims: list[int] = []
     W_b2u_raw: Optional[torch.Tensor] = None
+    hop1_ml3_links102 = None
 
     def views_to_raw_u(vs: list[torch.Tensor]) -> torch.Tensor:
         assert raw_u_means is not None and raw_u_scales is not None
@@ -1417,97 +1528,26 @@ def main() -> None:
 
     if need_raw:
         t_raw = time.time()
+        raw_u_view_dims = [int(v.shape[1]) for v in v_trk]
         raw_u_means = [v.float().mean(0, keepdim=True) for v in v_trk]
         raw_u_scales = [
-            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6) * (4.0 if int(v.shape[1]) == 1 else 1.0)
             for v, mu in zip(v_trk, raw_u_means)
         ]
-        Bd = B_trk.double()
-        Bc = Bd - Bd.mean(0, keepdim=True)
-        Ub, sb, Vtb = torch.linalg.svd(Bc, full_matrices=False)
-        s2b = sb * sb
-        tr_mb = max(float(s2b.sum().item()) / float(Bd.shape[1]), 1e-12)
-        n_b = float(Bd.shape[0])
-        W_blocks = []
-        v_lams = []
-        n_kept_tot = 0
-        d_raw_tot = 0
-        for v_i, (v, mu, sc) in enumerate(zip(v_trk, raw_u_means, raw_u_scales)):
-            Yc = ((v.float() - mu) / sc).double()
-            Yc = Yc - Yc.mean(0, keepdim=True)
-            UtY = Ub.T @ Yc
-            best_v = None
-            for a in (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
-                lam = float(a) * tr_mb
-                f = s2b / (s2b + lam)
-                h = (Ub * Ub) @ f + (1.0 / n_b)
-                Y_hat = Ub @ (f[:, None] * UtY)
-                loo_err = (Yc - Y_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
-                mse = float(loo_err.pow(2).mean().item())
-                if best_v is None or mse < best_v[0]:
-                    best_v = (mse, lam, loo_err)
-            _, lam_v, loo_err_v = best_v
-            # Per-coordinate LOO R^2 noise gate (zeros uncontrollable trunk coordinates cleanly!)
-            ss_tot = Yc.pow(2).sum(dim=0).clamp_min(1e-12)
-            ss_res = loo_err_v.pow(2).sum(dim=0)
-            r2_coord = 1.0 - (ss_res / ss_tot)
-            keep_mask = (r2_coord > 0.005)
-            W_v = Vtb.T @ ((sb / (s2b + lam_v))[:, None] * UtY)
-            W_v[:, ~keep_mask] = 0.0
-            W_blocks.append(W_v.float())
-            v_lams.append(round(lam_v, 1))
-            n_kept_tot += int(keep_mask.sum().item())
-            d_raw_tot += int(Yc.shape[1])
-        W_b2u_raw = torch.cat(W_blocks, dim=1)  # [256, D_raw]
-        print(
-            f"[RAW-NOPCA HOP1 {time.time()-t_raw:.2f}s] B_50k[256]->centered U_raw[{d_raw_tot}] "
-            f"active={n_kept_tot}/{d_raw_tot} per-view lams={v_lams}",
-            flush=True,
-        )
-    # Optional Exact-Pairformer-Backprop setup (`bpL63`, `bpL21`, `bpML3`):
-    # Hop 2 runs strictly on L63 ([z_pl_63, s_pkt_63, s_lig_63, c_mean]) -> G;
-    # Exact Pairformer autograd backprops g_v63 through layers 63..21;
-    # Per-layer raw-unit Hop 1 maps B_50k -> [z_pl_l, s_pkt_l, s_lig_l] for l in (21, 42, 63)!
-    need_bp = any(c.get("topo") in ("bpL63", "bpL21", "bpML3") for c in parsed_arms.values())
-    X_sp_L63: Optional[GenerativeSpace] = None
-    l63_view_dims: list[int] = []
-    l63_raw_means: Optional[list[torch.Tensor]] = None
-    l63_raw_scales: Optional[list[float]] = None
-    W_b2v_layers: dict[int, torch.Tensor] = {}
-
-    def views_to_raw_l63(vs: list[torch.Tensor]) -> torch.Tensor:
-        assert l63_raw_means is not None and l63_raw_scales is not None
-        return torch.cat([(v.float() - mu) / sc for v, mu, sc in zip(vs, l63_raw_means, l63_raw_scales)], dim=1)
-
-    if need_bp:
-        t_bp = time.time()
-        v_trk_L63 = extract_ml3_views(trunks, pos_trk, [63])
-        l63_view_dims = [int(v.shape[1]) for v in v_trk_L63]
-        l63_raw_means = [v.float().mean(0, keepdim=True) for v in v_trk_L63]
-        l63_raw_scales = [
-            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6)
-            for v, mu in zip(v_trk_L63, l63_raw_means)
-        ]
-        X_sp_L63 = GenerativeSpace(
-            v_trk_L63, cap=min(req_cap, n_pos_trk - 1), view_scale_mode="per_block",
-            compute_fresh=False, compute_even=True, device=torch.device("cpu"),
-        )
-        # Fit exact raw-unit per-layer Hop 1 (B_trk [N,256] -> raw [z_pl_l, s_pkt_l, s_lig_l]) via one SVD!
-        Bd = B_trk.double()
-        Bc = Bd - Bd.mean(0, keepdim=True)
-        Ub, sb, Vtb = torch.linalg.svd(Bc, full_matrices=False)
-        s2b = sb * sb
-        tr_mb = max(float(s2b.sum().item()) / float(Bd.shape[1]), 1e-12)
-        n_b = float(Bd.shape[0])
-        for li in (21, 42, 63):
-            vs_li = extract_ml3_views(trunks, pos_trk, [li])[:3]  # [z_pl, s_pkt, s_lig] (no c_mean)
-            W_li_parts = []
-            li_r2s = []
-            for v in vs_li:
-                Vf = v.float()
-                mu_v = Vf.mean(0, keepdim=True)
-                sc_v = max(float((Vf - mu_v).pow(2).sum(1).mean().sqrt().item()), 1e-6)
-                Yc = ((Vf - mu_v) / sc_v).double()
+        if any(c.get("topo") == "raw2h" for c in parsed_arms.values()):
+            Bd = B_trk.double()
+            Bc = Bd - Bd.mean(0, keepdim=True)
+            Ub, sb, Vtb = torch.linalg.svd(Bc, full_matrices=False)
+            s2b = sb * sb
+            tr_mb = max(float(s2b.sum().item()) / float(Bd.shape[1]), 1e-12)
+            n_b = float(Bd.shape[0])
+            W_blocks = []
+            v_lams = []
+            n_kept_tot = 0
+            d_raw_tot = 0
+            for v_i, (v, mu, sc) in enumerate(zip(v_trk, raw_u_means, raw_u_scales)):
+                Yc = ((v.float() - mu) / sc).double()
+                Yc = Yc - Yc.mean(0, keepdim=True)
                 UtY = Ub.T @ Yc
                 best_v = None
                 for a in (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
@@ -1524,15 +1564,133 @@ def main() -> None:
                 ss_res = loo_err_v.pow(2).sum(dim=0)
                 r2_coord = 1.0 - (ss_res / ss_tot)
                 keep_mask = (r2_coord > 0.005)
-                W_v = (Vtb.T @ ((sb / (s2b + lam_v))[:, None] * UtY)) * sc_v  # raw Boltz-2 activation units!
+                W_v = Vtb.T @ ((sb / (s2b + lam_v))[:, None] * UtY)
                 W_v[:, ~keep_mask] = 0.0
-                W_li_parts.append(W_v.float())
-                li_r2s.append(round(float(1.0 - ss_res.sum().item() / ss_tot.sum().item()), 3))
-            W_b2v_layers[li] = torch.cat(W_li_parts, dim=1)  # [256, D_layer]
-            print(f"[BP HOP1 L{li}] raw-unit W shape={tuple(W_b2v_layers[li].shape)} view_R2={li_r2s}", flush=True)
+                W_blocks.append(W_v.float())
+                v_lams.append(round(lam_v, 1))
+                n_kept_tot += int(keep_mask.sum().item())
+                d_raw_tot += int(Yc.shape[1])
+            W_b2u_raw = torch.cat(W_blocks, dim=1)  # [256, D_raw]
+            print(
+                f"[RAW-NOPCA HOP1 {time.time()-t_raw:.2f}s] B_50k[256]->centered U_raw[{d_raw_tot}] "
+                f"active={n_kept_tot}/{d_raw_tot} per-view lams={v_lams}",
+                flush=True,
+            )
+        if need_raw_l102:
+            assert Links102LinearBridge is not None
+            hop1_ml3_links102 = Links102LinearBridge(
+                [v.float() for v in v_trk], [Z_50k[bidx_trk].float()], Y_unpaired=[Z_50k],
+            )
+            print(
+                f"[LINKS102 HOP1 ML3 {hop1_ml3_links102.fit_s:.1f}s] N={n_pos_trk} OOF_R2_Z={hop1_ml3_links102.oof_raw_r2} "
+                f"knows={hop1_ml3_links102.knows:.1f} best={hop1_ml3_links102.best_forms[:3]}",
+                flush=True,
+            )
+
+    # Optional Exact-Pairformer-Backprop setup (`bpL63`, `bpL21`, `bpL21L`, `bpL21M`, `bpML3`)
+    BP_TOPOS = ("bpL63", "bpL21", "bpL21L", "bpL21M", "bpML3")
+    need_bp = any(c.get("topo") in BP_TOPOS for c in parsed_arms.values())
+    need_bp_l102 = any(c.get("topo") == "bpL21L" for c in parsed_arms.values())
+    need_bp_mrcca = any(c.get("topo") == "bpL21M" for c in parsed_arms.values())
+    X_sp_L63: Optional[GenerativeSpace] = None
+    l63_view_dims: list[int] = []
+    l63_raw_means: Optional[list[torch.Tensor]] = None
+    l63_raw_scales: Optional[list[float]] = None
+    W_b2v_layers: dict[int, torch.Tensor] = {}
+    hop1_l21_links102 = None
+    hop1_l21_mrcca = None
+    X_sp_L21_full: Optional[GenerativeSpace] = None
+
+    def views_to_raw_l63(vs: list[torch.Tensor]) -> torch.Tensor:
+        assert l63_raw_means is not None and l63_raw_scales is not None
+        return torch.cat([(v.float() - mu) / sc for v, mu, sc in zip(vs, l63_raw_means, l63_raw_scales)], dim=1)
+
+    if need_bp:
+        t_bp = time.time()
+        v_trk_L63 = extract_ml3_views(trunks, pos_trk, [63])
+        l63_view_dims = [int(v.shape[1]) for v in v_trk_L63]
+        l63_raw_means = [v.float().mean(0, keepdim=True) for v in v_trk_L63]
+        l63_raw_scales = [
+            max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6) * (4.0 if int(v.shape[1]) == 1 else 1.0)
+            for v, mu in zip(v_trk_L63, l63_raw_means)
+        ]
+        # Full-rank L63 space (up to 2048 when 10.5k trunks are provided, or n_pos_trk-1 for 1.5k!)
+        cap_l63 = min(2048, n_pos_trk - 1) if any(c.get("hop2") == "FixedMRCCA" for c in parsed_arms.values()) else min(req_cap, n_pos_trk - 1)
+        X_sp_L63 = GenerativeSpace(
+            v_trk_L63, cap=cap_l63, view_scale_mode="per_block",
+            compute_fresh=False, compute_even=True, device=torch.device("cpu"),
+        )
+        if any(c.get("topo") in ("bpL63", "bpL21", "bpML3") for c in parsed_arms.values()):
+            Bd = B_trk.double()
+            Bc = Bd - Bd.mean(0, keepdim=True)
+            Ub, sb, Vtb = torch.linalg.svd(Bc, full_matrices=False)
+            s2b = sb * sb
+            tr_mb = max(float(s2b.sum().item()) / float(Bd.shape[1]), 1e-12)
+            n_b = float(Bd.shape[0])
+            for li in (21, 42, 63):
+                vs_li = extract_ml3_views(trunks, pos_trk, [li])[:3]
+                W_li_parts = []
+                li_r2s = []
+                for v in vs_li:
+                    Vf = v.float()
+                    mu_v = Vf.mean(0, keepdim=True)
+                    sc_v = max(float((Vf - mu_v).pow(2).sum(1).mean().sqrt().item()), 1e-6)
+                    Yc = ((Vf - mu_v) / sc_v).double()
+                    UtY = Ub.T @ Yc
+                    best_v = None
+                    for a in (0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
+                        lam = float(a) * tr_mb
+                        f = s2b / (s2b + lam)
+                        h = (Ub * Ub) @ f + (1.0 / n_b)
+                        Y_hat = Ub @ (f[:, None] * UtY)
+                        loo_err = (Yc - Y_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
+                        mse = float(loo_err.pow(2).mean().item())
+                        if best_v is None or mse < best_v[0]:
+                            best_v = (mse, lam, loo_err)
+                    _, lam_v, loo_err_v = best_v
+                    ss_tot = Yc.pow(2).sum(dim=0).clamp_min(1e-12)
+                    ss_res = loo_err_v.pow(2).sum(dim=0)
+                    r2_coord = 1.0 - (ss_res / ss_tot)
+                    keep_mask = (r2_coord > 0.005)
+                    W_v = (Vtb.T @ ((sb / (s2b + lam_v))[:, None] * UtY)) * sc_v
+                    W_v[:, ~keep_mask] = 0.0
+                    W_li_parts.append(W_v.float())
+                    li_r2s.append(round(float(1.0 - ss_res.sum().item() / ss_tot.sum().item()), 3))
+                W_b2v_layers[li] = torch.cat(W_li_parts, dim=1)
+                print(f"[BP HOP1 L{li}] raw-unit W shape={tuple(W_b2v_layers[li].shape)} view_R2={li_r2s}", flush=True)
+        if need_bp_l102 or need_bp_mrcca:
+            v_trk_L21 = [v.float() for v in extract_ml3_views(trunks, pos_trk, [21])[:3]]
+            if need_bp_l102:
+                assert Links102LinearBridge is not None
+                hop1_l21_links102 = Links102LinearBridge(
+                    v_trk_L21, [Z_50k[bidx_trk].float()], Y_unpaired=[Z_50k],
+                )
+                print(
+                    f"[LINKS102 HOP1 L21 {hop1_l21_links102.fit_s:.1f}s] N={n_pos_trk} OOF_R2_Z={hop1_l21_links102.oof_raw_r2} "
+                    f"knows={hop1_l21_links102.knows:.1f} best={hop1_l21_links102.best_forms[:3]}",
+                    flush=True,
+                )
+            if need_bp_mrcca:
+                assert FixedMultiRidgeCCA is not None
+                X_sp_L21_full = GenerativeSpace(
+                    v_trk_L21, cap=min(2048, n_pos_trk - 1), view_scale_mode="per_block",
+                    compute_fresh=False, compute_even=False, device=torch.device("cpu"),
+                )
+                A_l21 = X_sp_L21_full.transform(v_trk_L21, apply_fresh=False)
+                hop1_l21_mrcca = FixedMultiRidgeCCA(
+                    X_sp_L21_full, Y_space, A_l21, B_trk,
+                    y_damping="sample", allow_read_search=False, l1_reg=1e-4,
+                    weight_mode="cond_nll", simplex_weights=True, use_tx_knee=True, adaptive_rcap=True,
+                )
+                print(
+                    f"[FIXED-MRCCA HOP1 L21] N={n_pos_trk} cap={A_l21.shape[1]} cNLL={hop1_l21_mrcca.oof_cond_nll:.2f} "
+                    f"w_sum={hop1_l21_mrcca.raw_w_sum:.3f}",
+                    flush=True,
+                )
         print(f"[BP SETUP {time.time()-t_bp:.2f}s] X_sp_L63 cap={X_sp_L63.axes.shape[1]} dims={l63_view_dims}", flush=True)
 
-    print(f"[HOP1 BRIDGES {time.time()-t_br:.1f}s] ML3_MRCCA oof_cnll={mr_ml3.oof_cond_nll:.2f} | hop2_cap={k_256} (full={X_sp_256 is X_sp_ml3})", flush=True)
+    cnll_str = f"{mr_ml3.oof_cond_nll:.2f}" if mr_ml3 is not None else "skipped"
+    print(f"[HOP1 BRIDGES {time.time()-t_br:.1f}s] ML3_MRCCA oof_cnll={cnll_str} | hop2_cap={k_256}", flush=True)
 
     enc, tok, embed_fn = load_coati(device="cpu")
     pcat, bcat = build_cats()
@@ -1582,8 +1740,8 @@ def main() -> None:
         if n_overlap_cold > 0:
             print(f"[PRE-ANCHORS] Dropped {n_overlap_cold} pre-anchors overlapping cold_smis (keeping {len(keep_i)}, identical 30 cold seeds preserved!).", flush=True)
         v_pre = extract_ml3_views(trunks, p_tpos, [21, 42, 63])
-        pre_A256 = X_sp_256.transform(v_pre, apply_fresh=False)
-        pre_Afull = X_sp_ml3.transform(v_pre, apply_fresh=False)
+        pre_A256 = X_sp_256.transform(v_pre, apply_fresh=False) if X_sp_256 is not None else None
+        pre_Afull = X_sp_ml3.transform(v_pre, apply_fresh=False) if X_sp_ml3 is not None else None
         pre_B = Y_space.transform([Z_50k[p_bidx]], apply_fresh=False)
         if need_raw and raw_u_scales is not None:
             pre_Uraw = views_to_raw_u(v_pre)
@@ -1675,10 +1833,10 @@ def main() -> None:
         if pre_bank is not None:
             if topo == "1hMR":
                 X_parts.append(pre_B)
-            elif topo == "raw2h":
+            elif topo in ("raw2h", "raw2hL"):
                 X_parts.append(pre_Uraw)
-            elif topo in ("bpL63", "bpL21", "bpML3"):
-                X_parts.append(pre_UL63_raw if hop2_kind == "RawDual" else pre_AL63)
+            elif topo in BP_TOPOS:
+                X_parts.append(pre_UL63_raw if hop2_kind in ("RawDual", "Links102") else pre_AL63)
             elif topo == "hybMR":
                 d_a, d_b = pre_A256.shape[1], pre_B.shape[1]
                 X_parts.append(torch.cat([pre_A256 / math.sqrt(float(d_a)), (pre_B / math.sqrt(float(d_b))) * 0.65], dim=1))
@@ -1706,12 +1864,12 @@ def main() -> None:
                     # Fix C1: ALWAYS use apply_fresh=False so pre-anchors, online anchors, screening, and pullback share one exact coordinate system!
                     A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
                     X_parts.append(torch.cat([A_on / math.sqrt(float(A_on.shape[1])), (B_on / math.sqrt(float(B_on.shape[1]))) * 0.65], dim=1))
-            elif topo == "raw2h":
+            elif topo in ("raw2h", "raw2hL"):
                 vs_on = views_for_smis(f_s, engine.trunk_cache)
                 X_parts.append(views_to_raw_u(vs_on))
-            elif topo in ("bpL63", "bpL21", "bpML3"):
+            elif topo in BP_TOPOS:
                 vs_l63 = views_for_smis(f_s, engine.trunk_cache, layers=[63], include_c_mean=True)
-                X_parts.append(views_to_raw_l63(vs_l63) if hop2_kind == "RawDual" else X_sp_L63.transform(vs_l63, apply_fresh=False))
+                X_parts.append(views_to_raw_l63(vs_l63) if hop2_kind in ("RawDual", "Links102") else X_sp_L63.transform(vs_l63, apply_fresh=False))
             else:
                 # Fix C1: ALWAYS use apply_fresh=False (matches pre_A256 and MultiRidgeCCA internal CV; zero MP tail blowup!)
                 A_on = X_sp_256.transform(views_for_smis(f_s, engine.trunk_cache), apply_fresh=False)
@@ -1733,12 +1891,29 @@ def main() -> None:
         G_fit = [torch.cat(G_parts_list[k], dim=0) for k in range(5)]
         x_sp_hint = (
             Y_space if topo == "1hMR"
-            else (X_sp_L63 if (topo in ("bpL63", "bpL21", "bpML3") and hop2_kind != "RawDual")
+            else (X_sp_L63 if (topo in BP_TOPOS and hop2_kind not in ("RawDual", "Links102"))
                   else (X_sp_256 if topo in ("2hRev", "2hMR") else None))
         )
+        x_vdims = (
+            l63_view_dims if topo in BP_TOPOS
+            else (raw_u_view_dims if topo in ("raw2h", "raw2hL") else None)
+        )
+        # If Links102 Hop 2 has extra unpaired Pairformer trunks (> 2,000 in trunks file), pass them for X_space!
+        x_unp = None
+        if hop2_kind == "Links102" and len(trunks["smiles"]) > 2000 and pre_bank is not None:
+            used_pos = set(p_tpos)
+            rem_pos = [i for i in range(len(trunks["smiles"])) if i not in used_pos]
+            if rem_pos:
+                if topo in BP_TOPOS:
+                    v_rem = extract_ml3_views(trunks, rem_pos, [63])
+                    x_unp = [(v.float() - mu) / sc for v, mu, sc in zip(v_rem, l63_raw_means, l63_raw_scales)]
+                elif topo in ("raw2h", "raw2hL"):
+                    v_rem = extract_ml3_views(trunks, rem_pos, [21, 42, 63])
+                    x_unp = [(v.float() - mu) / sc for v, mu, sc in zip(v_rem, raw_u_means, raw_u_scales)]
         h2_map = fit_unified_hop2(
             X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint,
             seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
+            x_view_dims=x_vdims, x_unpaired_tables=x_unp,
         )
         x_std_rms = max(float((X_fit.float() - X_fit.float().mean(0, keepdim=True)).pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
 
@@ -1750,7 +1925,8 @@ def main() -> None:
             )
         rho_oof = spearman_np(L_oof.cpu().numpy(), J_all)
         meta = {
-            "topo": topo, "hop2": hop2_kind, "d_a": int(X_sp_256.axes.shape[1]),
+            "topo": topo, "hop2": hop2_kind,
+            "d_a": int(X_sp_256.axes.shape[1]) if X_sp_256 is not None else 0,
             "d_b": int(Y_space.axes.shape[1]), "gamma_b": 0.65, "x_std_rms": x_std_rms, **h2_map.diag,
         }
         if pre_only and pre_bank is not None:
@@ -1761,12 +1937,12 @@ def main() -> None:
         if topo == "1hMR":
             Z_c, ok_z = coati_encode(enc, tok, embed_fn, smis, device="cpu")
             return ok_z, Y_space.transform([Z_c], apply_fresh=False)
-        if topo == "raw2h":
+        if topo in ("raw2h", "raw2hL"):
             vs_c = views_for_smis(smis, engine.trunk_cache)
             return list(range(len(smis))), views_to_raw_u(vs_c)
-        if topo in ("bpL63", "bpL21", "bpML3"):
+        if topo in BP_TOPOS:
             vs_l63 = views_for_smis(smis, engine.trunk_cache, layers=[63], include_c_mean=True)
-            if hop2_kind == "RawDual":
+            if hop2_kind in ("RawDual", "Links102"):
                 return list(range(len(smis))), views_to_raw_l63(vs_l63)
             return list(range(len(smis))), X_sp_L63.transform(vs_l63, apply_fresh=False)
         if topo == "hybMR":
@@ -1817,7 +1993,7 @@ def main() -> None:
             return torch.stack(dZ_list, dim=0), diag_bp
 
         assert backprop_l63_to_layers is not None, "pairformer_backprop.py not importable"
-        t_layers = (21,) if topo == "bpL21" else (21, 42)
+        t_layers = (21,) if topo in ("bpL21", "bpL21L", "bpL21M") else (21, 42)
         grads_by_smi, diag_bp = backprop_l63_to_layers(
             engine.worker, anc_smis_local, seq=seq, ppos=ppos, msa_path=msa_path,
             g_v63_list=g_v63_list, target_layers=t_layers, rec=3,
@@ -1825,6 +2001,21 @@ def main() -> None:
         )
         dZ_list = []
         cos_21_63, cos_42_63, cos_21_42 = [], [], []
+        if topo == "bpL21L":
+            assert hop1_l21_links102 is not None
+            for i, smi in enumerate(anc_smis_local):
+                gz21, gs21, gl21 = grads_by_smi[smi][21]
+                gv21 = torch.cat([gz21, gs21, gl21], dim=0)
+                dZ_list.append(hop1_l21_links102.pullback_raw_cotangent(gv21))
+            return torch.stack(dZ_list, dim=0), diag_bp
+        if topo == "bpL21M":
+            assert hop1_l21_mrcca is not None and X_sp_L21_full is not None and raw_cotangent_to_space_cotangent is not None
+            for i, smi in enumerate(anc_smis_local):
+                gz21, gs21, gl21 = grads_by_smi[smi][21]
+                gv21 = torch.cat([gz21, gs21, gl21], dim=0)
+                g_a21 = raw_cotangent_to_space_cotangent(gv21, X_sp_L21_full)
+                dZ_list.append(hop1_l21_mrcca.diff_kalman_coati(g_a21, h=0.60).reshape(-1))
+            return torch.stack(dZ_list, dim=0), diag_bp
         W21 = W_b2v_layers[21].double()
         W42 = W_b2v_layers[42].double()
         W63 = W_b2v_layers[63].double()
@@ -1961,9 +2152,9 @@ def main() -> None:
 
                 if ascent == "1s":
                     G_grads = engine.compute_m2_head_gradients_cat(anc_smis_u, obj_name=args.objective, c_aff=c_aff)
-                    if topo in ("bpL63", "bpL21", "bpML3"):
+                    if topo in BP_TOPOS:
                         g_a63_mat = torch.stack([h2_map.pullback_cat(G_grads[gi]) for gi in range(G_grads.shape[0])], dim=0)
-                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo, raw_mode=(hop2_kind == "RawDual"))
+                        dZ_use, diag_bp = bp_pullback_from_g63(g_a63_mat, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102")))
                         extra_rd.update(diag_bp)
                     else:
                         dZ_list = []
@@ -1979,6 +2170,13 @@ def main() -> None:
                                 # Fix H1: pullback into 50k-whitened Y_space B -> COATI natural gradient!
                                 g_b = (g_in.double().reshape(1, -1) @ W_b2u_raw.double().T).reshape(-1)
                                 dZ_list.append(b_grad_to_raw_dz(g_b, Y_space))
+                            elif topo == "raw2hL":
+                                # Gen 4 Links102 Hop 1 exact covariance-safe pullback!
+                                parts_v, off = [], 0
+                                for dim_k, sc_k in zip(raw_u_view_dims, raw_u_scales):
+                                    parts_v.append(g_in[off : off + dim_k].double() / float(sc_k))
+                                    off += dim_k
+                                dZ_list.append(hop1_ml3_links102.pullback_raw_cotangent(torch.cat(parts_v, dim=0)))
                             elif topo == "1hMR":
                                 dZ_list.append(b_grad_to_raw_dz(g_in, Y_space))
                             elif topo == "hybMR":
@@ -1996,19 +2194,20 @@ def main() -> None:
                 else:
                     # Multi-step curved ascent directly through Boltz-2's frozen nonlinear readout heads!
                     # Fix C3: pass training centered feature spread x_std_rms instead of uncentered X_anc norm!
-                    ckpt_req = (24,) if topo in ("bpL63", "bpL21", "bpML3") else (8, 16, 24)
+                    ckpt_req = (24,) if topo in BP_TOPOS else (8, 16, 24)
                     X_opt, ms_diag = engine.multistep_readout_ascent(
                         X_anc, anc_smis_u, h2_map, obj_name=args.objective, c_aff=c_aff,
                         n_steps=24, lr=0.03, max_radius=float(args.ms_radius), ckpt_steps=ckpt_req,
                         x_ref_rms=h2_meta.get("x_std_rms"),
+                        whitened_space=(hop2_kind in ("MRCCA", "SplitMRCCA", "FixedMRCCA")),
                     )
                     extra_rd.update(ms_diag)
                     n_rep = max(1, X_opt.shape[0] // X_anc.shape[0])
                     X_anc_r = X_anc.repeat(n_rep, 1)
                     Z_anc_r = Z_anc_u.repeat(n_rep, 1)
-                    if topo in ("bpL63", "bpL21", "bpML3"):
+                    if topo in BP_TOPOS:
                         dA63 = X_opt.double() - X_anc_r.double()
-                        dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo, raw_mode=(hop2_kind == "RawDual"))
+                        dZ_use, diag_bp = bp_pullback_from_g63(dA63, anc_smis_u, topo=topo, raw_mode=(hop2_kind in ("RawDual", "Links102")))
                         extra_rd.update(diag_bp)
                     elif topo == "2hMR":
                         dZ_use = lift_a256_delta_to_mrcca_dz(X_opt, X_anc_r)
@@ -2024,6 +2223,16 @@ def main() -> None:
                         dB = dU @ W_b2u_raw.double().T
                         V_s = Y_space.V.double() * Y_space.var.double().sqrt()[None, :]
                         dZ_use = ((dB @ V_s.T) * float(Y_space.size[0])).float()
+                    elif topo == "raw2hL":
+                        dU = X_opt.double() - X_anc_r.double()
+                        dZ_rows = []
+                        for ri in range(dU.shape[0]):
+                            parts_v, off = [], 0
+                            for dim_k, sc_k in zip(raw_u_view_dims, raw_u_scales):
+                                parts_v.append(dU[ri, off : off + dim_k] / float(sc_k))
+                                off += dim_k
+                            dZ_rows.append(hop1_ml3_links102.pullback_raw_cotangent(torch.cat(parts_v, dim=0)))
+                        dZ_use = torch.stack(dZ_rows, dim=0)
                     elif topo == "1hMR":
                         dZ_use = (Y_space.unmap_single_view(X_opt) - Y_space.unmap_single_view(X_anc_r)).float()
                     elif topo == "hybMR":
