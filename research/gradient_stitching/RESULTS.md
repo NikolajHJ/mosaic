@@ -140,6 +140,10 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k` trunks, Gen 4 `Links102`, GNINA `-9.13 / 0.757`) | 0.594 (0.446 / -0.02) | 0.289 | 0.316 | 0.417 | 0.404 | 11.52 A | 0.460 | **100%** | **15.3** |
 | `M2_bpL63M_FixedMRCCA_1s_small_preOnly` (`DSE`, final-layer-only L63 `1s`, `atR8 = 0.472` -> overfitted Boltz-2!) | 0.660 (0.496 / -0.30) | 0.255 | 0.540 | 0.176 | 0.408 | 11.37 A | 0.422 | 80% | 18.3 |
 | `M2_raw2hM_FixedMRCCA_1s_small` (`DSE`, **ONLINE+PRE** updating, `atR8 = 0.388`; tight pocket consensus!) | 0.592 (0.361 / +0.01) | 0.344 | 0.403 | 0.175 | 0.378 | 6.79 A | 0.857 | **100%** | 17.2 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`in_pocket_soft20`, `n=619`, GNINA `-8.37 / 0.643`; `+0.094` vs matched `rand620`!) | 0.482 (0.314 / -0.23) | 0.499 | 0.609 | 0.252 | 0.461 | 12.62 A | 0.394 | 80% | 34.1 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`in_pocket_soft20`, `n=619`, **zero Pairformer**, GNINA `-9.48 / 0.808`; `px_pkt_occ=74.1%`!) | 0.545 (0.455 / -0.29) | 0.489 | 0.418 | 0.302 | 0.438 | **5.72 A** | **0.665** | 80% | 21.8 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`ctrl_rand620`, `n=620` matched random, GNINA `-10.18 / 0.853`; off-pocket `px_pkt_occ=19.3%`) | 0.598 (0.292 / +0.07) | 0.389 | 0.378 | **0.535** | 0.475 | 13.52 A | 0.252 | **100%** | 26.6 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`ctrl_rand620`, `n=620` matched random, GNINA `-8.75 / 0.634`; `px_pkt_occ=30.6%`) | 0.509 (0.461 / -0.07) | 0.192 | 0.573 | 0.193 | 0.367 | 15.12 A | 0.405 | 80% | 32.1 |
 
 ### 9. Hard Target `9THT` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors)
 Folders: `results/m2_9tht_s1_top2_r17/`, `results/dse_9tht_s1_msmp_vs_mssat/`
@@ -253,13 +257,16 @@ Folder: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | **0.674** | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | **100%** | 19.0 | -7.64 / **0.836** |
 
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
-Folder (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`
+Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
 
 | Arm (`9THT s=0`, `--objective affinity`) | BZ3s ipSAE (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | **0.471** (0.545 / -1.01) | 0.435 | 0.530 | **0.232** | **0.417** | 6.53 A | 0.729 | **100%** | **30.2** |
-| `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`) | 0.405 (**0.603** / **-1.49**) | **0.461** | **0.558** | 0.175 | 0.400 | **1.64 A** | **0.805** | **100%** | 48.5 |
-| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.437 (0.491 / -0.87) | 0.442 | **0.615** | **0.356** | **0.463** | 10.03 A | 0.476 | **100%** | **26.8** |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **raw-`Z` + Clean Alg B intrinsic ascent**, `atR8 = 0.548`) | **0.572** (0.606 / -1.42) | **0.584** | **0.744** | **0.356** | **0.564** | **1.09 A** | **0.957** | **100%** | 37.8 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**) | 0.368 (**0.842** / **-2.09**) | 0.553 | 0.729 | 0.173 | 0.456 | 4.95 A | 0.588 | **100%** | 32.5 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 1-hop zero Pairformer**) | 0.496 (0.600 / -1.29) | 0.509 | 0.551 | 0.139 | 0.424 | 13.10 A | 0.276 | **100%** | **20.8** |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, legacy `Y_space`) | 0.471 (0.545 / -1.01) | 0.435 | 0.530 | 0.232 | 0.417 | 6.53 A | 0.729 | **100%** | 30.2 |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`, legacy `Y_space` + radial `msMP`) | 0.405 (0.603 / -1.49) | 0.461 | 0.558 | 0.175 | 0.400 | 1.64 A | 0.805 | **100%** | 48.5 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.437 (0.491 / -0.87) | 0.442 | 0.615 | 0.356 | 0.463 | 10.03 A | 0.476 | **100%** | 26.8 |
 
 ### 18. Decoder-Agnostic Generalization (`21ER s=0`, `balanced`, `R=17` vs `atR8`, `998` pre-anchors, raw-`Z` ZERO `Y_space`)
 Folders (HPC): `results_m2lab_m2_21er_s0_cddd_1hz_raw2hz_r17/`, `results_m2lab_m2_21er_s0_lolbo_1hz_raw2hz_r17/`
