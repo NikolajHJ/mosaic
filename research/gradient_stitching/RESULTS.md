@@ -90,16 +90,23 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | Arm (`9THT s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`, zero-PCA, direct, `ms`) | **0.563** (0.593 / -1.73) | 0.600 | **0.838** | 0.406 | **0.602** | 5.02 A | 0.729 | 60% | 30.7 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `msSat`**, zero Pairformer/PCA/whitening; `atR8 = 0.537`, GNINA `-6.17 / 0.552`) | **0.586** (0.558 / -1.28) | 0.557 | 0.806 (`pkt 0.750`) | 0.428 | **0.594** | 5.40 A | 0.727 | 60% | 31.0 |
 | `M2_1hMR_FixedMRCCA_1s_small_preOnly` (`R=17`, **1-hop COATI->G_post**, zero Pairformer trunk!) | 0.548 (0.496 / -1.08) | 0.536 | 0.803 | **0.470** | 0.589 | 5.42 A | 0.756 | **100%** | 37.2 |
 | `M2_bpML3_RawDual_ms_small_preOnly` (`R=17`, zero-PCA, PF-BP ML3, `ms`) | 0.526 (**0.643** / -1.55) | 0.590 | 0.834 | 0.384 | 0.584 | 4.82 A | 0.755 | 80% | 35.2 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.526 (0.488 / -1.35) | **0.666** | 0.783 | 0.277 | 0.563 | 1.02 A | 0.804 | **100%** | **16.1** |
+| `M2_1hMR_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **1-hop `RawDual 1s`**, zero Pairformer; `atR8 = 0.562`, `CentA 1.33 A`) | 0.537 (0.518 / -1.20) | 0.520 | 0.788 (`pkt 0.722`) | 0.401 | 0.562 | 1.45 A | 0.926 | **100%** | 29.0 |
 | `Base_GP_Pre1500` (`R=17`, equal-budget `1,500` pre-anchors + online folds + `FixedMRCCA` Hop 1) | 0.570 (0.478 / -1.22) | 0.603 | 0.715 | 0.338 | 0.556 | **0.96 A** | **0.925** | **100%** | 37.2 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer/ms/whitening; `atR8 = 0.556`, GNINA **`-6.71 / 0.640`**) | 0.496 (0.554 / -1.08) | 0.564 | 0.790 (`pkt 0.722`) | 0.338 | 0.547 | **0.90 A** | **0.955** | 60% | 31.3 |
 | `Base_GP_Full` (`R=17`) | 0.528 (0.558 / -1.33) | 0.549 | 0.696 | 0.390 | 0.541 | 2.20 A | 0.849 | 80% | 37.0 |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, zero-PCA, zero-BP, `1s`) | 0.506 (0.467 / -1.33) | 0.618 | 0.726 | 0.265 | 0.529 | 5.18 A | 0.695 | 60% | 23.6 |
 | `M2_bpML3_RawDual_msMP_small_preOnly` (`R=17`, `DSE`, PF-BP ML3 `msMP`, `atR8 = 0.460`) | 0.526 (0.544 / -1.24) | 0.515 | 0.706 | 0.380 | 0.532 | **0.82 A** | **0.910** | **100%** | 34.4 |
+| `M2_1hMR_RawDual_msMP_small_preOnly` (`R=17`, `DSE`, legacy radial `msMP`, `atR8 = 0.465`) | 0.475 (0.602 / -1.38) | 0.507 | 0.710 (`pkt 0.639`) | 0.373 | 0.516 | 6.13 A | 0.743 | **100%** | 44.4 |
 | `M2_bpML3M_FixedMRCCA_ms_small_preOnly` (`R=17`, zero-PCA `FixedMultiRidgeCCA`, PF-BP ML3, `ms`) | 0.494 (0.502 / -1.09) | 0.546 | 0.715 | 0.293 | 0.512 | 1.33 A | **0.892** | **100%** | 25.8 |
 | `M2_bpL63M_FixedMRCCA_ms_small_preOnly` (`R=17`, **L63-only** `FixedMultiRidgeCCA`, zero PF-BP, `ms`) | 0.579 (0.644 / -1.36) | 0.494 | 0.727 | 0.212 | 0.503 | 2.45 A | 0.632 | **100%** | 29.1 |
 | `M2_raw2hL_Links102_ms_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, direct 3-layer, `ms`) | 0.532 (0.525 / -1.02) | 0.463 | 0.763 | 0.250 | 0.502 | **0.83 A** | 0.805 | **100%** | 26.4 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**, paired vs `1hZ`; `atR8 = 0.407`, GNINA `-6.69 / 0.550`) | 0.495 (0.573 / -1.07) | 0.610 | 0.516 (`pkt 0.492`) | 0.344 | 0.491 | 5.27 A | 0.727 | **100%** | 23.0 |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `DSE`, **raw-`Z` intrinsic Alg B `msBS`**; `atR8 = 0.507`, `CentA 1.68 A`) | 0.408 (0.485 / -1.16) | 0.510 | 0.648 (`pkt 0.502`) | 0.283 | 0.462 | 1.97 A | 0.899 | 80% | 32.1 |
+| `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `DSE`, 1-hop grad + 2-hop trunk screen; `atR8 = 0.409`) | 0.503 (0.392 / -0.96) | 0.293 | 0.456 (`pkt 0.402`) | 0.154 | 0.351 | 6.37 A | 0.534 | 80% | 31.7 |
 | `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`, legacy radial `msMP` — confirmed `-0.143` signal loss vs `ms` `0.602`, GNINA `-5.49 / 0.808`) | 0.489 (0.483 / -1.13) | 0.432 | 0.679 | 0.235 | 0.459 | 7.64 A | 0.543 | **100%** | 31.4 |
 | `M2_bpL21M_FixedMRCCA_1s_small_preOnly` (`R=17`, zero-PCA bug-fixed `FixedMultiRidgeCCA`, PF-BP L21, `1s`, GNINA `-6.22 / 0.623`) | 0.433 (0.420 / -0.90) | 0.489 | 0.674 | 0.215 | 0.453 | 1.98 A | 0.702 | 80% | 21.2 |
 | `M2_bpL21M_FixedMRCCA_ms_small_preOnly` (`R=17`, zero-PCA `FixedMultiRidgeCCA`, PF-BP L21, `ms`) | 0.368 (0.421 / -1.03) | 0.453 | 0.688 | 0.204 | 0.428 | **0.70 A** | **0.906** | **100%** | 30.6 |
