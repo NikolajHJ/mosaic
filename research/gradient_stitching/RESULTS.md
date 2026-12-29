@@ -189,7 +189,25 @@ Folders: `results/m2_2p15_s0_gp_r17/`, `results/m2_2p15_s0_raw1s_r17/`, `results
 | `Base_GP_Full_atR8` (`R=8`) | 0.641 (0.558 / -0.89) | 0.559 | 0.509 | 0.290 | 0.500 | 0.45 A | 0.790 | 80% | 27.2 | -10.48 / 0.855 |
 | `M2_bpL21_RawDual_ms_small_preOnly_atR8` (`R=8`) | 0.610 (0.580 / -1.10) | 0.420 | 0.497 | 0.308 | 0.459 | 1.35 A | 0.757 | 100% | 25.1 | -10.76 / 0.819 |
 
-### 15. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 15. Hard Target `36EN` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, pre-`Links102`)
+Folder: `results/m2_36en_s1_all6_r17/`
+
+| Arm (`36EN s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `Base_GP_Full` (`R=17`) | 0.632 (0.406 / -0.15) | 0.268 | **0.653** | 0.301 | **0.464** | 9.91 A | 0.338 | **100%** | 34.2 | **-9.27** / 0.805 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.607 (**0.554** / **-0.37**) | **0.314** | 0.524 | **0.330** | 0.444 | 12.46 A | 0.415 | **100%** | 20.3 | -8.65 / 0.517 |
+| `M2_2hRev_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.458 (0.362 / +0.05) | 0.269 | 0.493 | 0.246 | 0.367 | 10.94 A | 0.339 | **100%** | 16.1 | -6.80 / 0.473 |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`) | 0.542 (0.389 / -0.31) | 0.239 | 0.430 | 0.224 | 0.359 | **7.52 A** | **0.677** | 40% | 31.0 | -8.92 / 0.451 |
+| `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`) | 0.544 (0.488 / -0.31) | 0.264 | 0.444 | 0.165 | 0.354 | 11.62 A | 0.372 | 60% | 27.8 | -8.21 / 0.586 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | **0.727** (0.444 / +0.24) | 0.234 | 0.306 | 0.097 | 0.341 | 14.15 A | 0.285 | **100%** | **11.9** | -6.71 / **0.814** |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.628 (0.440 / +0.27) | 0.578 | 0.603 | 0.271 | 0.520 | 4.89 A | 0.700 | 100% | 33.8 | -9.22 / 0.677 |
+| `M2_raw2h_RawDual_ms_small_preOnly_atR8` (`R=8`) | 0.495 (0.406 / -0.13) | 0.295 | 0.593 | 0.240 | 0.406 | 13.77 A | 0.320 | 80% | 26.9 | -9.14 / 0.653 |
+| `M2_bpML3_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.500 (0.387 / -0.22) | 0.269 | 0.437 | 0.246 | 0.363 | 10.20 A | 0.454 | 40% | 30.7 | -8.58 / 0.612 |
+| `M2_2hRev_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.420 (0.307 / -0.05) | 0.265 | 0.456 | 0.230 | 0.342 | 14.21 A | 0.175 | 80% | 19.2 | -7.89 / 0.510 |
+| `M2_2hRev_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.706 (0.427 / +0.57) | 0.216 | 0.365 | 0.079 | 0.342 | 15.07 A | 0.296 | 100% | 12.1 | -6.69 / 0.833 |
+| `Base_GP_Full_atR8` (`R=8`) | 0.417 (0.329 / -0.45) | 0.305 | 0.287 | 0.268 | 0.319 | 5.47 A | 0.660 | 100% | 36.7 | -6.77 / 0.494 |
+
+### 16. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
