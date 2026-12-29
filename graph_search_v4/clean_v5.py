@@ -65,7 +65,7 @@ def _build_std_catalog() -> FilterCatalog.FilterCatalog:
 STD_FILTER_CATALOG = _build_std_catalog()
 ALLOWED_ATOMS = {6, 7, 8, 9, 15, 16, 17, 35}  # C, N, O, F, P, S, Cl, Br (organic small-molecule scope)
 
-_ADMISSIBLE_CACHE: dict[tuple[str, float], bool] = {}
+_ADMISSIBLE_CACHE: dict[tuple[str, float, int, int, float], bool] = {}
 
 
 def is_textbook_admissible(
@@ -74,15 +74,17 @@ def is_textbook_admissible(
     max_sa: float = 3.5,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
 ) -> bool:
     """Strict, citation-backed medicinal-chemistry admissibility check (0 custom SMARTS).
 
-    v5.1 textbook profile (`max_ro5_viol=0, max_arom_rings=3`): enforces strict Lipinski Ro5
-    (150 <= MW <= 500, LogP <= 5, HBD <= 5, HBA <= 10) and Ritchie & Macdonald (2009) <= 3 aromatic
-    rings alongside RDKit PAINS/BRENK/NIH, Veber (RotB <= 10, TPSA <= 140), ring_size <= 7, and SA <= 3.5.
+    v5.2 textbook profile (`max_ro5_viol=0, max_arom_rings=3, min_qed=0.60`): enforces strict Lipinski
+    Ro5 (150 <= MW <= 500, LogP <= 5, HBD <= 5, HBA <= 10), Veber (RotB <= 10, TPSA <= 140), Ritchie &
+    Macdonald (2009) <= 3 aromatic rings, Bickerton et al. (2012) QED >= 0.60 flat drug-likeness floor
+    (zero bonus above 0.60), RDKit PAINS/BRENK/NIH, ring_size <= 7, charge == 0, and Ertl SA <= 3.5.
     """
     if isinstance(mol_or_smi, str):
-        key = (mol_or_smi, max_sa, max_ro5_viol, max_arom_rings)
+        key = (mol_or_smi, max_sa, max_ro5_viol, max_arom_rings, min_qed)
         cached = _ADMISSIBLE_CACHE.get(key)
         if cached is not None:
             return cached
@@ -117,7 +119,12 @@ def is_textbook_admissible(
                 and all(len(r) <= 7 for r in rings)
             ):
                 sa = float(cv4.sascorer.calculateScore(mol))
-                ok = sa <= max_sa
+                if sa <= max_sa:
+                    if min_qed > 0.0:
+                        from rdkit.Chem import QED
+                        ok = float(QED.qed(mol)) >= min_qed
+                    else:
+                        ok = True
 
     if key is not None and len(_ADMISSIBLE_CACHE) < 200000:
         _ADMISSIBLE_CACHE[key] = ok
@@ -130,6 +137,7 @@ def sanitize_admissible(
     max_sa: float = 3.5,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
 ) -> str:
     """Sanitize candidate RDKit Mol and return canonical SMILES iff it passes `is_textbook_admissible`."""
     if mol is None:
@@ -137,7 +145,9 @@ def sanitize_admissible(
     try:
         m = Chem.Mol(mol)
         Chem.SanitizeMol(m)
-        if not is_textbook_admissible(m, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings):
+        if not is_textbook_admissible(
+            m, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
+        ):
             return ""
         return Chem.MolToSmiles(m, canonical=True)
     except Exception:
@@ -189,21 +199,44 @@ def score_single_oracle_v5(
     return round(fp * g_pb * core, 5)
 
 
-def fuse_consensus_v5(oracle_scores: dict[str, float], active_oracles: list[str], *, eps: float = EPS_SMOOTH) -> float:
-    """Eq. 2: Symmetric shifted geometric mean across M active co-folding oracles (M = 1, 2, 3, ...).
+def fuse_consensus_v5(
+    oracle_scores: dict[str, float],
+    active_oracles: list[str],
+    *,
+    eps: float = EPS_SMOOTH,
+    anchor_oracle: str | None = None,
+) -> float:
+    """Eq. 2: Shifted weighted geometric mean across M active co-folding oracles (M = 1, 2, 3, ...).
 
-    F_M(x) = (prod_{m in M} (s_m(x) + eps))^(1/|M|) - eps
+    - Symmetric (`anchor_oracle=None`): equal weight 1/|M| per oracle.
+    - Anchor-balanced (`anchor_oracle='boltz2'`, v5.2): 50% weight on the affinity-calibrated anchor
+      oracle and 50% split equally across the (|M|-1) independent structural cross-validators
+      (M=1 -> 1.0; M=2 -> 0.50/0.50; M=3 -> 0.50/0.25/0.25).
     """
-    vals = [max(0.0, float(oracle_scores.get(m, 0.0))) for m in active_oracles]
-    if not vals:
+    if not active_oracles:
         return 0.0
+    m = len(active_oracles)
+    if m == 1:
+        return round(max(0.0, float(oracle_scores.get(active_oracles[0], 0.0))), 5)
+    if anchor_oracle is not None and anchor_oracle in active_oracles:
+        w_aux = 0.5 / (m - 1)
+        weights = [0.5 if om == anchor_oracle else w_aux for om in active_oracles]
+    else:
+        weights = [1.0 / m] * m
     prod = 1.0
-    for v in vals:
-        prod *= (v + eps)
-    return round(max(0.0, (prod ** (1.0 / len(vals))) - eps), 5)
+    for om, w in zip(active_oracles, weights):
+        v = max(0.0, float(oracle_scores.get(om, 0.0)))
+        prod *= (v + eps) ** w
+    return round(max(0.0, prod - eps), 5)
 
 
-def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
+def score_oracle_dict_v5(
+    oracle_name: str,
+    data: dict,
+    *,
+    eps: float = EPS_SMOOTH,
+    gamma_pb: float = GAMMA_PB,
+) -> float:
     """Extract Eq. 1 inputs symmetrically from Boltz-2, Protenix, OpenFold3, or Chai-1 result dicts."""
     if oracle_name == "boltz2":
         if data.get("status") != "ok":
@@ -213,6 +246,8 @@ def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
             data.get("aff_prob"),
             data.get("in_pocket_atom_frac"),
             data.get("geom_pb_pass"),
+            eps=eps,
+            gamma_pb=gamma_pb,
         )
     if oracle_name == "protenix":
         if data.get("px_status") != "ok":
@@ -222,6 +257,8 @@ def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
             data.get("px_contact_prob"),
             data.get("px_in_pocket_frac"),
             data.get("geom_pb_pass"),
+            eps=eps,
+            gamma_pb=gamma_pb,
         )
     if oracle_name == "openfold3":
         if data.get("of3_status") != "ok":
@@ -231,6 +268,8 @@ def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
             data.get("of3_iptm"),
             data.get("in_pocket_atom_frac"),
             data.get("geom_pb_pass"),
+            eps=eps,
+            gamma_pb=gamma_pb,
         )
     if oracle_name == "chai1":
         if data.get("chai_status") != "ok":
@@ -240,6 +279,8 @@ def score_oracle_dict_v5(oracle_name: str, data: dict) -> float:
             data.get("chai_iptm"),
             data.get("in_pocket_atom_frac"),
             data.get("geom_pb_pass"),
+            eps=eps,
+            gamma_pb=gamma_pb,
         )
     raise ValueError(f"Unsupported oracle in Clean-v5: {oracle_name}")
 
@@ -260,6 +301,7 @@ def rgroup_mutate_v5(
     max_sa: float = 3.5,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
     only_56_rings: bool = False,
 ) -> str:
     """Apply one medicinal-chemistry R-group edit with strict carbon-anchor valence guards.
@@ -345,7 +387,9 @@ def rgroup_mutate_v5(
                         out = comb.GetMol()
         except Exception:
             out = None
-        cand = sanitize_admissible(out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
+        cand = sanitize_admissible(
+            out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
+        )
         if cand and cand != smi:
             return cand
     return ""
@@ -360,6 +404,7 @@ def brics_recombine_v5(
     max_sa: float = 3.5,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
     simple_uniform: bool = False,
     seen: set[str] | None = None,
 ) -> list[str]:
@@ -460,7 +505,9 @@ def brics_recombine_v5(
             cb = Chem.RWMol(Chem.CombineMols(ma, mb))
             cb.AddBond(ia, ma.GetNumAtoms() + ib, Chem.BondType.SINGLE)
             mol_out = cb.GetMol()
-        cand = sanitize_admissible(mol_out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
+        cand = sanitize_admissible(
+            mol_out, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
+        )
         if cand and cand not in local_seen:
             local_seen.add(cand)
             results.append(cand)
@@ -621,6 +668,7 @@ def load_or_build_clean_library(
     max_sa: float = 3.5,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
 ) -> tuple[list[str], np.ndarray]:
     """Filter ZINC library with the EXACT same `is_textbook_admissible` rule and cache binary Morgan-2 FPs."""
     if cache_npz.exists():
@@ -629,7 +677,9 @@ def load_or_build_clean_library(
     raw = [ln.strip() for ln in zinc_path.read_text().splitlines() if ln.strip()]
     clean = [
         s for s in raw
-        if is_textbook_admissible(s, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings)
+        if is_textbook_admissible(
+            s, max_sa=max_sa, max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
+        )
     ]
     fp = morgan2_binary_matrix(clean)
     cache_npz.parent.mkdir(parents=True, exist_ok=True)
@@ -663,9 +713,10 @@ def select_symmetric_parents(evaluated: list[dict], active_oracles: list[str], *
     parents = [e["smi"] for e in sorted(evaluated, key=lambda e: float(e.get("total_score", 0.0)), reverse=True)[:k_fused]]
     if len(active_oracles) >= 2:
         for om in active_oracles:
+            pos = [e for e in evaluated if float((e.get("oracle_scores") or {}).get(om, 0.0)) > 0.0]
             top_m = [
                 e["smi"] for e in sorted(
-                    evaluated,
+                    pos,
                     key=lambda e: float((e.get("oracle_scores") or {}).get(om, 0.0)),
                     reverse=True,
                 )[:k_each]
@@ -774,6 +825,7 @@ def propose_wave_v5(
     qed_power: float = 0.0,
     max_ro5_viol: int = 1,
     max_arom_rings: int = 4,
+    min_qed: float = 0.0,
     only_56_rings: bool = False,
     simple_uniform_brics: bool = False,
 ) -> tuple[list[str], float | None]:
@@ -819,14 +871,14 @@ def propose_wave_v5(
         gen_smis = brics_recombine_v5(
             cur_elites, partner_pool, rng,
             n_target=n_brics_per_gen, max_sa=max_sa,
-            max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings,
+            max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
             simple_uniform=simple_uniform_brics, seen=local_seen,
         )
         for parent in cur_elites[:10]:
             for _ in range(n_rg_per_parent):
                 rc = rgroup_mutate_v5(
                     parent, rng, max_sa=max_sa,
-                    max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings,
+                    max_ro5_viol=max_ro5_viol, max_arom_rings=max_arom_rings, min_qed=min_qed,
                     only_56_rings=only_56_rings,
                 )
                 if rc and rc not in local_seen:

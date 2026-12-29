@@ -61,6 +61,7 @@ def main() -> None:
         ("3af3_v417",     "Legacy v4.17 3-AF3 (324f)",   324, lambda t, s: v417_1x_map[(t, s)]),
         ("3af3_v5_N108",  "Clean-v5.0 3-AF3 N108 (324f)", 324, lambda t, s: (f"phase29a_{t}_v5_3af3_s{s}_N108.json", "v50_clean_3af3")),
         ("3af3_v51_N108", "Clean-v5.1 3-AF3 N108 (324f)", 324, lambda t, s: (f"phase29c_{t}_v51_3af3_s{s}_N108.json", "v51_clean_3af3")),
+        ("3af3_v52_N108", "Clean-v5.2 3-AF3 N108 (324f)", 324, lambda t, s: (f"phase29d_{t}_v52_3af3_s{s}_N108.json", "v52_clean_3af3")),
     ]
 
     by_arm: dict[str, dict[tuple[str, int], dict]] = {}
@@ -115,6 +116,11 @@ def main() -> None:
         ("rmsd_bz_of3", False), ("cal_rmsd_bz_ch", False),
     ]
     comparisons = [
+        ("3af3_v52_vs_v417",       "3af3_v52_N108", "3af3_v417"),
+        ("3af3_v52_vs_v50",        "3af3_v52_N108", "3af3_v5_N108"),
+        ("3af3_v52_vs_v51",        "3af3_v52_N108", "3af3_v51_N108"),
+        ("3af3_v52_vs_1af3_N324",  "3af3_v52_N108", "1af3_v5_N324"),
+        ("3af3_v52_vs_2af3_N168",  "3af3_v52_N108", "2af3_N168"),
         ("3af3_v5_vs_v417",        "3af3_v5_N108",  "3af3_v417"),
         ("3af3_v51_vs_v417",       "3af3_v51_N108", "3af3_v417"),
         ("3af3_v51_vs_v50",        "3af3_v51_N108", "3af3_v5_N108"),

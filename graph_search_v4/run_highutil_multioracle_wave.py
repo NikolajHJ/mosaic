@@ -253,6 +253,7 @@ def _stage_chai_cpu_prep(chai_tasks: list[dict], chai_dir: Path) -> None:
 
 _G_LIB_V5: tuple[list[str], object] | None = None
 _G_LIB_V51: tuple[list[str], object] | None = None
+_G_LIB_V52: tuple[list[str], object] | None = None
 
 
 def _propose_v50_worker(task: tuple) -> tuple:
@@ -262,11 +263,26 @@ def _propose_v50_worker(task: tuple) -> tuple:
 
     t, arm, wave, evals, seen, run_seed, lib_override = task
     is_v51 = arm.startswith("v51_")
-    lib_smis, lib_fp = lib_override if lib_override is not None else (_G_LIB_V51 if is_v51 else _G_LIB_V5)
+    is_v52 = arm.startswith("v52_")
+    if lib_override is not None:
+        lib_smis, lib_fp = lib_override
+    elif is_v52:
+        lib_smis, lib_fp = _G_LIB_V52
+    elif is_v51:
+        lib_smis, lib_fp = _G_LIB_V51
+    else:
+        lib_smis, lib_fp = _G_LIB_V5
     orcs = p22.ARM_SPECS[arm]["oracles"]
     arm_hash = int(hashlib.sha256(f"{arm[:3]}:{t}:{arm}".encode()).hexdigest()[:8], 16) % 99991
     rng = random.Random(900001 * (wave + 1) + 10007 * int(run_seed) + arm_hash)
-    if is_v51:
+    if is_v52:
+        batch, loo_r2 = c5.propose_wave_v5(
+            evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
+            n_generations=1, n_brics_per_gen=500, qed_power=0.0,
+            max_ro5_viol=0, max_arom_rings=3, min_qed=0.60,
+            only_56_rings=True, simple_uniform_brics=True,
+        )
+    elif is_v51:
         batch, loo_r2 = c5.propose_wave_v5(
             evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
             n_generations=1, n_brics_per_gen=500, qed_power=0.5,
@@ -280,7 +296,7 @@ def _propose_v50_worker(task: tuple) -> tuple:
 
 
 def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
-    global _G_LIB_V5, _G_LIB_V51
+    global _G_LIB_V5, _G_LIB_V51, _G_LIB_V52
     import clean_v5 as c5
     import oracles_extra_v4 as oex
     import oracles_v4 as orc
@@ -300,7 +316,8 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
     has_v50 = any(r["arm"].startswith("v50_") for r in runs_spec)
     has_v51 = any(r["arm"].startswith("v51_") for r in runs_spec)
-    has_legacy = any(not r["arm"].startswith(("v50_", "v51_")) for r in runs_spec)
+    has_v52 = any(r["arm"].startswith("v52_") for r in runs_spec)
+    has_legacy = any(not r["arm"].startswith(("v50_", "v51_", "v52_")) for r in runs_spec)
     if has_legacy:
         p22._G_LIB = p3.load_or_build_zinc_features(Path(camp["zinc"]), shared_cache / "zinc10k_feats_v41.npz")
     if has_v50:
@@ -309,6 +326,11 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
         _G_LIB_V51 = c5.load_or_build_clean_library(
             Path(camp["zinc"]), shared_cache / "zinc10k_clean_v51_fp1024.npz",
             max_sa=3.5, max_ro5_viol=0, max_arom_rings=3,
+        )
+    if has_v52:
+        _G_LIB_V52 = c5.load_or_build_clean_library(
+            Path(camp["zinc"]), shared_cache / "zinc10k_clean_v52_fp1024.npz",
+            max_sa=3.5, max_ro5_viol=0, max_arom_rings=3, min_qed=0.60,
         )
 
     tasks_legacy = []
@@ -320,7 +342,7 @@ def stage_cpu_propose_prep(args: argparse.Namespace) -> None:
         if any(w["wave"] == wave for w in st["wave_stats"]):
             continue
         rk = r["run_id"]
-        if r["arm"].startswith(("v50_", "v51_")):
+        if r["arm"].startswith(("v50_", "v51_", "v52_")):
             keys_v50.append((rk, r))
             tasks_v50.append((r["target"], r["arm"], wave, st["evaluated"], st["seen"], int(r["seed"]), None))
         else:
@@ -1128,8 +1150,10 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
 
         pkt_by_smi = {e["smi"]: e for e in st["evaluated"] if e.get("used_pkt", False)}
         deltas = []
-        is_v50 = arm.startswith(("v50_", "v51_"))
+        is_v50 = arm.startswith(("v50_", "v51_", "v52_"))
         is_v51 = arm.startswith("v51_")
+        is_v52 = arm.startswith("v52_")
+        eps_v5 = 0.01 if is_v52 else c5.EPS_SMOOTH
         for smi in prop["batch"]:
             os_map: dict[str, float] = {}
             bz, pxd, of3d, chd = {}, {}, {}, {}
@@ -1137,7 +1161,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 cid = bz_cache_id(t, smi, use_pkt, False, has_msa, bz_c["recycles"], bz_c["steps"], bz_c["seed"])
                 bz = _read_json(bz_cache / cid / "result.json")
                 if is_v50:
-                    os_map["boltz2"] = c5.score_oracle_dict_v5("boltz2", bz)
+                    os_map["boltz2"] = c5.score_oracle_dict_v5("boltz2", bz, eps=eps_v5)
                 else:
                     if bz.get("status") == "ok":
                         bz["fold_score"] = orc.compute_boltz_fold_score(bz, struct_gate=True, strict_ipsae_gate=True, ipsae_ramp=0.50)
@@ -1158,14 +1182,14 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                                 px_rp.write_text(json.dumps(pxd, indent=2))
                             except Exception:
                                 pass
-                    os_map["protenix"] = c5.score_oracle_dict_v5("protenix", pxd)
+                    os_map["protenix"] = c5.score_oracle_dict_v5("protenix", pxd, eps=eps_v5)
                 else:
                     os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
             if "openfold3" in orcs:
                 cid = of3_cache_id(t, smi, of3_c["recycles"], of3_c["steps"], of3_c["seed"], has_msa)
                 of3d = _read_json(of3_cache / cid / "result.json")
                 if is_v50:
-                    os_map["openfold3"] = c5.score_oracle_dict_v5("openfold3", of3d)
+                    os_map["openfold3"] = c5.score_oracle_dict_v5("openfold3", of3d, eps=eps_v5)
                 else:
                     if of3d.get("of3_status") == "ok":
                         of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3)
@@ -1174,7 +1198,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 cid = chai_cache_id(t, smi, ch_c["recycles"], ch_c["steps"], ch_c["seed"], has_ch_msa)
                 chd = _read_json(chai_cache / cid / "result.json")
                 if is_v50:
-                    os_map["chai1"] = c5.score_oracle_dict_v5("chai1", chd)
+                    os_map["chai1"] = c5.score_oracle_dict_v5("chai1", chd, eps=eps_v5)
                 else:
                     if chd.get("chai_status") == "ok":
                         chd["fold_score"] = oex.compute_chai1_fold_score(chd)
@@ -1201,7 +1225,10 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                     mean_strain = round(statistics.mean(strains), 2)
 
             if is_v50:
-                fs = c5.fuse_consensus_v5(os_map, orcs)
+                fs = c5.fuse_consensus_v5(
+                    os_map, orcs, eps=eps_v5,
+                    anchor_oracle=("boltz2" if is_v52 else None),
+                )
                 prof = cv4.medchem_profile(smi)
                 if is_v51:
                     mc = round(max(0.05, float(prof.get("qed", 0.0))) ** 0.5, 5)
