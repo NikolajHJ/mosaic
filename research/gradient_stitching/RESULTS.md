@@ -239,7 +239,15 @@ Folder: `results/m2_36en_s1_all6_r17/`
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.706 (0.427 / +0.57) | 0.216 | 0.365 | 0.079 | 0.342 | 15.07 A | 0.296 | 100% | 12.1 | -6.69 / 0.833 |
 | `Base_GP_Full_atR8` (`R=8`) | 0.417 (0.329 / -0.45) | 0.305 | 0.287 | 0.268 | 0.319 | 5.47 A | 0.660 | 100% | 36.7 | -6.77 / 0.494 |
 
-### 16. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 16. Hard Target `3ZME` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 6th Audited Protein)
+Folder: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`
+
+| Arm (`3ZME s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | **0.755** (**0.724** / **-1.45**) | 0.624 | **0.813** | **0.611** | **0.701** | **0.91 A** | **0.942** | **100%** | **18.3** | **-8.23** / 0.693 |
+| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | **0.674** | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | **100%** | 19.0 | -7.64 / **0.836** |
+
+### 17. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
