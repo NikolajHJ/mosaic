@@ -1211,7 +1211,7 @@ class M2BoltzEngine:
                 )
                 L.sum().backward()
             if sat_gate is not None and st >= 2:
-                sat_now = (info["pkt_ip"].detach() >= float(sat_gate)) | (info["aff_p"].detach() >= float(sat_gate))
+                sat_now = (info["pkt_ip"].detach().cpu() >= float(sat_gate)) | (info["aff_p"].detach().cpu() >= float(sat_gate))
                 active = active & (~sat_now)
             g = dx_var.grad.detach().cpu()
             gn = g.norm(dim=1, keepdim=True).clamp_min(1e-8)
@@ -1226,8 +1226,8 @@ class M2BoltzEngine:
                         zc_pl2, zc_lp2, sc_lig2, g1_2, g2_2,
                         mw=mw_list, n_lig_tokens=nlig_list, obj_name=obj_name, c_aff=c_aff,
                     )
-                sat_ip_last = float((info_post["pkt_ip"] >= 0.985).float().mean().item())
-                sat_ap_last = float((info_post["aff_p"] >= 0.985).float().mean().item())
+                sat_ip_last = float((info_post["pkt_ip"].detach().cpu() >= 0.985).float().mean().item())
+                sat_ap_last = float((info_post["aff_p"].detach().cpu() >= 0.985).float().mean().item())
 
         if not ckpts:
             ckpts.append((X_anc.float().cpu() + dx_cur).clone())

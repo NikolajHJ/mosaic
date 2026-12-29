@@ -421,17 +421,20 @@ class FixedMultiRidgeCCA:
     @torch.no_grad()
     def diff_kalman_coati(self, da_opt: torch.Tensor, h: float = 0.60) -> torch.Tensor:
         """Bias-free differential Bayes-Kalman displacement in raw COATI space."""
+        was_1d = (da_opt.ndim == 1)
+        dA = da_opt.double().unsqueeze(0) if was_1d else da_opt.double()
         if self.M is None:
-            dB = da_opt.double() @ self.W_mean
+            dB = dA @ self.W_mean
         else:
             h2 = float(h) * float(h)
             ky = self.N_y.shape[0]
             eye = torch.eye(ky, dtype=DTYPE64, device=self.N_y.device)
             L = torch.linalg.cholesky(eye + h2 * self.N_y + 1e-6 * eye)
-            dE = da_opt.double() @ self.M
+            dE = dA @ self.M
             dB = torch.cholesky_solve((h2 * dE).T, L).T
         V_s = self.y_space.V.double().to(dB.device) * self.y_space.var.double().to(dB.device).sqrt()[None, :]
-        return ((dB @ V_s.T) * float(self.y_space.size[0])).float()
+        out = ((dB @ V_s.T) * float(self.y_space.size[0])).float()
+        return out.squeeze(0) if was_1d else out
 
 
 class Links102LinearBridge:
