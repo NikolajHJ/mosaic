@@ -122,6 +122,7 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | Arm (`36EN s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `Base_GP_Full` | 0.667 (0.419 / -0.58) | 0.471 | 0.579 | **0.608** | **0.581** | **3.59 A** | **0.895** | 80% | 26.6 |
+| `Base_GP_Pre1500` (`1,500` pre-anchors + online folds, equal budget; `atR8 = 0.498`, GNINA `-9.18 / 0.776`) | 0.687 (0.532 / -0.31) | 0.475 | **0.850** | 0.274 | 0.572 | 15.82 A | 0.166 | 80% | 33.6 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` | **0.778** (0.662 / -0.62) | 0.357 | 0.585 | 0.344 | 0.516 | 14.37 A | 0.270 | 60% | 32.3 |
 | `M2_bpML3_RawDual_1s_small_preOnly` | 0.664 (0.527 / -0.31) | 0.462 | 0.633 | 0.232 | 0.498 | 13.34 A | 0.383 | 80% | 29.9 |
 | `M2_bpL21M_FixedMRCCA_ms_small_preOnly` (`DSE`, `FixedMultiRidgeCCA` PF-BP L21 `ms`, `atR8 = 0.441`) | 0.624 (0.468 / +0.02) | 0.511 | **0.700** | 0.158 | 0.498 | 4.65 A | 0.713 | **100%** | 29.6 |
