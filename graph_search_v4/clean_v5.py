@@ -289,9 +289,48 @@ def score_oracle_dict_v5(
 # 3. Synthesizable Generators (BRICS + 3-Bug-Fixed Carbon-Anchor R-Group Ops)
 # ---------------------------------------------------------------------------
 
-_RGROUP_SUBST = ("C", "CC", "F", "Cl", "OC", "C#N", "C(F)(F)F", "C(=O)N", "O", "N")
-_RGROUP_RINGS = ("c1ccccc1", "c1ccncc1", "c1ccoc1", "c1ccsc1", "C1CCNCC1", "C1CCOCC1", "C1CC1")
-_RGROUP_RINGS_56 = ("c1ccccc1", "c1ccncc1", "c1ccoc1", "c1ccsc1", "C1CCNCC1", "C1CCOCC1")
+# Citation-derived R-group catalogs (Thesis Table A.1 — ZERO hand-picked building blocks):
+#
+# 1) `_RGROUP_SUBST`: Every non-endocyclic, single-bond-attachable functional group with >= 5.0%
+#    prevalence in Ertl, Altmann & McKenna (2020, J. Med. Chem. 63(15), 8408–8418,
+#    DOI: 10.1021/acs.jmedchem.0c00754, Supporting Information Table S1 `jm0c00754_si_001.txt`,
+#    N = 395,859 bioactive ChEMBL molecules). Excludes endocyclic ring heteroatoms (#1 [Nar] 62.43%,
+#    #11 [Sar] 11.20%, #14 [Oar] 9.18%) and double-bonded ring carbonyl (#9 O=[Car] 13.09%), merges
+#    aliphatic/aromatic hydroxyl (#8/#12 -> O) and primary amine (#15/#16 -> N), and represents each
+#    class by its minimal neutral single-attachment substituent (with PAINS+BRENK+NIH gating products).
+_RGROUP_SUBST = (
+    "C(=O)N",     # Ertl #2   (40.20%, 159,145): [R]N([R])C([R])=O -> primary carboxamide
+    "OC",         # Ertl #3   (38.75%, 153,379): [R]O[R] -> methoxy
+    "N(C)C",      # Ertl #4   (29.52%, 116,855): [R]N([R])[R] -> dimethylamino
+    "F",          # Ertl #5   (23.12%,  91,513): [R]F -> fluoro
+    "NC",         # Ertl #6   (19.61%,  77,611): [R]N[R] -> methylamino
+    "Cl",         # Ertl #7   (19.57%,  77,476): [R]Cl -> chloro (aryl C via BRENK)
+    "O",          # Ertl #8/#12 (13.61%/10.29%): O[Cal]/O[Car] -> hydroxyl
+    "C(=O)O",     # Ertl #10  (12.24%,  48,451): [R]C(O)=O -> carboxylic acid
+    "S(=O)(=O)N", # Ertl #13  ( 9.37%,  37,083): [R]N([R])S([R])(=O)=O -> sulfonamide
+    "N",          # Ertl #15/#16 (6.49%/6.21%):  N[Car]/N[Cal] -> primary amino (aliphatic C via BRENK)
+    "NC(=O)N",    # Ertl #17  ( 5.36%,  21,234): [R]N([R])C(=O)N([R])[R] -> ureido
+    "C(=O)OC",    # Ertl #18  ( 5.24%,  20,743): [R]OC([R])=O -> methyl ester
+    "C#N",        # Ertl #19  ( 5.06%,  20,015): C#N -> cyano / nitrile
+)
+
+# 2) `_RGROUP_RINGS_56`: Exact top-10 monocyclic 5- and 6-membered rings from Taylor, MacCoss &
+#    Lawson (2014, J. Med. Chem. 57(14), 5845–5859, DOI: 10.1021/jm4017625, Table 1 — Top-100 rings
+#    in FDA Orange Book drugs; skipping #9 bicyclic cephem beta-lactam and #10 3-ring cyclopropane).
+#    Atom index 0 is always a ring carbon so single-bond grafting forms a stable C–C bond.
+_RGROUP_RINGS_56 = (
+    "c1ccccc1",   # Taylor #1  (538 drugs): benzene
+    "c1ccncc1",   # Taylor #2  ( 54 drugs): pyridine
+    "C1CCNCC1",   # Taylor #3  ( 54 drugs): piperidine
+    "C1CNCCN1",   # Taylor #4  ( 51 drugs): piperazine
+    "C1CCCCC1",   # Taylor #5  ( 38 drugs): cyclohexane
+    "C1CCOCC1",   # Taylor #6  ( 32 drugs): tetrahydropyran (oxane)
+    "c1c[nH]cn1", # Taylor #7:              imidazole
+    "C1CCNC1",    # Taylor #8:              pyrrolidine
+    "C1CCOC1",    # Taylor #11:             tetrahydrofuran
+    "c1cscn1",    # Taylor #12:             thiazole
+)
+_RGROUP_RINGS = _RGROUP_RINGS_56 + ("C1CC1",)  # legacy v5.0 compatibility only
 
 
 def rgroup_mutate_v5(
@@ -368,11 +407,19 @@ def rgroup_mutate_v5(
                     a.SetNumExplicitHs(0)
                     out = rw.GetMol()
             elif op == "add_subst":
-                cands = [a.GetIdx() for a in rw.GetAtoms() if a.GetAtomicNum() == 6 and a.GetTotalNumHs() >= 1]
-                if cands:
-                    anchor = rng.choice(cands)
-                    fg = Chem.MolFromSmiles(rng.choice(_RGROUP_SUBST))
-                    if fg is not None:
+                fg = Chem.MolFromSmiles(rng.choice(_RGROUP_SUBST))
+                if fg is not None:
+                    het_head = fg.GetAtomWithIdx(0).GetAtomicNum() != 6
+                    cands = [
+                        a.GetIdx() for a in rw.GetAtoms()
+                        if a.GetAtomicNum() == 6 and a.GetTotalNumHs() >= 1 and (
+                            not het_head
+                            or a.GetIsAromatic()
+                            or all(nb.GetAtomicNum() == 6 for nb in a.GetNeighbors())
+                        )
+                    ]
+                    if cands:
+                        anchor = rng.choice(cands)
                         comb = Chem.RWMol(Chem.CombineMols(rw.GetMol(), fg))
                         comb.AddBond(anchor, rw.GetNumAtoms(), Chem.BondType.SINGLE)
                         out = comb.GetMol()
