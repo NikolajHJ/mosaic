@@ -144,6 +144,8 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_raw2h_RawDual_ms_small_preOnly` | 0.593 (0.418 / -0.15) | **0.552** | 0.432 | 0.236 | 0.453 | 7.77 A | 0.537 | 80% | 37.7 |
 | `M2_bpL21_RawDual_1s_small_preOnly` | 0.618 (0.445 / -0.17) | 0.396 | 0.601 | 0.165 | 0.445 | 17.28 A | 0.130 | **100%** | 30.4 |
 | `M2_raw2h_RawDual_1s_small_preOnly` | 0.574 (0.419 / -0.08) | 0.289 | 0.582 | 0.207 | 0.413 | 11.68 A | 0.349 | **100%** | 30.1 |
+| `M2_raw2h_RawDual_msMP_small_preOnly` (`DSE`, legacy radial `msMP`, `atR8 = 0.416`) | 0.427 (0.441 / -0.09) | 0.322 | 0.570 (`pkt 0.352`) | 0.332 | 0.413 | 9.56 A | 0.434 | 80% | 18.9 |
+| `M2_raw2h_RawDual_1s_small` (`DSE`, **ONLINE+PRE** refitting on bimodal `36EN`; `atR8 = 0.411` -> online refit HURT `-0.097` vs frozen `preOnly` due to off-pocket mode mixing!) | 0.466 (0.343 / -0.23) | 0.270 | 0.376 (`pkt 0.281`) | 0.153 | 0.316 | 12.15 A | 0.563 | 60% | 20.5 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`10.5k` trunks, Gen 4 `Links102`, GNINA `-9.13 / 0.757`) | 0.594 (0.446 / -0.02) | 0.289 | 0.316 | 0.417 | 0.404 | 11.52 A | 0.460 | **100%** | **15.3** |
 | `M2_bpL63M_FixedMRCCA_1s_small_preOnly` (`DSE`, final-layer-only L63 `1s`, `atR8 = 0.472` -> overfitted Boltz-2!) | 0.660 (0.496 / -0.30) | 0.255 | 0.540 | 0.176 | 0.408 | 11.37 A | 0.422 | 80% | 18.3 |
 | `M2_raw2hM_FixedMRCCA_1s_small` (`DSE`, **ONLINE+PRE** updating, `atR8 = 0.388`; tight pocket consensus!) | 0.592 (0.361 / +0.01) | 0.344 | 0.403 | 0.175 | 0.378 | 6.79 A | 0.857 | **100%** | 17.2 |

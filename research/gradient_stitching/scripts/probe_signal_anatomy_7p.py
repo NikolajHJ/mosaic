@@ -276,7 +276,7 @@ def run_target(target: str, trunks_pt: str, anchors_dir: str, heads: CPUFrozenBo
     z_rms = float((Z_anc - Z_anc.mean(0, keepdim=True)).pow(2).sum(1).mean().sqrt().item())
 
     # Raw ML3 trunk views for 2-hop comparison
-    t_views = extract_ml3_views(trunks, p_tpos, ("L21", "L42", "L63"))
+    t_views = extract_ml3_views(trunks, p_tpos, (21, 42, 63))
     X_ml3, _, _, _ = scale_views(t_views)
 
     mw_list = [float(s.get("mw", 380.0)) for s in scores]
