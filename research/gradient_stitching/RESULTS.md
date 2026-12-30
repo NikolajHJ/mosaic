@@ -252,14 +252,17 @@ Folders: `results/dse_9o0z_s1_1hzfix_all3/`, `results_dse_9o0z_s1_rawz/` (`mypc`
 | `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, pre-cliff-fix `96.5%` null-space bug; `atR8 = 0.503`) | 0.647 (0.436 / -1.51) | 0.481 | 0.681 (`pkt 0.533`) | 0.294 | 0.526 | **2.64 A** | 0.750 | 80% | 21.7 |
 
 ### 10c. Hard Target `9O0Z` 3rd Seed Confirmation (`seed = 2`, `balanced`, `R=17` vs `atR8`, `1,499` pre-anchors, raw-`Z`)
-Folder: `results/dse_9o0z_s2_rawz/` (`DSE` -> `mypc` 5-oracle audit; completes **3-seed `9O0Z`**!)
+Folders: `results/dse_9o0z_s2_rawz/`, `results/dse_9o0z_s2_1hzfix_all3/` (`DSE` -> `mypc` 5-oracle audits; completes **3-seed `9O0Z`**!)
 
 | Arm (`9O0Z s=2`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.560`, **ALL-TIME `9O0Z` HIGH `+0.084`!**) | **0.789** (0.621 / -1.14) | **0.609** | **0.895** (`pkt 0.760`) | **0.624** | **0.729** | **1.99 A** | 0.797 | **100%** | **15.3** |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, pre-fix pure 1-hop `1s`, zero Pairformer; `atR8 = 0.560`, **ALL-TIME `9O0Z` HIGH `+0.084`!**) | **0.789** (0.621 / -1.14) | **0.609** | **0.895** (`pkt 0.760`) | **0.624** | **0.729** | 1.99 A | 0.797 | **100%** | **15.3** |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 2-hop `1s`**; `atR8 = 0.643`) | 0.713 (**0.634** / -1.14) | 0.539 | 0.883 (`pkt 0.749`) | 0.590 | 0.681 | 2.71 A | **0.836** | **100%** | 18.5 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.536`, beats `1hZScr` `0.613` & `msSat` `0.521`, `100%` PB75!) | 0.708 (0.434 / -0.82) | 0.590 | 0.839 (`pkt 0.698`) | 0.471 | **0.652** | 2.34 A | 0.764 | **100%** | 16.0 |
+| `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `1hZ` + Pairformer `40->10` screen**; `atR8 = 0.621`, tightest `1.18 A`, `100%` PB75, trails pure `1hZ 1s` `0.652`) | 0.632 (0.584 / **-1.22**) | 0.528 | 0.839 (`pkt 0.631`) | 0.452 | 0.613 | **1.18 A** | 0.812 | **100%** | 24.6 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `msSat`**; `atR8 = 0.580`, `100%` PB75) | 0.561 (0.423 / -1.06) | 0.545 | 0.494 (`pkt 0.420`) | 0.483 | 0.521 | 6.50 A | 0.611 | **100%** | 19.9 |
 
-*3-seed `9O0Z` (`s=0,1,2`) summary:* `1hZ 1s` (`0.464, 0.582, 0.729`; mean `0.592`, or `0.625` w/ `1hMR s=0`) vs `raw2hZ 1s` (`0.534, 0.645, 0.681`; mean `0.620`) — neck-and-neck across 3 seeds, with pure 1-Hop setting the overall `9O0Z` record (`0.729`, `100%` PB75, `15.3` MMFF).
+*3-seed `9O0Z` (`s=0,1,2`) summary:* Pre-fix `1hZ 1s` (`0.464, 0.582, 0.729`; mean `0.592`) vs `raw2hZ 1s` (`0.534, 0.645, 0.681`; mean `0.620`). **Cliff-fixed on `s=1,2`:** pure 1-Hop `1hZ 1s` (`0.666, 0.652`; mean **`0.659`**) beats `1hZScr 1s` (`0.650, 0.613`; mean `0.632`) 2-for-2 and matches 2-Hop `raw2hZ 1s` (`0.645, 0.681`; mean `0.663`) with zero Pairformer (`s=0` finishing on DSE).
 
 ### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_21er_r17_split_raw_gp/`
