@@ -237,6 +237,16 @@ Folder (`mypc`): `results_dse_9o0z_s1_rawz/`
 | `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.523`, `+0.092` vs GP `0.490`!) | 0.694 (0.579 / -1.33) | 0.457 | 0.789 (`pkt 0.648`) | 0.389 | 0.582 | 3.06 A | 0.770 | **100%** | 15.6 |
 | `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `msSat`**; `atR8 = 0.503`) | 0.647 (0.436 / -1.51) | 0.481 | 0.681 (`pkt 0.533`) | 0.294 | 0.526 | **2.64 A** | 0.750 | 80% | 21.7 |
 
+### 10c. Hard Target `9O0Z` 3rd Seed Confirmation (`seed = 2`, `balanced`, `R=17` vs `atR8`, `1,499` pre-anchors, raw-`Z`)
+Folder: `results/dse_9o0z_s2_rawz/` (`DSE` -> `mypc` 5-oracle audit; completes **3-seed `9O0Z`**!)
+
+| Arm (`9O0Z s=2`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.560`, **ALL-TIME `9O0Z` HIGH `+0.084`!**) | **0.789** (0.621 / -1.14) | **0.609** | **0.895** (`pkt 0.760`) | **0.624** | **0.729** | **1.99 A** | 0.797 | **100%** | **15.3** |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 2-hop `1s`**; `atR8 = 0.643`) | 0.713 (**0.634** / -1.14) | 0.539 | 0.883 (`pkt 0.749`) | 0.590 | 0.681 | 2.71 A | **0.836** | **100%** | 18.5 |
+
+*3-seed `9O0Z` (`s=0,1,2`) summary:* `1hZ 1s` (`0.464, 0.582, 0.729`; mean `0.592`, or `0.625` w/ `1hMR s=0`) vs `raw2hZ 1s` (`0.534, 0.645, 0.681`; mean `0.620`) — neck-and-neck across 3 seeds, with pure 1-Hop setting the overall `9O0Z` record (`0.729`, `100%` PB75, `15.3` MMFF).
+
 ### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_21er_r17_split_raw_gp/`
 
@@ -357,6 +367,18 @@ Folders: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`, `results/m2_3zme_s0_1h
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | 0.674 | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | 100% | 19.0 | -7.64 / 0.836 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.595 / -0.93) | 0.532 | 0.775 (`pkt 0.696`) | 0.466 | 0.621 | 1.95 A | 0.923 | 100% | 22.5 | -8.25 / 0.604 |
 | `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.618 (0.447 / -0.52) | 0.404 | 0.622 (`pkt 0.533`) | 0.379 | 0.506 | 2.76 A | 0.899 | 80% | 31.5 | -8.15 / 0.596 |
+
+### 16a. Hard Target `3ZME` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `997` pre-anchors, raw-`Z`)
+Folder: `results/m2_3zme_s1_1hz_raw2hz_r17/` (HPC `gpuv100` + chained GNINA; completes **2-seed `3ZME`**!)
+
+| Arm (`3ZME s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **raw-`Z` 2-hop `msBS`**; `atR8 = 0.425`) | 0.580 (**0.808** / **-2.18**) | **0.425** | **0.511** (`pkt 0.438`) | 0.350 | **0.467** | 2.06 A | **0.903** | **100%** | 57.1 | **-7.58** / 0.332 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**; `atR8 = 0.472`!) | **0.697** (0.740 / -1.14) | 0.418 | 0.292 (`pkt 0.260`) | **0.354** | 0.440 | 1.89 A | 0.831 | **100%** | **15.5** | -7.22 / **0.606** |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**; `atR8 = 0.319`) | 0.539 (0.614 / -1.64) | 0.355 | 0.461 (`pkt 0.423`) | 0.244 | 0.400 | 2.52 A | 0.838 | 60% | 83.6 | -7.52 / 0.355 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `msSat`**; `atR8 = 0.344`) | 0.518 (0.651 / -1.69) | 0.341 | 0.321 (`pkt 0.268`) | 0.242 | 0.356 | **1.69 A** | 0.782 | 80% | 29.4 | -6.63 / 0.454 |
+
+*2-seed `3ZME` (`s=0,1`) summary:* 2-Hop `raw2hZ` leads both seeds (`s=0: 0.702 vs 0.601`, `s=1: 0.467/0.440 vs 0.400/0.356`; `100%` PB75 on both seeds).
 
 ### 16b. Hard Target `4ZZN` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 7th Audited Protein!)
 Folder: `results/m2_4zzn_s0_raw2h_msmn_r17/` (`Boltz3s` on HPC + `PX/Chai/OF3/Pose` on `mypc`)

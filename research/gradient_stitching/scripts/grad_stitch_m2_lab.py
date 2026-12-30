@@ -522,6 +522,7 @@ def fit_unified_hop2(
     x_view_dims: Optional[list[int]] = None,
     x_unpaired_tables: Optional[list[torch.Tensor]] = None,
     xprot_prior: Optional[dict[str, Any]] = None,
+    sample_weights: Optional[torch.Tensor] = None,
 ) -> UnifiedHop2Map:
     """Fit Hop 2 bridge (`RawDual`, `Links102`, `FixedMRCCA`, `SplitMRCCA`, `MRCCA`, `Ridge`, `LOO`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
     t0 = time.time()
@@ -766,33 +767,56 @@ def fit_unified_hop2(
 
     if hop2_kind == "RawDual":
         # ZERO PCA, ZERO whitening, ZERO truncation: exact closed-form LOO dual ridge directly on raw X_in -> raw G_views!
+        # Supports optional positive sample_weights (e.g. w_off=0.10 downweighting off-pocket bimodal decoys while keeping 100% anchors).
         Xd = X_in.double().cpu()
-        mx = Xd.mean(0, keepdim=True)
-        Xc = Xd - mx
-        K = Xc @ Xc.T
+        if sample_weights is not None:
+            w = sample_weights.double().cpu().reshape(-1).clamp_min(1e-6)
+            w = w * (float(n) / w.sum().clamp_min(1e-12))
+            w_prob = w / w.sum()
+            sw = w.sqrt()
+            mx = (w_prob[:, None] * Xd).sum(0, keepdim=True)
+            Xc = Xd - mx
+            Xw = Xc * sw[:, None]
+            K = Xw @ Xw.T
+        else:
+            w = None
+            w_prob = None
+            sw = None
+            mx = Xd.mean(0, keepdim=True)
+            Xc = Xd - mx
+            Xw = Xc
+            K = Xc @ Xc.T
         evals, evecs = torch.linalg.eigh(0.5 * (K + K.T))
         evals = evals.clamp_min(0.0)
         tr_m = max(float(evals.mean().item()), 1e-12)
         Ws, bs, oofs, r2s = [], [], [], []
         for v in G_views:
             Yd = v.double().cpu()
-            my = Yd.mean(0, keepdim=True)
-            Yc = Yd - my
-            y_var = max(float(Yc.pow(2).mean().item()), 1e-12)
-            UtY = evecs.T @ Yc
+            if w is not None:
+                my = (w_prob[:, None] * Yd).sum(0, keepdim=True)
+                Yc = Yd - my
+                Yw = Yc * sw[:, None]
+                y_var = max(float((w_prob[:, None] * Yc.pow(2)).sum(0).mean().item()), 1e-12)
+            else:
+                my = Yd.mean(0, keepdim=True)
+                Yc = Yd - my
+                Yw = Yc
+                y_var = max(float(Yc.pow(2).mean().item()), 1e-12)
+            UtY = evecs.T @ Yw
             best = None
             for a in (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
                 lam = float(a) * tr_m
                 f = evals / (evals + lam)
-                Y_hat = evecs @ (f[:, None] * UtY)
-                h = (evecs * evecs) @ f + (1.0 / float(n))
-                loo_err = (Yc - Y_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
-                mse = float(loo_err.pow(2).mean().item())
+                Yw_hat = evecs @ (f[:, None] * UtY)
+                h = (evecs * evecs) @ f + (w_prob if w is not None else (1.0 / float(n)))
+                loo_err_w = (Yw - Yw_hat) / (1.0 - h).clamp_min(1e-4)[:, None]
+                mse = float(loo_err_w.pow(2).mean().item())
                 if best is None or mse < best[0]:
-                    best = (mse, lam, Yc - loo_err)
+                    loo_err_raw = (loo_err_w / sw[:, None]) if w is not None else loo_err_w
+                    best = (mse, lam, Yc - loo_err_raw)
             best_mse, best_lam, best_oof = best
             alpha_dual = evecs @ ((1.0 / (evals + best_lam))[:, None] * UtY)
-            W_i = (Xc.T @ alpha_dual).float()
+            W_i = (Xw.T @ alpha_dual).float()
             b_i = (my - mx @ W_i.double()).reshape(-1).float()
             Ws.append(W_i)
             bs.append(b_i)
@@ -801,9 +825,12 @@ def fit_unified_hop2(
         W_x2g = torch.cat(Ws, dim=1)
         b_x2g = torch.cat(bs, dim=0)
         Y_oof_cat = torch.cat(oofs, dim=1)
-        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+        diag_rd: dict[str, Any] = {
             "hop2": "RawDual", "n_fit": n, "fit_s": round(time.time() - t0, 2), "block_r2": r2s,
-        })
+        }
+        if w is not None:
+            diag_rd["weighted"] = True
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, diag_rd)
 
     if hop2_kind == "Ridge":
         Ws, bs, oofs, r2s = [], [], [], []
@@ -2028,6 +2055,7 @@ def main() -> None:
     ap.add_argument("--hop1-max-anchors", type=int, default=1500, help="Number of Pairformer trunk anchors for Hop 1 (e.g. 1500 or 10500)")
     ap.add_argument("--generator", default="coati", choices=["coati", "cddd", "lolbo"], help="Molecular latent encoder/decoder")
     ap.add_argument("--anchor-filter", default="none", choices=["none", "in_pocket", "in_pocket_soft20", "top50_ipsae"], help="Generalizable pre-anchor filter")
+    ap.add_argument("--anchor-weight-off", type=float, default=1.0, help="Importance weight for off-pocket (pkt_occ < 0.25) anchors in RawDual (1.0=unweighted, 0.10=soft downweight keeping 100%% anchors)")
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
     ap.add_argument("--xprot-anchor-dirs", default="", help="Comma-separated post-diffusion anchor dirs from OTHER proteins for XProt / XProtShared transfer")
     ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = 40 noisy decodes + 40->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
@@ -2574,10 +2602,15 @@ def main() -> None:
         ]
         pre_scores = [pre_bank["scores"][i] for i in keep_i]
         pre_nlig = [int(pre_bank["n_lig_tokens"][i].item()) for i in keep_i]
+        pre_pkt_occs = [float(pre_bank["scores"][i].get("pkt_occ", 1.0)) for i in keep_i]
+        if float(args.anchor_weight_off) < 0.999:
+            n_in_w = sum(1 for o in pre_pkt_occs if o >= 0.25)
+            print(f"[ANCHOR WEIGHT w_off={args.anchor_weight_off:.2f}] Keeping 100% ({len(pre_pkt_occs)}) pre-anchors: {n_in_w} in-pocket (w=1.0), {len(pre_pkt_occs)-n_in_w} off-pocket (w={args.anchor_weight_off:.2f}).", flush=True)
         # Exclude used pre-anchors from future decoded search candidates so elites are strictly novel beyond pre-anchors
         excl_base.update(pre_bank["smiles"][i] for i in keep_i)
     else:
         pre_nlig = []
+        pre_pkt_occs = []
 
     engine = M2BoltzEngine(seq=seq, ppos=ppos, msa_path=msa_path, trunk_mode=trunk_mode)
 
@@ -2643,7 +2676,7 @@ def main() -> None:
             return pre_only_cache[(topo, hop2_kind)]
 
         use_online = (not pre_only) or (pre_bank is None)
-        X_parts, G_parts_list, J_all, mw_all, nlig_all = [], [[] for _ in range(5)], [], [], []
+        X_parts, G_parts_list, J_all, mw_all, nlig_all, occ_all = [], [[] for _ in range(5)], [], [], [], []
 
         if pre_bank is not None:
             if topo == "1hMR":
@@ -2666,6 +2699,7 @@ def main() -> None:
             J_all.extend(pre_J_vals)
             mw_all.extend(pre_mws)
             nlig_all.extend(pre_nlig)
+            occ_all.extend(pre_pkt_occs)
 
         if use_online:
             f_s = [
@@ -2709,6 +2743,7 @@ def main() -> None:
             J_all.extend([f_j_map[s] for s in f_s])
             mw_all.extend([float(engine.fold_cache[s]["mw"]) for s in f_s])
             nlig_all.extend([int(engine.post_cache[s]["n_lig_tokens"]) for s in f_s])
+            occ_all.extend([float(engine.fold_cache[s].get("pkt_occ", 1.0)) for s in f_s])
 
         X_fit = torch.cat(X_parts, dim=0)
         G_fit = [torch.cat(G_parts_list[k], dim=0) for k in range(5)]
@@ -2734,10 +2769,17 @@ def main() -> None:
                 elif topo in ("raw2h", "raw2hL"):
                     v_rem = extract_ml3_views(trunks, rem_pos, [21, 42, 63])
                     x_unp = [(v.float() - mu) / sc for v, mu, sc in zip(v_rem, raw_u_means, raw_u_scales)]
+        w_off = float(args.anchor_weight_off)
+        sw_fit = (
+            torch.tensor([1.0 if o >= 0.25 else w_off for o in occ_all], dtype=torch.float32)
+            if (w_off < 0.999 and len(occ_all) == int(X_fit.shape[0]))
+            else None
+        )
         h2_map = fit_unified_hop2(
             X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint,
             seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
             x_view_dims=x_vdims, x_unpaired_tables=x_unp, xprot_prior=xprot_prior,
+            sample_weights=sw_fit,
         )
         X_fit_centered = X_fit.float() - X_fit.float().mean(0, keepdim=True)
         x_std_rms = max(float(X_fit_centered.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
