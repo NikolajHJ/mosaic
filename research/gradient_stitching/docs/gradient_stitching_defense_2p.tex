@@ -1,6 +1,6 @@
-\documentclass[9pt,a4paper]{extarticle}
+\documentclass[8pt,a4paper]{extarticle}
 
-\usepackage[top=0.34in, bottom=0.34in, left=0.45in, right=0.45in]{geometry}
+\usepackage[top=0.30in, bottom=0.30in, left=0.42in, right=0.42in]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -8,15 +8,14 @@
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
 \usepackage{graphicx}
-\usepackage{enumitem}
 \usepackage{tcolorbox}
 \usepackage{titlesec}
 \usepackage{hyperref}
 
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{2.3pt}
-\linespread{0.99}
+\setlength{\parskip}{2.1pt}
+\linespread{1.015}
 
 \definecolor{ink}{HTML}{0F172A}
 \definecolor{navy}{HTML}{1D4ED8}
@@ -26,103 +25,120 @@
 
 \color{ink}
 
-\titleformat{\section}{\normalsize\bfseries\color{navy}}{}{0pt}{}[\vspace{1pt}\color{border}\titlerule]
-\titlespacing*{\section}{0pt}{5pt}{3pt}
+\titleformat{\section}{\normalsize\bfseries\color{navy}}{}{0pt}{}[\vspace{0.8pt}\color{border}\titlerule]
+\titlespacing*{\section}{0pt}{4.2pt}{2.4pt}
 
-\setlist[itemize]{leftmargin=1.1em, itemsep=1.5pt, topsep=1.5pt, parsep=0pt}
-
-\input{figs/metrics_7p.tex}
+\input{figs/metrics_v2_7p.tex}
 
 \begin{document}
 
 % ===== PAGE 1 =====
-{\Large\bfseries Architectural Defense of Two-Hop Gradient Stitching} \hfill {\bfseries\color{navy} 7-Protein Theoretical \& Empirical Audit}
-\vspace{3pt}
+{\Large\bfseries Theoretical and Empirical Defense of Gradient Stitching} \hfill {\bfseries\color{navy} 7-Protein Thesis Audit (Dec 30, 2026)}
+\vspace{2pt}
 
-\begin{tcolorbox}[colback=navybg, colframe=navy, boxrule=0.7pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt]
-\textbf{Core Verdict.} Across \NumProbes{} proteins (\TotalAnchors{} folded anchors) and five targets audited on four independent 3D co-folders, a \textbf{Plain Dual Ridge} bridge outperforms complex canonical-correlation and contrastive bridges while remaining completely model-agnostic. Post-diffusion readout inputs lie on a low-rank manifold where nonlinear bridges find zero recoverable residual over linear ridge, three Pairformer layers preserve both chemistry and 3D structure, and projecting Plain Dual Ridge multi-step ascent into a $3.0\,\sigma$ Mahalanobis trust region with saturation gating eliminates off-manifold pose drift without adding pipeline complexity.
+\begin{tcolorbox}[colback=navybg, colframe=navy, boxrule=0.7pt, arc=2pt, left=5.5pt, right=5.5pt, top=3.5pt, bottom=3.5pt]
+\textbf{Converged Architecture Verdict.}
+Across 7 proteins ($10{,}500$ folded anchors) and 4 independent 3D co-folders, gradient stitching converges on a single minimalist core: \textbf{raw generative latent space $Z$} (zero PCA, zero CCA, zero whitening, zero GP, decoder-agnostic across COATI, CDDD, and LOL-BO) bridged by \textbf{closed-form dual ridge regression} into Boltz-2's frozen readout heads.
+Two neck-and-neck contenders remain: \textbf{1-Hop Direct} ($Z \to G_{\mathrm{post}}$, zero Pairformer trunk) wins bimodal \texttt{9THT} and \texttt{LOL-BO} and matches \texttt{CDDD}, while \textbf{2-Hop Trunk} ($Z \to \mathrm{ML3} \to G_{\mathrm{post}}$, zero Pairformer backprop) triples beyond-2D per-residue PAE accuracy and leads demanding pockets (\texttt{21ER}, \texttt{3ZME}, \texttt{36EN}, unseen \texttt{affinity}).
 \end{tcolorbox}
 
-\textbf{Definitions.}
-\textit{Method~2 (Two-Hop Gradient Stitching)} maps a molecule's generative latent ($z \in \mathbb{R}^{256}$, COATI) to Boltz-2 Pairformer trunk features ($X$), bridges $X$ linearly across diffusion to post-diffusion readout inputs ($G$), and differentiates through Boltz-2's frozen nonlinear confidence and affinity heads (no Gaussian Process surrogate).
-\textit{Plain Dual Ridge} fits one closed-form ridge regression with analytic leave-one-out $\lambda$ (zero PCA, zero CCA); \textit{Multi-Ridge CCA} adds covariance whitening and canonical correlation; \textit{Links102} adds contrastive view-matching.
-\textit{4-Cofolder Mean} averages pocket interface accuracy (\texttt{ipSAE}) across 3-seed Boltz-2 plus three unseen co-folders (Protenix, Chai-1, OpenFold-3).
-\textit{Pose Agreement} is Boltz-2 to Protenix ligand centroid distance (\AA; lower is better).
+\textbf{Plain-Language Definitions.}
+\textit{1-Hop Direct} maps a molecule's generative latent ($z \in \mathbb{R}^{256\text{--}512}$) straight to Boltz-2's post-diffusion readout inputs ($G_{\mathrm{post}}$) via closed-form ridge regression (one analytic leave-one-out penalty $\lambda$) and differentiates through Boltz-2's frozen nonlinear confidence and affinity heads.
+\textit{2-Hop Trunk} routes linearly through 3 concatenated Pairformer layers (\texttt{ML3}: Layers 21, 42, 63) without Pairformer backprop.
+\textit{4-Cofolder Mean} averages pocket interface accuracy (\texttt{ipSAE}) across 3-seed Boltz-2 plus three unseen co-folders (Protenix, Chai-1, OpenFold-3); \textit{Pose Spread} is Boltz-2 to Protenix ligand centroid distance (\AA; lower is better).
 
-\section{1. Plain Dual Ridge vs.\ Complex Bridges and Diffusion Linearity}
+\section{1. Readout Gradient Anatomy, Direct 3D Specificity, and Skipping Diffusion Backprop}
 
-{\centering\includegraphics[width=0.94\textwidth]{figs/fig1_bridges_and_linearity.pdf}\par}\vspace{1pt}
+{\centering\includegraphics[width=0.96\textwidth]{figs/fig1_signal_anatomy_and_specificity.pdf}\par}\vspace{1pt}
 
-\textbf{Simplicity wins on unseen 3D co-folders (Figure~1A).}
-At round~17 ($1{,}500$ pre-anchors), Plain Dual Ridge beats Links102 five-for-five (\texttt{21ER}: $0.891$ vs.\ $0.755$; \texttt{9O0Z}: $0.648$ vs.\ $0.496$; \texttt{2P15}: $0.628$ vs.\ $0.580$; \texttt{9THT}: $0.602$ vs.\ $0.502$; \texttt{36EN}: $0.498$ vs.\ $0.471$) and leads every zero-PCA Multi-Ridge CCA arm audited to date (\texttt{21ER}: $0.891$ vs.\ $0.782$ even with $10.5\text{k}$ trunks; \texttt{9O0Z}: $0.648$ vs.\ $0.540$; \texttt{9THT}: $0.602$ vs.\ $0.512$; \texttt{36EN}: $0.498$ vs.\ $0.491$).
-Forensic audits isolated why Links102 failed despite higher upstream ranking correlation: its view scaling concentrated $46.7\%$ (\texttt{9THT}) to $99.1\%$ (\texttt{4ZZN}) of weight energy onto a 1-D contact scalar (\texttt{c\_mean}), and its per-coordinate whitening pushed gradients into the Pairformer's backward null space ($\|g_{21}\|/\|g_{63}\| = 0.81\text{--}0.83$ vs.\ $1.26\text{--}1.37$ for Ridge and Multi-Ridge CCA).
-Plain Dual Ridge has one analytic parameter ($\lambda$), zero Boltz-specific tuning, and transfers cleanly to any AlphaFold3-style co-folder.
+\textbf{What signal readout backprop produces -- and what is kept vs.\ discarded (Fig.~1A).}
+Differentiating Boltz-2's frozen readout loss $L(G)$ gives $\nabla_G L = g_\parallel + g_\perp \in \operatorname{Im}(J_f) \oplus \ker(J_f^\top)$, where $J_f = \partial G / \partial z$ is the molecular-to-readout Jacobian.
+By the chain rule, $J_f^\top g_\perp \equiv 0$: components orthogonal to the realizable anchor span represent unphysical readout perturbations rather than molecular edits.
+Across all 7 proteins, \OutSpanPct{}\% of raw $\|\nabla_G L\|^2$ lies in this out-of-span subspace and is automatically nulled by dual ridge ($\operatorname{Im}(W) \subseteq \operatorname{span}(G)$).
+Conversely, principal components 1--256 hold only \PCTopTwoFiveSixEnergy{}\% of raw gradient energy yet recover \PCTopTwoFiveSixFrac{}\% of full molecular directional alignment ($\rho = \PCTopTwoFiveSixAlign$ vs.\ $\PCFullAlign$), with middle components 65--256 alone carrying $\rho = \PCMidAlign$ -- explaining why removing PCA outperforms top-64 truncation ($\PCTopSixFourAlign$).
+Mean-pooling ligand readout tokens faithfully tracks Boltz-2's atom-level pocket \texttt{ipSAE} ($\rho = \JensenRhoRange$, MAE $\JensenMAE$), introducing a conservative downward bias ($\JensenTopTenBias$ in the top-10\% tail) rather than optimistic hallucination.
 
-\textbf{Why a linear bridge suffices across diffusion (Figure~1B).}
-Strictly 5-fold out-of-fold probes across \NumProbes{} proteins (\TotalAnchors{} anchors) show Plain Dual Ridge ($\rho = \RawMeanRho$) matches or beats nonlinear RBF-kernel regression ($\RbfMeanRho$) and a 2-layer residual MLP ($\MlpMeanRho$).
-Fitting an RBF kernel to the linear bridge's out-of-fold residuals yields negative $R^2$ on every protein (\ResidRange), proving zero recoverable nonlinear residual across Boltz-2 diffusion at $N = 1{,}500$.
-Two facts explain this: post-diffusion confidence inputs lie on a low-rank manifold (effective rank \ERankRange{} inside $4{,}000\text{--}9{,}600$ coordinates, Figure~2B), and Method~2 keeps Boltz-2's exact nonlinear readout heads inside the gradient graph so the bridge only transports the local tangent space.
-Strictly out-of-fold COATI neighbor alignment confirms Plain Dual Ridge matches or exceeds Multi-Ridge CCA on realized chemical steps ($\RawAlignMean$ vs.\ $\MrccaAlignMean$).
+\textbf{Why direct $Z \to G_{\mathrm{post}}$ works and captures genuine 3D geometry (Fig.~1B--C).}
+Conditioning on a fixed target protein collapses co-folding into a single-variable map whose readout tensor occupies effective rank \ERankRange{} inside $4{,}000\text{--}9{,}600$ coordinates.
+Linear ridge estimates the regularized Best Linear Projection of the expected Jacobian (Stein, 1981; Moschella et al., 2023; L\"{a}hner \& Moeller, 2024) inside a coherent binding mode.
+Two strict controls rule out generic 2D molecular-weight or lipophilicity stickiness: only \TwoDEnergyPct{}\% of 1-Hop gradient energy lies in a 12-descriptor RDKit 2D subspace (\OrthTwoDPct{}\% orthogonal), and on $1{,}500$ identical anchor SMILES folded across all 7 proteins, 1-Hop gradients predict own-protein 3D \texttt{ipSAE} ($\CrossDiagIp$) versus zero ($\CrossOffIp$) on mismatched proteins (winning \textbf{7/7 proteins}, Fig.~1C).
+Inspecting real folded 1-Hop PDBs across \texttt{21ER}, \texttt{9THT}, and \texttt{36EN} confirms drug-like, clash-free 3D binding: \textbf{0 steric clashes} ($< 2.0$\,\AA), $10\text{--}16$ contacting pocket residues ($< 4.0$\,\AA), $2\text{--}5$ polar H-bond contacts ($< 3.5$\,\AA), and QED $0.61\text{--}0.65$.
 
-\section{2. Method 2 vs.\ Frozen-Pose Method 1 and Pocket Bimodality}
+\textbf{What skipping Diffusion and Pairformer backprop loses vs.\ preserves (Fig.~1B).}
+Backpropagating through reverse diffusion chains suffers Jacobian explosion and chaotic seed variance (Clark et al., 2024; Prabhudesai et al., 2024), while freezing diffused coordinates (\textit{Method~1}, verified finite-difference error $3.3\text{--}4.4\%$) sets $\partial x_{\mathrm{pred}}/\partial h = 0$ and loses to random directions on unseen co-folders (\texttt{9O0Z}: $0.411$ vs.\ $0.472$; \texttt{9THT}: $0.389$ vs.\ $0.549$).
+Linear stitching averages diffusion noise and retains finite-difference induced fit, at the honest cost of missing scaffold-specific local curvature and sharp steric cliffs.
+Routing through 3 Pairformer layers (\texttt{ML3}) recovers finer 3D geometry, tripling 2D-controlled per-residue PAE accuracy from $\PaeOneH$ (1-Hop) to $\PaeTwoH$ (2-Hop; 2D baseline $\PaeTwoD$) and raising 2D-controlled \texttt{ipSAE} correlation from $\PartialIpOneH$ to $\PartialIpTwoH$.
 
-{\centering\includegraphics[width=0.94\textwidth]{figs/fig2_m2_vs_m1_and_bimodality.pdf}\par}\vspace{1pt}
+\section{2. Converged 7-Protein, 3-Decoder, and Learned-Baseline Unseen-3D Verdict}
 
-\textbf{Forensic verdict on Method~1 (Figure~2A).}
-Method~1 backpropagates through the readout heads while freezing diffused 3D coordinates ($x_{\text{pred}}$).
-Early pilots contained real bugs (v2 \texttt{bfloat16} autograd error $73.3\times$; v5 wrong-direction tail amplification $4.47\times$) and a 0-recycle vs.\ 5-recycle trunk mismatch.
-Yet completely bug-free Method~1 (\texttt{float32}, verified finite-difference error $3.3\text{--}4.4\%$, aided by GP screening) still lost to \emph{random covariance-matched directions} on unseen co-folders (\texttt{9O0Z}: $0.411$ vs.\ $0.472$ random vs.\ $0.635$ Method~2; \texttt{9THT}: $0.389$ vs.\ $0.549$ random; \texttt{21ER}: $0.662$ vs.\ $0.842$ GP-free Method~2).
-Detaching $x_{\text{pred}}$ sets $\partial x_{\text{pred}}/\partial h = 0$, creating adversarial fixed-pose perturbations that inflate Boltz-2 ($0.845$) while breaking 3D consensus ($3.04$\,\AA{} vs.\ $0.19$\,\AA{}).
-Bridging full readout tensors also enables zero-shot objective swaps on \texttt{21ER} without refitting (\texttt{interface}: $0.798$ vs.\ GP $0.598$; \texttt{affinity}: $0.788$ vs.\ GP $0.706$).
+{\centering\includegraphics[width=0.96\textwidth]{figs/fig2_converged_7p_and_baselines.pdf}\par}\vspace{1pt}
 
-\textbf{Regime boundary: pocket bimodality and equal-budget baselines (Figure~2B).}
-Five of seven proteins are unimodal ($0.0\text{--}3.4\%$ off-pocket anchors), where Method~2 leads cleanly.
-On strongly bimodal targets (\texttt{9THT}: $52.5\%$ off-pocket; \texttt{36EN}: $66.9\%$ off-pocket, occupancy $< 0.25$), a static global bridge averages both modes and trails the adaptive GP baseline on \texttt{36EN} ($0.498$ vs.\ $0.581$, pose spread $13.3$\,\AA{} vs.\ $3.6$\,\AA{}).
-On \texttt{9THT}, an equal-budget GP given all $1{,}500$ pre-anchors plus online folds (\texttt{Base\_GP\_Pre1500}) reached $0.556$ ($0.96$\,\AA{} pose spread), still trailing Plain Dual Ridge ($0.602$); notably, a direct single-hop bridge from COATI to post-diffusion readouts (\texttt{1hMR}, zero Pairformer trunk) reached $0.589$ ($0.470$ on OpenFold-3), warranting multi-target single-hop vs.\ two-hop testing.
+\textbf{Minimalist zero-PCA bridges outperform complex pipelines across 7 proteins and 3 decoders (Fig.~2A--B).}
+Dropping PCA, CCA whitening, and contrastive view-matching yields our cleanest and strongest unseen-3D results.
+\textbf{2-Hop Direct Ridge} leads demanding 3D pockets (\texttt{21ER}: $0.806$ at $0.36$\,\AA, legacy $0.891$; \texttt{4ZZN}: $0.780$ at $0.52$\,\AA; \texttt{3ZME}: $0.702$ at $0.79$\,\AA; \texttt{36EN} full-$1{,}498$: $0.479$ with $96\%$ Protenix occupancy; unseen \texttt{9THT} \texttt{affinity}: $0.564$ at $1.09$\,\AA).
+\textbf{1-Hop Direct Ridge} (zero Pairformer trunk) wins bimodal \texttt{9THT} ($0.594$ / $0.591$ at $0.96$\,\AA, $s=1$: $0.455$), reaches $0.498$ on filtered \texttt{36EN} ($0.442$ unfiltered), and beats the COATI GP baseline on \texttt{21ER} ($0.645$ vs.\ $0.619$).
+Without changing a single line of bridge logic, both transfer across three distinct decoder families on \texttt{21ER} (COATI 256-D Transformer, CDDD 512-D GRU, LOL-BO 256-D SELFIES VAE; Fig.~2B): on \texttt{CDDD} ($998$ anchors), 1-Hop reaches $0.856$ (Protenix $0.939$, $0.35$\,\AA, $17.7$\,kcal/mol MMFF strain) right beside 2-Hop ($0.872$, $0.36$\,\AA); on \texttt{LOL-BO}, 1-Hop ($0.626$) beats both 2-Hop ($0.586$) and the COATI GP ($0.619$).
+
+\textbf{Closed-form dual ridge vs.\ learned PyTorch neural baselines (Fig.~2B).}
+On 7-protein 5-fold OOF probes, closed-form dual ridge fits in $\RawDualSec$\,s per fold versus $\NNLinSec$\,s for AdamW \texttt{nn.Linear} ($11\times$ slower) and $\NNMLPSec$\,s for a 2-layer \texttt{GELU} MLP ($29\times$ slower) while achieving higher directional alignment ($\RawDualAlign$ vs.\ $\NNLinAlign$ and $\NNMLPAlign$).
+Live unseen-3D tests show an honest regime split: on compact 256-D 1-Hop bridges, plain \texttt{nn.Linear} (\texttt{9THT} $0.563$, \texttt{9O0Z} $0.551$) and \texttt{NNMLP} (\texttt{9O0Z} $0.606$ vs.\ ridge $0.464$, though trailing on \texttt{9THT} $0.495$ with $60\%$ PoseBusters pass and $40.6$ MMFF strain) are viable alternatives, whereas on 36k-D 2-Hop trunks (\texttt{9THT}), factorized \texttt{nn.Linear} drops to $0.408$ behind dual ridge ($0.491$) and widens pose spread ($5.66$\,\AA{} vs.\ $0.90$\,\AA{} on \texttt{9THT} 1-Hop).
+Dual ridge therefore stays the principled default (analytic $\lambda$, zero optimizer tuning, scales cleanly to 71k-D trunks), with \texttt{21ER} neural audits completing in-flight.
 
 \newpage
 
 % ===== PAGE 2 =====
-\section{3. Information-Theoretic Layer Selection Across the Pairformer}
+\section{3. Multi-Step Ascent Without Inner Decoding and Gradient vs.\ Screening}
 
-{\centering\includegraphics[width=0.94\textwidth]{figs/fig3_layer_information_bottleneck.pdf}\par}\vspace{1pt}
+{\centering\includegraphics[width=0.96\textwidth]{figs/fig3_multistep_and_proposal_modes.pdf}\par}\vspace{1pt}
 
-\textbf{Complementary information across Pairformer depth (Figure~3A--B).}
-Stitching three Pairformer layers (Layer~21, Layer~42, and Layer~63; \texttt{ML3}) resolves a clear depth trade-off verified strictly out-of-fold across all \NumProbes{} proteins.
-Chemical recoverability from trunk features into COATI latent space peaks at middle Layer~42 (mean $R^2 = \LFourTwoCoatiR$, top-1 retrieval $\LFourTwoRone\%$) and compresses sharply at final Layer~63 ($R^2 = \LSixThreeCoatiR$, $\LSixThreeRone\%$ R@1) as late layers specialize toward 3D atomic coordinates.
-In contrast, predictability of post-diffusion readout inputs rises monotonically from Layer~21 ($\LTwoOneHopRho$) to Layer~63 ($\LSixThreeHopRho$).
+\textbf{Why 24-step inner ascent in $Z$-space is meaningful without inner decoding (Fig.~3A).}
+Because Boltz-2's readout heads are nonlinear, taking 24 cheap CPU steps through a linear bridge plus frozen nonlinear heads is qualitatively different from a single linear step.
+Across all 7 proteins, step~0 is dominated by affinity terms (\texttt{AffV} $50.9\text{--}60.3\%$, \texttt{AffP} $33.2\text{--}42.2\%$), leaving only $6.5\text{--}7.0\%$ of gradient norm for 3D interface quality (\texttt{ipSAE}); once affinity heads begin to saturate, gradient weight dynamically shifts to \texttt{ipSAE}, climbing to $54.1\text{--}58.0\%$ by step~16 (Fig.~3A).
+Crucially, stepping inside the decoder's latent space $Z$ (\texttt{msSat} / \texttt{msBS}) is required even though the decoder is only invoked after inner ascent finishes: stepping directly in unconstrained readout space $G$ drives trajectories off the realizable chemical subspace $\operatorname{Im}(W)$, triggering phantom saturation ($\ge 0.92$) on $99.3\text{--}100\%$ of starts and losing $12.6\text{--}14.8\%$ of imagined gain immediately upon projection back to $\operatorname{Im}(W)$, whereas constrained $Z$-space ascent restricts updates to $\operatorname{Im}(W^\top)$ and cuts saturation triggers to $38.9\text{--}45.4\%$.
+On live unseen 3D, single-step and 24-step remain neck-and-neck: 24-step wins unsaturated targets and unseen \texttt{affinity} (\texttt{9THT} 1-Hop $0.594$ vs.\ $0.547$; \texttt{9THT} $s=1$ $0.455$ vs.\ $0.387$; \texttt{9THT} \texttt{affinity} 2-Hop $0.564$ vs.\ $0.456$; \texttt{4ZZN} $0.780$ vs.\ $0.681$; \texttt{21ER} 2-Hop $0.806$ vs.\ $0.794$), while single-step matches or leads on high-scoring starts (\texttt{21ER} direct $0.660$ vs.\ $0.617$, chain $0.592$ vs.\ $0.548$) and stays strictly within the linear bridge's valid trust radius (held-out $\Delta L$ sign accuracy $72.6\%$, $\rho = 0.633$ at latent step radius $0.75\text{--}1.50$).
 
-Combining all three layers (\texttt{ML3}) dominates every individual layer on every target (Figure~3B), recovering $\MLThreeChemGain$ COATI $R^2$ over Layer~63 ($\MLThreeRone\%$ R@1) while matching or beating Layer~63's structural accuracy ($\MLThreeHopRho$, gaining $\MLThreeStrGain$ over Layer~21).
-Live unseen 4-cofolder audits on \texttt{9THT} confirm this directly: single-layer early stitching (\texttt{bpL21M}: $0.428$) loses 3D accuracy, final-layer-only stitching (\texttt{bpL63M}: $0.413$ single-step, $0.503$ multi-step) overfits Boltz-2 ($0.579$ vs.\ $0.212$ OpenFold-3), and 3-layer stitching outperforms both (\texttt{bpML3M}: $0.512$; direct 3-layer Plain Dual Ridge without Pairformer backprop: $0.602$).
+\textbf{Separating gradient ascent from $40 \to 10$ candidate screening (Fig.~3B).}
+To test whether unseen-3D gains come from the gradient itself or from sampling 40 decoded neighbors and picking the top 10, we ran live unseen-3D ablations with (i)~\textit{1-molecule sequential ascent} (one molecule decoded and folded per round, zero batching or screening) and (ii)~\textit{batch-10 direct} (deterministic ray, zero screening).
+On \texttt{9THT}, both zero-screening 2-Hop modes (\textit{chain} $0.524$, \textit{direct} $0.521$ at $1.06$\,\AA) outperform $40 \to 10$ screening ($0.491$); on \texttt{21ER} and \texttt{9O0Z}, zero-screening \textit{direct} ($0.660$ and $0.501$) beats the full GP baseline ($0.619$ and $0.490$), with \texttt{9O0Z} 1-Hop \textit{chain} close behind ($0.477$, \texttt{1s} $0.444$ / \texttt{atR8} $0.553$).
+Adding $40 \to 10$ bridge screening provides an optional additive variance-reduction boost ($+0.05\text{--}0.09$ on \texttt{9THT} 1-Hop; $+0.15\text{--}0.21$ on high-ceiling \texttt{21ER}), confirming our 7-protein $2\times 2$ held-out counterfactual where gradient directions beat random directions both without and with screening.
 
-\section{4. Curved Multi-Step Ascent and the Mahalanobis Trust Region}
+\section{4. Anchor Scaling Theory, Bimodal Pocket Filtering, and Honest Limitations}
 
-{\centering\includegraphics[width=0.94\textwidth]{figs/fig4_multistep_and_trust_region.pdf}\par}\vspace{1pt}
+{\centering\includegraphics[width=0.96\textwidth]{figs/fig4_anchor_scaling_and_filtering.pdf}\par}\vspace{1pt}
 
-\textbf{When multi-step ascent helps and why unconstrained steps fail (Figure~4A).}
-Single-step ascent evaluates one readout gradient at the anchor, whereas curved multi-step ascent takes 24 cheap CPU steps through the linear Hop~2 bridge and Boltz-2's frozen nonlinear heads (zero extra diffusion calls).
-On unsaturated targets such as \texttt{9THT} (median anchor $\texttt{ipSAE} = 0.11$), multi-step ascent dynamically hands gradient weight across confidence and affinity terms, lifting Plain Dual Ridge from $0.529$ (single-step) to $0.602$ (multi-step) on unseen 3D.
-However, our 7-protein probe (560 held-out starts) isolated two exact failure modes of unconstrained Euclidean multi-step ascent:
-\begin{itemize}
-\item \textbf{Off-manifold drift explains the pose trade-off.} Euclidean norm clipping lets trajectories expand along low-variance trunk directions, drifting $\EucDriftMean\,\sigma$ in Mahalanobis distance ($\EucDriftNineTht\,\sigma$ on \texttt{9THT}), hurting mean top-1 neighbor lift ($\LiftEucMean$ vs.\ $\LiftOneSMean$ single-step) and elite starts ($\LiftEucHiMean$). That directly explains Plain Dual Ridge's $4.8\text{--}5.0$\,\AA{} pose spread ($60\text{--}80\%$ PoseBusters pass rate) on \texttt{9THT} versus Multi-Ridge CCA's $3.0\,\sigma$ whitened ball ($0.70\text{--}1.33$\,\AA{}, $100\%$ pass rate).
-\item \textbf{Head saturation hurts strong pockets.} On already-high-scoring targets (\texttt{21ER}, \texttt{2P15}), 24 unconstrained steps push predicted probability heads toward saturation, flattening gradients so single-step beats unconstrained multi-step (\texttt{21ER}: $0.891$ vs.\ $0.774$; \texttt{2P15}: $0.628$ vs.\ $0.544$).
-\end{itemize}
+\textbf{Why $N = 1{,}000\text{--}1{,}500$ anchors are required (Fig.~4A).}
+Under fixed-design ridge theory (Hsu, Kakade \& Zhang, 2012), gradient pullback cosine accuracy follows $\cos^2 \approx (1 + \mathrm{Bias}^2 + d_{\mathrm{eff}}(\lambda)/(N \cdot \mathrm{SNR}_g))^{-1}$.
+Across all 7 proteins, measured signal-to-noise ratio $\mathrm{SNR}_g = \SNRgMean$ and effective dimension $d_{\mathrm{eff}} = \DeffMean$ closely track empirical split-half stability across $N = 100\text{--}740$ ($N=100$: $\CosOneHundredEmp$ vs.\ $\CosOneHundredTh$; $N=163$: $\CosOneSixThreeEmp$ vs.\ $\CosOneSixThreeTh$; $N=600$: $\CosSixHundredEmp$ vs.\ $\CosSixHundredTh$).
+This quantitatively proves why small banks ($N \approx 163\text{--}256$) sit in the high-variance regime and why $1{,}000\text{--}1{,}500$ pre-folded anchors (approaching the $0.92$ stability ceiling) are needed for reliable 3D gradients.
 
-\textbf{Mahalanobis-projected ascent vs.\ covariance-scaled natural gradients (Figure~4B).}
-Testing two trust-region geometries across all \NumMahal{} proteins proved why multi-target validation matters: scaling gradients by $\Sigma_X g$ (covariance natural gradient) over-weighted top global PCs and collapsed local alignment on six of seven proteins ($\AlMahalNatMean$ vs.\ $\AlOneSMean$ single-step, working only on low-rank \texttt{9THT}).
-By contrast, keeping Plain Dual Ridge's exact Euclidean step direction and projecting only its radius into the empirical anchor Mahalanobis ball ($d_M(\Delta x) \le 3.0\,\sigma$, reusing the dual Gram eigenbasis already computed for Hop~2) plus a saturation gate ($\max(\texttt{ipSAE}, \texttt{aff\_p}) \ge 0.92$) cuts off-manifold drift from $\EucDriftMean\,\sigma$ to $\MahalDriftMean\,\sigma$, recovers elite-start lift ($\LiftEucHiMean \to \LiftProjHiMean$), and restores alignment ($\AlEucMean \to \AlMahalProjMean$) with zero added hyperparameters.
+\textbf{Bimodal pocket filtering: bias vs.\ variance (Fig.~4B).}
+Five of seven proteins are unimodal ($0.0\text{--}3.4\%$ off-pocket anchors), where all anchors inform the same binding site.
+On strongly bimodal targets (\texttt{9THT}: $52.5\%$ off-pocket; \texttt{36EN}: $66.9\%$ off-pocket, occupancy $< 0.25$), a global bridge averages in-pocket and decoy modes.
+Filtering to in-pocket anchors plus a $20\%$ off-pocket contrast margin (\texttt{in\_pocket\_soft20}, computed automatically from Boltz-2's pocket occupancy without target-specific labels) boosts low-D 1-Hop substantially: on \texttt{9THT}, 1-Hop single-step jumps from $0.547$ to $0.591$ ($0.96$\,\AA, $100\%$ PoseBusters); on \texttt{36EN}, single-step Protenix occupancy climbs to $74.1\%$ ($5.72$\,\AA, $21.8$ MMFF) vs.\ $19.3\%$ ($13.52$\,\AA) for matched random, and 24-step \texttt{msSat} reaches $0.498$ ($79.1\%$ OpenFold-3 occupancy).
+Conversely, discarding $42\text{--}59\%$ of anchors hurts 30k-D 2-Hop trunks via variance inflation (\texttt{36EN} full-$1{,}498$ reaches $0.479$, $1.86$\,\AA, $96.0\%$ occupancy vs.\ $0.461$ \texttt{1s} and $0.416$ \texttt{msBS} filtered; \texttt{9THT} matched random $0.570$ vs.\ $0.344$ filtered).
+All-anchor importance-weighted ridge ($w_{\mathrm{off}} = 0.10$) resolves this on CPU probes, matching \texttt{soft20}'s pocket-entry alignment ($0.112$ vs.\ $0.118$) while retaining $100\%$ of anchor diversity ($\text{Tanimoto } 0.855$).
 
-\section{5. Recommended Pipeline and Active Verification Checklist}
-
-\begin{tcolorbox}[colback=boxbg, colframe=border, boxrule=0.7pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt]
-\textbf{Recommended Candidate Pipeline (Simplest + Strongest Unseen 3D).}
-Direct 3-layer (\texttt{ML3}) \textbf{Plain Dual Ridge} for Hop~1 and Hop~2 (zero PCA, zero CCA, zero Pairformer backprop, one analytic LOO $\lambda$), comparing \textbf{single-step} against \textbf{Mahalanobis-projected saturation-gated multi-step ascent} ($d_M \le 3.0\,\sigma$, stop at $0.92$). This maximizes AF3-model portability while directly addressing both pose drift and saturation.
-\vspace{2pt}
-
-\textbf{Live Unseen-3D Verifications In Flight (No Premature Conclusions).}
-(1)~Multi-seed 4-cofolder audits of Plain Dual Ridge with Mahalanobis-projected trust region + saturation gating across bimodal (\texttt{9THT}, \texttt{36EN}) and unimodal (\texttt{21ER}, \texttt{4ZZN}) pockets;
-(2)~single-hop (\texttt{COATI} $\to G_{\text{post}}$) Plain Dual Ridge vs.\ two-hop across \texttt{9THT} and \texttt{21ER} following the strong $0.589$ \texttt{9THT} signal, plus equal-budget GP on \texttt{36EN};
-(3)~unseen 4-cofolder audit of final-layer-only stitching (\texttt{bpL63M}) and online bridge updating (\texttt{online+pre}) on bimodal \texttt{36EN}.
+\begin{tcolorbox}[colback=boxbg, colframe=border, boxrule=0.7pt, arc=2pt, left=5.5pt, right=5.5pt, top=3.2pt, bottom=3.2pt]
+\textbf{Thesis Decision \& Honest Boundaries.}
+Both \textbf{1-Hop Direct} (simplest, zero Pairformer) and \textbf{2-Hop Trunk} (strongest 3D geometry, zero Pairformer backprop) use identical closed-form dual ridge on raw $Z$ and generalize across co-folders, decoders, and objectives.
+Three verified limitations bound the method: (1)~static bridges trail adaptive GPs on severely bimodal \texttt{36EN} ($0.479\text{--}0.516$ vs.\ $0.581$); (2)~global linearity misses scaffold-conditional steric cliffs (local ridge gains $+0.028$ OOF lift); and (3)~1-Hop neural bridges (\texttt{NNLin}/\texttt{NNMLP}) match or exceed ridge on \texttt{9O0Z}, motivating ongoing multi-seed checks (\texttt{21ER}, \texttt{9THT} $s=2$, \texttt{9O0Z} $s=1$) plus importance-weighted ridge on bimodal targets.
 \end{tcolorbox}
+
+\vspace{1.5pt}
+{\fontsize{7.0}{8.0}\selectfont\color{ink!82}
+\textbf{Selected References.}
+Stein (1981), \textit{Ann.\ Stat.} 9(6);
+Hsu, Kakade \& Zhang (2012), \textit{COLT};
+Lenc \& Vedaldi (2015), \textit{CVPR};
+Winter et al.\ (2019, CDDD), \textit{Chem.\ Sci.} 10;
+Maus et al.\ (2022, LOL-BO), \textit{NeurIPS};
+Moschella et al.\ (2023, Relative Repr.), \textit{ICLR};
+Clark et al.\ (2024, DRaFT), \textit{ICLR};
+Prabhudesai et al.\ (2024, AlignProp), \textit{ICLR};
+L\"{a}hner \& Moeller (2024, Direct Alignment), \textit{PMLR 243};
+Kaufman et al.\ (2024, COATI), \textit{JCIM} 64;
+Passaro et al.\ (2025, Boltz-2), \textit{bioRxiv};
+Qin et al.\ (2026, DBMol), \textit{arXiv:2607.19237}.
+}
 
 \end{document}
