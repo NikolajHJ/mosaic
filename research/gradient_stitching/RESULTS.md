@@ -169,6 +169,8 @@ Folders: `results/m2_36en_s0_all9_r17/`, `results/m2_36en_s0_bpl21_links102_10k_
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`in_pocket_soft20`, `n=619`, GNINA `-8.37 / 0.643`; `+0.094` vs matched `rand620`!) | 0.482 (0.314 / -0.23) | 0.499 | 0.609 | 0.252 | 0.461 | 12.62 A | 0.394 | 80% | 34.1 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`DSE`, **FULL `1,498` raw-`Z` control**, `atR8 = 0.335`; **`px_pkt_occ = 96.0%`**, beats both `soft20` `n=619` and `rand620`!) | 0.592 (0.446 / -0.01) | 0.478 | 0.591 (`pkt 0.448`) | 0.255 | **0.479** | **1.86 A** | **0.890** | 80% | 25.1 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`DSE`, **FULL `1,498` raw-`Z` control**, `atR8 = 0.327`; `px_pkt_occ = 51.8%`, high strain `54.4` vs `soft20` `21.8`!) | 0.522 (0.394 / -0.34) | 0.331 | 0.565 (`pkt 0.457`) | 0.352 | 0.442 | 4.66 A | 0.629 | 40% | 54.4 |
+| `M2_1hZ_NNMLP_1s_small_preOnly` (`DSE`, **1-hop 2-layer GELU MLP + AdamW**, `atR8 = 0.434`, `px_pkt_occ = 55.3%`; trails `RawDual` `0.442`/`0.498`) | 0.547 (0.488 / -0.19) | 0.322 | 0.694 (`pkt 0.560`) | 0.181 | 0.436 | 7.50 A | 0.510 | **100%** | 22.6 |
+| `M2_1hZ_NNLin_1s_small_preOnly` (`DSE`, **1-hop plain `nn.Linear` + AdamW**, `atR8 = 0.345`, `px_pkt_occ = 69.4%`) | 0.459 (0.337 / -0.37) | 0.233 | 0.388 (`pkt 0.259`) | 0.151 | 0.308 | 7.25 A | 0.562 | 80% | 27.8 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`in_pocket_soft20`, `n=619`, **zero Pairformer**, GNINA `-9.48 / 0.808`; `px_pkt_occ=74.1%`!) | 0.545 (0.455 / -0.29) | 0.489 | 0.418 | 0.302 | 0.438 | **5.72 A** | **0.665** | 80% | 21.8 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`ctrl_rand620`, `n=620` matched random, GNINA `-10.18 / 0.853`; off-pocket `px_pkt_occ=19.3%`) | 0.598 (0.292 / +0.07) | 0.389 | 0.378 | **0.535** | 0.475 | 13.52 A | 0.252 | **100%** | 26.6 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`ctrl_rand620`, `n=620` matched random, GNINA `-8.75 / 0.634`; `px_pkt_occ=30.6%`) | 0.509 (0.461 / -0.07) | 0.192 | 0.573 | 0.193 | 0.367 | 15.12 A | 0.405 | 80% | 32.1 |
@@ -261,6 +263,15 @@ Folders: `results/m2_21er_s1_top3_r17/`, `results/m2_21er_s1_rawz_l40s/`
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly_atR8` (`R=8`) | 0.805 (0.754 / -1.06) | 0.762 | 0.631 | 0.537 | 0.684 | 1.97 A | 0.856 | 100% | 40.0 | -10.12 / 0.842 |
 | `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.610 / -1.12) | 0.553 | 0.798 | 0.562 | 0.656 | 2.04 A | 0.933 | 100% | 34.0 | -9.07 / 0.921 |
 | `M2_bpL21_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.716 (0.441 / -0.82) | 0.484 | 0.859 | 0.538 | 0.649 | 1.06 A | 0.965 | 100% | 24.4 | -8.93 / 0.909 |
+
+### 12b. `21ER` 3rd-Seed Confirmation (`seed = 2`, `balanced`, `R=17` vs `atR8`, `1,498` pre-anchors, raw-`Z`)
+Folder: `results/m2_21er_s2_rawz_l40s/`
+
+| Arm (`21ER s=2`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.604`, beats both 2-hop arms by `+0.126–0.156`!) | 0.679 (0.662 / -0.73) | **0.646** | **0.935** (`pkt 0.805`) | **0.491** | **0.688** | 1.83 A | 0.944 | 80% | **17.6** | **-9.83** / 0.820 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `atR8 = 0.595`) | 0.719 (0.543 / -1.30) | 0.391 | 0.698 (`pkt 0.594`) | 0.439 | 0.562 | 1.72 A | 0.933 | **100%** | 18.1 | -9.59 / **0.959** |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `atR8 = 0.615`) | **0.776** (**0.735** / **-1.35**) | 0.427 | 0.571 (`pkt 0.482`) | 0.355 | 0.532 | **1.26 A** | **0.955** | **100%** | 21.0 | -9.68 / 0.875 |
 
 ### 13. `21ER` `R = 17` Zero-PCA Head-to-Head (`balanced`, `s=0`, `1,498` pre-anchors)
 Folders: `results/m2_21er_nopca_1s_r17/`, `results/m2_21er_s0_bpl21_links102_10k_r17/`
@@ -364,6 +375,8 @@ Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **raw-`Z` + Clean Alg B intrinsic ascent**, `atR8 = 0.548`) | **0.572** (0.606 / -1.42) | **0.584** | **0.744** | **0.356** | **0.564** | **1.09 A** | **0.957** | **100%** | 37.8 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**) | 0.368 (**0.842** / **-2.09**) | 0.553 | 0.729 | 0.173 | 0.456 | 4.95 A | 0.588 | **100%** | 32.5 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 1-hop `msSat`**, `atR8 = 0.544`, `0.93 A`!) | 0.475 (0.601 / -1.35) | 0.368 | 0.709 (`pkt 0.540`) | 0.213 | 0.441 | 9.78 A | 0.301 | **100%** | 30.7 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 1-hop `1s`**, `atR8 = 0.396`) | 0.451 (0.583 / -1.07) | 0.517 | 0.590 (`pkt 0.434`) | 0.173 | 0.433 | 7.97 A | 0.545 | **100%** | 39.6 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 1-hop zero Pairformer**) | 0.496 (0.600 / -1.29) | 0.509 | 0.551 | 0.139 | 0.424 | 13.10 A | 0.276 | **100%** | **20.8** |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, legacy `Y_space`) | 0.471 (0.545 / -1.01) | 0.435 | 0.530 | 0.232 | 0.417 | 6.53 A | 0.729 | **100%** | 30.2 |
 | `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`, legacy `Y_space` + radial `msMP`) | 0.405 (0.603 / -1.49) | 0.461 | 0.558 | 0.175 | 0.400 | 1.64 A | 0.805 | **100%** | 48.5 |
