@@ -281,7 +281,9 @@ def _propose_v50_worker(task: tuple) -> tuple:
             evals, orcs, lib_smis, lib_fp, seen, wave, int(run_seed), rng,
             n_generations=3, n_brics_per_gen=250, qed_power=0.0,
             max_ro5_viol=0, max_arom_rings=3, min_qed=0.60,
-            only_56_rings=True, simple_uniform_brics=True, n_global_lib=3,
+            only_56_rings=True, balanced_5050_brics=True,
+            enable_replace_subst=True, interleave_parents=True,
+            n_global_lib=3, beta_local_range=(0.25, 2.0), beta_in_gen=1.0,
         )
     elif is_v52:
         batch, loo_r2 = c5.propose_wave_v5(
@@ -1163,6 +1165,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
         is_v52 = arm.startswith("v52_")
         is_v53 = arm.startswith("v53_")
         eps_v5 = 0.01 if (is_v52 or is_v53) else c5.EPS_SMOOTH
+        lin_gate_v5 = is_v53
         for smi in prop["batch"]:
             os_map: dict[str, float] = {}
             bz, pxd, of3d, chd = {}, {}, {}, {}
@@ -1170,7 +1173,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 cid = bz_cache_id(t, smi, use_pkt, False, has_msa, bz_c["recycles"], bz_c["steps"], bz_c["seed"])
                 bz = _read_json(bz_cache / cid / "result.json")
                 if is_v50:
-                    os_map["boltz2"] = c5.score_oracle_dict_v5("boltz2", bz, eps=eps_v5)
+                    os_map["boltz2"] = c5.score_oracle_dict_v5("boltz2", bz, eps=eps_v5, linear_struct_gate=lin_gate_v5)
                 else:
                     if bz.get("status") == "ok":
                         bz["fold_score"] = orc.compute_boltz_fold_score(bz, struct_gate=True, strict_ipsae_gate=True, ipsae_ramp=0.50)
@@ -1191,14 +1194,14 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                                 px_rp.write_text(json.dumps(pxd, indent=2))
                             except Exception:
                                 pass
-                    os_map["protenix"] = c5.score_oracle_dict_v5("protenix", pxd, eps=eps_v5)
+                    os_map["protenix"] = c5.score_oracle_dict_v5("protenix", pxd, eps=eps_v5, linear_struct_gate=lin_gate_v5)
                 else:
                     os_map["protenix"] = orc.compute_protenix_fold_score(pxd, strict_ipsae_gate=strict_3)
             if "openfold3" in orcs:
                 cid = of3_cache_id(t, smi, of3_c["recycles"], of3_c["steps"], of3_c["seed"], has_msa)
                 of3d = _read_json(of3_cache / cid / "result.json")
                 if is_v50:
-                    os_map["openfold3"] = c5.score_oracle_dict_v5("openfold3", of3d, eps=eps_v5)
+                    os_map["openfold3"] = c5.score_oracle_dict_v5("openfold3", of3d, eps=eps_v5, linear_struct_gate=lin_gate_v5)
                 else:
                     if of3d.get("of3_status") == "ok":
                         of3d["fold_score"] = oex.compute_openfold3_fold_score(of3d, strict_ipsae_gate=strict_3)
@@ -1207,7 +1210,7 @@ def stage_cpu_parse_update(args: argparse.Namespace) -> None:
                 cid = chai_cache_id(t, smi, ch_c["recycles"], ch_c["steps"], ch_c["seed"], has_ch_msa)
                 chd = _read_json(chai_cache / cid / "result.json")
                 if is_v50:
-                    os_map["chai1"] = c5.score_oracle_dict_v5("chai1", chd, eps=eps_v5)
+                    os_map["chai1"] = c5.score_oracle_dict_v5("chai1", chd, eps=eps_v5, linear_struct_gate=lin_gate_v5)
                 else:
                     if chd.get("chai_status") == "ok":
                         chd["fold_score"] = oex.compute_chai1_fold_score(chd)

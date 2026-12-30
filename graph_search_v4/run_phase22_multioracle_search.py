@@ -580,7 +580,29 @@ def build_eval_items(
                 ev = [e for e in ev if int(e.get("wave", 0)) <= int(max_wave)]
             blind = [e for e in ev if not e.get("used_pkt", False)]
             pool = blind if blind else ev
-            for rk, ent in enumerate(p2.select_top_k_diverse(pool, k=3, max_tan=0.65), 1):
+            if arm.startswith("v53_") and len(ARM_SPECS.get(arm, {}).get("oracles", [])) >= 2:
+                # Strict unshifted geometric mean (eps = 0) for final Top-3 selection so zero single-oracle
+                # pocket misses leak into Top-3; falls back smoothly to search total_score if < 3 hits exist.
+                orcs_a = ARM_SPECS[arm]["oracles"]
+                def _strict_geo(ent: dict) -> float:
+                    om = ent.get("oracle_scores") or {}
+                    p = 1.0
+                    for o in orcs_a:
+                        v = max(0.0, float(om.get(o, 0.0)))
+                        if v <= 0.0:
+                            return 0.0
+                        p *= v
+                    return p ** (1.0 / len(orcs_a))
+                ranked = []
+                for e in pool:
+                    sg = _strict_geo(e)
+                    ec = dict(e)
+                    ec["total_score"] = (1.0 + sg) if sg > 0.0 else float(e.get("total_score", 0.0))
+                    ranked.append(ec)
+                top3_ent = p2.select_top_k_diverse(ranked, k=3, max_tan=0.65)
+            else:
+                top3_ent = p2.select_top_k_diverse(pool, k=3, max_tan=0.65)
+            for rk, ent in enumerate(top3_ent, 1):
                 items.append({"key": f"{t}_{arm}_top{rk}", "target": t, "arm": arm, "rank": rk, "smi": ent["smi"]})
     return items
 
