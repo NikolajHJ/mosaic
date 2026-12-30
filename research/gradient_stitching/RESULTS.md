@@ -183,7 +183,9 @@ Folders: `results/m2_9tht_s1_top2_r17/`, `results/dse_9tht_s1_msmp_vs_mssat/`
 
 | Arm (`9THT s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_raw2h_RawDual_msSat_small_preOnly` (`R=17`, Euclidean `ms` + sat-gate, `atR8 = 0.315`) | **0.506** (0.479 / **-1.55**) | **0.487** | **0.543** | **0.244** | **0.445** | 5.80 A | 0.605 | 80% | 32.5 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **`in_pocket_soft20` `n=888`**, `atR8 = 0.405`, **NEW `9THT s=1` ALL-TIME RECORD!** Tight `1.52 A`, `18.8` MMFF!) | 0.497 (0.419 / -1.32) | **0.533** | **0.697** (`pkt 0.559`) | **0.247** | **0.494** | **1.52 A** | 0.683 | 80% | **18.8** |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **`in_pocket_soft20` `n=888`**, `atR8 = 0.348`, `px_occ 87.2%` tight pocket lock but lower `1s` score from reduced `N`) | 0.467 (0.430 / -1.29) | 0.457 | 0.326 (`pkt 0.264`) | 0.176 | 0.357 | **1.25 A** | **0.848** | **100%** | 38.2 |
+| `M2_raw2h_RawDual_msSat_small_preOnly` (`R=17`, Euclidean `ms` + sat-gate, `atR8 = 0.315`) | **0.506** (0.479 / **-1.55**) | 0.487 | 0.543 | 0.244 | 0.445 | 5.80 A | 0.605 | 80% | 32.5 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.464`, `+0.135` vs legacy `raw2h 1s`!) | 0.495 (0.448 / -1.53) | 0.444 | 0.632 (`pkt 0.467`) | 0.180 | 0.438 | **1.69 A** | 0.570 | 80% | 21.8 |
 | `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `DSE`, **raw-`Z` intrinsic Alg B `msBS`**; `atR8 = 0.360`) | 0.466 (0.431 / -1.43) | 0.366 | 0.531 (`pkt 0.411`) | 0.162 | 0.381 | **1.04 A** | **0.888** | 60% | 26.8 |
 | `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **`--propose-mode direct` ZERO 40->10 screening!**, `atR8 = 0.342`) | **0.545** (0.422 / -1.19) | 0.448 | **0.676** (`pkt 0.489`) | 0.151 | **0.455** | 5.76 A | 0.342 | **100%** | 22.2 |
@@ -463,6 +465,9 @@ Folders (HPC): `results/m2_21er_s0_xprot6p_n200_l40s/`, `results/m2_9tht_s0_xpro
 | **`9THT s=0`** `M2_1hZ_XProt_1s_small_preOnly` (**+6-protein prior**, `atR8 = 0.554`; **`+0.067` vs TargetOnly `N=200`**, beats full-`1,498` `1hZ 1s` `0.547` & GP `0.541`!) | 0.499 (0.521 / -0.89) | **0.575** | **0.809** (`pkt 0.712`) | **0.346** | **0.557** | 4.89 A | 0.681 | 80% | 32.6 |
 | **`9THT s=0`** `M2_1hZ_XProt_msSat_small_preOnly` (**+6-protein prior + `msSat`**, **`atR8 = 0.560` at `1.31 A`**, `PJ 0.915`) | 0.495 (**0.538** / -1.05) | 0.522 | 0.769 (`pkt 0.691`) | 0.331 | 0.529 | 5.57 A | 0.730 | **100%** | 31.4 |
 | **`9THT s=0`** `M2_1hZ_RawDual_1s_small_preOnly` (matched TargetOnly `N=200` control; `atR8 = 0.544`) | **0.504** (0.530 / **-1.28**) | 0.442 | 0.702 (`pkt 0.586`) | 0.314 | 0.490 | **0.91 A** | **0.938** | **100%** | **27.7** |
+| **`9THT s=0`** `M2_1hZ_XProt_1s_small_preOnly` (**+3-prot DSE prior** `21ER/9O0Z/36EN`, **`atR8 = 0.571` at `0.88 A`, `PJ 0.969`!** `8.3x` tighter centroid vs TargetOnly `9.13 A`!) | **0.505** (**0.541** / -0.97) | 0.515 | 0.800 (`pkt 0.734`) | **0.371** | **0.548** | **1.10 A** | **0.969** | 80% | 30.6 |
+| **`9THT s=0`** `M2_1hZ_XProt_msSat_small_preOnly` (**+3-prot DSE prior + `msSat`**, `atR8 = 0.541`, `2.26 A`) | 0.527 (0.537 / -0.78) | 0.485 | 0.612 (`pkt 0.496`) | 0.369 | 0.498 | 2.26 A | 0.865 | 80% | 31.1 |
+| **`9THT s=0`** `M2_1hZ_RawDual_1s_small_preOnly` (DSE matched TargetOnly `N=200` control; `atR8 = 0.469`, off-pocket `9.13 A`, `PB75 60%`) | 0.461 (0.530 / -1.00) | 0.542 | **0.826** (`pkt 0.711`) | 0.328 | 0.539 | 9.13 A | 0.585 | 60% | 29.0 |
 | **`9THT s=0` (`N_T=1,498`)** `M2_1hZ_XProt_msSat_small_preOnly` (DSE, +3-prot prior at full `1,498`; `atR8 = 0.515`, tight `1.23 A`, saturates to neutral vs `0.594` TargetOnly!) | 0.544 (**0.600** / -1.33) | **0.575** | 0.796 (`pkt 0.732`) | **0.396** | 0.578 | 1.23 A | **0.957** | 80% | 35.6 |
 | **`9THT s=0` (`N_T=1,498`)** `M2_1hZ_XProt_1s_small_preOnly` (DSE, +3-prot prior at full `1,498`; `atR8 = 0.533`, saturates to neutral vs `0.547` TargetOnly!) | 0.497 (0.578 / **-1.35**) | 0.498 | 0.791 (`pkt 0.733`) | 0.326 | 0.528 | 1.44 A | 0.926 | 80% | 47.0 |
 
