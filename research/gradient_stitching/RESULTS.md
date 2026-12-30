@@ -439,7 +439,19 @@ Folders (HPC): `results_m2lab_m2_21er_s0_cddd_1hz_raw2hz_r17/`, `results_m2lab_m
 
 *Key finding:* Raw-`Z` gradient stitching generalizes out-of-the-box across three distinct decoder families (`COATI`, `CDDD`, `LOL-BO`). On `CDDD` (512-D GRU, only `998` anchors), pure 1-hop `1hZ` (zero Pairformer trunk) hit **`4M = 0.856`, `PX = 0.939` (all-time unseen Protenix high), `Chai = 0.972`, `CentA = 0.35 A`, `PB75 100%`, `MMFF = 17.7`, `GNINA CNN = 0.963`**, closely matching 2-hop `raw2hZ` (`4M = 0.872`, `AP = 0.928`, `OF3 = 0.741`, `MMFF = 45.0`). On `LOL-BO` (256-D SELFIES VAE), `1hZ` (`0.626`) beat both COATI `Base_GP_Full` (`0.619`) and `raw2hZ` (`0.586`).
 
-### 19. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
+### 19. Cross-Protein Post-Diffusion Anchor Reuse (`XProt`, `N_T = 200` target anchors + 6 other proteins = `9,000` folds, zero leakage)
+Folders (HPC): `results/m2_21er_s0_xprot6p_n200_l40s/`, `results/m2_9tht_s0_xprot6p_n200_v100/` (pre-cliff-fix `XProt`; cliff-fixed `XProt` queued on L40S!)
+
+| Target & Arm (`N_T = 200` target anchors, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`21ER s=0`** `M2_1hZ_XProt_1s_small_preOnly` (**+6-protein prior**, `atR8 = 0.555`; **`+0.176` vs TargetOnly `N=200`**, matches full-`1,498` `raw2hZ 1s` `0.794` at `7.5x` fewer anchors!) | **0.849** (0.703 / -1.52) | 0.671 | 0.899 (`pkt 0.805`) | **0.736** | **0.789** | 1.98 A | **0.978** | **100%** | **26.4** |
+| **`21ER s=0`** `M2_1hZ_XProt_msSat_small_preOnly` (**+6-protein prior + `msSat`**, **`atR8 = 0.765` at `0.74 A`** vs TargetOnly `0.488` -> **`+0.277` at R8!**) | 0.831 (**0.771** / **-1.59**) | **0.783** | **0.921** (`pkt 0.805`) | 0.558 | **0.773** | **1.06 A** | 0.966 | **100%** | 28.9 |
+| **`21ER s=0`** `M2_1hZ_RawDual_1s_small_preOnly` (matched TargetOnly `N=200` control; `atR8 = 0.488`) | 0.814 (0.678 / -1.11) | 0.605 | 0.727 (`pkt 0.573`) | 0.308 | 0.613 | 2.80 A | 0.902 | **100%** | 32.8 |
+| **`9THT s=0`** `M2_1hZ_XProt_1s_small_preOnly` (**+6-protein prior**, `atR8 = 0.554`; **`+0.067` vs TargetOnly `N=200`**, beats full-`1,498` `1hZ 1s` `0.547` & GP `0.541`!) | 0.499 (0.521 / -0.89) | **0.575** | **0.809** (`pkt 0.712`) | **0.346** | **0.557** | 4.89 A | 0.681 | 80% | 32.6 |
+| **`9THT s=0`** `M2_1hZ_XProt_msSat_small_preOnly` (**+6-protein prior + `msSat`**, **`atR8 = 0.560` at `1.31 A`**, `PJ 0.915`) | 0.495 (**0.538** / -1.05) | 0.522 | 0.769 (`pkt 0.691`) | 0.331 | 0.529 | 5.57 A | 0.730 | **100%** | 31.4 |
+| **`9THT s=0`** `M2_1hZ_RawDual_1s_small_preOnly` (matched TargetOnly `N=200` control; `atR8 = 0.544`) | **0.504** (0.530 / **-1.28**) | 0.442 | 0.702 (`pkt 0.586`) | 0.314 | 0.490 | **0.91 A** | **0.938** | **100%** | **27.7** |
+
+### 20. Earlier Audited Unseen-Objective & Cross-Target Runs (Pre-SplitMRCCA Fix)
 - **`21ER` held-out `interface`-only (`998` anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.798` (`BZ 0.894 / PX 0.798 / Chai 0.903 / OF3 0.595`, `CentA 0.83 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.598` (`+0.200`). Folder: `results/results_m2_21er_intf_pre1000/`.
 - **`21ER` held-out `affinity` (`1,498` anchors, `R=8, s=0`):** Frozen `M2_2hRev_MRCCA_1s_preOnly` achieved `4M = 0.788` (`BZ 0.813 / PX 0.827 / Chai 0.826 / OF3 0.685`, `CentA 0.76 A`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.706` (`+0.082`). Folder: `results/results_m2lab_m2h2_aff1500_21er/`.
 - **`9THT` `balanced` (`0` pre-anchors, `R=8, s=0`):** `M2_2hRev_MRCCA_1s` achieved `4M = 0.450` (`BZ 0.382 / PX 0.496 / Chai 0.662 / OF3 0.258`, `PB75 100%`) vs paired `Base_GP_Full` `4M = 0.376`. Folder: `results/results_m2b1c_9tht_s0/`.
