@@ -427,6 +427,18 @@ Folders: `results/m2_4zzn_s0_1hz_raw2hz_r17/` (`n=998`, raw-`Z`, Boltz3s+PX on H
 | `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`, `n=998`) | 0.724 (0.558 / -1.41) | 0.808 | 0.680 (`pkt 0.539`) | 0.513 | 0.681 | 1.19 A | 0.920 | **100%** | 22.0 |
 | `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`, `n=998`, pre-cliff-fix) | 0.684 (0.303 / -0.75) | 0.569 | 0.548 (`pkt 0.426`) | 0.347 | 0.537 | 0.81 A | 0.917 | **100%** | 23.8 |
 
+### 16c. Hard Target `4ZZN` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `997` pre-anchors, pre-cliff-fix raw-`Z`)
+Folder: `results/m2_4zzn_s1_1hz_raw2hz_r17/` (`Boltz3s+PX` on HPC + `Chai/OF3/Pose` on `mypc`; completes **2-seed `4ZZN`**!)
+
+| Arm (`4ZZN s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, pre-fix pure 1-hop `msSat`, zero Pairformer; `atR8 = 0.680`, **beats both 2-hop arms on `s=1`!**) | 0.748 (0.768 / -1.20) | 0.831 | **0.793** (`pkt 0.608`) | 0.456 | **0.707** | **0.77 A** | 0.900 | **100%** | 25.0 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, pre-fix pure 1-hop `1s`, zero Pairformer; `atR8 = 0.685`, also beats both 2-hop arms!) | 0.728 (0.709 / -1.58) | 0.821 | 0.749 (`pkt 0.495`) | 0.515 | **0.703** | 1.35 A | 0.848 | **100%** | **18.8** |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, raw-`Z` 2-hop `1s`; `atR8 = 0.707` at `0.80 A`) | **0.769** (**0.777** / **-1.88**) | **0.889** | 0.460 (`pkt 0.296`) | **0.597** | 0.679 | 0.79 A | **0.952** | **100%** | 30.4 |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, raw-`Z` 2-hop `msBS`; `atR8 = 0.650`) | 0.685 (0.705 / -1.72) | 0.657 | 0.746 (`pkt 0.474`) | 0.372 | 0.615 | 2.85 A | 0.900 | 80% | 21.8 |
+
+*2-seed `4ZZN` (`s=0,1`, pre-cliff-fix) summary:* Split `1–1`: 2-Hop `raw2hZ 1s` won `s=0` (`0.798 vs 0.701`), while pure 1-Hop (`1hZ msSat 0.707`, `1hZ 1s 0.703`, both `100%` PB75) swept both 2-Hop arms (`0.679 / 0.615`) on `s=1`. 2-seed means: `raw2hZ 1s = 0.739`, `1hZ 1s = 0.702`, `raw2hZ msBS = 0.700`.
+
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
 Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
 
