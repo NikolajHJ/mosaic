@@ -238,13 +238,16 @@ Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.551 (0.537 / -1.57) | 0.312 | 0.373 | 0.271 | 0.377 | 2.61 A | 0.755 | **100%** | **12.5** |
 
 ### 10b. Hard Target `9O0Z` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, raw-`Z`)
-Folder (`mypc`): `results_dse_9o0z_s1_rawz/`
+Folders: `results/dse_9o0z_s1_1hzfix_all3/`, `results_dse_9o0z_s1_rawz/` (`mypc` 5-oracle audits)
 
 | Arm (`9O0Z s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP; `atR8 = 0.580`) | **0.747** (**0.617** / **-1.55**) | **0.487** | **0.819** (`pkt 0.637`) | **0.526** | **0.645** | 3.23 A | **0.820** | 60% | **12.8** |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.523`, `+0.092` vs GP `0.490`!) | 0.694 (0.579 / -1.33) | 0.457 | 0.789 (`pkt 0.648`) | 0.389 | 0.582 | 3.06 A | 0.770 | **100%** | 15.6 |
-| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `msSat`**; `atR8 = 0.503`) | 0.647 (0.436 / -1.51) | 0.481 | 0.681 (`pkt 0.533`) | 0.294 | 0.526 | **2.64 A** | 0.750 | 80% | 21.7 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.597`, **`+0.084` over pre-fix `0.582` -> BEATS 2-Hop `0.645`!!**) | 0.702 (0.469 / -0.98) | 0.576 | **0.858** (`pkt 0.723`) | **0.526** | **0.666** | 2.82 A | 0.765 | 80% | 13.3 |
+| `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `1hZ` + Pairformer `40->10` screen**; `atR8 = 0.532`, also beats 2-Hop `0.645`!) | **0.747** (0.532 / -1.26) | **0.603** | 0.740 (`pkt 0.616`) | 0.512 | **0.650** | 3.56 A | 0.739 | **100%** | 17.7 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP; `atR8 = 0.580`) | **0.747** (0.617 / **-1.55**) | 0.487 | 0.819 (`pkt 0.637`) | **0.526** | 0.645 | 3.23 A | **0.820** | 60% | **12.8** |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `msSat`**, zero Pairformer; **`atR8 = 0.613`**, **`+0.114` over pre-fix `0.526`!!**) | 0.700 (**0.662** / -1.26) | 0.577 | 0.841 (`pkt 0.686`) | 0.443 | **0.640** | 4.11 A | 0.759 | **100%** | 32.9 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, pre-cliff-fix `96.5%` null-space bug; `atR8 = 0.523`) | 0.694 (0.579 / -1.33) | 0.457 | 0.789 (`pkt 0.648`) | 0.389 | 0.582 | 3.06 A | 0.770 | **100%** | 15.6 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, pre-cliff-fix `96.5%` null-space bug; `atR8 = 0.503`) | 0.647 (0.436 / -1.51) | 0.481 | 0.681 (`pkt 0.533`) | 0.294 | 0.526 | **2.64 A** | 0.750 | 80% | 21.7 |
 
 ### 10c. Hard Target `9O0Z` 3rd Seed Confirmation (`seed = 2`, `balanced`, `R=17` vs `atR8`, `1,499` pre-anchors, raw-`Z`)
 Folder: `results/dse_9o0z_s2_rawz/` (`DSE` -> `mypc` 5-oracle audit; completes **3-seed `9O0Z`**!)
