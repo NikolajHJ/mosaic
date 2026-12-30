@@ -219,6 +219,8 @@ Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17
 | Arm (`9O0Z s=0`, `R=17`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_bpL21_RawDual_1s_small_preOnly` | **0.727** (0.651 / -1.01) | 0.497 | **0.871** | **0.496** | **0.648** | 3.40 A | 0.829 | **100%** | 33.1 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.540`, **`+0.164` over pre-fix `0.464` -> BEATS `NNMLP` `0.606`, `NNLin` `0.551`, `FixedMRCCA` `0.540`, `raw2h` `0.494`, & `GP` `0.490`!!**) | 0.641 (0.515 / -0.90) | **0.624** | 0.768 (`pkt 0.630`) | 0.480 | **0.628** | 4.78 A | 0.651 | **100%** | 25.3 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `msSat`**, zero Pairformer; `atR8 = 0.495`) | 0.581 (0.500 / -1.02) | 0.552 | 0.689 (`pkt 0.575`) | 0.329 | 0.538 | 5.98 A | 0.607 | 80% | 31.2 |
 | `M2_1hZ_NNMLP_1s_small_preOnly` (`DSE`, **1-hop 2-layer GELU MLP + AdamW**, zero Pairformer/ridge; `atR8 = 0.627`!) | 0.694 (0.517 / -1.41) | 0.410 | 0.840 (`pkt 0.679`) | 0.482 | **0.606** | 3.10 A | 0.719 | **100%** | 23.1 |
 | `M2_1hZ_NNMLP_msSat_small_preOnly` (`DSE`, **1-hop 2-layer GELU MLP + 24-step `msSat`**; `atR8 = 0.568`, confirms reproducible `9O0Z` 1-hop MLP strength!) | 0.604 (0.419 / -0.91) | **0.561** | 0.816 (`pkt 0.683`) | 0.382 | **0.591** | 2.03 A | 0.725 | **100%** | 23.9 |
 | `M2_1hZ_NNLin_1s_small_preOnly` (`DSE`, **1-hop plain `nn.Linear` + AdamW**, zero Pairformer/ridge; `atR8 = 0.495`) | 0.626 (0.441 / -0.75) | 0.453 | 0.725 (`pkt 0.610`) | 0.401 | 0.551 | 5.35 A | 0.698 | **100%** | **12.7** |
@@ -264,7 +266,7 @@ Folders: `results/dse_9o0z_s2_rawz/`, `results/dse_9o0z_s2_1hzfix_all3/` (`DSE` 
 | `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `1hZ` + Pairformer `40->10` screen**; `atR8 = 0.621`, tightest `1.18 A`, `100%` PB75, trails pure `1hZ 1s` `0.652`) | 0.632 (0.584 / **-1.22**) | 0.528 | 0.839 (`pkt 0.631`) | 0.452 | 0.613 | **1.18 A** | 0.812 | **100%** | 24.6 |
 | `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **CLIFF-FIXED `a>=1` pure 1-hop `msSat`**; `atR8 = 0.580`, `100%` PB75) | 0.561 (0.423 / -1.06) | 0.545 | 0.494 (`pkt 0.420`) | 0.483 | 0.521 | 6.50 A | 0.611 | **100%** | 19.9 |
 
-*3-seed `9O0Z` (`s=0,1,2`) summary:* Pre-fix `1hZ 1s` (`0.464, 0.582, 0.729`; mean `0.592`) vs `raw2hZ 1s` (`0.534, 0.645, 0.681`; mean `0.620`). **Cliff-fixed on `s=1,2`:** pure 1-Hop `1hZ 1s` (`0.666, 0.652`; mean **`0.659`**) beats `1hZScr 1s` (`0.650, 0.613`; mean `0.632`) 2-for-2 and matches 2-Hop `raw2hZ 1s` (`0.645, 0.681`; mean `0.663`) with zero Pairformer (`s=0` finishing on DSE).
+*3-seed `9O0Z` (`s=0,1,2`) summary:* Pre-fix `1hZ 1s` (`0.464, 0.582, 0.729`; mean `0.592`) vs `raw2hZ 1s` (`0.534, 0.645, 0.681`; mean `0.620`). **COMPLETE 3-seed cliff-fixed `9O0Z` (`s=0,1,2`):** pure 1-Hop `1hZ 1s` (`0.628, 0.666, 0.652`; mean **`0.649`**) jumps **`+0.057`** over pre-fix, **beats 3-seed 2-Hop `raw2hZ 1s` (`0.620`) by `+0.029`** with zero Pairformer, sweeps `NNMLP` 4/4 targets, and beats cliff-fixed `1hZ msSat` (`0.538, 0.640, 0.521`; mean `0.566`) 3/3 seeds! (`1hZScr 1s` on `s=1,2`: `0.650, 0.613`; `s=0` running on DSE.)
 
 ### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_21er_r17_split_raw_gp/`
@@ -396,13 +398,19 @@ Folder: `results/m2_36en_s1_all6_r17/`
 | `Base_GP_Full_atR8` (`R=8`) | 0.417 (0.329 / -0.45) | 0.305 | 0.287 | 0.268 | 0.319 | 5.47 A | 0.660 | 100% | 36.7 | -6.77 / 0.494 |
 
 ### 16. Hard Target `3ZME` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 6th Audited Protein)
-Folders: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`, `results/m2_3zme_s0_1hz_raw2hz_r17/`
+Folders: `results/m2_3zme_s0_1hzfix_all4_l40s/`, `results/m2_3zme_s0_direct_v100/`, `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`, `results/m2_3zme_s0_1hz_raw2hz_r17/`
 
 | Arm (`3ZME s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP/PCA/CCA/ms) | **0.791** (0.691 / -1.41) | **0.630** | **0.841** (`pkt 0.814`) | 0.547 | **0.702** | **0.79 A** | **0.958** | **100%** | 23.5 | **-8.82** / 0.673 |
-| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | 0.755 (**0.724** / **-1.45**) | 0.624 | 0.813 | **0.611** | 0.701 | 0.91 A | 0.942 | **100%** | **18.3** | -8.23 / 0.693 |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `100%` pkt occ!) | 0.676 (0.621 / -0.79) | 0.575 | 0.692 (`pkt 0.620`) | 0.462 | 0.601 | 0.80 A | 0.927 | **100%** | 26.0 | -8.48 / **0.876** |
+| `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, L40S, **CLIFF-FIXED 1-Hop grad + Pairformer `40->10` screen**; `atR8 = 0.681`, **NEW ALL-TIME `3ZME` RECORD!!** Beats 2-Hop `0.689`/`0.702`!) | 0.703 (0.646 / -1.12) | **0.667** | **0.876** (`pkt 0.745`) | 0.596 | **0.710** | 0.96 A | 0.926 | **100%** | 16.9 | — |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP/PCA/CCA/ms) | **0.791** (0.691 / -1.41) | 0.630 | 0.841 (`pkt 0.814`) | 0.547 | 0.702 | 0.79 A | 0.958 | **100%** | 23.5 | **-8.82** / 0.673 |
+| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | 0.755 (**0.724** / **-1.45**) | 0.624 | 0.813 | 0.611 | 0.701 | 0.91 A | 0.942 | **100%** | 18.3 | -8.23 / 0.693 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, L40S paired 4-way control; `atR8 = 0.686`) | 0.728 (0.696 / -1.26) | 0.607 | 0.807 (`pkt 0.659`) | **0.614** | 0.689 | 1.96 A | 0.880 | **100%** | 17.1 | — |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, V100, **CLIFF-FIXED `--propose-mode direct` ZERO screening!** `atR8 = 0.519`; **BEATS 2-Hop `direct` `0.596` by `+0.064` AND linear-screened `1hZ` `0.549` by `+0.111`!!**) | 0.664 (0.579 / -0.78) | 0.599 | 0.788 (`pkt 0.686`) | 0.589 | **0.660** | 2.03 A | 0.913 | 80% | **13.7** | — |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, pre-fix raw-`Z` pure 1-hop `1s`, zero Pairformer; `100%` pkt occ!) | 0.676 (0.621 / -0.79) | 0.575 | 0.692 (`pkt 0.620`) | 0.462 | 0.601 | 0.80 A | 0.927 | **100%** | 26.0 | -8.48 / **0.876** |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, V100, **`--propose-mode direct` ZERO screening!** `atR8 = 0.621` -> **loses `-0.064` to 1-Hop `direct` once Pairformer screening is removed!**) | 0.578 (0.609 / -0.74) | 0.599 | 0.651 (`pkt 0.527`) | 0.554 | 0.596 | 1.07 A | 0.950 | 80% | 20.4 | — |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, L40S, cliff-fixed pure 1-hop `1s` w/ COATI linear `40->10` screen; `atR8 = 0.467`, `PJ 1.000`, high strain `33.2` vs `direct` `13.7`!) | 0.664 (0.540 / -0.91) | 0.601 | 0.546 (`pkt 0.474`) | 0.386 | 0.549 | 1.97 A | **1.000** | **100%** | 33.2 | — |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, L40S, cliff-fixed pure 1-hop `msSat`; `atR8 = 0.468`, tightest `0.63 A`) | 0.614 (0.632 / -0.88) | 0.504 | 0.530 (`pkt 0.429`) | 0.388 | 0.509 | **0.63 A** | 0.889 | 60% | 42.0 | — |
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | 0.674 | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | 100% | 19.0 | -7.64 / 0.836 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.595 / -0.93) | 0.532 | 0.775 (`pkt 0.696`) | 0.466 | 0.621 | 1.95 A | 0.923 | 100% | 22.5 | -8.25 / 0.604 |
 | `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.618 (0.447 / -0.52) | 0.404 | 0.622 (`pkt 0.533`) | 0.379 | 0.506 | 2.76 A | 0.899 | 80% | 31.5 | -8.15 / 0.596 |
