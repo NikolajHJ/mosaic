@@ -193,12 +193,16 @@ Folders: `results/m2_9tht_s1_top2_r17/`, `results/dse_9tht_s1_msmp_vs_mssat/`
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly_atR8` (`R=8`) | 0.409 (0.390 / -0.80) | 0.446 | 0.224 | 0.117 | 0.299 | 4.08 A | 0.581 | 100% | 27.1 |
 
 ### 9b. Hard Target `9THT` 3rd-Seed Confirmation (`seed = 2`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors)
-Folder (`mypc`): `results_dse_9tht_s2_1hz_1s_ms/`
+Folders: `results_dse_9tht_s2_1hz_1s_ms/`, `results/dse_9tht_s2_raw2hz/` (completes **3-seed `9THT` 1-Hop vs 2-Hop**!)
 
 | Arm (`9THT s=2`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **3/3 seeds `msSat > 1s` on `9THT`!**; `atR8 = 0.351`) | **0.579** (**0.518** / **-1.23**) | 0.290 | 0.349 (`pkt 0.295`) | **0.274** | **0.373** | **1.57 A** | **0.652** | 80% | 26.7 |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, `atR8 = 0.268`) | 0.386 (0.418 / -1.11) | **0.393** | **0.366** (`pkt 0.255`) | 0.162 | 0.327 | 7.00 A | 0.459 | **100%** | **23.2** |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 2-hop `1s`**; `atR8 = 0.456`, `px_occ 77.3%`) | 0.478 (0.465 / **-1.60**) | **0.510** | **0.622** (`pkt 0.428`) | 0.177 | **0.447** | 5.57 A | 0.559 | **100%** | 25.0 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **3/3 seeds `msSat > 1s` on `9THT`!**; `atR8 = 0.351`) | **0.579** (0.518 / -1.23) | 0.290 | 0.349 (`pkt 0.295`) | 0.274 | 0.373 | **1.57 A** | 0.652 | 80% | 26.7 |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `DSE`, **raw-`Z` 2-hop `msBS`**; `atR8 = 0.306`) | 0.546 (**0.520** / -0.96) | 0.302 | 0.207 (`pkt 0.136`) | **0.427** | 0.371 | 5.26 A | **0.680** | **100%** | 27.2 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, `atR8 = 0.268`) | 0.386 (0.418 / -1.11) | 0.393 | 0.366 (`pkt 0.255`) | 0.162 | 0.327 | 7.00 A | 0.459 | **100%** | **23.2** |
+
+*3-seed `9THT` (`s=0,1,2`) summary:* `1hZ msSat` (`0.594, 0.455, 0.373`; mean **`0.474`**) leads `raw2hZ msBS` (`0.462, 0.479, 0.371`; mean `0.437`) and `1hZ 1s` (`0.547, 0.387, 0.327`; mean `0.420`, losing to `msSat` on 3/3 seeds); `raw2hZ 1s` averaged `0.469` on `s=0,2` (`0.491, 0.447`).
 
 ### 10. Hard Target `9O0Z` Core 5-Arm Head-to-Head + Gen 4 `Links102` (`balanced`, `R=17`, `s=0`, `1,500` pre-anchors)
 Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17/`
