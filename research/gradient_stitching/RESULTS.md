@@ -205,7 +205,9 @@ Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_bpL21_RawDual_1s_small_preOnly` | **0.727** (0.651 / -1.01) | 0.497 | **0.871** | **0.496** | **0.648** | 3.40 A | 0.829 | **100%** | 33.1 |
 | `M2_1hZ_NNMLP_1s_small_preOnly` (`DSE`, **1-hop 2-layer GELU MLP + AdamW**, zero Pairformer/ridge; `atR8 = 0.627`!) | 0.694 (0.517 / -1.41) | 0.410 | 0.840 (`pkt 0.679`) | 0.482 | **0.606** | 3.10 A | 0.719 | **100%** | 23.1 |
+| `M2_1hZ_NNMLP_msSat_small_preOnly` (`DSE`, **1-hop 2-layer GELU MLP + 24-step `msSat`**; `atR8 = 0.568`, confirms reproducible `9O0Z` 1-hop MLP strength!) | 0.604 (0.419 / -0.91) | **0.561** | 0.816 (`pkt 0.683`) | 0.382 | **0.591** | 2.03 A | 0.725 | **100%** | 23.9 |
 | `M2_1hZ_NNLin_1s_small_preOnly` (`DSE`, **1-hop plain `nn.Linear` + AdamW**, zero Pairformer/ridge; `atR8 = 0.495`) | 0.626 (0.441 / -0.75) | 0.453 | 0.725 (`pkt 0.610`) | 0.401 | 0.551 | 5.35 A | 0.698 | **100%** | **12.7** |
+| `M2_1hZ_NNLin_msSat_small_preOnly` (`DSE`, **1-hop `nn.Linear` + 24-step `msSat`**; `atR8 = 0.491`, high strain `52.1`) | 0.612 (0.487 / -1.15) | 0.501 | 0.658 (`pkt 0.560`) | 0.285 | 0.514 | 4.03 A | 0.774 | 60% | 52.1 |
 | `M2_1hZ_RawDual_1s_small_preOnly` (`DSE`, **1-hop closed-form ridge on raw `Z`**, paired vs `NNLin`/`NNMLP`; `atR8 = 0.504`) | 0.514 (0.354 / -1.14) | 0.544 | 0.436 (`pkt 0.407`) | 0.364 | 0.464 | **2.81 A** | 0.812 | **100%** | 32.5 |
 | `M2_raw2h_RawDual_msMP_small_preOnly` (`DSE`, `atR8 = 0.401`, `+0.095` over unconstrained `raw2h ms`!) | 0.654 (0.473 / -1.20) | **0.644** | 0.729 | 0.341 | 0.592 | 3.61 A | 0.718 | **100%** | 30.0 |
 | `M2_raw2hZ_RawDual_msDM_small_preOnly` (`DSE`, **raw-`Z` Clean Alg A full-rank dual-mirror**, `atR8 = 0.564`; `+0.082` vs `raw2h ms`!) | 0.642 (0.545 / -1.43) | 0.446 | 0.820 (`pkt 0.725`) | 0.408 | 0.579 | 4.03 A | 0.708 | **100%** | 34.8 |
@@ -223,6 +225,15 @@ Folders: `results/m2_9o0z_s0_core5_r17/`, `results/m2_9o0z_s0_bpl21_links102_r17
 | `Base_GP_Full` | 0.580 (0.445 / -1.17) | 0.478 | 0.592 | 0.310 | 0.490 | 1.76 A | 0.773 | **100%** | 22.4 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` | 0.611 (0.433 / -1.32) | 0.444 | 0.563 | 0.190 | 0.452 | 2.73 A | 0.741 | **100%** | 24.6 |
 | `M2_bpL21_SplitMRCCA_ms_small_preOnly` | 0.551 (0.537 / -1.57) | 0.312 | 0.373 | 0.271 | 0.377 | 2.61 A | 0.755 | **100%** | **12.5** |
+
+### 10b. Hard Target `9O0Z` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, raw-`Z`)
+Folder (`mypc`): `results_dse_9o0z_s1_rawz/`
+
+| Arm (`9O0Z s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP; `atR8 = 0.580`) | **0.747** (**0.617** / **-1.55**) | **0.487** | **0.819** (`pkt 0.637`) | **0.526** | **0.645** | 3.23 A | **0.820** | 60% | **12.8** |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.523`, `+0.092` vs GP `0.490`!) | 0.694 (0.579 / -1.33) | 0.457 | 0.789 (`pkt 0.648`) | 0.389 | 0.582 | 3.06 A | 0.770 | **100%** | 15.6 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `DSE`, **raw-`Z` pure 1-hop `msSat`**; `atR8 = 0.503`) | 0.647 (0.436 / -1.51) | 0.481 | 0.681 (`pkt 0.533`) | 0.294 | 0.526 | **2.64 A** | 0.750 | 80% | 21.7 |
 
 ### 11. `21ER` `R = 17` Direct `SplitMRCCA` vs Zero-PCA `RawDual` vs `Base_GP_Full` (`balanced`, `s=0`, `1,498` pre-anchors, `--hop2-cap 512`)
 Folder: `results/m2_21er_r17_split_raw_gp/`
