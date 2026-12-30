@@ -256,12 +256,12 @@ Folders: `results/m2_21er_nopca_1s_r17/`, `results/m2_21er_s0_bpl21_links102_10k
 
 | Arm (`21ER s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **`n=998` paired vs `NNLin`/`NNMLP`**, zero Pairformer; `atR8 = 0.761`, **ALL-TIME `21ER` 1-Hop peak!**) | **0.885** (0.853 / -1.92) | 0.888 | 0.958 (`pkt 0.883`) | **0.843** | **0.893** | 0.50 A | 0.955 | **100%** | 28.4 | — |
-| `M2_1hZ_NNMLP_1s_small_preOnly` (`R=17`, `DSE`, `n=998` paired 2-layer GELU MLP + AdamW; `atR8 = 0.681`) | 0.827 (0.696 / -1.31) | 0.847 | 0.929 (`pkt 0.820`) | 0.753 | 0.839 | 0.56 A | **1.000** | **100%** | 46.5 | — |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `DSE`, **`n=1,498` paired vs `NNLin`/`NNMLP`**, zero Pairformer; `atR8 = 0.761`, **ALL-TIME `21ER` 1-Hop peak!**) | **0.885** (0.853 / -1.92) | 0.888 | 0.958 (`pkt 0.883`) | **0.843** | **0.893** | 0.50 A | 0.955 | **100%** | 28.4 | — |
+| `M2_1hZ_NNMLP_1s_small_preOnly` (`R=17`, `DSE`, `n=1,498` paired 2-layer GELU MLP + AdamW; `atR8 = 0.681`) | 0.827 (0.696 / -1.31) | 0.847 | 0.929 (`pkt 0.820`) | 0.753 | 0.839 | 0.56 A | **1.000** | **100%** | 46.5 | — |
 | `M2_raw2hZ_NNMLP_1s_small_preOnly` (`R=17`, HPC `n=1,498` 2-hop MLP + AdamW; `atR8 = 0.760`, trails `raw2hZ RawDual` `0.794–0.806`) | 0.844 (0.656 / -1.28) | 0.800 | 0.870 (`pkt 0.756`) | 0.591 | 0.776 | 2.43 A | 0.966 | **100%** | 27.9 | -10.37 / 0.909 |
 | `M2_1hZ_NNLin_1s_small_preOnly` (`R=17`, HPC `n=1,498` plain `nn.Linear` + AdamW; `atR8 = 0.685`) | 0.864 (0.753 / -1.37) | 0.704 | 0.890 (`pkt 0.800`) | 0.447 | 0.726 | 1.84 A | **1.000** | **100%** | 20.9 | -11.41 / 0.919 |
 | `M2_1hZ_NNMLP_1s_small_preOnly` (`R=17`, HPC `n=1,498` 2-layer GELU MLP + AdamW; `atR8 = 0.737`) | 0.869 (0.745 / -1.68) | 0.823 | 0.750 (`pkt 0.704`) | 0.380 | 0.706 | 0.52 A | **1.000** | **100%** | 18.0 | -10.08 / 0.854 |
-| `M2_1hZ_NNLin_1s_small_preOnly` (`R=17`, `DSE`, `n=998` paired `nn.Linear` + AdamW; `atR8 = 0.559`) | 0.829 (0.741 / -1.41) | 0.572 | 0.540 (`pkt 0.492`) | 0.600 | 0.635 | 3.34 A | 0.789 | 40% | 46.1 | — |
+| `M2_1hZ_NNLin_1s_small_preOnly` (`R=17`, `DSE`, `n=1,498` paired `nn.Linear` + AdamW; `atR8 = 0.559`) | 0.829 (0.741 / -1.41) | 0.572 | 0.540 (`pkt 0.492`) | 0.600 | 0.635 | 3.34 A | 0.789 | 40% | 46.1 | — |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.834 (0.855 / -2.07) | **0.921** | 0.970 | 0.841 | 0.891 | 0.51 A | 0.989 | **100%** | 23.0 | -10.12 / 0.933 |
 | `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | 0.849 (**0.911** / -2.02) | 0.919 | **0.976** | 0.731 | 0.869 | **0.35 A** | **1.000** | **100%** | **12.9** | -11.50 / **0.952** |
 | `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`, legacy radial `msMP`, `atR8 = 0.618`) | **0.878** (0.800 / -1.53) | 0.743 | 0.924 | 0.701 | 0.811 | 1.41 A | **1.000** | **100%** | 31.0 | -11.80 / **0.958** |
