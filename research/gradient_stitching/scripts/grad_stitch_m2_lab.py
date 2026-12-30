@@ -1690,8 +1690,9 @@ def resolve_trunks_path(target: str, explicit: Optional[str]) -> tuple[Path, str
             (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa_1500.pt", "pocket"),
             (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa_10k.pt", "pocket"),
             (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa.pt", "pocket"),
-            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa_1500.pt", "blind"),
             (wt_dir / f"wide_trunks_{target}_blind_ml3_msa.pt", "blind"),
+            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa_rand1500.pt", "blind"),
+            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa_1500.pt", "blind"),
         ]:
             if p.exists():
                 return p, m
