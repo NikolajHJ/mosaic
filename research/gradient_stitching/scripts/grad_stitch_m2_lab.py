@@ -2666,15 +2666,22 @@ def main() -> None:
 
     engine = M2BoltzEngine(seq=seq, ppos=ppos, msa_path=msa_path, trunk_mode=trunk_mode)
 
-    # Trunk parity guard
-    parity_smi = trunks["smiles"][0]
-    engine.extract_trunks_batch([parity_smi], layers=[21, 42, 63])
-    if parity_smi in engine.trunk_cache:
-        live_z63 = engine.trunk_cache[parity_smi]["layers"][63]["z_pl"].float().reshape(-1)
-        stored_z63 = trunks["layers"][63]["z_pl"][0].float().reshape(-1)
-        parity_cos = float(F.cosine_similarity(live_z63.unsqueeze(0), stored_z63.unsqueeze(0)).item())
-        print(f"[TRUNK PARITY mode={trunk_mode}] L63 z_pl_cos={parity_cos:.5f}", flush=True)
-        assert parity_cos > 0.98, f"TRUNK SHIFT: {parity_cos:.4f}"
+    # Trunk parity guard (only when at least one arm uses Pairformer trunks)
+    need_trunks_parity = any(
+        c.get("kind") in ("gp_full", "gp_pre") or c.get("topo") not in ("1hZ", "1hMR")
+        for c in parsed_arms.values()
+    )
+    if need_trunks_parity:
+        parity_smi = trunks["smiles"][0]
+        engine.extract_trunks_batch([parity_smi], layers=[21, 42, 63])
+        if parity_smi in engine.trunk_cache:
+            live_z63 = engine.trunk_cache[parity_smi]["layers"][63]["z_pl"].float().reshape(-1)
+            stored_z63 = trunks["layers"][63]["z_pl"][0].float().reshape(-1)
+            parity_cos = float(F.cosine_similarity(live_z63.unsqueeze(0), stored_z63.unsqueeze(0)).item())
+            print(f"[TRUNK PARITY mode={trunk_mode}] L63 z_pl_cos={parity_cos:.5f}", flush=True)
+            assert parity_cos > 0.98, f"TRUNK SHIFT: {parity_cos:.4f}"
+    else:
+        print(f"[TRUNK PARITY] Skipped (pure 1-Hop arms only: {args.arms})", flush=True)
 
     t_c = time.time()
     raw_cold = [r for r in engine.fold_and_capture_batch(cold_smis, seed=17 + 100 * args.seed, obj_name=args.objective, c_aff=0.3) if r.get("ok")]
