@@ -405,15 +405,22 @@ Folder: `results/m2_3zme_s1_1hz_raw2hz_r17/` (HPC `gpuv100` + chained GNINA; com
 
 *2-seed `3ZME` (`s=0,1`) summary:* 2-Hop `raw2hZ` leads both seeds (`s=0: 0.702 vs 0.601`, `s=1: 0.467/0.440 vs 0.400/0.356`; `100%` PB75 on both seeds).
 
-### 16b. Hard Target `4ZZN` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 7th Audited Protein!)
-Folder: `results/m2_4zzn_s0_raw2h_msmn_r17/` (`Boltz3s` on HPC + `PX/Chai/OF3/Pose` on `mypc`)
+### 16b. Hard Target `4ZZN` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` vs `998` pre-anchors — 7th Audited Protein!)
+Folders: `results/m2_4zzn_s0_1hz_raw2hz_r17/` (`n=998`, raw-`Z`, Boltz3s+PX on HPC + Chai/OF3/Pose on `mypc`), `results/m2_4zzn_s0_raw2h_msmn_r17/` (`n=1,500`, legacy `Y_space`)
 
 | Arm (`4ZZN s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`) | **0.804** (**0.785** / -2.02) | **0.869** | **0.874** (`pkt 0.684`) | **0.572** | **0.780** | **0.52 A** | 0.861 | **100%** | 16.1 |
-| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.734 (**0.785** / **-2.05**) | 0.779 | 0.767 (`pkt 0.560`) | 0.445 | 0.681 | 0.61 A | **0.920** | **100%** | **14.9** |
-| `M2_raw2h_RawDual_msMN_small_preOnly_atR8` (`R=8`) | 0.726 (0.535 / -1.39) | 0.826 | 0.847 (`pkt 0.607`) | 0.491 | 0.722 | 0.78 A | 0.883 | **100%** | 18.9 |
-| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.710 (0.632 / -1.51) | 0.852 | 0.811 (`pkt 0.616`) | 0.478 | 0.713 | 0.61 A | 0.951 | **100%** | 19.7 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `n=998`, **raw-`Z` 2-hop `1s`**, `atR8 = 0.681`, **all-time `4ZZN` record!**) | **0.821** (**0.847** / **-2.39**) | 0.873 | 0.868 (`pkt 0.713`) | **0.631** | **0.798** | 0.47 A | 0.942 | **100%** | 17.0 |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `n=998`, **raw-`Z` 2-hop `msBS`**, **`atR8 = 0.769` at `0.49 A`!**) | 0.782 (0.831 / -1.87) | **0.892** | 0.871 (`pkt 0.659`) | 0.590 | 0.784 | 0.49 A | 0.927 | **100%** | 16.2 |
+| `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`, `n=1,500`, legacy `Y_space`) | 0.804 (0.785 / -2.02) | 0.869 | **0.874** (`pkt 0.684`) | 0.572 | 0.780 | 0.52 A | 0.861 | **100%** | 16.1 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `n=998`, pre-cliff-fix raw-`Z` pure 1-hop `1s`; `atR8 = 0.537`) | 0.765 (0.734 / -1.52) | 0.845 | 0.670 (`pkt 0.545`) | 0.525 | 0.701 | **0.35 A** | **0.992** | **100%** | 19.6 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, `n=1,500`, legacy `Y_space`) | 0.734 (0.785 / -2.05) | 0.779 | 0.767 (`pkt 0.560`) | 0.445 | 0.681 | 0.61 A | 0.920 | **100%** | **14.9** |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `n=998`, pre-cliff-fix pure 1-hop `msSat` — froze before R8: `atR8 = 0.541`) | 0.697 (0.462 / -1.34) | 0.637 | 0.415 (`pkt 0.293`) | 0.415 | 0.541 | 1.80 A | 0.893 | **100%** | 26.2 |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly_atR8` (`R=8`, `n=998`) | 0.773 (0.748 / -1.48) | 0.879 | 0.865 (`pkt 0.658`) | 0.558 | 0.769 | 0.49 A | 0.926 | **100%** | 17.0 |
+| `M2_raw2h_RawDual_msMN_small_preOnly_atR8` (`R=8`, `n=1,500`) | 0.726 (0.535 / -1.39) | 0.826 | 0.847 (`pkt 0.607`) | 0.491 | 0.722 | 0.78 A | 0.883 | **100%** | 18.9 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`, `n=1,500`) | 0.710 (0.632 / -1.51) | 0.852 | 0.811 (`pkt 0.616`) | 0.478 | 0.713 | 0.61 A | 0.951 | **100%** | 19.7 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`, `n=998`) | 0.724 (0.558 / -1.41) | 0.808 | 0.680 (`pkt 0.539`) | 0.513 | 0.681 | 1.19 A | 0.920 | **100%** | 22.0 |
+| `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`, `n=998`, pre-cliff-fix) | 0.684 (0.303 / -0.75) | 0.569 | 0.548 (`pkt 0.426`) | 0.347 | 0.537 | 0.81 A | 0.917 | **100%** | 23.8 |
 
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
 Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
