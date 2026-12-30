@@ -91,6 +91,7 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2h_RawDual_ms_small_preOnly` (`R=17`, zero-PCA, direct, `ms`) | **0.563** (0.593 / -1.73) | 0.600 | **0.838** | 0.406 | **0.602** | 5.02 A | 0.729 | 60% | 30.7 |
 | `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `msSat`**, zero Pairformer/PCA/whitening; `atR8 = 0.537`, GNINA `-6.17 / 0.552`) | **0.586** (0.558 / -1.28) | 0.557 | 0.806 (`pkt 0.750`) | 0.428 | **0.594** | 5.40 A | 0.727 | 60% | 31.0 |
+| `M2_1hZ_NNLin_1s_small_preOnly` (`R=17`, **plain PyTorch `nn.Linear` + AdamW baseline**, zero ridge/CCA; `atR8 = 0.514`, GNINA `-6.40 / 0.576`) | 0.496 (0.567 / -1.13) | **0.642** | 0.833 (`pkt 0.731`) | 0.279 | 0.563 | 5.66 A | 0.756 | **100%** | 36.5 |
 | `M2_1hMR_FixedMRCCA_1s_small_preOnly` (`R=17`, **1-hop COATI->G_post**, zero Pairformer trunk!) | 0.548 (0.496 / -1.08) | 0.536 | 0.803 | **0.470** | 0.589 | 5.42 A | 0.756 | **100%** | 37.2 |
 | `M2_bpML3_RawDual_ms_small_preOnly` (`R=17`, zero-PCA, PF-BP ML3, `ms`) | 0.526 (**0.643** / -1.55) | 0.590 | 0.834 | 0.384 | 0.584 | 4.82 A | 0.755 | 80% | 35.2 |
 | `M2_2hRev_SplitMRCCA_ms_small_preOnly` (`R=17`) | 0.526 (0.488 / -1.35) | **0.666** | 0.783 | 0.277 | 0.563 | 1.02 A | 0.804 | **100%** | **16.1** |
@@ -105,6 +106,8 @@ Folders: `results/m2_9tht_s0_core3_r17/`, `results/m2_9tht_s0_ext3_r17/`, `resul
 | `M2_bpL63M_FixedMRCCA_ms_small_preOnly` (`R=17`, **L63-only** `FixedMultiRidgeCCA`, zero PF-BP, `ms`) | 0.579 (0.644 / -1.36) | 0.494 | 0.727 | 0.212 | 0.503 | 2.45 A | 0.632 | **100%** | 29.1 |
 | `M2_raw2hL_Links102_ms_small_preOnly` (`R=17`, zero-PCA Gen 4 `Links102`, direct 3-layer, `ms`) | 0.532 (0.525 / -1.02) | 0.463 | 0.763 | 0.250 | 0.502 | **0.83 A** | 0.805 | **100%** | 26.4 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**, paired vs `1hZ`; `atR8 = 0.407`, GNINA `-6.69 / 0.550`) | 0.495 (0.573 / -1.07) | 0.610 | 0.516 (`pkt 0.492`) | 0.344 | 0.491 | 5.27 A | 0.727 | **100%** | 23.0 |
+| `M2_1hZ_NNMLP_1s_small_preOnly` (`R=17`, **2-layer LayerNorm+GELU+Dropout MLP + AdamW baseline**; `atR8 = 0.495`, GNINA `-6.49 / 0.557`) | 0.456 (0.542 / -0.81) | 0.501 | 0.744 (`pkt 0.658`) | 0.277 | 0.495 | 4.99 A | 0.727 | 60% | 40.6 |
+| `M2_raw2hZ_NNLin_1s_small_preOnly` (`R=17`, **factorized rank-256 `nn.Linear` on 36k-D ML3 trunk**; `atR8 = 0.423`, GNINA `-5.84 / 0.635`) | 0.518 (0.502 / -1.53) | 0.421 | 0.484 (`pkt 0.391`) | 0.208 | 0.408 | 5.35 A | 0.646 | 80% | 31.0 |
 | `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, `DSE`, **raw-`Z` intrinsic Alg B `msBS`**; `atR8 = 0.507`, `CentA 1.68 A`) | 0.408 (0.485 / -1.16) | 0.510 | 0.648 (`pkt 0.502`) | 0.283 | 0.462 | 1.97 A | 0.899 | 80% | 32.1 |
 | `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `DSE`, 1-hop grad + 2-hop trunk screen; `atR8 = 0.409`) | 0.503 (0.392 / -0.96) | 0.293 | 0.456 (`pkt 0.402`) | 0.154 | 0.351 | 6.37 A | 0.534 | 80% | 31.7 |
 | `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`, legacy radial `msMP` — confirmed `-0.143` signal loss vs `ms` `0.602`, GNINA `-5.49 / 0.808`) | 0.489 (0.483 / -1.13) | 0.432 | 0.679 | 0.235 | 0.459 | 7.64 A | 0.543 | **100%** | 31.4 |
@@ -160,6 +163,9 @@ Folders: `results/m2_9tht_s1_top2_r17/`, `results/dse_9tht_s1_msmp_vs_mssat/`
 | Arm (`9THT s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `M2_raw2h_RawDual_msSat_small_preOnly` (`R=17`, Euclidean `ms` + sat-gate, `atR8 = 0.315`) | **0.506** (0.479 / **-1.55**) | **0.487** | **0.543** | **0.244** | **0.445** | 5.80 A | 0.605 | 80% | 32.5 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **`--propose-mode direct` ZERO 40->10 screening!**, `atR8 = 0.342`) | **0.545** (0.422 / -1.19) | 0.448 | **0.676** (`pkt 0.489`) | 0.151 | **0.455** | 5.76 A | 0.342 | **100%** | 22.2 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **`--propose-mode direct` ZERO 40->10 screening!**, `atR8 = 0.377`) | 0.417 (0.440 / -1.00) | 0.469 | 0.542 (`pkt 0.364`) | 0.121 | 0.387 | **1.91 A** | 0.462 | **100%** | **16.4** |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **`--propose-mode direct` ZERO 40->10 screening!**, `atR8 = 0.358`) | 0.403 (0.496 / -1.10) | 0.402 | 0.491 (`pkt 0.308`) | 0.098 | 0.348 | 13.03 A | 0.286 | **100%** | 23.7 |
 | `M2_raw2h_RawDual_msMP_small_preOnly` (`R=17`, Mahal-proj `3.0 sigma` + sat-gate, `atR8 = 0.380`) | 0.444 (**0.561** / -1.46) | **0.487** | 0.535 | 0.233 | 0.425 | 5.02 A | 0.583 | **100%** | **19.2** |
 | `M2_bpML3_SplitMRCCA_1s_small_preOnly` (`R=17`, `--hop2-cap 512`) | 0.376 (0.425 / -0.89) | 0.460 | 0.380 | 0.109 | 0.332 | 4.55 A | 0.503 | **100%** | 27.1 |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`, `--hop2-cap 512`) | 0.488 (0.436 / -1.12) | 0.341 | 0.294 | 0.090 | 0.303 | **4.42 A** | **0.720** | **100%** | 27.2 |
@@ -270,6 +276,16 @@ Folders: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`, `results/m2_3zme_s0_1h
 | `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | 0.674 | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | 100% | 19.0 | -7.64 / 0.836 |
 | `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.595 / -0.93) | 0.532 | 0.775 (`pkt 0.696`) | 0.466 | 0.621 | 1.95 A | 0.923 | 100% | 22.5 | -8.25 / 0.604 |
 | `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.618 (0.447 / -0.52) | 0.404 | 0.622 (`pkt 0.533`) | 0.379 | 0.506 | 2.76 A | 0.899 | 80% | 31.5 | -8.15 / 0.596 |
+
+### 16b. Hard Target `4ZZN` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 7th Audited Protein!)
+Folder: `results/m2_4zzn_s0_raw2h_msmn_r17/` (`Boltz3s` on HPC + `PX/Chai/OF3/Pose` on `mypc`)
+
+| Arm (`4ZZN s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2h_RawDual_msMN_small_preOnly` (`R=17`) | **0.804** (**0.785** / -2.02) | **0.869** | **0.874** (`pkt 0.684`) | **0.572** | **0.780** | **0.52 A** | 0.861 | **100%** | 16.1 |
+| `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.734 (**0.785** / **-2.05**) | 0.779 | 0.767 (`pkt 0.560`) | 0.445 | 0.681 | 0.61 A | **0.920** | **100%** | **14.9** |
+| `M2_raw2h_RawDual_msMN_small_preOnly_atR8` (`R=8`) | 0.726 (0.535 / -1.39) | 0.826 | 0.847 (`pkt 0.607`) | 0.491 | 0.722 | 0.78 A | 0.883 | **100%** | 18.9 |
+| `M2_raw2h_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.710 (0.632 / -1.51) | 0.852 | 0.811 (`pkt 0.616`) | 0.478 | 0.713 | 0.61 A | 0.951 | **100%** | 19.7 |
 
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
 Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
