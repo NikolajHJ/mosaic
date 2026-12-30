@@ -260,12 +260,16 @@ Folder: `results/m2_36en_s1_all6_r17/`
 | `Base_GP_Full_atR8` (`R=8`) | 0.417 (0.329 / -0.45) | 0.305 | 0.287 | 0.268 | 0.319 | 5.47 A | 0.660 | 100% | 36.7 | -6.77 / 0.494 |
 
 ### 16. Hard Target `3ZME` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors — 6th Audited Protein)
-Folder: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`
+Folders: `results/m2_3zme_s0_bpml3m_fixmrcca_mssat_r17/`, `results/m2_3zme_s0_1hz_raw2hz_r17/`
 
 | Arm (`3ZME s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | **0.755** (**0.724** / **-1.45**) | 0.624 | **0.813** | **0.611** | **0.701** | **0.91 A** | **0.942** | **100%** | **18.3** | **-8.23** / 0.693 |
-| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | **0.674** | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | **100%** | 19.0 | -7.64 / **0.836** |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` direct 2-hop `1s`**, zero PF-BP/PCA/CCA/ms) | **0.791** (0.691 / -1.41) | **0.630** | **0.841** (`pkt 0.814`) | 0.547 | **0.702** | **0.79 A** | **0.958** | **100%** | 23.5 | **-8.82** / 0.673 |
+| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly` (`R=17`) | 0.755 (**0.724** / **-1.45**) | 0.624 | 0.813 | **0.611** | 0.701 | 0.91 A | 0.942 | **100%** | **18.3** | -8.23 / 0.693 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; `100%` pkt occ!) | 0.676 (0.621 / -0.79) | 0.575 | 0.692 (`pkt 0.620`) | 0.462 | 0.601 | 0.80 A | 0.927 | **100%** | 26.0 | -8.48 / **0.876** |
+| `M2_bpML3M_FixedMRCCA_msSat_small_preOnly_atR8` (`R=8`) | 0.732 (0.679 / -1.05) | 0.674 | 0.757 | 0.560 | 0.681 | 0.91 A | 0.932 | 100% | 19.0 | -7.64 / 0.836 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.713 (0.595 / -0.93) | 0.532 | 0.775 (`pkt 0.696`) | 0.466 | 0.621 | 1.95 A | 0.923 | 100% | 22.5 | -8.25 / 0.604 |
+| `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.618 (0.447 / -0.52) | 0.404 | 0.622 (`pkt 0.533`) | 0.379 | 0.506 | 2.76 A | 0.899 | 80% | 31.5 | -8.15 / 0.596 |
 
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
 Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
