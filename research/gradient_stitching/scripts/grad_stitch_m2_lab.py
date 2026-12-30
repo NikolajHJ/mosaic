@@ -521,6 +521,7 @@ def fit_unified_hop2(
     full_rank_g: bool = False,
     x_view_dims: Optional[list[int]] = None,
     x_unpaired_tables: Optional[list[torch.Tensor]] = None,
+    xprot_prior: Optional[dict[str, Any]] = None,
 ) -> UnifiedHop2Map:
     """Fit Hop 2 bridge (`RawDual`, `Links102`, `FixedMRCCA`, `SplitMRCCA`, `MRCCA`, `Ridge`, `LOO`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
     t0 = time.time()
@@ -657,6 +658,111 @@ def fit_unified_hop2(
             "hop2": "NNMLP", "n_fit": n, "fit_s": round(time.time() - t0, 2),
             "oof_r2": oof_r2, **nn_diag,
         }, nn_net=net, nn_norm=(mx, sx, my, sy))
+
+    if hop2_kind in ("XProt", "XProtShared"):
+        # Cross-protein post-diffusion anchor reuse:
+        #   - Shared fixed-dim readout blocks (s_conf_lig, g1_pre, g2_pre): residual-prior LOO ridge W = gamma* W_prior + dW
+        #   - Pocket-specific blocks (z_conf_pl, z_conf_lp): Empirical-Bayes COATI-subspace anisotropic LOO ridge (XProt)
+        #     or pure target-only dual ridge (XProtShared).
+        assert xprot_prior is not None, f"{hop2_kind} requires --xprot-anchor-dirs"
+        Xd = X_in.double().cpu()
+        mx = Xd.mean(0, keepdim=True)
+        Xc = Xd - mx
+        U_x, S_x, Vh_x = torch.linalg.svd(Xc, full_matrices=False)
+        s2_x = S_x * S_x
+        tr_x = max(float(s2_x.sum().item()) / max(n, 1), 1e-12)
+        lam_grid = (1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
+        U32, s2_32 = U_x.float(), s2_x.float()
+        filts_x = [s2_32 / (s2_32 + float(m) * tr_x) for m in lam_grid]
+        inv_x = [1.0 / (1.0 - ((U32 * U32) @ flt + 1.0 / max(n, 1))).clamp_min(1e-3) for flt in filts_x]
+
+        # Precompute anisotropic SVD transforms once for z_conf_pl/lp when hop2_kind == "XProt"
+        aniso_caches = []
+        if hop2_kind == "XProt":
+            ev_s = xprot_prior["sigma_eigvals"].double()
+            U_s = xprot_prior["sigma_eigvecs"].double()
+            for a_eb in (0.0, 0.25, 0.5, 0.8):
+                sc_h = ((1.0 - a_eb) + a_eb * ev_s).clamp_min(1e-6).sqrt()
+                P_h = (U_s * sc_h[None, :]) @ U_s.T
+                Xpc = (Xd @ P_h)
+                Xpc = Xpc - Xpc.mean(0, keepdim=True)
+                Ua, Sa, Vha = torch.linalg.svd(Xpc, full_matrices=False)
+                s2a = Sa * Sa
+                tra = max(float(s2a.sum().item()) / max(n, 1), 1e-12)
+                Ua32, s2a32 = Ua.float(), s2a.float()
+                flts = [s2a32 / (s2a32 + float(m) * tra) for m in lam_grid]
+                invs = [1.0 / (1.0 - ((Ua32 * Ua32) @ flt + 1.0 / max(n, 1))).clamp_min(1e-3) for flt in flts]
+                aniso_caches.append((float(a_eb), P_h, Ua, Sa, Vha, s2a, tra, Ua32, flts, invs))
+
+        Ws, bs, oofs, r2s, gammas_sel, alphas_sel = [], [], [], [], [], []
+        for bi, v in enumerate(G_views):
+            Yd = v.double().cpu()
+            my_raw = Yd.mean(0, keepdim=True)
+            y_var = max(float((Yd - my_raw).pow(2).mean().item()), 1e-12)
+            if bi in (2, 3, 4):
+                Wp = xprot_prior["Wp"][bi].double()
+                Xp = Xd @ Wp
+                best = None
+                for g_p in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    Y_res = Yd - float(g_p) * Xp
+                    ym = Y_res.mean(0, keepdim=True)
+                    Yc = Y_res - ym
+                    UtY = U_x.T @ Yc
+                    Yc32, UtY32 = Yc.float(), UtY.float()
+                    for m_lam, flt, inv_d in zip(lam_grid, filts_x, inv_x):
+                        Yh = U32 @ (flt[:, None] * UtY32)
+                        loo_e = (Yc32 - Yh) * inv_d[:, None]
+                        mse = float(loo_e.pow(2).mean().item())
+                        if best is None or mse < best[0]:
+                            best = (mse, float(g_p), float(m_lam) * tr_x, UtY, ym, (Yd - loo_e.double()).float())
+                best_mse, best_g, best_lam, best_UtY, best_ym, best_oof = best
+                dW = (Vh_x.T * (S_x / (s2_x + best_lam))[None, :]) @ best_UtY
+                W_i = (best_g * Wp + dW).float()
+                b_i = (best_ym - mx @ dW).reshape(-1).float()
+                gammas_sel.append(best_g)
+            elif hop2_kind == "XProt":
+                Yc = Yd - my_raw
+                Yc32 = Yc.float()
+                best = None
+                for a_eb, P_h, Ua, Sa, Vha, s2a, tra, Ua32, flts, invs in aniso_caches:
+                    UtY = Ua.T @ Yc
+                    UtY32 = UtY.float()
+                    for m_lam, flt, inv_d in zip(lam_grid, flts, invs):
+                        Yh = Ua32 @ (flt[:, None] * UtY32)
+                        loo_e = (Yc32 - Yh) * inv_d[:, None]
+                        mse = float(loo_e.pow(2).mean().item())
+                        if best is None or mse < best[0]:
+                            best = (mse, a_eb, P_h, Sa, Vha, s2a, float(m_lam) * tra, UtY, (Yd - loo_e.double()).float())
+                best_mse, best_a, P_h, Sa, Vha, s2a, best_lam, best_UtY, best_oof = best
+                W_p_an = (Vha.T * (Sa / (s2a + best_lam))[None, :]) @ best_UtY
+                W_i = (P_h @ W_p_an).float()
+                b_i = (my_raw - mx @ W_i.double()).reshape(-1).float()
+                alphas_sel.append(best_a)
+            else:
+                Yc = Yd - my_raw
+                UtY = U_x.T @ Yc
+                Yc32, UtY32 = Yc.float(), UtY.float()
+                best = None
+                for m_lam, flt, inv_d in zip(lam_grid, filts_x, inv_x):
+                    Yh = U32 @ (flt[:, None] * UtY32)
+                    loo_e = (Yc32 - Yh) * inv_d[:, None]
+                    mse = float(loo_e.pow(2).mean().item())
+                    if best is None or mse < best[0]:
+                        best = (mse, float(m_lam) * tr_x, UtY, (Yd - loo_e.double()).float())
+                best_mse, best_lam, best_UtY, best_oof = best
+                W_i = ((Vh_x.T * (S_x / (s2_x + best_lam))[None, :]) @ best_UtY).float()
+                b_i = (my_raw - mx @ W_i.double()).reshape(-1).float()
+            Ws.append(W_i)
+            bs.append(b_i)
+            oofs.append(best_oof)
+            r2s.append(round(1.0 - best_mse / y_var, 4))
+        W_x2g = torch.cat(Ws, dim=1)
+        b_x2g = torch.cat(bs, dim=0)
+        Y_oof_cat = torch.cat(oofs, dim=1)
+        return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
+            "hop2": hop2_kind, "n_fit": n, "fit_s": round(time.time() - t0, 2),
+            "block_r2": r2s, "xprot_gammas": gammas_sel, "xprot_alphas": alphas_sel,
+        })
 
     if hop2_kind == "RawDual":
         # ZERO PCA, ZERO whitening, ZERO truncation: exact closed-form LOO dual ridge directly on raw X_in -> raw G_views!
@@ -1897,7 +2003,7 @@ def parse_arm_spec(name: str) -> dict[str, Any]:
     topo, hop2, ascent, lr = parts[1], parts[2], parts[3], parts[4]
     pre_only = ("preOnly" in parts[5:])
     assert topo in ("2hRev", "2hMR", "1hMR", "1hZ", "1hZScr", "hybMR", "raw2h", "raw2hZ", "raw2hL", "raw2hM", "bpL63", "bpL63M", "bpL21", "bpL21L", "bpL21M", "bpML3", "bpML3L", "bpML3M"), f"Bad topo: {topo}"
-    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual", "NNLin", "NNMLP"), f"Bad hop2: {hop2}"
+    assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual", "NNLin", "NNMLP", "XProt", "XProtShared"), f"Bad hop2: {hop2}"
     if topo == "bpL63M":
         assert hop2 == "FixedMRCCA", f"bpL63M requires hop2=FixedMRCCA (got {hop2})"
     assert ascent in ("1s", "ms", "msSat", "msMN", "msMP", "msZS", "msBS", "msDM"), f"Bad ascent: {ascent}"
@@ -1923,6 +2029,7 @@ def main() -> None:
     ap.add_argument("--generator", default="coati", choices=["coati", "cddd", "lolbo"], help="Molecular latent encoder/decoder")
     ap.add_argument("--anchor-filter", default="none", choices=["none", "in_pocket", "in_pocket_soft20", "top50_ipsae"], help="Generalizable pre-anchor filter")
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
+    ap.add_argument("--xprot-anchor-dirs", default="", help="Comma-separated post-diffusion anchor dirs from OTHER proteins for XProt / XProtShared transfer")
     ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = 40 noisy decodes + 40->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", required=True)
@@ -2337,6 +2444,62 @@ def main() -> None:
             break
     cold_smis_set = set(cold_smis)
 
+    # Optional Cross-Protein Post-Diffusion Prior (strictly excludes cold_smis_set for zero leakage!)
+    xprot_prior: Optional[dict[str, Any]] = None
+    if args.xprot_anchor_dirs.strip() and any(c.get("hop2") in ("XProt", "XProtShared") for c in parsed_arms.values()):
+        t_xp = time.time()
+        src_dirs = [s.strip() for s in args.xprot_anchor_dirs.split(",") if s.strip()]
+        assert load_ready_anchors is not None
+        # Pool de-meaned source-protein anchors per bank_idx (identical to stacked ridge when SMILES overlap, handles disjoint too!)
+        X_rows, Y_rows = [], {0: [], 1: [], 2: [], 3: [], 4: []}
+        n_src_tot = 0
+        for sd in src_dirs:
+            sb = load_ready_anchors(sd, ok_only=True, include_x_pred=False, max_anchors=1500)
+            keep_s = [
+                i for i, (bi, smi_s) in enumerate(zip(sb["bank_idx"].tolist(), sb["smiles"]))
+                if (smi_s not in cold_smis_set) and (ok_bank_mask is None or bool(ok_bank_mask[int(bi)]))
+            ]
+            if not keep_s:
+                continue
+            bidx_s = [int(sb["bank_idx"][i].item()) for i in keep_s]
+            X_rows.append(Z_50k[bidx_s].float())
+            zpl_m = sb["z_conf_pl"][keep_s].float().mean(dim=1)
+            zlp_m = sb["z_conf_lp"][keep_s].float().mean(dim=1)
+            slig_s = sb["s_conf_lig"][keep_s].float()
+            g1_s = sb["g1_pre"][keep_s].float()
+            g2_s = sb["g2_pre"][keep_s].float()
+            for bi_k, tens in ((0, zpl_m), (1, zlp_m), (2, slig_s), (3, g1_s), (4, g2_s)):
+                Y_rows[bi_k].append(tens - tens.mean(0, keepdim=True))
+            n_src_tot += len(keep_s)
+        X_xp = torch.cat(X_rows, dim=0).double()
+        Xc_xp = X_xp - X_xp.mean(0, keepdim=True)
+        U_xp, S_xp, Vh_xp = torch.linalg.svd(Xc_xp, full_matrices=False)
+        s2_xp = S_xp * S_xp
+        n_xp = int(X_xp.shape[0])
+        tr_xp = max(float(s2_xp.sum().item()) / max(n_xp, 1), 1e-12)
+        U_xp32, s2_xp32 = U_xp.float(), s2_xp.float()
+        Wp_xp = {}
+        for bi_k in range(5):
+            Y_xp = torch.cat(Y_rows[bi_k], dim=0).double()
+            Yc_xp = Y_xp - Y_xp.mean(0, keepdim=True)
+            UtY = U_xp.T @ Yc_xp
+            Yc32, UtY32 = Yc_xp.float(), UtY.float()
+            best_lam, best_err = tr_xp, float("inf")
+            for m_l in (1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0):
+                lam = float(m_l) * tr_xp
+                flt = s2_xp32 / (s2_xp32 + lam)
+                h = (U_xp32 * U_xp32) @ flt + 1.0 / max(n_xp, 1)
+                err = float(((Yc32 - U_xp32 @ (flt[:, None] * UtY32)) / (1.0 - h).clamp_min(1e-3)[:, None]).pow(2).mean().item())
+                if err < best_err:
+                    best_err, best_lam = err, lam
+            Wp_xp[bi_k] = ((Vh_xp.T * (S_xp / (s2_xp + best_lam))[None, :]) @ UtY).float()
+        W_stk = torch.cat([Wp_xp[k] / Wp_xp[k].norm().clamp_min(1e-6) for k in range(5)], dim=1).double()
+        ev_s, U_s = torch.linalg.eigh(W_stk @ W_stk.T)
+        ev_s = ev_s.clamp_min(0.0)
+        ev_s = ev_s / ev_s.mean().clamp_min(1e-12)
+        xprot_prior = {"Wp": Wp_xp, "sigma_eigvals": ev_s.float(), "sigma_eigvecs": U_s.float(), "n_src": n_src_tot, "n_prots": len(src_dirs)}
+        print(f"[XPROT PRIOR {time.time()-t_xp:.2f}s] Built from {len(src_dirs)} other proteins ({n_src_tot} folds, cold_smis excluded!)", flush=True)
+
     # Precompute aligned tensors for loaded pre-anchors (excluding any cold seeds, asserting exact SMILES parity!)
     pre_A256, pre_Afull, pre_AL63, pre_UL63_raw, pre_B, pre_Uraw, pre_ArawM, pre_Gviews, pre_scores = None, None, None, None, None, None, None, None, None
     pre_U_ml3, pre_Z_raw = None, None
@@ -2574,7 +2737,7 @@ def main() -> None:
         h2_map = fit_unified_hop2(
             X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint,
             seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
-            x_view_dims=x_vdims, x_unpaired_tables=x_unp,
+            x_view_dims=x_vdims, x_unpaired_tables=x_unp, xprot_prior=xprot_prior,
         )
         X_fit_centered = X_fit.float() - X_fit.float().mean(0, keepdim=True)
         x_std_rms = max(float(X_fit_centered.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
