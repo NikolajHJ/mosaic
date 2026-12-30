@@ -342,6 +342,16 @@ Folders: `results/m2_2p15_s0_gp_r17/`, `results/m2_2p15_s0_raw1s_r17/`, `results
 | `Base_GP_Full_atR8` (`R=8`) | 0.641 (0.558 / -0.89) | 0.559 | 0.509 | 0.290 | 0.500 | 0.45 A | 0.790 | 80% | 27.2 | -10.48 / 0.855 |
 | `M2_bpL21_RawDual_ms_small_preOnly_atR8` (`R=8`) | 0.610 (0.580 / -1.10) | 0.420 | 0.497 | 0.308 | 0.459 | 1.35 A | 0.757 | 100% | 25.1 | -10.76 / 0.819 |
 
+### 14b. Hard Target `2P15` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `997` pre-anchors, pre-cliff-fix raw-`Z`)
+Folder: `results/m2_2p15_s1_1hz_raw2hz_r17/` (HPC `gpuv100` + chained GNINA; valid `n_pre = 997` paired run!)
+
+| Arm (`2P15 s=1`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **raw-`Z` 2-hop `msBS`**; `atR8 = 0.761`, **ALL-TIME `2P15` RECORD `+0.049`!**) | **0.856** (0.698 / -1.45) | **0.764** | 0.843 (`pkt 0.788`) | **0.716** | **0.795** | **0.27 A** | **0.876** | **100%** | 20.7 | -10.64 / 0.906 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` 2-hop `1s`**; `atR8 = 0.694`) | 0.730 (**0.816** / -1.34) | 0.753 | **0.878** (`pkt 0.710`) | 0.511 | 0.718 | 0.85 A | 0.772 | **100%** | **15.5** | -9.54 / **0.970** |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **pure 1-hop `msSat`**, pre-fix; `atR8 = 0.510`, **`+0.185` vs `1hZ 1s`**, ties `raw2hZ 1s`!) | 0.770 (0.667 / **-1.52**) | **0.765** | 0.835 (`pkt 0.707`) | 0.490 | 0.715 | 0.36 A | 0.832 | **100%** | 28.1 | -10.70 / 0.950 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **pure 1-hop `1s`**, pre-fix `94.4%` cliff bug!; `atR8 = 0.572`) | 0.647 (0.552 / -1.16) | 0.574 | 0.682 (`pkt 0.578`) | 0.217 | 0.530 | 0.87 A | 0.820 | **100%** | 21.9 | **-10.85** / 0.912 |
+
 ### 15. Hard Target `36EN` Multi-Seed Confirmation (`seed = 1`, `balanced`, `R=17` vs `atR8`, `1,500` pre-anchors, pre-`Links102`)
 Folder: `results/m2_36en_s1_all6_r17/`
 
