@@ -523,6 +523,7 @@ def fit_unified_hop2(
     x_unpaired_tables: Optional[list[torch.Tensor]] = None,
     xprot_prior: Optional[dict[str, Any]] = None,
     sample_weights: Optional[torch.Tensor] = None,
+    legacy_rawdual_scale: bool = False,
 ) -> UnifiedHop2Map:
     """Fit Hop 2 bridge (`RawDual`, `Links102`, `FixedMRCCA`, `SplitMRCCA`, `MRCCA`, `Ridge`, `LOO`) and materialize exact `(W_x2g, b_x2g)` + honest OOF."""
     t0 = time.time()
@@ -672,7 +673,9 @@ def fit_unified_hop2(
         U_x, S_x, Vh_x = torch.linalg.svd(Xc, full_matrices=False)
         s2_x = S_x * S_x
         tr_x = max(float(s2_x.sum().item()) / max(n, 1), 1e-12)
-        lam_grid = (1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
+        ev_max_x = float(s2_x.max().item()) if s2_x.numel() > 0 else tr_x
+        lam_floor_x = 0.0 if (legacy_rawdual_scale or dx > 1024) else max(1.0 * tr_x, 0.01 * ev_max_x)
+        lam_grid = tuple(m for m in (1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0) if float(m) * tr_x >= lam_floor_x * 0.999) or (1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
         U32, s2_32 = U_x.float(), s2_x.float()
         filts_x = [s2_32 / (s2_32 + float(m) * tr_x) for m in lam_grid]
         inv_x = [1.0 / (1.0 - ((U32 * U32) @ flt + 1.0 / max(n, 1))).clamp_min(1e-3) for flt in filts_x]
@@ -690,10 +693,13 @@ def fit_unified_hop2(
                 Ua, Sa, Vha = torch.linalg.svd(Xpc, full_matrices=False)
                 s2a = Sa * Sa
                 tra = max(float(s2a.sum().item()) / max(n, 1), 1e-12)
+                ev_max_a = float(s2a.max().item()) if s2a.numel() > 0 else tra
+                lam_floor_a = 0.0 if (legacy_rawdual_scale or dx > 1024) else max(1.0 * tra, 0.01 * ev_max_a)
+                lam_grid_a = tuple(m for m in (1e-3, 3e-3, 1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0) if float(m) * tra >= lam_floor_a * 0.999) or (1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
                 Ua32, s2a32 = Ua.float(), s2a.float()
-                flts = [s2a32 / (s2a32 + float(m) * tra) for m in lam_grid]
+                flts = [s2a32 / (s2a32 + float(m) * tra) for m in lam_grid_a]
                 invs = [1.0 / (1.0 - ((Ua32 * Ua32) @ flt + 1.0 / max(n, 1))).clamp_min(1e-3) for flt in flts]
-                aniso_caches.append((float(a_eb), P_h, Ua, Sa, Vha, s2a, tra, Ua32, flts, invs))
+                aniso_caches.append((float(a_eb), P_h, Ua, Sa, Vha, s2a, tra, lam_grid_a, Ua32, flts, invs))
 
         Ws, bs, oofs, r2s, gammas_sel, alphas_sel = [], [], [], [], [], []
         for bi, v in enumerate(G_views):
@@ -725,10 +731,10 @@ def fit_unified_hop2(
                 Yc = Yd - my_raw
                 Yc32 = Yc.float()
                 best = None
-                for a_eb, P_h, Ua, Sa, Vha, s2a, tra, Ua32, flts, invs in aniso_caches:
+                for a_eb, P_h, Ua, Sa, Vha, s2a, tra, lam_grid_a, Ua32, flts, invs in aniso_caches:
                     UtY = Ua.T @ Yc
                     UtY32 = UtY.float()
-                    for m_lam, flt, inv_d in zip(lam_grid, flts, invs):
+                    for m_lam, flt, inv_d in zip(lam_grid_a, flts, invs):
                         Yh = Ua32 @ (flt[:, None] * UtY32)
                         loo_e = (Yc32 - Yh) * inv_d[:, None]
                         mse = float(loo_e.pow(2).mean().item())
@@ -760,9 +766,19 @@ def fit_unified_hop2(
         W_x2g = torch.cat(Ws, dim=1)
         b_x2g = torch.cat(bs, dim=0)
         Y_oof_cat = torch.cat(oofs, dim=1)
+        # Pre-flight bridge health check (COATI cliff null-space energy check)
+        cliff_pcts = []
+        n_act = int((s2_x > 1e-3 * max(ev_max_x, 1e-12)).sum().item())
+        if dx <= 1024 and n_act < dx:
+            V_act = Vh_x[:n_act].float()
+            for W_i in Ws:
+                w_tot = float(W_i.pow(2).sum().item()) + 1e-12
+                w_in = float((V_act @ W_i).pow(2).sum().item())
+                cliff_pcts.append(round(100.0 * max(0.0, 1.0 - w_in / w_tot), 1))
+            print(f"[BRIDGE HEALTH {hop2_kind}] n={n} dx={dx} active={n_act}/{dx} r2={r2s} cliff_W_pct={cliff_pcts} gammas={gammas_sel} alphas={alphas_sel}", flush=True)
         return UnifiedHop2Map(W_x2g, b_x2g, Y_oof_cat, block_dims, P, {
             "hop2": hop2_kind, "n_fit": n, "fit_s": round(time.time() - t0, 2),
-            "block_r2": r2s, "xprot_gammas": gammas_sel, "xprot_alphas": alphas_sel,
+            "block_r2": r2s, "xprot_gammas": gammas_sel, "xprot_alphas": alphas_sel, "cliff_W_pct": cliff_pcts,
         })
 
     if hop2_kind == "RawDual":
@@ -789,7 +805,12 @@ def fit_unified_hop2(
         evals, evecs = torch.linalg.eigh(0.5 * (K + K.T))
         evals = evals.clamp_min(0.0)
         tr_m = max(float(evals.mean().item()), 1e-12)
-        Ws, bs, oofs, r2s = [], [], [], []
+        ev_max = float(evals.max().item()) if evals.numel() > 0 else tr_m
+        # Spectral Tikhonov floor for low-D molecular latents (dx <= 1024): prevents forward LOO from picking a=0.01
+        # on covariance cliffs (e.g. COATI's 194 near-zero tail dims), which explodes adjoint pullbacks W^T g by 1/sigma_k!
+        lam_floor = 0.0 if (legacy_rawdual_scale or dx > 1024) else max(1.0 * tr_m, 0.01 * ev_max)
+        a_grid = tuple(a for a in (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0) if float(a) * tr_m >= lam_floor * 0.999) or (1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
+        Ws, bs, oofs, r2s, a_sels = [], [], [], [], []
         for v in G_views:
             Yd = v.double().cpu()
             if w is not None:
@@ -804,7 +825,7 @@ def fit_unified_hop2(
                 y_var = max(float(Yc.pow(2).mean().item()), 1e-12)
             UtY = evecs.T @ Yw
             best = None
-            for a in (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0):
+            for a in a_grid:
                 lam = float(a) * tr_m
                 f = evals / (evals + lam)
                 Yw_hat = evecs @ (f[:, None] * UtY)
@@ -813,8 +834,8 @@ def fit_unified_hop2(
                 mse = float(loo_err_w.pow(2).mean().item())
                 if best is None or mse < best[0]:
                     loo_err_raw = (loo_err_w / sw[:, None]) if w is not None else loo_err_w
-                    best = (mse, lam, Yc - loo_err_raw)
-            best_mse, best_lam, best_oof = best
+                    best = (mse, lam, float(a), Yc - loo_err_raw)
+            best_mse, best_lam, best_a, best_oof = best
             alpha_dual = evecs @ ((1.0 / (evals + best_lam))[:, None] * UtY)
             W_i = (Xw.T @ alpha_dual).float()
             b_i = (my - mx @ W_i.double()).reshape(-1).float()
@@ -822,11 +843,27 @@ def fit_unified_hop2(
             bs.append(b_i)
             oofs.append((my + best_oof).float())
             r2s.append(round(1.0 - best_mse / y_var, 4))
+            a_sels.append(best_a)
         W_x2g = torch.cat(Ws, dim=1)
         b_x2g = torch.cat(bs, dim=0)
         Y_oof_cat = torch.cat(oofs, dim=1)
+        cliff_pcts = []
+        if dx <= 1024:
+            # Measure fraction of ||W_i||_F^2 lying in dead latent cliff dims (ev <= 1e-3 * ev_max)
+            act_idx = torch.where(evals > 1e-3 * max(ev_max, 1e-12))[0]
+            n_act = int(act_idx.numel())
+            if n_act > 0 and n_act < dx:
+                V_act = ((Xw.T @ evecs[:, act_idx]) / evals[act_idx].sqrt()[None, :]).T.float()  # [n_act, dx]
+                for W_i in Ws:
+                    w_tot = float(W_i.pow(2).sum().item()) + 1e-12
+                    w_in = float((V_act @ W_i).pow(2).sum().item())
+                    cliff_pcts.append(round(100.0 * max(0.0, 1.0 - w_in / w_tot), 1))
+            print(f"[BRIDGE HEALTH RawDual] n={n} dx={dx} active={n_act}/{dx} a={a_sels} r2={r2s} cliff_W_pct={cliff_pcts} lam_floor={lam_floor:.1f}", flush=True)
+            if cliff_pcts and max(cliff_pcts) > 35.0:
+                print(f"[WARNING: LATENT CLIFF EXPLOSION] max cliff_W_pct={max(cliff_pcts):.1f}% — check regularization!", flush=True)
         diag_rd: dict[str, Any] = {
             "hop2": "RawDual", "n_fit": n, "fit_s": round(time.time() - t0, 2), "block_r2": r2s,
+            "chosen_a": a_sels, "cliff_W_pct": cliff_pcts,
         }
         if w is not None:
             diag_rd["weighted"] = True
@@ -1646,13 +1683,15 @@ def resolve_trunks_path(target: str, explicit: Optional[str]) -> tuple[Path, str
     if explicit:
         p = Path(explicit)
         return p, ("pocket" if "pocket" in p.name else "blind")
-    wt_dirs = [APTS_ROOT / "data" / "wide_trunks", APTS_ROOT / "wide_trunks"]
-    # Match StitchV5 canonical files (pocket for pocket targets, blind for 21er)
+    wt_dirs = [Path("/work3/s224177/grad_stitch_pilot_20261227"), APTS_ROOT / "data" / "wide_trunks", APTS_ROOT / "wide_trunks"]
+    # Prefer 1500/10k ML3+MSA trunks over stale 1,000-row trunks so full 1,500 post-anchors are never silently dropped!
     for wt_dir in wt_dirs:
         for p, m in [
+            (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa_1500.pt", "pocket"),
+            (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa_10k.pt", "pocket"),
             (wt_dir / f"wide_trunks_{target}_pocket_ml3_msa.pt", "pocket"),
-            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa.pt", "blind"),
             (wt_dir / f"wide_trunks_{target}_blind_ml3_msa_1500.pt", "blind"),
+            (wt_dir / f"wide_trunks_{target}_blind_ml3_msa.pt", "blind"),
         ]:
             if p.exists():
                 return p, m
@@ -2059,6 +2098,8 @@ def main() -> None:
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
     ap.add_argument("--xprot-anchor-dirs", default="", help="Comma-separated post-diffusion anchor dirs from OTHER proteins for XProt / XProtShared transfer")
     ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = 40 noisy decodes + 40->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
+    ap.add_argument("--legacy-rawdual-scale", action="store_true", help="Disable low-D latent spectral floor (reproduces pre-fix a=0.01 COATI-cliff behavior)")
+    ap.add_argument("--allow-anchor-drop", action="store_true", help="Allow trunks file to silently drop >10%% of loaded post-diffusion pre-anchors")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--arms", nargs="+", required=True)
@@ -2084,17 +2125,18 @@ def main() -> None:
     pre_smis_set: set[str] = set()
     if args.post_anchors_dir and args.max_pre_anchors > 0:
         assert load_ready_anchors is not None, "load_anchors.py not importable"
+        if not Path(args.post_anchors_dir).is_dir():
+            raise FileNotFoundError(f"FATAL: --post-anchors-dir does not exist: {args.post_anchors_dir}")
         loaded = load_ready_anchors(args.post_anchors_dir, ok_only=True, include_x_pred=False, max_anchors=args.max_pre_anchors)
-        if loaded["n_ok"] > 0:
-            pre_bank = loaded
-            pre_smis_set = set(loaded["smiles"])
-            print(
-                f"[PRE-ANCHORS] Loaded {len(loaded['smiles'])} live post-diffusion anchors from {args.post_anchors_dir} "
-                f"(chunks={loaded['n_chunks_done']}/{loaded['n_chunks_total']})",
-                flush=True,
-            )
-        else:
-            print(f"[PRE-ANCHORS] WARNING: 0 ready chunks in {args.post_anchors_dir}; falling back to online only.", flush=True)
+        if loaded["n_ok"] <= 0:
+            raise RuntimeError(f"FATAL: 0 ready anchor chunks in {args.post_anchors_dir} (refusing silent fallback to n_pre=0!)")
+        pre_bank = loaded
+        pre_smis_set = set(loaded["smiles"])
+        print(
+            f"[PRE-ANCHORS] Loaded {len(loaded['smiles'])} live post-diffusion anchors from {args.post_anchors_dir} "
+            f"(chunks={loaded['n_chunks_done']}/{loaded['n_chunks_total']})",
+            flush=True,
+        )
 
     print(
         f"=== GP-FREE METHOD 2 LAB: target={args.target} (len={len(seq)}, P={P}) mode={trunk_mode} "
@@ -2505,6 +2547,8 @@ def main() -> None:
         s2_xp = S_xp * S_xp
         n_xp = int(X_xp.shape[0])
         tr_xp = max(float(s2_xp.sum().item()) / max(n_xp, 1), 1e-12)
+        ev_max_xp = float(s2_xp.max().item()) if s2_xp.numel() > 0 else tr_xp
+        lam_floor_xp = 0.0 if args.legacy_rawdual_scale else max(1.0 * tr_xp, 0.01 * ev_max_xp)
         U_xp32, s2_xp32 = U_xp.float(), s2_xp.float()
         Wp_xp = {}
         for bi_k in range(5):
@@ -2512,8 +2556,9 @@ def main() -> None:
             Yc_xp = Y_xp - Y_xp.mean(0, keepdim=True)
             UtY = U_xp.T @ Yc_xp
             Yc32, UtY32 = Yc_xp.float(), UtY.float()
-            best_lam, best_err = tr_xp, float("inf")
-            for m_l in (1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0):
+            best_lam, best_err = max(tr_xp, lam_floor_xp), float("inf")
+            m_grid_xp = tuple(m for m in (1e-2, 3e-2, 1e-1, 3e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0) if float(m) * tr_xp >= lam_floor_xp * 0.999) or (1.0, 3.0, 10.0, 30.0, 100.0, 300.0)
+            for m_l in m_grid_xp:
                 lam = float(m_l) * tr_xp
                 flt = s2_xp32 / (s2_xp32 + lam)
                 h = (U_xp32 * U_xp32) @ flt + 1.0 / max(n_xp, 1)
@@ -2552,6 +2597,12 @@ def main() -> None:
                 p_bidx.append(bi_int)
         if n_overlap_cold > 0:
             print(f"[PRE-ANCHORS] Dropped {n_overlap_cold} pre-anchors overlapping cold_smis (keeping {len(keep_i)}, identical 30 cold seeds preserved!).", flush=True)
+        n_expected_pre = len(pre_bank["smiles"]) - n_overlap_cold
+        if len(keep_i) < int(0.90 * n_expected_pre):
+            msg_drop = f"Trunks file {trunks_pt} only matched {len(keep_i)}/{n_expected_pre} loaded pre-anchors (dropped {n_expected_pre - len(keep_i)}!). Pass a 1500/10k trunks file or --allow-anchor-drop."
+            if not args.allow_anchor_drop:
+                raise RuntimeError(f"FATAL: {msg_drop}")
+            print(f"[PRE-ANCHORS WARNING] {msg_drop}", flush=True)
         # Optional generalizable anchor filter OR matched-N random subsample control
         if args.anchor_filter != "none" or int(args.anchor_subsample_n) > 0:
             rng_af = np.random.default_rng(42 + int(args.seed))
@@ -2779,7 +2830,7 @@ def main() -> None:
             X_fit, G_fit, P=P, hop2_kind=hop2_kind, x_space_for_mrcca=x_sp_hint,
             seed=7 + args.seed, full_rank_g=(int(args.hop2_cap) <= 0),
             x_view_dims=x_vdims, x_unpaired_tables=x_unp, xprot_prior=xprot_prior,
-            sample_weights=sw_fit,
+            sample_weights=sw_fit, legacy_rawdual_scale=bool(args.legacy_rawdual_scale),
         )
         X_fit_centered = X_fit.float() - X_fit.float().mean(0, keepdim=True)
         x_std_rms = max(float(X_fit_centered.pow(2).sum(dim=1).mean().sqrt().item()), 1e-6)
