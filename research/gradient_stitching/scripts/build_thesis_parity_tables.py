@@ -12,7 +12,7 @@ RES_DIR = Path(__file__).resolve().parent.parent / "results"
 DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
 HPC_JSON = RES_DIR / "batch1_hpc_parity.json"
 MYPC_JSON = RES_DIR / "batch1_mypc_parity.json"
-LOCAL_GP_JSON = RES_DIR / "batch1_local_gp_parity.json"
+LOCAL_GP_JSON = RES_DIR / "batch1_mypc_gp_and_k20_parity.json"
 OUT_MD = DOCS_DIR / "BATCH1_PARITY_SUMMARY.md"
 
 TARGETS_8 = ["2p15", "3zme", "4zzn", "2iok", "21er", "9o0z", "9tht", "36en"]
@@ -33,22 +33,22 @@ MANIFEST: list[tuple[str, int, str, str, str, str]] = [
     ("9o0z", 0, "GS-1hZScr", "mypc", "results_dse_9o0z_s0_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("9o0z", 1, "GS-1hZScr", "mypc", "results_dse_9o0z_s1_1hzfix_all3", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("9o0z", 2, "GS-1hZScr", "mypc", "results_dse_9o0z_s2_1hzfix_all3", "M2_1hZScr_RawDual_1s_small_preOnly"),
-    ("9o0z", 0, "Base_GP_Full", "local_gp", "m2_9o0z_s0_core5_r17", "Base_GP_Full"),
+    ("9o0z", 0, "Base_GP_Full", "local_gp", "results_m2_9o0z_s0_core5_r17", "Base_GP_Full"),
 
     ("9tht", 0, "GS-1hZ", "mypc", "results_dse_9tht_s0_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("9tht", 1, "GS-1hZ", "mypc", "results_dse_9tht_s1_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("9tht", 2, "GS-1hZ", "mypc", "results_dse_9tht_s2_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("9tht", 0, "GS-1hZScr", "mypc", "results_dse_9tht_s0_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("9tht", 1, "GS-1hZScr", "mypc", "results_dse_9tht_s1_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
-    ("9tht", 0, "Base_GP_Full", "local_gp", "m2_9tht_s0_core3_r17", "Base_GP_Full"),
+    ("9tht", 0, "Base_GP_Full", "local_gp", "results_m2_9tht_s0_core3_r17", "Base_GP_Full"),
     ("9tht", 0, "Base_GP_Pre1500", "mypc", "results_m2_9tht_s0_gppre1500_1hmr_r17", "Base_GP_Pre1500"),
 
     ("36en", 0, "GS-1hZ", "mypc", "results_dse_36en_s0_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("36en", 1, "GS-1hZ", "mypc", "results_dse_36en_s1_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("36en", 2, "GS-1hZ", "mypc", "results_dse_36en_s2_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("36en", 0, "GS-1hZScr", "mypc", "results_dse_36en_s0_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
-    ("36en", 0, "Base_GP_Full", "local_gp", "m2_36en_s0_all9_r17", "Base_GP_Full"),
-    ("36en", 1, "Base_GP_Full", "local_gp", "m2_36en_s1_all6_r17", "Base_GP_Full"),
+    ("36en", 0, "Base_GP_Full", "local_gp", "results_m2_36en_s0_all9_r17", "Base_GP_Full"),
+    ("36en", 1, "Base_GP_Full", "local_gp", "results_m2_36en_s1_all6_r17", "Base_GP_Full"),
     ("36en", 0, "Base_GP_Pre1500", "hpc", "results_m2lab_m2_36en_s0_gppre1500_r17", "Base_GP_Pre1500"),
 
     ("2p15", 0, "GS-1hZ", "hpc", "results_m2lab_m2_2p15_s0_1hzfix_raw2hz_v100", "M2_1hZ_RawDual_1s_small_preOnly"),
