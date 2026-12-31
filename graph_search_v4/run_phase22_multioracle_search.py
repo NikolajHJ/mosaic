@@ -710,8 +710,10 @@ def run_eval_cpu_and_finalize(
         if not vals:
             return {}, sp
         strains = [float(v["mmff_strain_kcal"]) for v in vals if v.get("mmff_strain_kcal") is not None]
+        iptms = [float(v["iptm"]) for v in vals if v.get("iptm") is not None]
         return {
             "ipsae": round(statistics.mean(v["pocket_ipsae"] for v in vals if v.get("pocket_ipsae") is not None), 4),
+            "iptm": round(statistics.mean(iptms), 4) if iptms else None,
             "aff_prob": round(statistics.mean(v["aff_prob"] for v in vals), 4),
             "aff_val": round(statistics.mean(v["aff_val"] for v in vals), 3),
             "in_pkt": round(statistics.mean(v["in_pocket_atom_frac"] for v in vals), 3),
@@ -782,7 +784,8 @@ def run_eval_cpu_and_finalize(
             "unseen_judges": ARM_SPECS[it["arm"]]["unseen_judges"] if it["arm"] in ARM_SPECS else [],
             "novel_vs_zinc": smi not in zinc_set,
             "tanimoto_to_crystal": sim_cryst,
-            "msa_bz_ipsae": b_d.get("ipsae"), "msa_bz_aff_prob": b_d.get("aff_prob"),
+            "msa_bz_ipsae": b_d.get("ipsae"), "msa_bz_iptm": b_d.get("iptm"),
+            "msa_bz_aff_prob": b_d.get("aff_prob"),
             "msa_bz_aff_val": b_d.get("aff_val"), "msa_bz_in_pkt": b_d.get("in_pkt"),
             "msa_bz_pb": b_d.get("pb"), "msa_bz_mmff_strain": b_d.get("strain"),
             "bz_bcov_35A": bcov_map.get("bz", {}).get("bcov_35A"),
@@ -790,7 +793,16 @@ def run_eval_cpu_and_finalize(
             "px_bcov_35A": bcov_map.get("px", {}).get("bcov_35A"),
             "of3_bcov_35A": bcov_map.get("of3", {}).get("bcov_35A"),
             "ch_bcov_35A": bcov_map.get("ch", {}).get("bcov_35A"),
-            "px_msa_pkt_ipsae": px.get("px_pocket_ipsae"), "px_msa_contact_prob": px.get("px_contact_prob"),
+            "dbmol_succ_bz": (
+                bool(b_d.get("iptm") is not None and b_d["iptm"] >= 0.6 and (bcov_map.get("bz", {}).get("bcov_35A") or 0.0) > 0.0)
+                if b_d.get("iptm") is not None and bcov_map.get("bz", {}).get("bcov_35A") is not None else None
+            ),
+            "dbmol_succ_ch": (
+                bool(ch.get("chai_iptm") is not None and ch["chai_iptm"] >= 0.6 and (bcov_map.get("ch", {}).get("bcov_35A") or 0.0) > 0.0)
+                if ch.get("chai_iptm") is not None and bcov_map.get("ch", {}).get("bcov_35A") is not None else None
+            ),
+            "px_msa_pkt_ipsae": px.get("px_pocket_ipsae"), "px_msa_iptm": px.get("px_iptm"),
+            "px_msa_contact_prob": px.get("px_contact_prob"),
             "px_msa_in_pkt": px.get("px_in_pocket_frac"),
             "of3_pkt_ipsae": of3.get("of3_pocket_ipsae"), "of3_iptm": of3.get("of3_iptm"),
             "of3_in_pkt": of3.get("in_pocket_atom_frac"), "of3_pb75": of3.get("geom_pb_pass"),
