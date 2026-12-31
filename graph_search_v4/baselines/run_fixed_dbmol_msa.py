@@ -119,6 +119,8 @@ def prepare_msa_context(
     boltz_cache: Path,
     work_dir: Path,
     device: str,
+    cm=None,
+    inject_fn=None,
 ) -> dict:
     """Prepare native Boltz-2 tensors WITH cached .a3m MSA ON and verify graph isomorphism."""
     from boltz.data import const
@@ -326,36 +328,25 @@ def prepare_msa_context(
         print(f"  [prep] {target} f{founder_idx}: MSA depth={msa_depth}, n_ref={n_ref}, P={len(pocket_tokens)} OK", flush=True)
 
     ctx = torch.load(ctx_pt, map_location="cpu", weights_only=True)
-
-    # Initial coordinates WITH MSA ON using official Boltz-2 CLI (3 recycles, 50 steps, seed 42)
-    if not coords_pt.is_file():
-        out_dir = work_dir / "native_pose_msa"
-        pred_dir = out_dir / "boltz_results_input/predictions/input"
-        if not (pred_dir / "input_model_0.cif").is_file() or not (pred_dir / "pre_affinity_input.npz").is_file():
-            cli = Path("/work3/s224177/overnight_20261217/scoring/boltz_fixed_readout.py")
-            cmd = [
-                sys.executable, "-u", str(cli), "predict", str(input_yaml),
-                "--cache", str(boltz_cache), "--out_dir", str(out_dir), "--model", "boltz2",
-                "--recycling_steps", "3", "--sampling_steps", "50", "--diffusion_samples", "1",
-                "--sampling_steps_affinity", "50", "--diffusion_samples_affinity", "1",
-                "--seed", "42", "--no_kernels", "--output_format", "mmcif",
-                "--accelerator", "gpu" if device.startswith("cuda") else "cpu",
-                "--devices", "1", "--num_workers", "0",
-            ]
-            env = dict(os.environ, BOLTZ_CASE_SEED="42", OPENBLAS_NUM_THREADS="2", MKL_NUM_THREADS="2", OMP_NUM_THREADS="2")
-            with (work_dir / "init_pose.log").open("a") as log:
-                subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, env=env, check=True)
-        dbmol_coordinates.CACHE = boltz_cache
-        coordinates, details = dbmol_coordinates.pose_coordinates(proc_dir, pred_dir, ctx["features"])
-        if not torch.isfinite(coordinates).all():
-            raise ValueError("Nonfinite initial MSA coordinates")
-        torch.save(coordinates, coords_pt)
-        print(f"  [pose] {target} f{founder_idx}: init MSA pose OK ({details['occupied_atoms']} atoms)", flush=True)
-
-    ctx["coordinates"] = torch.load(coords_pt, map_location="cpu", weights_only=True)
     ctx["features"] = {k: v.to(device) for k, v in ctx["features"].items()}
-    for k in ("token_indices", "atom_indices", "seed_X_nine", "seed_E", "seed_charge", "coordinates", "pocket_indices"):
+    for k in ("token_indices", "atom_indices", "seed_X_nine", "seed_E", "seed_charge", "pocket_indices"):
         ctx[k] = ctx[k].to(device)
+
+    # Initial coordinates WITH MSA ON generated in-process using loaded Boltz-2 confidence model
+    # (avoids child CUDA process conflict under LSF `exclusive_process` GPU mode!)
+    if not coords_pt.is_file():
+        if cm is None or inject_fn is None:
+            raise ValueError("cm and inject_fn required to generate initial MSA coordinates in-process")
+        t_p0 = monotonic()
+        coordinates = refresh_coords_rec(cm, ctx, inject_fn, recycling_steps=3, sampling_steps=200)
+        torch.save(coordinates.detach().cpu(), coords_pt)
+        print(
+            f"  [pose] {target} f{founder_idx}: init MSA pose OK in-process "
+            f"(shape={tuple(coordinates.shape)}, {monotonic() - t_p0:.1f}s)",
+            flush=True,
+        )
+
+    ctx["coordinates"] = torch.load(coords_pt, map_location="cpu", weights_only=True).to(device)
     return ctx
 
 
@@ -453,8 +444,9 @@ def refresh_coords_rec(model, ctx, inject, recycling_steps: int = 1, sampling_st
             run_confidence_sequentially=True,
         )
     coords = output["sample_atom_coords"].detach()
-    if coords.shape != ctx["coordinates"].shape or not torch.isfinite(coords).all():
-        raise ValueError("Invalid structure refresh")
+    expected_shape = ctx["coordinates"].shape if "coordinates" in ctx else ctx["features"]["ref_pos"].shape
+    if coords.shape != expected_shape or not torch.isfinite(coords).all():
+        raise ValueError(f"Invalid structure refresh: got {tuple(coords.shape)} expected {tuple(expected_shape)}")
     return coords
 
 
@@ -622,6 +614,8 @@ def main() -> None:
                 boltz_cache=args.boltz_cache,
                 work_dir=f_dir,
                 device=args.device,
+                cm=cm,
+                inject_fn=inject,
             )
 
             t_start = monotonic()
