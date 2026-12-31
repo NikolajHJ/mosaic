@@ -123,7 +123,7 @@ def main() -> None:
             fam_target_means: dict[str, list[dict]] = {}
             fam_dbmol4_means: dict[str, list[dict]] = {}
             for tgt in TARGETS_8:
-                for fam in ("GS-1hZ", "GS-1hZScr", "Base_GP_Full", "Base_GP_Pre1500"):
+                for fam in ("GS-1hZ", "GS-1hZScr"):
                     sdict = records.get((tgt, fam), {})
                     use = [sdict[s][topk] for s in sorted(sdict) if s in allowed_seeds]
                     if not use:
@@ -145,7 +145,7 @@ def main() -> None:
             lines.append("| Scope & Method | Targets | 4M Glob | 4M Pkt | BZ ipTM | BCov3.5 | Dist (Å) | AF3 Succ | CentA | PB75 | MMFF | Div | QED | SA |")
             lines.append("| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |")
             for scope, bucket in [("All 8 Aligned", fam_target_means), ("DBMol-4 Overlap", fam_dbmol4_means)]:
-                for fam in ("GS-1hZ", "GS-1hZScr", "Base_GP_Full", "Base_GP_Pre1500"):
+                for fam in ("GS-1hZ", "GS-1hZScr"):
                     rows = bucket.get(fam, [])
                     if not rows:
                         continue
