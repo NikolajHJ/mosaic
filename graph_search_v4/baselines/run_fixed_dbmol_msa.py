@@ -50,7 +50,7 @@ DEFAULT_FIX_DIRS = (
     "/work3/s224177/overnight_20261217/scoring/fixtures"
 )
 DEFAULT_MSA_DIR = Path("/work3/s224177/research_v4_20261222/msas")
-DEFAULT_ZINC = Path("/work3/s224177/research_v4_20261222/code_v503_thesis/zinc10k_clean_noleak.smi")
+DEFAULT_ZINC = Path("/work3/s224177/research_v4_20261222/code/zinc10k_clean_noleak.smi")
 DEFAULT_BOLTZ_CACHE = Path("/work3/s224177/overnight_20261217/scoring/cache/boltz")
 DEFAULT_DBMOL_ROOT = Path("/work3/s224177/thesis_baselines_20261231/dbmol-flua-20261218")
 ALLOWED_Z = {6, 7, 8, 9, 15, 16, 17, 35, 53}
