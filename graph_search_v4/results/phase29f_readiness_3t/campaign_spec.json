@@ -1,0 +1,43 @@
+{
+  "campaign_name": "phase29f_v53_readiness_3t",
+  "n_waves": 9,
+  "shared_cache": "/work3/s224177/research_v4_20261222/shared_cache",
+  "zinc": "/work3/s224177/research_v4_20261222/code/zinc10k_clean_noleak.smi",
+  "fix_dirs": "/work3/s224177/research_v4_20261222/fixtures:/work3/s224177/research_v4_20261222/fixtures_v414:/work3/s224177/overnight_20261217/scoring/fixtures",
+  "msa_dir": "/work3/s224177/research_v4_20261222/msas",
+  "chai_msa_root": "/work3/s224177/research_v4_20261222/extra_models/msas_chai1",
+  "boltz_cache": "/work3/s224177/overnight_20261217/scoring/cache/boltz",
+  "bz_search_recycles": 1,
+  "bz_search_steps": 20,
+  "bz_search_seed": 29,
+  "px_model": "protenix_base_default_v1.0.0",
+  "px_search_cycles": 2,
+  "px_search_steps": 15,
+  "px_search_seed": 17,
+  "of3_search_recycles": 2,
+  "of3_search_steps": 20,
+  "of3_search_seed": 17,
+  "runs": [
+    {
+      "run_id": "2p15full_3af3_s0",
+      "run_dir": "/work3/s224177/research_v4_20261222/phase29f_v53_readiness_3t/runs/2p15full_3af3_s0",
+      "target": "2p15full",
+      "arm": "v53_clean_3af3",
+      "seed": 0
+    },
+    {
+      "run_id": "3zmefull_3af3_s0",
+      "run_dir": "/work3/s224177/research_v4_20261222/phase29f_v53_readiness_3t/runs/3zmefull_3af3_s0",
+      "target": "3zmefull",
+      "arm": "v53_clean_3af3",
+      "seed": 0
+    },
+    {
+      "run_id": "4zzn_3af3_s0",
+      "run_dir": "/work3/s224177/research_v4_20261222/phase29f_v53_readiness_3t/runs/4zzn_3af3_s0",
+      "target": "4zzn",
+      "arm": "v53_clean_3af3",
+      "seed": 0
+    }
+  ]
+}
