@@ -567,8 +567,12 @@ def main() -> None:
     setup_dbmol_paths(args.dbmol_root)
     import boltz.model.modules.confidencev2 as conf_mod
     from confidence import load_confidence
+    from gradient import verify_boltz
     from graph_features_v1 import inject
     from mosaic.small_molecule.boltz2 import native
+
+    verify_boltz()
+    native.verify_installation = verify_boltz
 
     torch.set_num_threads(4)
     torch.manual_seed(42)
