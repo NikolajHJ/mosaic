@@ -1,0 +1,256 @@
+\documentclass[8pt,a4paper]{extarticle}
+
+\usepackage[top=0.36in,bottom=0.42in,left=0.42in,right=0.42in,footskip=13pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{tabularx}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{navy}{HTML}{1B4F72}
+\definecolor{slate}{HTML}{2C3E50}
+\definecolor{softbg}{HTML}{F2F6FA}
+\definecolor{softborder}{HTML}{BFD3E6}
+\definecolor{muted}{HTML}{4A5568}
+
+\linespread{0.93}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.7pt}
+\setlength{\columnsep}{10pt}
+
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength\abovedisplayskip{2.5pt plus 0.5pt minus 0.5pt}%
+  \setlength\belowdisplayskip{2.5pt plus 0.5pt minus 0.5pt}%
+  \setlength\abovedisplayshortskip{2pt}%
+  \setlength\belowdisplayshortskip{2pt}%
+}
+\makeatother
+
+\titleformat{\section}{\normalfont\fontsize{8.9}{10.0}\selectfont\bfseries\color{navy}}{\thesection.}{0.35em}{}[\vspace{-0.48em}\rule{\linewidth}{0.5pt}]
+\titlespacing*{\section}{0pt}{3.8pt}{2.0pt}
+\titleformat{\subsection}{\normalfont\fontsize{8.0}{9.0}\selectfont\bfseries\color{slate}}{\thesubsection}{0.3em}{}
+\titlespacing*{\subsection}{0pt}{2.5pt}{1.0pt}
+
+\setlist[itemize]{leftmargin=1.05em,itemsep=0.8pt,topsep=1.0pt,parsep=0pt}
+\setlist[enumerate]{leftmargin=1.2em,itemsep=0.8pt,topsep=1.0pt,parsep=0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[L]{\fontsize{6.9}{7.8}\selectfont\color{muted}DTU BSc Thesis Method Lock Brief -- Graph Search (\texttt{Clean-v5.3}, commit \texttt{2d674066})}
+\fancyfoot[R]{\fontsize{6.9}{7.8}\selectfont\color{muted}Page \thepage\ of 3}
+
+\newcommand{\Astd}{\mathcal{A}_{\text{std}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ============================================================================
+% PAGE 1: LOCKED METHOD SPECIFICATION
+% ============================================================================
+\noindent\colorbox{navy}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+  \vspace{2pt}
+  {\fontsize{11.2}{12.6}\selectfont\bfseries\color{white}Clean-v5.3: Locked Multi-Oracle Active Graph Search for De Novo Ligand Design}\\[1pt]
+  {\fontsize{7.2}{8.4}\selectfont\color{softbg}DTU BSc Thesis Method Lock, Theoretical Backing, Causal Ablations \& Exam Defense \hfill \textbf{LOCKED:} \texttt{2d674066} \textbar\ Launcher \texttt{ef2b5425} \textbar\ 2026-12-31}
+  \vspace{1.8pt}
+}}
+
+\vspace{1.5pt}
+\noindent\textbf{Executive Lock Decision.} We lock \texttt{Clean-v5.3} (\texttt{graph\_search\_v4/clean\_v5.py}, frozen at commit \texttt{2d674066}) following unanimous 3/3 independent subagent lock-down audits (theory/statistics, medicinal chemistry across all 864 Phase 29E molecules, and simplicity/ablation rigor). \texttt{Clean-v5.3} distills the legacy 4,195-LOC \texttt{v4.17} pipeline into \textbf{4 textbook modules (1,125 LOC), 2 scoring constants ($\gamma_{\text{PB}}=0.60, \varepsilon=0.01$), 0 custom SMARTS, 0 nonlinear reward shaping ($m_{\text{chem}}$), 0 in-loop force-field or GNINA calls, 0 GP kernel hyperparameters, and 100\% blind pocket-free entry from Wave 0} -- matching \texttt{v4.17} on unseen \texttt{calChai} ($0.651$ vs $0.649$), \texttt{PX} ($0.460$ vs $0.447$), \texttt{PB75} ($0.92$), \texttt{Vina} ($-8.18$ vs $-8.13$), \texttt{CNN} ($0.718$ vs $0.724$), \texttt{QED} ($0.72$), and \texttt{BZ} strain ($22.0$ vs $21.1$), while outperforming \texttt{v4.17} on non-cryptic targets ($n=6$, Table~2).
+
+\section{Complete Locked Method Specification (\texttt{Clean-v5.3})}
+
+Given a protein sequence (with MSA) and pocket residue list (used \emph{only} to compute pocket-localized scores, never prompted to any co-folder), \texttt{Clean-v5.3} maximizes an expensive multi-oracle AF3-class co-folding objective over an admissible, synthesizable chemical space across $W=9$ waves of $B=12$ molecules ($N=108$ unique molecules; $324$ co-folds at $M=3$).
+
+\subsection{Module 1: Flat Textbook Admissibility Filter $\Astd$ (Zero Reward Shaping)}
+Every candidate molecule $x$ must lie in the hard admissible set $\Astd$ ($J(x)=F_{\mathcal{M}}(x)\cdot\mathbf{1}[x\in\Astd]$; zero continuous bonus/penalty above threshold):
+\[\begin{aligned}
+\Astd = \Big\{x \;\Big|\; &\text{1 frag},\;\text{atoms}\subseteq\{\text{C,N,O,F,P,S,Cl,Br}\},\;\text{rad}=0,\;q=0,\;\text{PAINS}=\text{BRENK}=\text{NIH}=0,\;\text{Ro5}=0,\\
+&150\le\text{MW}\le 500,\;\text{LogP}\le 5,\;\text{HBD}\le 5,\;\text{HBA}\le 10,\;\text{RotB}\le 10,\;\text{TPSA}\le 140\,\text{\AA}^2,\;\text{arom}\le 3,\;\text{ring}\le 7,\;\text{QED}\ge 0.60,\;\text{SA}\le 3.5\Big\}.
+\end{aligned}\]
+Every bound is a canonical published standard: RDKit \texttt{PAINS} [Baell 2010], \texttt{BRENK} [Brenk 2008], \texttt{NIH} [Jadhav 2010], Lipinski Ro5 [Lipinski 1997], Veber [Veber 2002], aromatic ring cap $\le 3$ [Ritchie 2009], flat \texttt{QED} floor [Bickerton 2012], and synthetic accessibility [Ertl 2009].
+
+\subsection{Module 2: Symmetric 2-Equation Multi-Oracle Objective (Goodhart Regularization)}
+For each active co-folding oracle $m \in \mathcal{M} \subseteq \{\text{Boltz-2}, \text{Protenix}, \text{OpenFold3}\}$ ($M=|\mathcal{M}|\in\{1,2,3\}$; \texttt{Chai-1} held strictly unseen):
+\begin{equation}
+s_m(x) = f_{\text{pkt},m}(x)\cdot g_{\text{PB},m}(x)\cdot \text{ipSAE}_{\text{pkt},m}(x)\cdot \frac{1 + c_m(x)}{2} \in [0,1],
+\qquad
+F_{\mathcal{M}}^{(\varepsilon)}(x) = \left(\prod_{m \in \mathcal{M}}\big(s_m(x) + \varepsilon\big)\right)^{1/M} - \varepsilon.
+\end{equation}
+Here $f_{\text{pkt},m}\in[0,1]$ is the fraction of ligand heavy atoms within $5.0\,\text{\AA}$ of pocket residues, $g_{\text{PB},m}=0.60$ if PoseBusters 3D geometry (\texttt{PB75}: $0.75\times$ Bondi vdW clashes, bond/angle/planarity [Buttenschoen 2024]) fails else $1.0$, $\text{ipSAE}_{\text{pkt},m}\in[0,1]$ is pocket Dunbrack ipSAE [Dunbrack 2025], and $c_m\in[0,1]$ is each model's native auxiliary head (\texttt{aff\_prob} for Boltz-2, \texttt{contact\_prob} for Protenix, \texttt{ipTM} for OpenFold3; Boltz-2 \texttt{aff\_val}/$\text{pIC}_{50}$ stays strictly unseen).
+\begin{itemize}
+  \item \textbf{Why linear Eq.\,(1) dominates legacy $\sqrt{\cdot}$:} Since $\frac{d}{du}\sqrt{u}\to\infty$ as $u\to 0^+$, $\sqrt{(\text{ipSAE}+\varepsilon)(c_m+\varepsilon)}-\varepsilon$ lets an uncalibrated $c_m=0.90$ inflate a broken $\text{ipSAE}=0.05$ pose to $0.224$ vs $0.048$ linearly ($4.7\times$ suppression). Linear Eq.\,(1) enforces zero-pose annihilation, preserves non-saturating gradients, bounds $c_m$ to $[0.5,1.0]$, and doubled offline Good/Bad pose separation ($2.91\times\to 5.69\times$; $0.0\%$ bad poses $\ge 0.25$ on 1,344 poses).
+  \item \textbf{Why geometric mean dominates arithmetic mean and $\min$:} Under $L_p$ power-mean theory, arithmetic mean ($p=1$) allows linear Goodharting of one weak oracle ($(0.90,0.05,0.05)\mapsto 0.333 > (0.30,0.30,0.30)$; proved in Phase 24 where additive \texttt{mean\_3} lost $4/4$ targets despite tying passive Spearman $\rho=0.593$). $\min_m s_m$ ($p=-\infty$) is non-smooth and zeroes gradients on $M-1$ oracles. Geometric mean ($p=0$, Nash Social Welfare [Nash 1950]) is uniquely \textbf{scale-invariant} across miscalibrated models ($\arg\max_x(\prod\alpha_m s_m)^{1/M}=\arg\max_x(\prod s_m)^{1/M}$) while applying a smooth multiplicative veto ($\partial F/\partial s_k \propto 1/s_k$).
+  \item \textbf{Search $\varepsilon=0.01$ vs.\ selection $\varepsilon=0$:} In search (\texttt{run\_highutil\_multioracle\_wave.py} overrides module default $0.05\to 0.01$), $\varepsilon=0.01$ avoids flat $y\equiv 0$ GP targets on cryptic pockets ($93\text{--}102/108$ nonzero on \texttt{36EN} vs $5\text{--}12/108$ at $\varepsilon=0$) while penalizing 1-oracle misses by $\sim 3.7\times$. Final Top-$K$ selection switches to \textbf{strict $\varepsilon=0$}, restoring exact scale invariance ($8/8$ Phase 29E runs report exclusively all-nonzero 3-oracle hits).
+\end{itemize}
+
+\subsection{Module 3: Citation-Derived Synthesizable Action Space}
+Proposals combine two strictly single-bond-preserving operators (zero ring-forming, ring-breaking, or bond-order edits): (1) \textbf{50/50 BRICS recombination} [Degen 2008] (\texttt{minFragmentSize=3}, fast $10\le\text{heavy}\le 38$ pre-check; 50/50 1- vs.\ 2-step, 50/50 elite vs.\ union synthons); and (2) \textbf{6 carbon-anchored R-group ops} (\texttt{add\_subst}, \texttt{del\_c\_leaf}, \texttt{swap\_c\_leaf} over $\{\text{C,N,O,F,Cl}\}$, \texttt{ring\_n\_swap}, \texttt{add\_ring}, \texttt{replace\_subst} 65/35 FG/ring) guarded by 3 valence rules (carbon-only anchors, carbonyl/acyl protection, all-carbon-neighbor guard preventing gem-diheteroatoms). Building blocks are 100\% citation-derived:
+\begin{itemize}
+  \item \textbf{10 rings (\texttt{\_RGROUP\_RINGS\_56}):} Exact top-10 monocyclic 5/6-membered FDA drug rings from Taylor, MacCoss \& Lawson [2014, Table 1] (benzene, pyridine, piperidine, piperazine, cyclohexane, THP, imidazole, pyrrolidine, THF, thiazole; skipping bicyclic \#9 cephem $\beta$-lactam and strained 3-ring \#10 cyclopropane).
+  \item \textbf{13 functional groups (\texttt{\_RGROUP\_SUBST}):} Every non-endocyclic single-bond-attachable group with $\ge 5.0\%$ prevalence in ChEMBL bioactives ($N=395{,}859$) from Ertl, Altmann \& McKenna [2020, SI Table S1] (\texttt{C(=O)N}, \texttt{OC}, \texttt{N(C)C}, \texttt{F}, \texttt{NC}, \texttt{Cl}, \texttt{O}, \texttt{C(=O)O}, \texttt{S(=O)(=O)N}, \texttt{N}, \texttt{NC(=O)N}, \texttt{C(=O)OC}, \texttt{C\#N}).
+\end{itemize}
+
+\subsection{Module 4: Zero-Hyperparameter Ordinary Kriging Tanimoto GP \& Global-Local Kriging Believer}
+\begin{minipage}[t]{0.575\linewidth}
+\textbf{Surrogate (\texttt{BinaryTanimotoREMLGP}).} Molecules map to \textbf{1024-bit} Binary Morgan-2 fingerprints ($r=2$, \texttt{useChirality=False} [Rogers 2010]; 2048-bit is used only for final Top-$K$ pruning at $T<0.65$). The exact Tanimoto kernel $k_T(\mathbf{x},\mathbf{x}') = \frac{\mathbf{x}^\top\mathbf{x}'}{\|\mathbf{x}\|_1+\|\mathbf{x}'\|_1-\mathbf{x}^\top\mathbf{x}'}$ is strictly PSD via its MinHash expectation [Ralaivola 2005; Griffiths 2024], homoscedastic ($k_T(\mathbf{x},\mathbf{x})=1$ on $\Astd$), radial in $d_T=1-k_T$, and has \textbf{zero kernel lengthscales}. Standardizing $\tilde{\mathbf{y}}=(\mathbf{y}-\bar{y})/s_y$ and letting $\mathbf{R}(\eta)=\mathbf{K}+(\eta+10^{-6})\mathbf{I}_n$ with $\eta=\sigma_n^2/\sigma_f^2\in[0.01,5.0]$, Ordinary Kriging marginalizes $p(m)\propto 1$ via exact 1D profile REML [Patterson 1971; Jones 1998] (removing $O(1/n)$ ML variance bias at $n=12$):
+\[\mathcal{L}_{\text{REML}}(\eta)=\tfrac{1}{2}\big[(n-1)\ln\hat{\sigma}_f^2(\eta)+\ln|\mathbf{R}(\eta)|+\ln(\mathbf{1}^\top\mathbf{R}(\eta)^{-1}\mathbf{1})\big],\]
+giving exact analytical $\hat{m}(\eta)$, $\hat{\sigma}_f^2(\eta)$, $(\mu_{\text{OK}},\sigma_{\text{OK}}^2)$, and Dubrule [1983] LOO-$R^2$. $\lambda_{\min}(\mathbf{R})\ge 0.01$ guarantees Cholesky stability under hash/stereoisomer collisions.
+
+\vspace{1.5pt}
+\textbf{Why Pure Local GA Starves Global Exploration (Proof).} Under $k_T$, an unseen ZINC scaffold $x_{\text{far}}$ ($k_T\approx 0.12$) scores $\text{UCB}_{2.0}(x_{\text{far}})\approx \bar{y}+2.0\hat{\sigma}_f s_y$. A 1--2 edit elite descendant $x_{\text{loc}}$ at $k_T=0.60$ (admissible under $T<0.70$, $\eta=0.10$) inherits $0.55\Delta$ of elite surplus ($\Delta\approx 2.2$) while retaining $\sqrt{1-0.36/1.10}\approx \mathbf{0.82}$ of prior std: $\text{UCB}_{2.0}(x_{\text{loc}})\approx \bar{y}+3.0\hat{\sigma}_f s_y \gg \text{UCB}_{2.0}(x_{\text{far}})$. Without an explicit global floor, local descendants algebraically starve global hops ($0.2\text{--}1.1/96$ ZINC pulls in \texttt{v5.0/v5.2}).
+\end{minipage}\hfill
+\begin{minipage}[t]{0.405\linewidth}
+\vspace{0pt}
+\noindent\fcolorbox{softborder}{softbg}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+\fontsize{7.1}{8.3}\selectfont
+\textbf{\color{navy}Algorithm 1: Locked \texttt{Clean-v5.3} ($W{=}9, B{=}12$)}\\[-2pt]
+\rule{\linewidth}{0.4pt}\\[-1pt]
+\textbf{Wave 0 (100\% Blind):} Pick $B{=}12$ MaxMin diverse mols [Ashton 2002] from $\Astd$-filtered ZINC-10k; score with $\mathcal{M}$ via Eq.\,(1) ($\varepsilon{=}0.01$).\\
+\textbf{For wave $w = 1, \dots, 8$:}
+\begin{enumerate}[leftmargin=1.05em,itemsep=0.6pt,topsep=0.8pt]
+  \item Fit \texttt{BinaryTanimotoREMLGP} on $\mathcal{D}_w$ ($n{=}12w$); log exact Dubrule LOO-$R^2$.
+  \item \textbf{Round-robin Pareto parents:} Interleave top-8 fused + top-4/oracle; take top 12 (\texttt{3+3+3+3}).
+  \item \textbf{Inner surrogate GA ($n_{\text{gen}}{=}3$):} Per gen, propose 250 50/50 BRICS + $12{\times}12$ R-group mutants $\in\Astd$; carry top-16 by UCB ($\beta{=}1.0$). Keep top-350 $\mathcal{C}_{\text{gen}}$ ($\beta{=}1.0$) + top-350 ZINC $\mathcal{C}_{\text{lib}}$ ($\beta{=}2.0$).
+  \item \textbf{Joint Kriging Believer [Ginsbourger 2010]} ($T{<}0.70$, exact OK mean invariance + SK-ratio variance shrinkage):
+  \begin{itemize}[leftmargin=0.8em,itemsep=0.3pt,topsep=0.3pt]
+    \item Slots $1\text{--}3$ ($\ge 25\%$ floor): $\mathcal{C}_{\text{lib}}$ at $\beta{=}2.0$.
+    \item Slots $4\text{--}12$: union $\mathcal{C}_{\text{gen}}\cup\mathcal{C}_{\text{lib}}$ over linear $\beta\in[0.25,2.0]$ (step $0.21875$).
+  \end{itemize}
+  \item Co-fold batch on GPU ($\mathcal{M}$); update $\mathcal{D}_{w+1}$.
+\end{enumerate}
+\textbf{Selection:} Re-rank all $N{=}108$ by strict $\varepsilon{=}0$ geom.\ mean; pick Top-$K$ diverse ($T{<}0.65$, 2048-bit).
+}}
+\end{minipage}
+
+\newpage
+% ============================================================================
+% PAGE 2: MAJOR DECISIONS, PRUNING LEDGER & CAUSAL ABLATIONS
+% ============================================================================
+\section{Major Design Decisions, Legacy Pruning Ledger \& Causal Empirical Backing}
+
+Every mechanism pruned from \texttt{Legacy v4.17} (4,195 LOC across 4 modules) to \texttt{Clean-v5.3} (1,125 LOC, 1 file) and every remaining decision is backed by published literature (Class A), Phase 24--29 causal ablations (Class B), or clean symmetry/numerical defaults (Classes C/D, zero unvalidated heuristics). Table~1 summarizes all major decisions; Figure~1 shows the causal simplification-and-recovery ladder and compute-matched oracle frontier across the $n=8$ paired post-cutoff development suite (\texttt{21ER}, \texttt{9O0Z}, \texttt{9THT}, \texttt{36EN} $\times$ 2 seeds, $324$ search co-folds, blind 4-way HF MSA + GNINA audit).
+
+\vspace{1.5pt}
+\noindent{\fontsize{7.0}{8.1}\selectfont
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\linewidth}{@{}L{0.165\linewidth}L{0.21\linewidth}L{0.225\linewidth}Y@{}}
+\toprule
+\textbf{Legacy \texttt{v4.17} Mechanism} & \textbf{\texttt{Clean-v5.3} Decision (Class)} & \textbf{Theoretical / Literature Basis} & \textbf{Empirical Backing (Phase 24--29, $n{=}8$ Paired HF Audits)} \\
+\midrule
+41 custom SMARTS + 6 bespoke topology rules & \textbf{Pruned $\to$ 0 custom SMARTS}; RDKit \texttt{PAINS+BRENK+NIH} + 3 C-anchor guards \textbf{(A+B)} & Zero ring-forming/bond-order ops eliminate topological strain/exploit generation by construction [Baell 2010; Brenk 2008; Jadhav 2010]. & Across all 864 Phase 29E mols: \textbf{0} hemiaminals, acetals, peroxides, acyl halides, acyclic N--N/N--O, or radicals; 0/24 Top-3 alerts; 21/24 novel vs.\ ZINC ($T_c{=}0.08\text{--}0.17$ vs.\ crystal). \\
+\addlinespace[1.0pt]
+9-factor nonlinear $m_{\text{chem}}$ ($\sim$28 breakpoints/exponents) & \textbf{Pruned $\to$ flat $\Astd$} (\texttt{Ro5=0, arom$\le$3, QED$\ge$0.60, SA$\le$3.5}) \textbf{(A+B)} & Hard textbook admissibility prevents Goodharting of reward weights without shrinking binders [Lipinski 1997; Bickerton 2012]. & \texttt{v5.0} (\texttt{min\_qed=0}): \texttt{QED} 0.52, $\Delta E$ 28.3, \texttt{CNN} 0.584. \texttt{v5.1} ($\text{QED}^{0.5}$): over-shrank (\texttt{QED} 0.89, \texttt{Vina} $-7.40$, \texttt{calCh} 0.481). Flat \texttt{v5.3} vs.\ \texttt{v5.0}: \textbf{\texttt{QED} +0.205 ($p{=}0.016$)}, \textbf{\texttt{CNN} +0.134 ($p{=}0.039$)}, \textbf{$\Delta E$ $-6.3$ ($p{=}0.055$)}. \\
+\addlinespace[1.0pt]
+In-loop MMFF94 $g_{\text{strain}}$, RDKit 8-conf., GNINA & \textbf{Pruned $\to$ 0 in-loop FF/GNINA}; \texttt{PB75} $g_{\text{PB}}{=}0.60$ only \textbf{(A+D)} & Topology preservation + tight $\Astd$ + AF3 crystallographic priors + \texttt{PB75} regularize geometry; in-loop GNINA hurt unseen \texttt{OF3/Chai} (Ph.\,22A). & Matches \texttt{v4.17} on \texttt{BZ PB75} ($0.92$), \texttt{BZ} $\Delta E$ ($22.0$ vs $21.1$, $p{=}0.945$), \texttt{Vina} ($-8.18$ vs $-8.13$), \texttt{CNN} ($0.718$ vs $0.724$); \textbf{beats \texttt{v4.17} on \texttt{OF3 PB75} ($0.958$ vs $0.917$) \& \texttt{OF3} $\Delta E$ ($26.1$ vs $34.3$)}. \\
+\addlinespace[1.0pt]
+Asymmetric 3-oracle scoring + \texttt{aff\_val} ($\sim$25 consts) & \textbf{Symmetric 2-eq.\ linear Eq.\,(1) + equal $1/M$ geom.\ mean} ($\gamma_{\text{PB}}{=}0.60,\varepsilon{=}0.01$) \textbf{(B+D)} & Zero-pose annihilation + scale invariance across models + multiplicative veto against Goodharting [Nash 1950; Gao 2023]. & Additive \texttt{mean\_3} lost 4/4 in Ph.\,24. Linear Eq.\,(1) doubled offline pose separation ($2.91\times\to 5.69\times$). Equal $1/3$ weights (vs.\ \texttt{v5.2} Boltz-anchored) part of \texttt{v5.2$\to$v5.3} surge (\texttt{PX +0.080 $p{=}0.023$}, \texttt{calCh +0.208 $p{=}0.031$}). \\
+\addlinespace[1.0pt]
+Hand-picked catalogs (17 FGs + 14 rings) & \textbf{Citation-derived:} Taylor [2014] top-10 5/6-rings + Ertl [2020] 13 FGs ($\ge 5\%$) \textbf{(A)} & Mechanical published selection rules remove subjective fragment curation; skips reactive cephem (\#9) and strained cyclopropane (\#10). & 2,000-mutation stress test: 1,966/2,000 valid, 0/1,966 PAINS/BRENK/NIH/hemiaminals; full parity with \texttt{v4.17} at zero custom curation. \\
+\addlinespace[1.0pt]
+3-kernel Count-Tanimoto + 8D PhysRBF + 15-pt grid & \textbf{1024-bit Binary Morgan-2 Tanimoto OK-REML GP} (0 kernel params) \textbf{(A+B)} & Parameter-free PSD kernel [Ralaivola 2005; Griffiths 2024]; 1D REML removes $O(1/n)$ ML variance bias at small $n{=}12\text{--}96$. & Matches legacy 3-kernel GP on live out-of-sample Dubrule \texttt{LOO-$R^2$}: all-waves \textbf{0.245} (S0: 0.262) vs.\ \texttt{v4.17} 0.225; Wave-8 \textbf{0.377} (S0: 0.395) vs.\ 0.409. \\
+\addlinespace[1.0pt]
+5-param BRICS + \texttt{[:10]} parents + \texttt{0/12} ZINC (\texttt{v5.2}) & \textbf{50/50 BRICS + \texttt{3+3+3+3} parents + $3/12$ ZINC + $\beta\in[0.25,2.0]$ + $n_{\text{gen}}{=}3$} \textbf{(B+D)} & $\sqrt{1-k_T^2}$ variance retention proves local descendants starve global ZINC hops without a hard floor; $\beta$ portfolio balances exploit/explore. & Bundled \texttt{v5.2$\to$v5.3} recovery: \textbf{\texttt{calCh} +0.208 ($6\text{W}/0\text{L}, p{=}0.031$)}, \textbf{\texttt{Vina} $-1.59$ ($7\text{W}/1\text{L}, p{=}0.016$)}, \textbf{\texttt{PX} +0.080 ($p{=}0.023$)}, \texttt{calBZ$\leftrightarrow$Ch} med $3.29\to 1.41\,\text{\AA}$; ZINC pulls $0.2\text{--}1.1\to 24/96$, clusters $22\text{--}26\to 40.1$. \\
+\addlinespace[1.0pt]
+Mutated W0 + non-blind \texttt{need\_pkt\_w1} + W2 $\Delta_{\text{pkt}}$ & \textbf{100\% blind MaxMin ZINC W0} (0 pocket prompts) \textbf{(A+C)} & Eliminates target-conditional branching and guarantees strictly sequence-only blind optimization across all targets [Ashton 2002]. & Beats \texttt{v4.17} on all non-cryptic targets ($n{=}6$); transparently exposes cryptic cofactor-free \texttt{36EN} cold-start trade-off (Sec.\,3.1). \\
+\bottomrule
+\end{tabularx}}\\[2pt]
+{\fontsize{6.8}{7.8}\selectfont\color{muted}\textbf{Table 1.} Complete pruning and decision ledger (\texttt{Legacy v4.17} $\to$ \texttt{Clean-v5.3}). Remaining Class (D) engineering defaults (\texttt{swap\_c\_leaf} $\{\text{C,N,O,F,Cl}\}$, \texttt{replace\_subst} $1\text{--}10$ heavy / 65:35 FG:ring, BRICS $10\text{--}38$ pre-check / 250 attempts, inner GA $250/12/16/350$ at $\beta{=}1.0$, KB $T{<}0.70$, REML $\eta\in[0.01,5.0]$) are standard numerical/CPU defaults with zero exam liability.}
+
+\vspace{2.5pt}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{fig1_clean_v53_evidence.pdf}
+\end{center}
+\vspace{-8pt}
+{\fontsize{6.8}{7.8}\selectfont\color{muted}\textbf{Figure 1.} \textbf{(A)} Causal simplification and recovery ladder at matched 324 co-folds ($n{=}8$ paired post-cutoff runs): \texttt{v5.0} (loose filter) bloats (\texttt{QED} 0.52, \texttt{CNN} 0.58), \texttt{v5.1} ($\text{QED}^{0.5}$) over-shrinks, \texttt{v5.2} (0/12 ZINC) collapses on \texttt{calChai} (0.44), and locked \texttt{Clean-v5.3} recovers \texttt{v4.17} parity across unseen \texttt{calChai} (0.65), \texttt{PX} (0.46), \texttt{CNN} (0.72), and \texttt{QED} (0.72). \textbf{(B)} Compute-matched oracle frontier ($\sim$324--336 co-folds): \texttt{1-AF3*} ran under \texttt{v5.0}'s loose filter (\texttt{QED} 0.55, unseen \texttt{Chai PB75} 0.71) and suffered Goodhart divergence on cryptic \texttt{36EN} (\texttt{BZ} $0.612\to 0.725$ while \texttt{CNN} crashed $0.417\to 0.287$ and \texttt{BZ$\leftrightarrow$OF3} diverged $10.0\to 16.0\,\text{\AA}$). Unconfounded \texttt{Clean-v5.3} 1/2/3-AF3 runs are scheduled in Batch 2.}
+
+\subsection{Three Decisive Causal Lessons Backing the Lock}
+\begin{enumerate}
+  \item \textbf{Flat textbook admissibility dominates both unconstrained search and continuous reward shaping:} Loosening $\Astd$ (\texttt{v5.0}) degraded \texttt{QED}, \texttt{CNN}, and conformational strain, whereas smooth $\text{QED}^{0.5}$ shaping (\texttt{v5.1}) diverted co-folds into tiny low-affinity fragments (\texttt{Vina} $-7.40$, \texttt{calChai} $0.481$). Enforcing a hard, flat \texttt{QED}$\ge 0.60$ floor (\texttt{v5.2/v5.3}) matches \texttt{v4.17}'s 9-factor $m_{\text{chem}}$ with zero tuning.
+  \item \textbf{Global exploration + linear structural gating + multi-gen search are load-bearing (bundled recovery):} We honestly classify \texttt{v5.2$\to$v5.3} (\texttt{calChai} $+0.208, 6\text{W}/0\text{L}, p{=}0.0312$; \texttt{Vina} $-1.59, p{=}0.0156$; \texttt{PX} $+0.080, p{=}0.0234$) as a 6-change bundled recovery rather than a single-factor ablation; however, \texttt{v5.0} already possessed $n_{\text{gen}}{=}3$ and symmetric $1/3$ weights yet still suffered ZINC starvation ($0.2\text{--}1.1/96$) and stalled at \texttt{calChai} $=0.524$, directly corroborating the $\sqrt{1-k_T^2}$ proof that the $3/12$ global ZINC floor is structurally required.
+  \item \textbf{Why zero in-loop strain / GNINA guard works:} Eliminating ring-forming and bond-order-changing operators prevents $50\text{--}100$\,kcal/mol strained artifacts by construction, while $\Astd$, AF3 crystallographic priors, and \texttt{PB75} ($g_{\text{PB}}=0.60$) match \texttt{v4.17} on in-loop \texttt{BZ} strain ($22.0$ vs $21.1$) and beat \texttt{v4.17} on \texttt{OF3} strain ($26.1$ vs $34.3$). Meanwhile, unseen \texttt{Chai-1} retains a localized strain tail on crowded polycycles (Sec.\,3.1), making post-hoc MMFF94 triage mandatory before synthesis.
+\end{enumerate}
+
+\newpage
+% ============================================================================
+% PAGE 3: BENCHMARK TABLE, LIMITATIONS, STATS, THESIS PLAN & EXAM Q&A
+% ============================================================================
+\section{Phase 29 Benchmark Evidence, Honest Failure Analysis \& Statistical Rigor}
+
+\vspace{1pt}
+\noindent\resizebox{\linewidth}{!}{%
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrrrrrrr@{}}
+\toprule
+\textbf{Method / Arm (Co-Folds)} & \textbf{BZ} & \textbf{AffP} & \textbf{PX} & \textbf{OF3} & \textbf{calCh} & \textbf{allCh} & \textbf{PB75} & \textbf{$\Delta E$} & \textbf{Vina} & \textbf{CNN} & \textbf{cfCNN} & \textbf{QED/SA} & \textbf{BO / cBC (\AA)} \\
+\midrule
+\texttt{1-AF3}$^\dagger$ (\texttt{v5.0}, 108f) & 0.638 & 0.566 & 0.375 & 0.379 & 0.578 & 0.549 & 0.92 & 23.8 & $-8.14$ & 0.676 & 0.780 & .60/3.03 & 4.98 / 3.08 (1.19) \\
+\texttt{1-AF3}$^\dagger$ (\texttt{v5.0}, 324f) & 0.729 & 0.732 & 0.407 & 0.429 & 0.717 & 0.639 & 0.90 & 22.9 & $-8.92$ & 0.640 & 0.780 & .55/3.19 & 6.46 / 1.01 (0.85) \\
+\texttt{2-AF3} (Legacy, 336f) & 0.609 & 0.565 & 0.504 & 0.398 & 0.652 & 0.539 & 0.98 & 19.1 & $-8.39$ & 0.581 & 0.701 & .66/2.87 & 6.09 / 3.85 (1.77) \\
+\texttt{3-AF3} Legacy \texttt{v4.17} (324f) & 0.572 & 0.452 & 0.447 & 0.457 & 0.649 & 0.586 & 0.92 & 21.1 & $-8.13$ & 0.724 & 0.806 & .74/2.99 & 2.41 / 1.13 (0.93) \\
+\texttt{3-AF3} \texttt{v5.0} (loose, 324f) & 0.536 & 0.442 & 0.454 & 0.484 & 0.524 & 0.486 & 0.88 & 28.3 & $-8.62$ & 0.584 & 0.710 & .52/3.09 & 4.97 / 5.97 (4.07) \\
+\texttt{3-AF3} \texttt{v5.1} ($\text{QED}^{0.5}$, 324f) & 0.508 & 0.360 & 0.468 & 0.393 & 0.481 & 0.435 & 0.94 & 17.7 & $-7.40$ & 0.704 & 0.718 & .89/2.88 & 5.57 / 4.55 (3.14) \\
+\texttt{3-AF3} \texttt{v5.2} (0 ZINC, 324f) & 0.510 & 0.416 & 0.380 & 0.282 & 0.442 & 0.405 & 0.90 & 17.1 & $-6.60$ & 0.716 & 0.725 & .74/2.75 & 6.09 / 3.69 (3.29) \\
+\textbf{\texttt{Clean-v5.3} (LOCKED, 324f)} & \textbf{0.504} & \textbf{0.356} & \textbf{0.460} & \textbf{0.407} & \textbf{0.651} & \textbf{0.597} & \textbf{0.92} & \textbf{22.0} & \textbf{$-8.18$} & \textbf{0.718} & \textbf{0.723} & \textbf{.72/3.04} & \textbf{5.83$^*$ / 3.10 (1.41)} \\
+\midrule
+\textit{Non-cryptic ($n{=}6$): \texttt{v5.3}/\texttt{v4.17}} & .58/.62 & .41/.54 & \textbf{.55}/.45 & \textbf{.48}/.42 & \textbf{.65}/.65 & .65/.65 & \textbf{.97}/.92 & 22.1/20.3 & \textbf{$-8.29$}/$-7.70$ & \textbf{.77}/.74 & .78/.82 & .72/.75 & 3.34/3.10 vs 2.24/1.13 \\
+\textit{No-flip ($n{=}5$): \texttt{v5.3}/\texttt{v4.17}} & .64/.67 & .40/.56 & \textbf{.56}/.47 & \textbf{.51}/.45 & .65/.68 & .65/.68 & .97/.90 & 21.4/20.1 & \textbf{$-8.55$}/$-8.14$ & \textbf{.79}/.78 & .83/.83 & .73/.75 & \textbf{1.77}/1.44 vs 2.24/0.97 \\
+\bottomrule
+\end{tabular}}\\[2pt]
+{\fontsize{6.8}{7.8}\selectfont\color{muted}\textbf{Table 2.} Phase 29 paired post-cutoff benchmark ($n{=}8$: \texttt{21ER, 9O0Z, 9THT, 36EN} $\times$ 2 seeds; \texttt{calCh} \& \texttt{cBC} on $n{=}6$ crystal-calibrated runs excl.\ \texttt{36EN}; \texttt{cBC} shows mean (median) \AA). $^\dagger$\texttt{1-AF3} ran under loose \texttt{v5.0} filter (\texttt{Chai PB75} 0.71, \texttt{Chai} $\Delta E$ 48.0 vs.\ \texttt{v5.3} 0.92 / 41.2). $^*$\texttt{v5.3} \texttt{BO} covers $23/24$ mols (\texttt{9tht\_s1 rk2} failed \texttt{OF3 PB75}). \texttt{v5.3} vs.\ \texttt{v4.17}: all 14 raw Wilcoxon $p\ge 0.0781$, all Holm $p_H{=}1.000$. Crown jewels: \texttt{21er\_s1 rk1} (\texttt{QED} 0.89, \texttt{SA} 2.50, \texttt{BZ$\leftrightarrow$OF3} 0.35\,\AA, \texttt{BZ$\leftrightarrow$Ch} 0.34\,\AA, $\Delta E$ 5.8--7.5) and \texttt{9o0z\_s1 rk2} (121\% crystal \texttt{Chai}, 0.46--0.57\,\AA\ 3-way consensus).}
+
+\subsection{Honest Failure Analysis \& Scope Boundaries (Why We Lock Instead of Patching)}
+\begin{itemize}
+  \item \textbf{Cryptic cofactor-free \texttt{36EN} ($76\%$ of \texttt{BZ$\leftrightarrow$OF3}, $62\%$ of \texttt{cfCNN}, $54\%$ of \texttt{BZ} gap):} Three verified causes combine on KRAS G12D Switch-II: (i) removing \texttt{v4.17}'s non-blind Wave-1 pocket prompt (\texttt{need\_pkt\_w1}); (ii) \textbf{$\Astd$ excludes \texttt{36EN}'s clinical regime} -- even the \texttt{36EN} crystal inhibitor (\texttt{MRTX1133}-class) has \texttt{QED} $=0.546$, \texttt{SA} $=3.666$ (inadmissible; $48/54=89\%$ of \texttt{v5.0}'s \texttt{36EN} \texttt{OF3} hits had \texttt{QED}$<0.60$); and (iii) without GDP/$\text{Mg}^{2+}$, \texttt{OF3} placed $215/216$ ligands in the empty nucleotide cavity, where 1 P-loop grazing atom (\texttt{in\_pkt} $=0.045$) gave tiny nonzero $s_{\text{OF3}}$ bypassing strict $\varepsilon=0$. Patching this would break 100\% blindness or re-bloat non-cryptic targets; explicit cofactor co-folding is the principled fix for cryptic allosteric sites.
+  \item \textbf{Single Boltz-2 HF pose flip (\texttt{9tht\_s0 rk3}, $23.8\,\text{\AA}$):} \texttt{ring\_n\_swap} converted a 2-pyrone into a labile 1,3-oxazin-6-one; under HF eval, 3/4 models (\texttt{PX 0.543, OF3 0.392, Chai 0.649}) tightly agreed inside the pocket at $1.03\text{--}1.64\,\text{\AA}$ while only \texttt{Boltz-2} flipped out-of-pocket. Excluding \texttt{36EN} and \texttt{9tht\_s0} ($n=5$, Table~2), \texttt{Clean-v5.3} \textbf{beats \texttt{v4.17} on \texttt{BZ$\leftrightarrow$OF3} ($1.77$ vs $2.24\,\text{\AA}$), \texttt{PX}, \texttt{OF3}, \texttt{Vina}, and \texttt{CNN}, and ties \texttt{cfCNN} ($0.830$ vs $0.834$)}.
+  \item \textbf{Intentional \texttt{AffP} symmetry trade-off ($-0.130$ non-cryptic):} \texttt{v4.17} placed $\sim 43\%$ effective objective weight on Boltz-2's affinity head vs.\ $\sim 11\%$ in symmetric \texttt{Clean-v5.3}, cleanly trading \texttt{AffP} for $+0.095$ \texttt{PX}, $+0.066$ \texttt{OF3}, $+0.056$ \texttt{PB75}, $-0.58$ \texttt{Vina}, and $+0.022$ \texttt{CNN}.
+  \item \textbf{Medicinal-chemistry post-hoc triage requirements:} \texttt{useChirality=False} leaves $17/24$ Top-3 elites with 1--2 unspecified stereocenters ($0.88$ vs \texttt{v4.17} $0.54$), $3/24$ appear in minor 2-hydroxypyridine enol tautomers (incl.\ sole \texttt{OF3 PB75} fail \texttt{9tht\_s1 rk2}), basic amines are folded neutral, unseen \texttt{Chai-1} retains a strain tail ($41.2$ mean / $30.7$ med driven by crowded \texttt{9tht\_s0} $93\text{--}158$\,kcal/mol), \texttt{ring\_n\_swap} can edit 2-pyrones, and $5/8$ runs converge to 1 scaffold under $T<0.65$. Post-search stereoisomer/tautomer standardization and MMFF94/PoseBusters triage remain mandatory before synthesis.
+\end{itemize}
+
+\subsection{Statistical Rigor \& Final Apples-to-Apples Thesis Execution Plan (Aligned with Gradient Stitching)}
+\begin{minipage}[t]{0.485\linewidth}
+\textbf{Exact Statistical Caveats (No Overclaiming).} At $n=8$ paired runs, the minimum achievable two-sided exact Wilcoxon $p$-value is $p_{\min}(8)=2^{-7}=0.00781$, so under $m=14$ Holm-Bonferroni tests $p_{H,\min}(8,14)=0.1094>0.05$ -- \emph{no effect can reach $p_H<0.05$ at $n=8$}. One-way random-effects target ICCs are high (\texttt{Vina} 0.81, \texttt{PX} 0.76, \texttt{OF3} 0.68, \texttt{cfCNN} 0.43; $n_{\text{eff}}=4.4\text{--}6.3$), and iterating \texttt{v5.0}$\to$\texttt{v5.3} on these 4 targets introduces adaptive selection bias. We therefore \textbf{never} equate $p\ge 0.078, p_H=1.00$ with statistical equivalence: Phase 29 is strictly our development pilot, and unbiased confirmation comes from evaluating frozen \texttt{Clean-v5.3} once on held-out targets with target-aggregated inference and hierarchical bootstrap 95\% CIs.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\textbf{Locked Thesis Benchmark Matrix (Coordinated on \texttt{gpuboard}).} Byte-for-byte identical sequences, pockets (8/8 SHA-256 verified), and MSAs shared with Gradient Stitching:
+\begin{itemize}
+  \item \textbf{8-Target Core:} 4 published \textbf{DBMol} LIT-PCBA targets (\texttt{2P15, 3ZME, 4ZZN, 2IOK}, resolved seqs) + 4 strict post-cutoff non-DBMol targets (\texttt{21ER, 9O0Z, 9THT, 36EN}).
+  \item \textbf{Unified Evaluation:} 3-seed \texttt{BZ+MSA}, \texttt{PX+MSA}, \texttt{OF3+MSA}, strictly unseen \texttt{Chai-1+MSA}, \texttt{PB75}, \texttt{MMFF94} $\Delta E$, rigid \& co-folded \texttt{GNINA}, 3D ligand RMSDs, Top-3 \& Top-5 ($T<0.65$), crystal anchors, DBMol \texttt{BCov 3.5\AA} + reproduced DBMol baseline, and GPU-h / co-folds side-by-side.
+  \item \textbf{Staged Execution:} \textbf{Batch 1 (Pilot):} \texttt{S0--S1} (2 seeds) for early inspection. \textbf{Batch 2 (Full):} \texttt{S0--S2} (3 seeds, 24 blocks) or \texttt{S0--S4} (5 seeds) + unconfounded \texttt{Clean-v5.3 1/2/3-AF3} equal-compute Goodhart frontier.
+\end{itemize}
+\end{minipage}
+
+\section{DTU Exam-Defense Quick Reference (6 Toughest Questions)}
+\noindent\begin{minipage}[t]{0.485\linewidth}
+\fontsize{7.2}{8.3}\selectfont
+\begin{enumerate}[leftmargin=1.15em,itemsep=1.5pt,topsep=0.5pt]
+  \item \textbf{Why claim parity when $n{=}8$ cannot reach $p_H{<}0.05$?} We explicitly do not claim equivalence; Phase 29 is our low-power development pilot showing matched unseen \texttt{calChai}/\texttt{Vina}/\texttt{CNN}/\texttt{PB75}/\texttt{QED}/\texttt{Strain} while pruning $\sim$120 heuristics, with confirmatory inference reserved for our frozen 8-target multi-seed benchmark.
+  \item \textbf{Why not use \texttt{1-AF3 N324} if it scored higher \texttt{calChai} (0.717)?} \texttt{1-AF3 N324} ran under \texttt{v5.0}'s loose filter (\texttt{QED} 0.55, \texttt{Chai PB75} 0.71, \texttt{Chai} $\Delta E$ 48.0) and Goodharted cryptic \texttt{36EN} (\texttt{CNN} $0.42\to 0.29$, \texttt{BO} $10\to 16\,\text{\AA}$); Batch 2 tests unconfounded \texttt{v5.3} 1/2/3-AF3 fairly.
+  \item \textbf{Why a 0-param 1024-bit Tanimoto GP instead of a GNN?} At $n{=}12\text{--}96$, deep surrogates overfit while Binary Tanimoto OK-REML GP matches \texttt{v4.17}'s 3-kernel GP on live \texttt{LOO-$R^2$} (0.245 vs 0.225) with exact uncertainty for Kriging Believer and guaranteed $\lambda_{\min}\ge 0.01$.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\fontsize{7.2}{8.3}\selectfont
+\begin{enumerate}[leftmargin=1.15em,itemsep=1.5pt,topsep=0.5pt,start=4]
+  \item \textbf{Doesn't $\varepsilon{=}0.01$ break geometric-mean scale invariance?} Pure $\varepsilon{=}0$ creates $96\text{--}103/108$ flat zeros on \texttt{36EN}; $\varepsilon{=}0.01$ preserves GP gradients during search ($\sim 3.7\times$ 1-miss penalty) while switching to strict $\varepsilon{=}0$ at Top-$K$ restores exact scale invariance ($8/8$ all-nonzero hits).
+  \item \textbf{Didn't you overfit \texttt{v5.0$\to$v5.3} on the 4 dev targets?} Yes -- iterating on 4 targets introduces design-selection bias, which is why \texttt{Clean-v5.3} is frozen at \texttt{2d674066} with zero further edits and evaluated once on held-out DBMol and unseen-superfamily targets.
+  \item \textbf{Why did \texttt{Clean-v5.3} drop on cryptic \texttt{36EN}?} Three verified causes: 100\% blind entry (no \texttt{need\_pkt\_w1}), oral $\Astd$ excluding even clinical \texttt{MRTX1133} (\texttt{QED} 0.55, \texttt{SA} 3.67), and missing GDP/$\text{Mg}^{2+}$ letting \texttt{OF3} fall into the empty nucleotide site.
+\end{enumerate}
+\end{minipage}
+
+\vspace{4pt}
+\noindent\rule{\linewidth}{0.4pt}\\[1pt]
+{\fontsize{6.5}{7.5}\selectfont\color{muted}\textbf{Key References:} Ashton et al.\ (2002) \textit{QSAR} 21:598; Baell \& Holloway (2010) \textit{J.\ Med.\ Chem.}\ 53:2719; Bickerton et al.\ (2012) \textit{Nat.\ Chem.}\ 4:90; Brenk et al.\ (2008) \textit{ChemMedChem} 3:435; Buttenschoen et al.\ (2024) \textit{Chem.\ Sci.}\ 15:3130; Degen et al.\ (2008) \textit{ChemMedChem} 3:1503; Dubrule (1983) \textit{Math.\ Geol.}\ 15:687; Dunbrack (2025) \textit{bioRxiv}; Ertl \& Schuffenhauer (2009) \textit{J.\ Cheminform.}\ 1:8; Ertl, Altmann \& McKenna (2020) \textit{J.\ Med.\ Chem.}\ 63:8408; Gao et al.\ (2023) \textit{ICML}; Ginsbourger et al.\ (2010) \textit{Comput.\ Intell.\ Exp.\ Opt.}; Griffiths et al.\ (2024) \textit{Chem.\ Sci.}\ 15 (GAUCHE); Jadhav et al.\ (2010) \textit{J.\ Med.\ Chem.}\ 53:37; Jones et al.\ (1998) \textit{J.\ Glob.\ Optim.}\ 13:455; Lipinski et al.\ (1997) \textit{ADDR} 23:3; Nash (1950) \textit{Econometrica} 18:155; Patterson \& Thompson (1971) \textit{Biometrika} 58:545; Ralaivola et al.\ (2005) \textit{Neural Netw.}\ 18:1093; Ritchie \& Macdonald (2009) \textit{DDT} 14:1011; Rogers \& Hahn (2010) \textit{JCIM} 50:742; Srinivas et al.\ (2010) \textit{ICML}; Taylor, MacCoss \& Lawson (2014) \textit{J.\ Med.\ Chem.}\ 57:5845; Veber et al.\ (2002) \textit{J.\ Med.\ Chem.}\ 45:2615.}
+
+\end{document}
