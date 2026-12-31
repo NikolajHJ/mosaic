@@ -521,79 +521,123 @@ def launch_campaign(args: argparse.Namespace) -> None:
     print(f"  W00_PREP: {prev}")
 
     eval_handles: list[dict] = []
+    consolidate = bool(args.consolidate_waves) or int(args.max_v100) == 1
     for w in range(n_waves):
         wp = f"{w:02d}"
-        # Slot A (V100 #1): Boltz-2
-        f_bz = _write_bsub(jdir / f"job_{tag}_w{wp}_bz.bsub", [
-            "#!/bin/bash",
-            f"#BSUB -J {tag}_w{wp}_bz",
-            f"#BSUB -q {args.gpu_queue}",
-            '#BSUB -gpu "num=1:mode=exclusive_process"',
-            "#BSUB -n 4",
-            '#BSUB -R "span[hosts=1]"',
-            '#BSUB -R "rusage[mem=5GB]"',
-            f"#BSUB -W {_fmt_walltime(bz_search_m)}",
-            f'#BSUB -w "done({prev})"',
-            f"#BSUB -o {ldir}/{tag}_w{wp}_bz_%J.out",
-            f"#BSUB -e {ldir}/{tag}_w{wp}_bz_%J.err",
-            "set -euo pipefail",
-            "date",
-            f"export V4_BOLTZ_PY={boltz_py}",
-            "export V4_NO_KERNELS=1",
-            f"{boltz_py} -u {wave_py} --stage gpu_boltz2 --campaign-dir {cdir} --wave {w} --dl-workers 4",
-            "date",
-        ])
-        j_bz = _bsub(f_bz, submit=args.submit)
-        parse_deps = [f"done({j_bz})"]
-        j_px, j_of3 = "-", "-"
-
-        # Slot B (V100 #2, or serialized after BZ if --max-v100 1): Protenix -> OpenFold3
-        slot_b_dep = prev if max_v100_used >= 2 else j_bz
-        if need_px:
-            f_px = _write_bsub(jdir / f"job_{tag}_w{wp}_px.bsub", [
+        w_dep = f"done({prev})"
+        if w == 0 and args.after_job:
+            w_dep = f"done({prev}) && ended({args.after_job})"
+        if consolidate:
+            gpu_m = bz_search_m + (px_search_m if need_px else 0) + (of3_search_m if need_of3 else 0)
+            gpu_lines = [
                 "#!/bin/bash",
-                f"#BSUB -J {tag}_w{wp}_px",
-                f"#BSUB -q {args.gpu_queue}",
-                '#BSUB -gpu "num=1:mode=exclusive_process"',
-                "#BSUB -n 4",
-                '#BSUB -R "span[hosts=1]"',
-                '#BSUB -R "rusage[mem=5GB]"',
-                f"#BSUB -W {_fmt_walltime(px_search_m)}",
-                f'#BSUB -w "done({slot_b_dep})"',
-                f"#BSUB -o {ldir}/{tag}_w{wp}_px_%J.out",
-                f"#BSUB -e {ldir}/{tag}_w{wp}_px_%J.err",
-                "set -euo pipefail",
-                "date",
-                f"export V4_PX_PY={px_py}",
-                f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
-                f"{boltz_py} -u {wave_py} --stage gpu_protenix --campaign-dir {cdir} --wave {w} --dl-workers 4",
-                "date",
-            ])
-            j_px = _bsub(f_px, submit=args.submit)
-            slot_b_dep = j_px
-        if need_of3:
-            f_of3 = _write_bsub(jdir / f"job_{tag}_w{wp}_of3.bsub", [
-                "#!/bin/bash",
-                f"#BSUB -J {tag}_w{wp}_of3",
+                f"#BSUB -J {tag}_w{wp}_gpu",
                 f"#BSUB -q {args.gpu_queue}",
                 '#BSUB -gpu "num=1:mode=exclusive_process"',
                 "#BSUB -n 4",
                 '#BSUB -R "span[hosts=1]"',
                 '#BSUB -R "rusage[mem=6GB]"',
-                f"#BSUB -W {_fmt_walltime(of3_search_m)}",
-                f'#BSUB -w "done({slot_b_dep})"',
-                f"#BSUB -o {ldir}/{tag}_w{wp}_of3_%J.out",
-                f"#BSUB -e {ldir}/{tag}_w{wp}_of3_%J.err",
+                f"#BSUB -W {_fmt_walltime(gpu_m)}",
+                f'#BSUB -w "{w_dep}"',
+                f"#BSUB -o {ldir}/{tag}_w{wp}_gpu_%J.out",
+                f"#BSUB -e {ldir}/{tag}_w{wp}_gpu_%J.err",
                 "set -euo pipefail",
                 "date",
+                f"export V4_BOLTZ_PY={boltz_py}",
+                "export V4_NO_KERNELS=1",
+                f"export V4_PX_PY={px_py}",
+                f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
                 f"export V4_EXTRA_ROOT={extra_dir}",
-                f"{boltz_py} -u {wave_py} --stage gpu_openfold3 --campaign-dir {cdir} --wave {w} --dl-workers 4",
+                f'echo "=== W{wp} [1] BOLTZ2 ===" && date',
+                f"{boltz_py} -u {wave_py} --stage gpu_boltz2 --campaign-dir {cdir} --wave {w} --dl-workers 4",
+            ]
+            if need_px:
+                gpu_lines.extend([
+                    f'echo "=== W{wp} [2] PROTENIX ===" && date',
+                    f"{boltz_py} -u {wave_py} --stage gpu_protenix --campaign-dir {cdir} --wave {w} --dl-workers 4",
+                ])
+            if need_of3:
+                gpu_lines.extend([
+                    f'echo "=== W{wp} [3] OPENFOLD3 ===" && date',
+                    f"{boltz_py} -u {wave_py} --stage gpu_openfold3 --campaign-dir {cdir} --wave {w} --dl-workers 4",
+                ])
+            gpu_lines.append("date")
+            f_gpu = _write_bsub(jdir / f"job_{tag}_w{wp}_gpu.bsub", gpu_lines)
+            j_gpu = _bsub(f_gpu, submit=args.submit)
+            parse_deps = [f"done({j_gpu})"]
+            j_bz, j_px, j_of3 = j_gpu, "bundled" if need_px else "-", "bundled" if need_of3 else "-"
+        else:
+            # Slot A (V100 #1): Boltz-2
+            f_bz = _write_bsub(jdir / f"job_{tag}_w{wp}_bz.bsub", [
+                "#!/bin/bash",
+                f"#BSUB -J {tag}_w{wp}_bz",
+                f"#BSUB -q {args.gpu_queue}",
+                '#BSUB -gpu "num=1:mode=exclusive_process"',
+                "#BSUB -n 4",
+                '#BSUB -R "span[hosts=1]"',
+                '#BSUB -R "rusage[mem=5GB]"',
+                f"#BSUB -W {_fmt_walltime(bz_search_m)}",
+                f'#BSUB -w "{w_dep}"',
+                f"#BSUB -o {ldir}/{tag}_w{wp}_bz_%J.out",
+                f"#BSUB -e {ldir}/{tag}_w{wp}_bz_%J.err",
+                "set -euo pipefail",
+                "date",
+                f"export V4_BOLTZ_PY={boltz_py}",
+                "export V4_NO_KERNELS=1",
+                f"{boltz_py} -u {wave_py} --stage gpu_boltz2 --campaign-dir {cdir} --wave {w} --dl-workers 4",
                 "date",
             ])
-            j_of3 = _bsub(f_of3, submit=args.submit)
-            slot_b_dep = j_of3
-        if need_px or need_of3:
-            parse_deps.append(f"done({slot_b_dep})")
+            j_bz = _bsub(f_bz, submit=args.submit)
+            parse_deps = [f"done({j_bz})"]
+            j_px, j_of3 = "-", "-"
+
+            # Slot B (V100 #2, or serialized after BZ if --max-v100 1): Protenix -> OpenFold3
+            slot_b_dep = prev if max_v100_used >= 2 else j_bz
+            if need_px:
+                f_px = _write_bsub(jdir / f"job_{tag}_w{wp}_px.bsub", [
+                    "#!/bin/bash",
+                    f"#BSUB -J {tag}_w{wp}_px",
+                    f"#BSUB -q {args.gpu_queue}",
+                    '#BSUB -gpu "num=1:mode=exclusive_process"',
+                    "#BSUB -n 4",
+                    '#BSUB -R "span[hosts=1]"',
+                    '#BSUB -R "rusage[mem=5GB]"',
+                    f"#BSUB -W {_fmt_walltime(px_search_m)}",
+                    f'#BSUB -w "done({slot_b_dep})"',
+                    f"#BSUB -o {ldir}/{tag}_w{wp}_px_%J.out",
+                    f"#BSUB -e {ldir}/{tag}_w{wp}_px_%J.err",
+                    "set -euo pipefail",
+                    "date",
+                    f"export V4_PX_PY={px_py}",
+                    f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
+                    f"{boltz_py} -u {wave_py} --stage gpu_protenix --campaign-dir {cdir} --wave {w} --dl-workers 4",
+                    "date",
+                ])
+                j_px = _bsub(f_px, submit=args.submit)
+                slot_b_dep = j_px
+            if need_of3:
+                f_of3 = _write_bsub(jdir / f"job_{tag}_w{wp}_of3.bsub", [
+                    "#!/bin/bash",
+                    f"#BSUB -J {tag}_w{wp}_of3",
+                    f"#BSUB -q {args.gpu_queue}",
+                    '#BSUB -gpu "num=1:mode=exclusive_process"',
+                    "#BSUB -n 4",
+                    '#BSUB -R "span[hosts=1]"',
+                    '#BSUB -R "rusage[mem=6GB]"',
+                    f"#BSUB -W {_fmt_walltime(of3_search_m)}",
+                    f'#BSUB -w "done({slot_b_dep})"',
+                    f"#BSUB -o {ldir}/{tag}_w{wp}_of3_%J.out",
+                    f"#BSUB -e {ldir}/{tag}_w{wp}_of3_%J.err",
+                    "set -euo pipefail",
+                    "date",
+                    f"export V4_EXTRA_ROOT={extra_dir}",
+                    f"{boltz_py} -u {wave_py} --stage gpu_openfold3 --campaign-dir {cdir} --wave {w} --dl-workers 4",
+                    "date",
+                ])
+                j_of3 = _bsub(f_of3, submit=args.submit)
+                slot_b_dep = j_of3
+            if need_px or need_of3:
+                parse_deps.append(f"done({slot_b_dep})")
 
         prep_next = "--prep-next-wave" if w + 1 < n_waves else ""
         f_parse = _write_bsub(jdir / f"job_{tag}_w{wp}_parse.bsub", [
@@ -666,68 +710,102 @@ def launch_campaign(args: argparse.Namespace) -> None:
         ])
         j_cp = _bsub(f_cp, submit=args.submit)
 
-        f_ebz = _write_bsub(jdir / f"job_{ep_tag}_bz.bsub", [
-            "#!/bin/bash",
-            f"#BSUB -J {ep_tag}_bz",
-            f"#BSUB -q {args.gpu_queue}",
-            '#BSUB -gpu "num=1:mode=exclusive_process"',
-            "#BSUB -n 4",
-            '#BSUB -R "span[hosts=1]"',
-            '#BSUB -R "rusage[mem=5GB]"',
-            f"#BSUB -W {_fmt_walltime(eval_bz_m)}",
-            f'#BSUB -w "done({j_ep})"',
-            f"#BSUB -o {ldir}/{ep_tag}_bz_%J.out",
-            f"#BSUB -e {ldir}/{ep_tag}_bz_%J.err",
-            "set -euo pipefail",
-            "date",
-            f"export V4_BOLTZ_PY={boltz_py}",
-            "export V4_NO_KERNELS=1",
-            f"{boltz_py} -u {wave_py} --stage eval_gpu_boltz2 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
-            "date",
-        ])
-        j_ebz = _bsub(f_ebz, submit=args.submit)
+        if consolidate:
+            egpu_m = eval_bz_m + eval_px_m + eval_of3_m
+            f_egpu = _write_bsub(jdir / f"job_{ep_tag}_gpu.bsub", [
+                "#!/bin/bash",
+                f"#BSUB -J {ep_tag}_gpu",
+                f"#BSUB -q {args.gpu_queue}",
+                '#BSUB -gpu "num=1:mode=exclusive_process"',
+                "#BSUB -n 4",
+                '#BSUB -R "span[hosts=1]"',
+                '#BSUB -R "rusage[mem=6GB]"',
+                f"#BSUB -W {_fmt_walltime(egpu_m)}",
+                f'#BSUB -w "done({j_ep})"',
+                f"#BSUB -o {ldir}/{ep_tag}_gpu_%J.out",
+                f"#BSUB -e {ldir}/{ep_tag}_gpu_%J.err",
+                "set -euo pipefail",
+                "date",
+                f"export V4_BOLTZ_PY={boltz_py}",
+                "export V4_NO_KERNELS=1",
+                f"export V4_PX_PY={px_py}",
+                f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
+                f"export V4_EXTRA_ROOT={extra_dir}",
+                f'echo "=== EVAL[{ck}] [1/3] BOLTZ2 ===" && date',
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_boltz2 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                f'echo "=== EVAL[{ck}] [2/3] PROTENIX ===" && date',
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_protenix --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                f'echo "=== EVAL[{ck}] [3/3] OPENFOLD3 ===" && date',
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_openfold3 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                "date",
+            ])
+            j_ebz = _bsub(f_egpu, submit=args.submit)
+            j_epx, j_eof3 = "bundled", "bundled"
+            efin_gpu_dep = f"done({j_ebz})"
+        else:
+            f_ebz = _write_bsub(jdir / f"job_{ep_tag}_bz.bsub", [
+                "#!/bin/bash",
+                f"#BSUB -J {ep_tag}_bz",
+                f"#BSUB -q {args.gpu_queue}",
+                '#BSUB -gpu "num=1:mode=exclusive_process"',
+                "#BSUB -n 4",
+                '#BSUB -R "span[hosts=1]"',
+                '#BSUB -R "rusage[mem=5GB]"',
+                f"#BSUB -W {_fmt_walltime(eval_bz_m)}",
+                f'#BSUB -w "done({j_ep})"',
+                f"#BSUB -o {ldir}/{ep_tag}_bz_%J.out",
+                f"#BSUB -e {ldir}/{ep_tag}_bz_%J.err",
+                "set -euo pipefail",
+                "date",
+                f"export V4_BOLTZ_PY={boltz_py}",
+                "export V4_NO_KERNELS=1",
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_boltz2 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                "date",
+            ])
+            j_ebz = _bsub(f_ebz, submit=args.submit)
 
-        epx_dep = j_ep if int(args.max_v100) >= 2 else j_ebz
-        f_epx = _write_bsub(jdir / f"job_{ep_tag}_px.bsub", [
-            "#!/bin/bash",
-            f"#BSUB -J {ep_tag}_px",
-            f"#BSUB -q {args.gpu_queue}",
-            '#BSUB -gpu "num=1:mode=exclusive_process"',
-            "#BSUB -n 4",
-            '#BSUB -R "span[hosts=1]"',
-            '#BSUB -R "rusage[mem=5GB]"',
-            f"#BSUB -W {_fmt_walltime(eval_px_m)}",
-            f'#BSUB -w "done({epx_dep})"',
-            f"#BSUB -o {ldir}/{ep_tag}_px_%J.out",
-            f"#BSUB -e {ldir}/{ep_tag}_px_%J.err",
-            "set -euo pipefail",
-            "date",
-            f"export V4_PX_PY={px_py}",
-            f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
-            f"{boltz_py} -u {wave_py} --stage eval_gpu_protenix --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
-            "date",
-        ])
-        j_epx = _bsub(f_epx, submit=args.submit)
+            epx_dep = j_ep if int(args.max_v100) >= 2 else j_ebz
+            f_epx = _write_bsub(jdir / f"job_{ep_tag}_px.bsub", [
+                "#!/bin/bash",
+                f"#BSUB -J {ep_tag}_px",
+                f"#BSUB -q {args.gpu_queue}",
+                '#BSUB -gpu "num=1:mode=exclusive_process"',
+                "#BSUB -n 4",
+                '#BSUB -R "span[hosts=1]"',
+                '#BSUB -R "rusage[mem=5GB]"',
+                f"#BSUB -W {_fmt_walltime(eval_px_m)}",
+                f'#BSUB -w "done({epx_dep})"',
+                f"#BSUB -o {ldir}/{ep_tag}_px_%J.out",
+                f"#BSUB -e {ldir}/{ep_tag}_px_%J.err",
+                "set -euo pipefail",
+                "date",
+                f"export V4_PX_PY={px_py}",
+                f"export PROTENIX_ROOT_DIR={scoring_dir}/cache/protenix",
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_protenix --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                "date",
+            ])
+            j_epx = _bsub(f_epx, submit=args.submit)
 
-        f_eof3 = _write_bsub(jdir / f"job_{ep_tag}_of3.bsub", [
-            "#!/bin/bash",
-            f"#BSUB -J {ep_tag}_of3",
-            f"#BSUB -q {args.gpu_queue}",
-            '#BSUB -gpu "num=1:mode=exclusive_process"',
-            "#BSUB -n 4",
-            '#BSUB -R "span[hosts=1]"',
-            '#BSUB -R "rusage[mem=6GB]"',
-            f"#BSUB -W {_fmt_walltime(eval_of3_m)}",
-            f'#BSUB -w "done({j_epx})"',
-            f"#BSUB -o {ldir}/{ep_tag}_of3_%J.out",
-            f"#BSUB -e {ldir}/{ep_tag}_of3_%J.err",
-            "set -euo pipefail",
-            "date",
-            f"export V4_EXTRA_ROOT={extra_dir}",
-            f"{boltz_py} -u {wave_py} --stage eval_gpu_openfold3 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
-            "date",
-        ])
-        j_eof3 = _bsub(f_eof3, submit=args.submit)
+            f_eof3 = _write_bsub(jdir / f"job_{ep_tag}_of3.bsub", [
+                "#!/bin/bash",
+                f"#BSUB -J {ep_tag}_of3",
+                f"#BSUB -q {args.gpu_queue}",
+                '#BSUB -gpu "num=1:mode=exclusive_process"',
+                "#BSUB -n 4",
+                '#BSUB -R "span[hosts=1]"',
+                '#BSUB -R "rusage[mem=6GB]"',
+                f"#BSUB -W {_fmt_walltime(eval_of3_m)}",
+                f'#BSUB -w "done({j_epx})"',
+                f"#BSUB -o {ldir}/{ep_tag}_of3_%J.out",
+                f"#BSUB -e {ldir}/{ep_tag}_of3_%J.err",
+                "set -euo pipefail",
+                "date",
+                f"export V4_EXTRA_ROOT={extra_dir}",
+                f"{boltz_py} -u {wave_py} --stage eval_gpu_openfold3 --campaign-dir {cdir} --checkpoint-tag {ck} --max-wave {ew} --dl-workers 4",
+                "date",
+            ])
+            j_eof3 = _bsub(f_eof3, submit=args.submit)
+            efin_gpu_dep = f"done({j_ebz}) && done({j_eof3})"
 
         f_ech = _write_bsub(jdir / f"job_{ep_tag}_ch.bsub", [
             "#!/bin/bash",
@@ -758,7 +836,7 @@ def launch_campaign(args: argparse.Namespace) -> None:
             '#BSUB -R "span[hosts=1]"',
             '#BSUB -R "rusage[mem=3GB]"',
             f"#BSUB -W {_fmt_walltime(eval_fin_m)}",
-            f'#BSUB -w "done({j_ebz}) && done({j_eof3}) && done({j_ech})"',
+            f'#BSUB -w "{efin_gpu_dep} && done({j_ech})"',
             f"#BSUB -o {ldir}/{ep_tag}_fin_%J.out",
             f"#BSUB -e {ldir}/{ep_tag}_fin_%J.err",
             "set -euo pipefail",
@@ -797,6 +875,8 @@ def main() -> None:
     ap.add_argument("--chai-queue", type=str, default="gpul40s")
     ap.add_argument("--cpu-queue", type=str, default="hpc")
     ap.add_argument("--max-v100", type=int, default=2, choices=[1, 2], help="Max concurrent V100 GPUs (default: 2).")
+    ap.add_argument("--consolidate-waves", action="store_true", help="Bundle BZ+PX+OF3 into 1 GPU job per wave (auto-on when --max-v100 1).")
+    ap.add_argument("--after-job", type=str, default="", help="Optional LSF job ID that W00 GPU job must wait on (ended(ID)).")
 
     ap.add_argument("--root-dir", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--scoring-dir", type=Path, default=DEFAULT_SCORING)
