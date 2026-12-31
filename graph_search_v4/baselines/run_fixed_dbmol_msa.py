@@ -30,6 +30,7 @@ import os
 import random
 import subprocess
 import sys
+import zlib
 from contextlib import ExitStack
 from pathlib import Path
 from time import monotonic
@@ -487,7 +488,7 @@ def dbmol_eq8_step(ctx, native, inject, am, cm, recycling_steps: int = 1, lr: fl
         return dict(**outcome, status="updated"), arrays
 
 
-def load_defog_projector(dbmol_root: Path):
+def load_defog_projector(dbmol_root: Path, threads: int = 4):
     from charged_prior_flow_v1 import Flow, project
     from charged_prior_model_v1 import Predictor, chemical_decode, context_from_training
     from mosaic.small_molecule.defog_prior import FrozenDeFoG, upstream_modules
@@ -495,7 +496,7 @@ def load_defog_projector(dbmol_root: Path):
 
     assets = dbmol_root / "assets"
     src = dbmol_root / "defog-src"
-    resident = FrozenDeFoG(assets / "moses.ckpt", src, threads=2)
+    resident = FrozenDeFoG(assets / "moses.ckpt", src, threads=threads)
     modules = upstream_modules(src)
     model, _ = construct(resident, modules)
     trained = torch.load(assets / "step0500.pt", map_location="cpu", weights_only=True)
@@ -553,42 +554,54 @@ def main() -> None:
     ap.add_argument("--work-dir", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--skip-projection", action="store_true")
+    ap.add_argument("--proj-only", action="store_true", help="CPU-only DeFoG projection from saved GPU trajectories")
+    ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--device", type=str, default="cuda")
     args = ap.parse_args()
 
     setup_dbmol_paths(args.dbmol_root)
-    import boltz.model.modules.confidencev2 as conf_mod
-    from confidence import load_confidence
-    from gradient import verify_boltz
-    from graph_features_v1 import inject
-    from mosaic.small_molecule.boltz2 import native
-
-    verify_boltz()
-    native.verify_installation = verify_boltz
-
-    torch.set_num_threads(4)
+    torch.set_num_threads(args.threads)
     torch.manual_seed(42)
-    torch.backends.cuda.matmul.allow_tf32 = False
-    torch.backends.cudnn.allow_tf32 = False
 
-    print(
-        f"[FixedDBMol-MSA] loading Boltz-2 aff + conf on {args.device} "
-        f"(rec={args.recycling_steps}, steps={args.steps}, lr={args.lr})",
-        flush=True,
-    )
-    am = native.load_model(args.boltz_cache / "boltz2_aff.ckpt").to(args.device)
-    cm = load_confidence(args.boltz_cache / "boltz2_conf.ckpt", args.device)
+    am = None
+    cm = None
+    conf_mod = None
+    native = None
+    inject = None
+    if not args.proj_only:
+        import boltz.model.modules.confidencev2 as _conf_mod
+        from confidence import load_confidence
+        from gradient import verify_boltz
+        from graph_features_v1 import inject as _inject
+        from mosaic.small_molecule.boltz2 import native as _native
+
+        conf_mod, native, inject = _conf_mod, _native, _inject
+        verify_boltz()
+        native.verify_installation = verify_boltz
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+
+        print(
+            f"[FixedDBMol-MSA] loading Boltz-2 aff + conf on {args.device} "
+            f"(rec={args.recycling_steps}, steps={args.steps}, lr={args.lr})",
+            flush=True,
+        )
+        am = native.load_model(args.boltz_cache / "boltz2_aff.ckpt").to(args.device)
+        cm = load_confidence(args.boltz_cache / "boltz2_conf.ckpt", args.device)
+    else:
+        print(f"[FixedDBMol-MSA] --proj-only CPU mode (threads={args.threads})", flush=True)
 
     all_targets: dict[str, dict] = {}
     eval_manifest: list[dict] = []
 
-    for t_idx, target in enumerate(args.targets):
+    for target in args.targets:
+        t_hash = zlib.crc32(target.encode("utf-8")) & 0xFFFF
         fdir = find_fixture(args.fix_dirs, target)
         pj = json.loads((fdir / "pocket.json").read_text())
         ref_mol = Chem.SDMolSupplier(str(fdir / "reference.sdf"), removeHs=True)[0]
         n_ref = int(ref_mol.GetNumHeavyAtoms())
         msa_a3m = args.msa_dir / f"{target}.a3m"
-        founders = pick_founders(args.zinc, n_ref, args.n_founders, seed=args.seed + t_idx * 97)
+        founders = pick_founders(args.zinc, n_ref, args.n_founders, seed=args.seed + t_hash)
         print(f"\n=== TARGET {target} (aa={len(pj['protein_sequence'])}, P={len(pj['residues'])}, n_ref={n_ref}) ===", flush=True)
 
         trajs: dict[str, dict] = {}
@@ -603,6 +616,8 @@ def main() -> None:
                     flush=True,
                 )
                 continue
+            if args.proj_only:
+                raise FileNotFoundError(f"Missing saved trajectory {done_marker} in --proj-only mode")
 
             ctx = prepare_msa_context(
                 target=target,
@@ -708,14 +723,18 @@ def main() -> None:
         }
 
     # Free GPU models before CPU DeFoG projection
-    del am, cm
-    if args.device.startswith("cuda"):
+    if am is not None:
+        del am
+    if cm is not None:
+        del cm
+    if (not args.proj_only) and args.device.startswith("cuda"):
         torch.cuda.empty_cache()
 
     if not args.skip_projection:
         print("\n=== DeFoG Late-Time Projection (t0=0.8, 200 polydec steps) ===", flush=True)
-        defog_bundle = load_defog_projector(args.dbmol_root)
-        for t_idx, target in enumerate(args.targets):
+        defog_bundle = load_defog_projector(args.dbmol_root, threads=args.threads)
+        for target in args.targets:
+            t_hash = zlib.crc32(target.encode("utf-8")) & 0xFFFF
             t_info = all_targets[target]
             proj_zero_pool: list[str] = []
             proj_step50_pool: list[str] = []
@@ -725,7 +744,7 @@ def main() -> None:
             for f_idx in range(args.n_founders):
                 f_dir = args.work_dir / target / f"founder_{f_idx}"
                 tr = t_info["trajectories"][str(f_idx)]
-                seed_base = args.seed + t_idx * 1000 + f_idx * 17
+                seed_base = args.seed + t_hash * 17 + f_idx * 31
                 z_res = project_npz(f_dir / "step-000.npz", defog_bundle, args.proj_per_founder, seed_base)
                 proj_zero_pool.extend(z_res["valid_smiles"])
 
@@ -749,7 +768,7 @@ def main() -> None:
                     "last_valid": ({k: v for k, v in lv_res.items() if k != "valid_smiles"} if lv_res else None),
                 }
 
-            rng = np.random.default_rng(args.seed + t_idx * 313)
+            rng = np.random.default_rng(args.seed + t_hash * 313)
             def _pick(pool: list[str], n: int) -> list[str]:
                 if not pool:
                     return []
