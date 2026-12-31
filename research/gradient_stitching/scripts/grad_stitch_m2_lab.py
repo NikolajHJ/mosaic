@@ -205,6 +205,119 @@ def medchem_bonus_np(cands: list[dict], obj_name: str) -> np.ndarray:
     return out
 
 
+def score_rows_to_3d_components(
+    rows: Sequence[dict[str, Any]], obj_name: str, c_aff: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Exact 3D log-components + objective weights + medchem bonus matching scalar_objective()."""
+    ip = np.array([float(r.get("pkt_ipsae", r.get("ipsae", 0.05))) for r in rows], dtype=np.float64)
+    ap = np.array([float(r.get("aff_prob", 0.05)) for r in rows], dtype=np.float64)
+    av = np.array([float(r.get("aff_val", 0.0)) for r in rows], dtype=np.float64)
+    occ = np.array([float(r.get("pkt_occ", 1.0)) for r in rows], dtype=np.float64)
+    plddt = np.array([float(r.get("lig_plddt", 0.75)) for r in rows], dtype=np.float64)
+
+    log_ip = np.log(np.clip(ip, 0.05, 0.995))
+    log_ap = np.log(np.clip(ap, 0.05, 0.995))
+    log_av = np.log(np.clip(1.0 / (1.0 + np.exp(-((-av - float(c_aff)) / 0.55))), 0.02, 0.995))
+    if obj_name == "balanced":
+        log_occ = np.log(np.clip(occ / 0.50, 0.05, 1.0))
+        Y = np.stack([log_ip, log_ap, log_av, log_occ], axis=1)
+        weights = np.array([1.45, 1.00, 1.25, 0.90], dtype=np.float64)
+    else:
+        w = OBJECTIVES[obj_name]
+        log_occ = np.log(np.clip(occ, 0.10, 0.995))
+        log_pl = np.log(np.clip(plddt, 0.05, 0.995))
+        Y = np.stack([log_ip, log_ap, log_av, log_occ, log_pl], axis=1)
+        weights = np.array([w["w_ip"], w["w_ap"], w["w_av"], 0.40, 0.35 * w["w_plddt"]], dtype=np.float64)
+    med = medchem_bonus_np(list(rows), obj_name)
+    return Y, weights, med
+
+
+def fit_predict_dual_component_screener(
+    K_tr: np.ndarray,
+    K_va: np.ndarray,
+    Y_tr: np.ndarray,
+    weights: np.ndarray,
+    alphas: Sequence[float] = (1e-3, 3e-3, 1e-2, 3e-2, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Closed-form centered dual ridge with exact per-component LOO alpha selection (<20 ms CPU).
+
+    Returns (pred_va_3d, oof_tr_3d) combined with exact objective weights.
+    """
+    n = int(K_tr.shape[0])
+    k_row = K_tr.mean(axis=1, keepdims=True)
+    k_col = K_tr.mean(axis=0, keepdims=True)
+    k_all = float(K_tr.mean())
+    Kc = K_tr - k_row - k_col + k_all
+    Kc = 0.5 * (Kc + Kc.T)
+    evals, evecs = np.linalg.eigh(Kc)
+    evals = np.maximum(evals, 0.0)
+    tr_m = max(float(evals.mean()), 1e-12)
+    K_va_c = K_va - K_va.mean(axis=1, keepdims=True) - k_col + k_all
+    K_va_U = K_va_c @ evecs
+    U2 = evecs * evecs
+    inv_n = 1.0 / float(max(n, 1))
+
+    n_va = int(K_va.shape[0])
+    n_c = int(Y_tr.shape[1])
+    pred_va_cols = np.zeros((n_va, n_c), dtype=np.float64)
+    oof_tr_cols = np.zeros((n, n_c), dtype=np.float64)
+
+    for c in range(n_c):
+        if abs(float(weights[c])) < 1e-12:
+            continue
+        yc_raw = Y_tr[:, c].astype(np.float64)
+        my = float(yc_raw.mean())
+        yc = yc_raw - my
+        if float(np.var(yc)) < 1e-12:
+            pred_va_cols[:, c] = my
+            oof_tr_cols[:, c] = my
+            continue
+        uty = evecs.T @ yc
+        best_mse = float("inf")
+        best_lam = float(alphas[-1]) * tr_m
+        best_oof = np.zeros(n, dtype=np.float64)
+        for a in alphas:
+            lam = float(a) * tr_m
+            f = evals / (evals + lam)
+            yh = evecs @ (f * uty)
+            h = U2 @ f + inv_n
+            loo_err = (yc - yh) / np.maximum(1.0 - h, 1e-4)
+            mse = float(np.mean(loo_err * loo_err))
+            if mse < best_mse:
+                best_mse = mse
+                best_lam = lam
+                best_oof = yc - loo_err
+        pred_va_cols[:, c] = my + K_va_U @ ((1.0 / (evals + best_lam)) * uty)
+        oof_tr_cols[:, c] = my + best_oof
+
+    return pred_va_cols @ weights, oof_tr_cols @ weights
+
+
+def morgan_count_fp_matrix(smis: Sequence[str], mfg) -> np.ndarray:
+    """2048-d float32 Morgan radius-2 count fingerprints for KRR_ZFPc trunk-free screener."""
+    out = np.zeros((len(smis), 2048), dtype=np.float32)
+    for i, s in enumerate(smis):
+        m = Chem.MolFromSmiles(s)
+        if m is not None:
+            out[i] = mfg.GetCountFingerprintAsNumPy(m).astype(np.float32)
+    return out
+
+
+def tanimoto_count_kernel(A: np.ndarray, B: np.ndarray) -> np.ndarray:
+    """Ruzicka / Tanimoto count similarity kernel between rows of A [n,d] and B [m,d]."""
+    A64 = A.astype(np.float64)
+    B64 = B.astype(np.float64)
+    num = np.zeros((A64.shape[0], B64.shape[0]), dtype=np.float64)
+    den = np.zeros_like(num)
+    # Chunked min/max over columns keeps memory tiny even for N=1700
+    bs = 128
+    for i0 in range(0, A64.shape[0], bs):
+        a = A64[i0 : i0 + bs, None, :]
+        num[i0 : i0 + bs] = np.minimum(a, B64[None, :, :]).sum(axis=2)
+        den[i0 : i0 + bs] = np.maximum(a, B64[None, :, :]).sum(axis=2)
+    return num / np.maximum(den, 1e-12)
+
+
 # ---------------------------------------------------------------------------
 # Linear & Stitching Hop 2 Bridges (Unified Exact Matrix Interface!)
 # ---------------------------------------------------------------------------
@@ -1140,7 +1253,10 @@ class M2BoltzEngine:
 
     @torch.no_grad()
     def extract_trunks_batch(self, smis: list[str], layers: list[int] = [21, 42, 63]) -> None:
-        todo = [s for s in smis if s not in self.trunk_cache]
+        todo = [
+            s for s in smis
+            if (s not in self.trunk_cache) or any(li not in self.trunk_cache[s]["layers"] for li in layers)
+        ]
         if not todo:
             return
         tmp_dir = Path(tempfile.mkdtemp(prefix="m2_trk_"))
@@ -1193,7 +1309,8 @@ class M2BoltzEngine:
                 lig_idx = torch.where((bd["mol_type"][0] != 0) & pad)[0]
                 pt = prot_idx[self.p_idx]
                 c_mean = float(cp[pt][:, lig_idx].max(dim=0).values.mean().item())
-                entry: dict[str, Any] = {"layers": {}, "c_mean": c_mean}
+                entry: dict[str, Any] = self.trunk_cache.get(s, {"layers": {}, "c_mean": c_mean})
+                entry["c_mean"] = c_mean
                 for l_idx in valid_layers:
                     sl, zl = (s_fin, z_fin) if l_idx == n_blocks - 1 else captured[l_idx]
                     z_pl, s_pkt, s_lig = _pool_sz(sl, zl, pt, lig_idx)
@@ -2071,7 +2188,7 @@ def parse_arm_spec(name: str) -> dict[str, Any]:
         raise ValueError(f"Invalid arm spec '{name}'. Expected Base_GP_Full, Base_GP_Pre1500, or M2_<topo>_<hop2>_<ascent>_<lr>[_preOnly]")
     topo, hop2, ascent, lr = parts[1], parts[2], parts[3], parts[4]
     pre_only = ("preOnly" in parts[5:])
-    assert topo in ("2hRev", "2hMR", "1hMR", "1hZ", "1hZScr", "hybMR", "raw2h", "raw2hZ", "raw2hL", "raw2hM", "bpL63", "bpL63M", "bpL21", "bpL21L", "bpL21M", "bpML3", "bpML3L", "bpML3M"), f"Bad topo: {topo}"
+    assert topo in ("2hRev", "2hMR", "1hMR", "1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR", "hybMR", "raw2h", "raw2hZ", "raw2hL", "raw2hM", "bpL63", "bpL63M", "bpL21", "bpL21L", "bpL21M", "bpML3", "bpML3L", "bpML3M"), f"Bad topo: {topo}"
     assert hop2 in ("Ridge", "LOO", "MRCCA", "SplitMRCCA", "FixedMRCCA", "Links102", "RawDual", "NNLin", "NNMLP", "XProt", "XProtShared"), f"Bad hop2: {hop2}"
     if topo == "bpL63M":
         assert hop2 == "FixedMRCCA", f"bpL63M requires hop2=FixedMRCCA (got {hop2})"
@@ -2174,10 +2291,12 @@ def main() -> None:
         pos_trk = [p for p in pos_trk if bool(ok_bank_mask[int(trunks["bank_indices"][p])])]
     n_pos_trk = len(pos_trk)
     bidx_trk = [trunks["bank_indices"][p] for p in pos_trk]
-    v_trk = extract_ml3_views(trunks, pos_trk, [21, 42, 63])
     need_mr_ml3 = any(c.get("kind") in ("gp_full", "gp_pre") or c.get("topo") in ("2hMR", "hybMR") for c in parsed_arms.values())
     need_gp_pre = any(c.get("kind") == "gp_pre" for c in parsed_arms.values())
     need_rev = any(c.get("topo") == "2hRev" for c in parsed_arms.values())
+    need_raw = any(c.get("topo") in ("raw2h", "raw2hZ", "1hZScr", "raw2hL", "raw2hM") for c in parsed_arms.values())
+    need_ml3_setup = (need_mr_ml3 or need_rev or need_raw or need_gp_pre)
+    v_trk = extract_ml3_views(trunks, pos_trk, [21, 42, 63]) if need_ml3_setup else []
     X_sp_ml3 = GenerativeSpace(
         v_trk, cap=min(1499, n_pos_trk - 1), view_scale_mode="per_block",
         compute_fresh=need_mr_ml3, compute_even=(need_mr_ml3 or need_rev), device=torch.device("cpu"),
@@ -2211,7 +2330,6 @@ def main() -> None:
     rev_ml3_256 = PerTargetLOORidge(B_trk, A_trk_256) if need_rev else None
 
     # Optional ZERO-PCA centered block-scaled Hop 1 (`raw2h`, `raw2hZ`, `1hZScr`, `raw2hL`, `raw2hM`)
-    need_raw = any(c.get("topo") in ("raw2h", "raw2hZ", "1hZScr", "raw2hL", "raw2hM") for c in parsed_arms.values())
     need_raw_l102 = any(c.get("topo") == "raw2hL" for c in parsed_arms.values())
     need_raw_mrcca = any(c.get("topo") == "raw2hM" or c.get("kind") == "gp_pre" for c in parsed_arms.values())
     raw_u_means: Optional[list[torch.Tensor]] = None
@@ -2334,9 +2452,12 @@ def main() -> None:
                 flush=True,
             )
 
-    # Optional Exact-Pairformer-Backprop / L63-only setup (`bpL63`, `bpL63M`, `bpL21`, `bpL21L`, `bpL21M`, `bpML3`, `bpML3L`, `bpML3M`)
+    # Optional Exact-Pairformer-Backprop / L63-only setup (`bpL63`, `bpL63M`, `bpL21`, `bpL21L`, `bpL21M`, `bpML3`, `bpML3L`, `bpML3M`, plus unified `1hZUL63` / `1hZUL63Pre` screener)
     BP_TOPOS = ("bpL63", "bpL63M", "bpL21", "bpL21L", "bpL21M", "bpML3", "bpML3L", "bpML3M")
+    UL63_SCR_TOPOS = ("1hZUL63", "1hZUL63Pre")
+    TRUNK_FREE_TOPOS = ("1hZ", "1hMR", "1hZKRR")
     need_bp = any(c.get("topo") in BP_TOPOS for c in parsed_arms.values())
+    need_ul63_scr = any(c.get("topo") in UL63_SCR_TOPOS for c in parsed_arms.values())
     need_bp_l63_mrcca = any(c.get("topo") == "bpL63M" for c in parsed_arms.values())
     need_bp_l102 = any(c.get("topo") == "bpL21L" for c in parsed_arms.values())
     need_bp_mrcca = any(c.get("topo") == "bpL21M" for c in parsed_arms.values())
@@ -2359,7 +2480,7 @@ def main() -> None:
         assert l63_raw_means is not None and l63_raw_scales is not None
         return torch.cat([(v.float() - mu) / sc for v, mu, sc in zip(vs, l63_raw_means, l63_raw_scales)], dim=1)
 
-    if need_bp:
+    if need_bp or need_ul63_scr:
         t_bp = time.time()
         v_trk_L63 = extract_ml3_views(trunks, pos_trk, [63])
         l63_view_dims = [int(v.shape[1]) for v in v_trk_L63]
@@ -2368,6 +2489,7 @@ def main() -> None:
             max(float((v.float() - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6) * (4.0 if int(v.shape[1]) == 1 else 1.0)
             for v, mu in zip(v_trk_L63, l63_raw_means)
         ]
+    if need_bp:
         # Full-rank L63 space (up to 2048 when 10.5k trunks are provided, or n_pos_trk-1 for 1.5k!)
         cap_l63 = min(2048, n_pos_trk - 1) if any(c.get("hop2") == "FixedMRCCA" for c in parsed_arms.values()) else min(req_cap, n_pos_trk - 1)
         X_sp_L63 = GenerativeSpace(
@@ -2579,7 +2701,7 @@ def main() -> None:
 
     # Precompute aligned tensors for loaded pre-anchors (excluding any cold seeds, asserting exact SMILES parity!)
     pre_A256, pre_Afull, pre_AL63, pre_UL63_raw, pre_B, pre_Uraw, pre_ArawM, pre_Gviews, pre_scores = None, None, None, None, None, None, None, None, None
-    pre_U_ml3, pre_Z_raw = None, None
+    pre_U_ml3, pre_Z_raw, pre_v_L63_raw, pre_smis_used = None, None, None, []
     pre_chunk_ids: list[int] = []
     if pre_bank is not None:
         pre_chunk_ids = list(pre_bank.get("chunk_ids", []))
@@ -2632,21 +2754,24 @@ def main() -> None:
             p_tpos = [p_tpos[j] for j in sel_pos]
             p_bidx = [p_bidx[j] for j in sel_pos]
             print(f"[ANCHOR FILTER={args.anchor_filter} sub={args.anchor_subsample_n}] Kept {len(keep_i)}/{n_before} pre-anchors (in_pkt_frac={float((pkt_occs_pre[sel_pos]>=0.25).mean()):.3f}).", flush=True)
-        v_pre = extract_ml3_views(trunks, p_tpos, [21, 42, 63])
-        pre_A256 = X_sp_256.transform(v_pre, apply_fresh=False) if X_sp_256 is not None else None
-        pre_Afull = X_sp_ml3.transform(v_pre, apply_fresh=False) if X_sp_ml3 is not None else None
+        v_pre = extract_ml3_views(trunks, p_tpos, [21, 42, 63]) if (need_ml3_setup or need_raw_mrcca) else []
+        pre_A256 = X_sp_256.transform(v_pre, apply_fresh=False) if (X_sp_256 is not None and v_pre) else None
+        pre_Afull = X_sp_ml3.transform(v_pre, apply_fresh=False) if (X_sp_ml3 is not None and v_pre) else None
         pre_B = Y_space.transform([Z_50k[p_bidx]], apply_fresh=False)
         pre_Z_raw = Z_50k[p_bidx].float()
-        if need_gp_pre and X_sp_ml3 is not None:
+        if need_gp_pre and X_sp_ml3 is not None and v_pre:
             pre_U_ml3 = views_to_scaled_u(v_pre, X_sp_ml3)
-        if need_raw and raw_u_scales is not None:
+        if need_raw and raw_u_scales is not None and v_pre:
             pre_Uraw = views_to_raw_u(v_pre)
-        if need_raw_mrcca and X_sp_raw_mrcca is not None:
+        if need_raw_mrcca and X_sp_raw_mrcca is not None and v_pre:
             pre_ArawM = X_sp_raw_mrcca.transform([v.float() for v in v_pre], apply_fresh=False)
-        if need_bp and X_sp_L63 is not None:
+        if need_bp or need_ul63_scr:
             v_pre_L63 = extract_ml3_views(trunks, p_tpos, [63])
-            pre_AL63 = X_sp_L63.transform(v_pre_L63, apply_fresh=False)
-            pre_UL63_raw = views_to_raw_l63(v_pre_L63)
+            pre_v_L63_raw = [v.float() for v in v_pre_L63]
+            if need_bp and X_sp_L63 is not None:
+                pre_AL63 = X_sp_L63.transform(v_pre_L63, apply_fresh=False)
+                pre_UL63_raw = views_to_raw_l63(v_pre_L63)
+        pre_smis_used = [pre_bank["smiles"][i] for i in keep_i]
         idx_t = torch.tensor(keep_i, dtype=torch.long)
         pre_Gviews = [
             pre_bank["z_conf_pl"][idx_t].reshape(len(p_tpos), -1).float(),
@@ -2671,20 +2796,25 @@ def main() -> None:
 
     # Trunk parity guard (only when at least one arm uses Pairformer trunks)
     need_trunks_parity = any(
-        c.get("kind") in ("gp_full", "gp_pre") or c.get("topo") not in ("1hZ", "1hMR")
+        c.get("kind") in ("gp_full", "gp_pre") or c.get("topo") not in TRUNK_FREE_TOPOS
         for c in parsed_arms.values()
     )
+    need_ml3_layers = any(
+        c.get("kind") in ("gp_full", "gp_pre") or c.get("topo") not in (TRUNK_FREE_TOPOS + UL63_SCR_TOPOS + ("bpL63", "bpL63M"))
+        for c in parsed_arms.values()
+    )
+    cold_trunk_layers = [21, 42, 63] if need_ml3_layers else ([63] if need_trunks_parity else [])
     if need_trunks_parity:
         parity_smi = trunks["smiles"][0]
-        engine.extract_trunks_batch([parity_smi], layers=[21, 42, 63])
+        engine.extract_trunks_batch([parity_smi], layers=cold_trunk_layers)
         if parity_smi in engine.trunk_cache:
             live_z63 = engine.trunk_cache[parity_smi]["layers"][63]["z_pl"].float().reshape(-1)
             stored_z63 = trunks["layers"][63]["z_pl"][0].float().reshape(-1)
             parity_cos = float(F.cosine_similarity(live_z63.unsqueeze(0), stored_z63.unsqueeze(0)).item())
-            print(f"[TRUNK PARITY mode={trunk_mode}] L63 z_pl_cos={parity_cos:.5f}", flush=True)
+            print(f"[TRUNK PARITY mode={trunk_mode} layers={cold_trunk_layers}] L63 z_pl_cos={parity_cos:.5f}", flush=True)
             assert parity_cos > 0.98, f"TRUNK SHIFT: {parity_cos:.4f}"
     else:
-        print(f"[TRUNK PARITY] Skipped (pure 1-Hop arms only: {args.arms})", flush=True)
+        print(f"[TRUNK PARITY] Skipped (pure trunk-free arms only: {args.arms})", flush=True)
 
     t_c = time.time()
     raw_cold = [r for r in engine.fold_and_capture_batch(cold_smis, seed=17 + 100 * args.seed, obj_name=args.objective, c_aff=0.3) if r.get("ok")]
@@ -2708,8 +2838,9 @@ def main() -> None:
             4,
         )
         cold_rows.append(rc)
-    engine.extract_trunks_batch([r["smiles"] for r in cold_rows], layers=[21, 42, 63])
-    cold_rows = [r for r in cold_rows if r["smiles"] in engine.trunk_cache]
+    if cold_trunk_layers:
+        engine.extract_trunks_batch([r["smiles"] for r in cold_rows], layers=cold_trunk_layers)
+        cold_rows = [r for r in cold_rows if r["smiles"] in engine.trunk_cache]
     print(
         f"[COLD SEEDS FOLDED {time.time()-t_c:.1f}s] {len(cold_rows)}/{len(cold_smis)} ok | c_aff={c_aff:.3f} | "
         f"best_J={max(r['J'] for r in cold_rows):.3f} | top5_ip={np.mean(sorted([r['pkt_ipsae'] for r in cold_rows], reverse=True)[:5]):.3f}",
@@ -2730,6 +2861,91 @@ def main() -> None:
             )
             pre_mws.append(float(sc.get("mw", 380.0)))
 
+    # Precompute Morgan count FPs once for 1hZKRR trunk-free control if requested
+    pre_fp_cnt_krr: Optional[np.ndarray] = None
+    if any(c.get("topo") == "1hZKRR" for c in parsed_arms.values()) and pre_smis_used:
+        pre_fp_cnt_krr = morgan_count_fp_matrix(pre_smis_used, mfg)
+    krr_fp_cache: dict[str, np.ndarray] = {}
+
+    def get_krr_fp_mat(smis: Sequence[str]) -> np.ndarray:
+        missing = [s for s in smis if s not in krr_fp_cache]
+        if missing:
+            mat = morgan_count_fp_matrix(missing, mfg)
+            for s, row in zip(missing, mat):
+                krr_fp_cache[s] = row
+        return np.stack([krr_fp_cache[s] for s in smis], axis=0) if smis else np.zeros((0, 2048), dtype=np.float32)
+
+    def screen_candidates_ul63(
+        cands_ok: list[dict], f_rows: list[dict], online: bool = True,
+    ) -> tuple[np.ndarray, float, int]:
+        """Unified single candidate evaluator: closed-form 4-comp Dual Ridge on native Pairformer L63 (ZERO W_u2g, ZERO L21/L42 hooks!)."""
+        vs_parts: list[list[torch.Tensor]] = []
+        rows_tr: list[dict[str, Any]] = []
+        j_tr: list[float] = []
+        if pre_v_L63_raw is not None and pre_scores is not None:
+            vs_parts.append(pre_v_L63_raw)
+            rows_tr.extend(pre_scores)
+            j_tr.extend(pre_J_vals)
+        if online or not rows_tr:
+            f_use = [r for r in f_rows if r["smiles"] in engine.trunk_cache and 63 in engine.trunk_cache[r["smiles"]]["layers"]]
+            if f_use:
+                vs_on = views_for_smis([r["smiles"] for r in f_use], engine.trunk_cache, layers=[63], include_c_mean=True)
+                vs_parts.append([v.float() for v in vs_on])
+                rows_tr.extend(f_use)
+                j_tr.extend([float(r["J"]) for r in f_use])
+        n_v = len(vs_parts[0])
+        vs_tr = [torch.cat([p[k] for p in vs_parts], dim=0).float() for k in range(n_v)]
+        vs_va = views_for_smis([c["smiles"] for c in cands_ok], engine.trunk_cache, layers=[63], include_c_mean=True)
+        ut, uv = [], []
+        for vt, vv in zip(vs_tr, vs_va):
+            mu = vt.mean(0, keepdim=True)
+            sc = max(float((vt - mu).pow(2).sum(1).mean().sqrt().item()), 1e-6) * (4.0 if int(vt.shape[1]) == 1 else 1.0)
+            ut.append((vt - mu) / sc)
+            uv.append((vv.float() - mu) / sc)
+        U_tr = torch.cat(ut, dim=1).double().numpy()
+        U_va = torch.cat(uv, dim=1).double().numpy()
+        Y_tr, w_obj, med_tr = score_rows_to_3d_components(rows_tr, args.objective, c_aff)
+        pred_3d, oof_3d = fit_predict_dual_component_screener(U_tr @ U_tr.T, U_va @ U_tr.T, Y_tr, w_obj)
+        scr_rho = spearman_np(oof_3d + med_tr, j_tr)
+        acq = pred_3d + medchem_bonus_np(cands_ok, args.objective)
+        return acq, scr_rho, int(U_tr.shape[0])
+
+    def screen_candidates_krr_zfp(
+        cands_ok: list[dict], Z_va_t: torch.Tensor, f_rows: list[dict],
+    ) -> tuple[np.ndarray, float, int]:
+        """Trunk-free nonlinear control: closed-form 4-comp Dual KRR on RBF(Z_coati) + TanimotoCount(MorganFP)."""
+        z_parts, fp_parts, rows_tr, j_tr = [], [], [], []
+        if pre_Z_raw is not None and pre_fp_cnt_krr is not None and pre_scores is not None:
+            z_parts.append(pre_Z_raw.double().numpy())
+            fp_parts.append(pre_fp_cnt_krr)
+            rows_tr.extend(pre_scores)
+            j_tr.extend(pre_J_vals)
+        if f_rows:
+            Z_on, ok_z = gen_encode(enc, tok, embed_fn, [r["smiles"] for r in f_rows], device="cpu")
+            if ok_z:
+                f_ok = [f_rows[i] for i in ok_z]
+                z_parts.append(Z_on.double().numpy())
+                fp_parts.append(get_krr_fp_mat([r["smiles"] for r in f_ok]))
+                rows_tr.extend(f_ok)
+                j_tr.extend([float(r["J"]) for r in f_ok])
+        Z_tr = np.concatenate(z_parts, axis=0)
+        Z_va = Z_va_t.double().numpy()
+        FP_tr = np.concatenate(fp_parts, axis=0)
+        FP_va = get_krr_fp_mat([c["smiles"] for c in cands_ok])
+        zn_tr = np.sum(Z_tr * Z_tr, axis=1)
+        zn_va = np.sum(Z_va * Z_va, axis=1)
+        D2_tr = np.maximum(zn_tr[:, None] + zn_tr[None, :] - 2.0 * (Z_tr @ Z_tr.T), 0.0)
+        D2_va = np.maximum(zn_va[:, None] + zn_tr[None, :] - 2.0 * (Z_va @ Z_tr.T), 0.0)
+        iu = np.triu_indices(D2_tr.shape[0], k=1)
+        med_d2 = max(float(np.median(D2_tr[iu])), 1e-6) if len(iu[0]) > 0 else 1.0
+        K_tr = np.exp(-D2_tr / (2.0 * med_d2)) + tanimoto_count_kernel(FP_tr, FP_tr)
+        K_va = np.exp(-D2_va / (2.0 * med_d2)) + tanimoto_count_kernel(FP_va, FP_tr)
+        Y_tr, w_obj, med_tr = score_rows_to_3d_components(rows_tr, args.objective, c_aff)
+        pred_3d, oof_3d = fit_predict_dual_component_screener(K_tr, K_va, Y_tr, w_obj)
+        scr_rho = spearman_np(oof_3d + med_tr, j_tr)
+        acq = pred_3d + medchem_bonus_np(cands_ok, args.objective)
+        return acq, scr_rho, int(Z_tr.shape[0])
+
     # Cache frozen pre-only Hop 2 bridges if requested (zero refitting across rounds!)
     pre_only_cache: dict[tuple[str, str], tuple[UnifiedHop2Map, float, dict[str, Any]]] = {}
 
@@ -2743,7 +2959,7 @@ def main() -> None:
         if pre_bank is not None:
             if topo == "1hMR":
                 X_parts.append(pre_B)
-            elif topo in ("1hZ", "1hZScr"):
+            elif topo in ("1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR"):
                 X_parts.append(pre_Z_raw)
             elif topo in ("raw2h", "raw2hZ", "raw2hL"):
                 X_parts.append(pre_Uraw)
@@ -2766,13 +2982,14 @@ def main() -> None:
         if use_online:
             f_s = [
                 r["smiles"] for r in f_rows
-                if r["smiles"] in engine.post_cache and "g1_pre" in engine.post_cache[r["smiles"]] and r["smiles"] in engine.trunk_cache
+                if r["smiles"] in engine.post_cache and "g1_pre" in engine.post_cache[r["smiles"]]
+                and (topo in TRUNK_FREE_TOPOS or r["smiles"] in engine.trunk_cache)
             ]
             f_j_map = {r["smiles"]: float(r["J"]) for r in f_rows}
-            if topo in ("1hMR", "1hZ", "1hZScr", "hybMR"):
+            if topo in ("1hMR", "1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR", "hybMR"):
                 Z_on, ok_z = gen_encode(enc, tok, embed_fn, f_s, device="cpu")
                 f_s = [f_s[i] for i in ok_z]
-                if topo in ("1hZ", "1hZScr"):
+                if topo in ("1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR"):
                     X_parts.append(Z_on.float())
                 else:
                     B_on = Y_space.transform([Z_on], apply_fresh=False)
@@ -2879,7 +3096,7 @@ def main() -> None:
         if topo == "1hMR":
             Z_c, ok_z = gen_encode(enc, tok, embed_fn, smis, device="cpu")
             return ok_z, Y_space.transform([Z_c], apply_fresh=False)
-        if topo in ("1hZ", "1hZScr"):
+        if topo in ("1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR"):
             Z_c, ok_z = gen_encode(enc, tok, embed_fn, smis, device="cpu")
             return ok_z, Z_c.float()
         if topo in ("raw2h", "raw2hZ", "raw2hL"):
@@ -3226,7 +3443,7 @@ def main() -> None:
                                 dZ_list.append(hop1_raw_mrcca.diff_kalman_coati(g_in, h=0.60).reshape(-1))
                             elif topo == "1hMR":
                                 dZ_list.append(b_grad_to_raw_dz(g_in, Y_space))
-                            elif topo in ("1hZ", "1hZScr"):
+                            elif topo in ("1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR"):
                                 # Pure raw Euclidean cotangent directly from 1-hop Z -> G_post (ZERO Y_space, ZERO Pairformer!)
                                 dZ_list.append(g_in.float().reshape(-1))
                             elif topo == "hybMR":
@@ -3339,7 +3556,7 @@ def main() -> None:
                             dZ_use = hop1_raw_mrcca.diff_kalman_coati(dA, h=0.60)
                         elif topo == "1hMR":
                             dZ_use = (Y_space.unmap_single_view(X_opt) - Y_space.unmap_single_view(X_anc_r)).float()
-                        elif topo in ("1hZ", "1hZScr"):
+                        elif topo in ("1hZ", "1hZScr", "1hZUL63", "1hZUL63Pre", "1hZKRR"):
                             dZ_use = (X_opt.float() - X_anc_r.float())
                         elif topo == "hybMR":
                             d_a, d_b, gb = h2_meta["d_a"], h2_meta["d_b"], float(h2_meta["gamma_b"])
@@ -3371,7 +3588,10 @@ def main() -> None:
                     n_scr = int(args.n_cands_screen)
                     cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, n_cands_screen=n_scr, decode_fn=gen_decode)
                     extra_rd["n_cands_dec"] = len(cands_raw)
-                    if topo not in ("1hMR", "1hZ"):
+                    if topo in UL63_SCR_TOPOS:
+                        engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[63])
+                        cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache and 63 in engine.trunk_cache[c["smiles"]]["layers"]]
+                    elif topo not in TRUNK_FREE_TOPOS:
                         engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
                         cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
                     else:
@@ -3381,6 +3601,20 @@ def main() -> None:
                     if n_scr <= int(args.per_round):
                         # Pure unscreened pool (ZERO surrogate ranking, full novel batch!)
                         chosen = [c["smiles"] for c in cands[: int(args.per_round)]]
+                    elif topo in UL63_SCR_TOPOS:
+                        acq, scr_rho, scr_n = screen_candidates_ul63(cands, folded, online=(topo == "1hZUL63"))
+                        extra_rd["scr_oof_rho"] = scr_rho
+                        extra_rd["scr_n_fit"] = scr_n
+                        chosen = pick_diverse_top(cands, acq, mfg, per_round=args.per_round)
+                    elif topo == "1hZKRR":
+                        ok_c, Z_c = x_features_for_smis([c["smiles"] for c in cands], topo="1hZKRR", hop2_kind=hop2_kind)
+                        c_ok = [cands[i] for i in ok_c]
+                        if not c_ok:
+                            continue
+                        acq, scr_rho, scr_n = screen_candidates_krr_zfp(c_ok, Z_c, folded)
+                        extra_rd["scr_oof_rho"] = scr_rho
+                        extra_rd["scr_n_fit"] = scr_n
+                        chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
                     else:
                         if topo == "1hZScr":
                             # Deconfounded ablation: 1-hop raw Z pullback + Pairformer trunk screening!
@@ -3407,11 +3641,13 @@ def main() -> None:
             if cfg["kind"] in ("gp_full", "gp_pre"):
                 chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
             new_rows = engine.fold_and_capture_batch(chosen, seed=17 + 100 * args.seed + rd, obj_name=args.objective, c_aff=c_aff)
-            engine.extract_trunks_batch([r["smiles"] for r in new_rows if r.get("ok")], layers=[21, 42, 63])
+            arm_trk_layers = [] if (cfg["kind"] == "m2" and cfg["topo"] in TRUNK_FREE_TOPOS) else ([63] if (cfg["kind"] == "m2" and cfg["topo"] in UL63_SCR_TOPOS) else [21, 42, 63])
+            if arm_trk_layers:
+                engine.extract_trunks_batch([r["smiles"] for r in new_rows if r.get("ok")], layers=arm_trk_layers)
             rd_ok = []
             for r in new_rows:
                 excl_arm.add(r["smiles"])
-                if r.get("ok") and r["smiles"] in engine.trunk_cache:
+                if r.get("ok") and ((not arm_trk_layers) or (r["smiles"] in engine.trunk_cache)):
                     rc = dict(r, round=rd)
                     folded.append(rc)
                     rd_ok.append(rc)
