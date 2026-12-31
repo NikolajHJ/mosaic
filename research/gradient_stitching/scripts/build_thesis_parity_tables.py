@@ -11,7 +11,9 @@ import numpy as np
 RES_DIR = Path(__file__).resolve().parent.parent / "results"
 DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
 HPC_JSON = RES_DIR / "batch1_hpc_parity.json"
+HPC_JSONS = [RES_DIR / "batch1_hpc_parity.json", RES_DIR / "batch1_hpc_wave2_parity.json"]
 MYPC_JSON = RES_DIR / "batch1_mypc_parity.json"
+MYPC_JSONS = [RES_DIR / "batch1_mypc_parity.json", RES_DIR / "batch1_mypc_wave2_parity.json"]
 LOCAL_GP_JSON = RES_DIR / "batch1_mypc_gp_and_k20_parity.json"
 OUT_MD = DOCS_DIR / "BATCH1_PARITY_SUMMARY.md"
 
@@ -26,6 +28,7 @@ MANIFEST: list[tuple[str, int, str, str, str, str]] = [
     ("21er", 1, "GS-1hZScr", "mypc", "results_mypc_21er_s1_1hzfix_all3", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("21er", 2, "GS-1hZScr", "hpc", "results_m2lab_m2_21er_s2_1hzfix_all3_v100", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("21er", 0, "Base_GP_Full", "hpc", "results_m2lab_m2_21er_r17_split_raw_gp", "Base_GP_Full"),
+    ("21er", 0, "Base_GP_Pre1500", "hpc", "results_m2lab_m2_21er_s0_gppre1500_v100", "Base_GP_Pre1500"),
 
     ("9o0z", 0, "GS-1hZ", "mypc", "results_dse_9o0z_s0_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("9o0z", 1, "GS-1hZ", "mypc", "results_dse_9o0z_s1_1hzfix_all3", "M2_1hZ_RawDual_1s_small_preOnly"),
@@ -40,6 +43,7 @@ MANIFEST: list[tuple[str, int, str, str, str, str]] = [
     ("9tht", 2, "GS-1hZ", "mypc", "results_dse_9tht_s2_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("9tht", 0, "GS-1hZScr", "mypc", "results_dse_9tht_s0_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("9tht", 1, "GS-1hZScr", "mypc", "results_dse_9tht_s1_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
+    ("9tht", 2, "GS-1hZScr", "mypc", "results_dse_9tht_s2_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("9tht", 0, "Base_GP_Full", "local_gp", "results_m2_9tht_s0_core3_r17", "Base_GP_Full"),
     ("9tht", 0, "Base_GP_Pre1500", "mypc", "results_m2_9tht_s0_gppre1500_1hmr_r17", "Base_GP_Pre1500"),
 
@@ -85,8 +89,14 @@ def fm(v: float | None, fmt: str = ".3f") -> str:
 
 
 def main() -> None:
-    hpc = json.load(open(HPC_JSON))
-    mypc = json.load(open(MYPC_JSON))
+    hpc = {}
+    for p in HPC_JSONS:
+        if p.exists():
+            hpc.update(json.load(open(p)))
+    mypc = {}
+    for p in MYPC_JSONS:
+        if p.exists():
+            mypc.update(json.load(open(p)))
     local_gp = json.load(open(LOCAL_GP_JSON)) if LOCAL_GP_JSON.exists() else {}
     srcs = {"hpc": hpc, "mypc": mypc, "local_gp": local_gp}
 
