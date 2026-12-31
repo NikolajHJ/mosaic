@@ -15,6 +15,7 @@ HPC_JSONS = [RES_DIR / "batch1_hpc_parity.json", RES_DIR / "batch1_hpc_wave2_par
 MYPC_JSON = RES_DIR / "batch1_mypc_parity.json"
 MYPC_JSONS = [RES_DIR / "batch1_mypc_parity.json", RES_DIR / "batch1_mypc_wave2_parity.json"]
 LOCAL_GP_JSON = RES_DIR / "batch1_mypc_gp_and_k20_parity.json"
+CRYSTAL_JSON = RES_DIR / "crystal_ref_8t_5oracle_parity.json"
 OUT_MD = DOCS_DIR / "BATCH1_PARITY_SUMMARY.md"
 
 TARGETS_8 = ["2p15", "3zme", "4zzn", "2iok", "21er", "9o0z", "9tht", "36en"]
@@ -98,6 +99,7 @@ def main() -> None:
         if p.exists():
             mypc.update(json.load(open(p)))
     local_gp = json.load(open(LOCAL_GP_JSON)) if LOCAL_GP_JSON.exists() else {}
+    cryst = json.load(open(CRYSTAL_JSON)) if CRYSTAL_JSON.exists() else {}
     srcs = {"hpc": hpc, "mypc": mypc, "local_gp": local_gp}
 
     records: dict[tuple[str, str], dict[int, dict]] = {}
@@ -156,7 +158,16 @@ def main() -> None:
                         f"{fm(a['cent_A'],'.2f')} | {fm(a['pb75_pct'],'.0f')}% | {fm(a['mmff_med'],'.1f')} | "
                         f"{fm(a['div'])} | {fm(a['qed'],'.2f')} | {fm(a['sa'],'.2f')} |"
                     )
-            lines.append("| *Published DBMol Table 1 (7-tgt, 100 rand valid)* | *7* | *—* | *—* | *—* | *0.369* | *4.35* | *0.58* | *—* | *—* | *—* | *0.81* | *0.59* | *3.1* |")
+            if cryst:
+                for label, ck, n_t in [("All 8 Aligned: *Co-Crystal Ref*", "mean_all8", 8), ("DBMol-4 Overlap: *Co-Crystal Ref*", "mean_dbmol4", 4)]:
+                    c = cryst.get(ck, {})
+                    lines.append(
+                        f"| {label} | {n_t} | **{fm(c.get('m4_global'))}** | {fm(c.get('m4_pkt'))} | {fm(c.get('bz3s_iptm'))} | "
+                        f"**{fm(c.get('bcov_35'))}** | {fm(c.get('dist_A'),'.2f')} | **{fm(c.get('af3_succ'),'.2f')}** | "
+                        f"{fm(c.get('cent_A'),'.2f')} | {fm(c.get('pb75_pct'),'.0f')}% | {fm(c.get('mmff_strain'),'.1f')} | "
+                        f"— | {fm(c.get('qed'),'.2f')} | {fm(c.get('sa'),'.2f')} |"
+                    )
+            lines.append("| *Published DBMol Table 1 (arXiv:2607.19237v1, 7-tgt, 100 valid)* | *7* | *—* | *—* | *—* | *0.510* | *4.60* | *0.92* | *—* | *—* | *—* | *0.890* | *—* | *—* |")
             lines.append("")
 
     OUT_MD.write_text("\n".join(lines) + "\n")
