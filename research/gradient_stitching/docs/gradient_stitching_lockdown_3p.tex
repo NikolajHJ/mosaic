@@ -1,0 +1,207 @@
+\documentclass[8pt,a4paper]{extarticle}
+
+\usepackage[top=0.28in, bottom=0.28in, left=0.40in, right=0.40in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tcolorbox}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{2.1pt}
+\linespread{1.01}
+
+\definecolor{ink}{HTML}{0F172A}
+\definecolor{navy}{HTML}{1D4ED8}
+\definecolor{teal}{HTML}{0F766E}
+\definecolor{navybg}{HTML}{EFF6FF}
+\definecolor{tealbg}{HTML}{F0FDFA}
+\definecolor{border}{HTML}{CBD5E1}
+\definecolor{boxbg}{HTML}{F8FAFC}
+
+\color{ink}
+
+\titleformat{\section}{\normalsize\bfseries\color{navy}}{}{0pt}{}[\vspace{0.8pt}\color{border}\titlerule]
+\titlespacing*{\section}{0pt}{4.2pt}{2.2pt}
+
+\begin{document}
+
+% ==================== PAGE 1 ====================
+{\Large\bfseries Gradient Stitching: Locked Architecture and Defense Brief} \hfill {\bfseries\color{navy} 8-Protein Lock-Down (Dec 31, 2026)}
+\vspace{1.5pt}
+
+\begin{tcolorbox}[colback=navybg, colframe=navy, boxrule=0.7pt, arc=2pt, left=5.5pt, right=5.5pt, top=3.2pt, bottom=3.2pt]
+\textbf{Locked Method Verdict (One Minimalist Transport Core, Two Paired Screening Modes).}
+Across 8 independent proteins (18 cliff-fixed runs, 4 co-folders) and 10{,}500 folded anchor diagnostics, we lock:
+(1)~\textbf{Core Method (\texttt{GS-1hZ}, zero Pairformer trunk):} raw molecular latent $z \in \mathbb{R}^{d_z}$ mapped directly to post-diffusion readout inputs $G_{\mathrm{post}}$ via closed-form blockwise dual ridge with spectral condition-number floor $\lambda_b \ge \max(1.0\,\mathrm{tr}_m,\, 0.01\,\lambda_{\max}(K))$ ($\kappa \le 101$), exact \textbf{single-step} pullback (\texttt{1s}), and $K = 40 \to 10$ frozen-head linear screening;
+(2)~\textbf{Paired Variant (\texttt{GS-1hZScr}):} identical 1-Hop gradient pullback, swapping \textit{only} the $40 \to 10$ ranker to frozen Pairformer forward features.
+\textbf{Eliminated:} PCA, whitening, CCA/\texttt{SplitMRCCA}/\texttt{Links102}, Pairformer backprop, 2-Hop pullback, 24-step ascent (\texttt{msSat}), MLP/linear neural bridges, and bimodal anchor filtering or $3\times$ in-pocket mining.
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=boxbg, colframe=border, boxrule=0.55pt, arc=2pt, left=5pt, right=5pt, top=2.5pt, bottom=2.5pt]
+\textbf{Plain-Language Glossary.}
+{\fontsize{7.3}{8.3}\selectfont
+\textbf{\texttt{GS-1hZ}:} Trunk-free 1-Hop Gradient Stitching ($z \to G_{\mathrm{post}}$ ridge + frozen readout heads; zero Pairformer).
+\textbf{\texttt{GS-1hZScr}:} Identical 1-Hop gradient pullback with a frozen Pairformer $40\to 10$ candidate screener (zero diffusion).
+\textbf{$G_{\mathrm{post}}$:} Boltz-2's 5 post-diffusion readout input blocks ($4{,}224\text{--}9{,}856$\,D across $P = 14\text{--}36$ pocket residues).
+\textbf{COATI Cliff / $\lambda_{\mathrm{floor}}$:} COATI leaves 194/256 latent dims near zero; $\lambda_{\mathrm{floor}}$ caps inverse conditioning at $\kappa \le 101$ so gradients never amplify dead noise directions.
+\textbf{4M Mean:} Average \textit{global} protein--ligand interface score (\texttt{ipSAE}) across 3-seed Boltz-2 + MSA plus 3 unseen co-folders (Protenix, Chai-1, OpenFold-3), co-reported with pocket-restricted \texttt{Chai pkt}/\texttt{pxOcc}.
+\textbf{\texttt{CentA}:} Mean Boltz-2 to Protenix ligand centroid distance (\AA; lower is tighter agreement).
+\textbf{\texttt{PB75 / MMFF}:} PoseBusters 3D validity (\%) and median MMFF94 internal ligand strain (kcal/mol).
+\textbf{$\Delta\rho_{\mathrm{OOF}}$:} Held-out surrogate Spearman gap between Pairformer features and linear $z$ ($\rho_{\text{2hZ-trunk}} - \rho_{\text{1hZ}}$), computed in 0.5\,s on CPU before Round~1.
+}
+\end{tcolorbox}
+
+\section{1. Why Direct Linear Gradient Transport Works and Why the Spectral Floor Is Necessary}
+
+{\centering\includegraphics[width=0.96\textwidth]{figs_lockdown_3p/fig1_cliff_and_specificity.pdf}\par}\vspace{1.5pt}
+
+\textbf{Theorem 1 (Best Linear Jacobian Projection, Diffusion Marginalization, and Blockwise Span).}
+Fixing target protein $P$ reduces co-folding to a single-variable stochastic map $G = \Phi_P(z,\xi) = \bar{\Phi}_P(z) + \varepsilon$ with zero-mean diffusion noise $\mathbb{E}[\varepsilon \mid z] = 0$.
+Because $\operatorname{Cov}(\varepsilon, z) = 0$, the population $L^2$-optimal linear map $W^\star = \operatorname{Cov}(\bar{\Phi}_P(z), z)\,\Sigma_z^+$ \textit{analytically marginalizes diffusion seed noise} without differentiating through reverse-diffusion chains (avoiding DRaFT/AlignProp Jacobian explosion and frozen-coordinate Method~1's $\partial x_{\mathrm{pred}}/\partial h = 0$ bias, which trails random directions on unseen co-folders: \texttt{9O0Z} $0.411$ vs.\ $0.472$; \texttt{9THT} $0.389$ vs.\ $0.549$).
+Under Stein's lemma, $W^\star = \mathbb{E}[J_{\bar{\Phi}_P}(z)]\,P_{\operatorname{Im}(\Sigma_z)}$, so pulling back any frozen readout cotangent $g_G = \nabla_G L(G)$ preserves the mode-averaged 3D induced-fit gradient while omitting local scaffold curvature.
+Protein conditioning collapses $G_{\mathrm{post}}$ to effective rank $6.6\text{--}22.6$; two strict controls rule out generic 2D stickiness: $95.4\%$ of pulled-back gradient energy is orthogonal to 12 RDKit 2D descriptors, and on $1{,}500$ identical SMILES folded across 7 proteins, 1-Hop gradients predict own-protein 3D \texttt{ipSAE} ($+0.221$ diagonal) versus zero ($+0.006$ off-diagonal), winning \textbf{7/7 proteins} (Fig.~1B; balanced $J$ shows $+0.338$ off-diagonal transfer from shared drug-likeness/affinity while 3D \texttt{ipSAE} is strictly pocket-specific).
+
+\textit{Exact Blockwise Span Correction:} Because \texttt{RawDual} fits 5 separate block ridges $W_b = (Y_c^{(b)})^\top A_b$ with blockwise penalties $\lambda_b$, its range lies in the direct-sum span $\mathcal{S}_\oplus = \bigoplus_{b=1}^5 \operatorname{row}(Y_c^{(b)}) \supseteq \mathcal{S}_{\mathrm{joint}} = \operatorname{row}(Y_c)$.
+Any readout gradient in $\mathcal{S}_\oplus^\perp$ is nulled identically (\textbf{0.0000\%} leak on 7/7 proteins), whereas heterogeneous $\lambda_b$ leaves a tiny cross-block leak in $\mathcal{S}_\oplus \cap \mathcal{S}_{\mathrm{joint}}^\perp$ proportional to $\|A_b - \bar{A}\|_2$ (\textbf{0.055\%--0.716\%} post-fix, down from $4.2\%\text{--}16.7\%$ pre-fix).
+\textit{Honest Single-Step Note:} On 7p offline single-step OOF Spearman, averaging out single-sample diffusion noise (\texttt{ConstMeanG} $W^\top \bar{g}_G$: $0.532$) and direct 1D scalar regression (\texttt{M1\_ScalarZ}: $0.567$) edge per-anchor $W^\top g_G(z_i)$ ($0.518$).
+What the $G_{\mathrm{post}}$ bridge uniquely enables is (i)~zero-refit objective switching from one frozen matrix $W$, (ii)~calibrated nonlinear head screening $L(\hat{G}(z))$ (7p OOF $\rho = 0.640$), and (iii)~per-molecule multi-round bottleneck adaptation.
+
+\textbf{Theorem 2 (Forward-vs-Adjoint Risk and Exact Condition-Number Cap $\kappa \le 101$).}
+Let centered anchor latents have singular values $\sigma_k = \sqrt{N}\,s_k$ and penalty $\gamma = \lambda/N$.
+Ridge acts through two asymmetric spectral filters: forward prediction weights eigenmode $k$ by $f_{\mathrm{fwd}}(s_k) = s_k^2/(s_k^2+\gamma) \in [0,1]$ (vanishing as $s_k \to 0$, so forward LOOCV is blind to under-regularized dead dimensions), whereas Euclidean pullback $W_\lambda^\top g$ loses the $s_k^2$ factor and amplifies readout noise by
+\[
+f_{\mathrm{adj}}(s_k;\gamma)^2 = \left(\frac{s_k}{s_k^2+\gamma}\right)^2 \;\le\; \frac{1}{4\gamma}, \qquad \text{attained sharply at } s_k = \sqrt{\gamma}.
+\]
+Because legacy scaling $\lambda = a\,\mathrm{tr}_m = O(1)$ shrank $\gamma = O(1/N)$ directly into COATI's 194/256 dead dimensions, \texttt{g2\_pre} placed \textbf{94.7\%} of $\|W_5\|_F^2$ in dead noise modes ($\bar{\kappa} \approx 2{,}124$).
+Enforcing the $N$-invariant spectral floor $\lambda_b \ge \max(1.0\,\mathrm{tr}_m,\, 0.01\,\lambda_{\max}(K))$ caps $\kappa(K+\lambda_b I) \le 1 + 1/0.01 = \mathbf{101}$ for all $N$: dead-cliff weight drops \textbf{48$\times$} on \texttt{g2\_pre} ($94.7\% \to 1.96\%$) and \textbf{41$\times$} overall ($26.9\% \to 0.66\%$, $\bar{\kappa}=30.9$) with \textbf{zero} forward $\rho$ loss ($0.6402 \to 0.6401$), $10\times$ insensitivity across $\kappa_{\mathrm{floor}} \in [0.003, 0.03]$, bit-for-bit invariance on well-conditioned \texttt{CDDD} ($1.86\%$) and \texttt{LOL-BO} ($0.00\%$), and a \textbf{7$\times$ drop} in live \texttt{9O0Z} 3-seed SD ($0.592 \pm 0.133 \to 0.649 \pm 0.019$, Fig.~1A).
+Because \texttt{GS-1hZScr}'s $W_{U\to G}$ runs \textit{forward-only} (zero adjoint pullback), $\lambda_{\mathrm{floor}}$ is strictly required on low-D pullback maps ($d_z \le 1024$) and unnecessary in forward screening.
+
+\newpage
+
+% ==================== PAGE 2 ====================
+\section{2. Complete 8-Protein Benchmark and Pullback-vs-Screening Deconfounding}
+
+{\centering\includegraphics[width=0.96\textwidth]{figs_lockdown_3p/fig2_8p_benchmark_and_diagnostic.pdf}\par}\vspace{1.5pt}
+
+{\centering\setlength{\tabcolsep}{3.0pt}\fontsize{7.1}{8.1}\selectfont
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Target (Seeds)} & \textbf{GS-1hZ} & \textbf{GS-1hZScr} & \textbf{1hZ msSat} & \textbf{2-Hop} & \textbf{GP\_Full} & \textbf{CentA / PB75} & \textbf{$\Delta\rho_{\mathrm{OOF}}$} \\
+\midrule
+\texttt{21ER} (3s, open) & \textbf{0.753} {\tiny$\pm$.086} & 0.667 {\tiny$\pm$.135} & 0.643 {\tiny$\pm$.029} & 0.715 {\tiny(3s)} & 0.619 {\tiny(s0)} & 1.07\,\AA{} / 93\% & $+0.097$ \\
+\texttt{9O0Z} (3s, open) & \textbf{0.649} {\tiny$\pm$.019} & 0.611 {\tiny$\pm$.040} & 0.566 {\tiny$\pm$.065} & 0.639 {\tiny(3s)} & 0.490 {\tiny(s0)} & 3.31\,\AA{} / 93\% & $+0.093$ \\
+\texttt{4ZZN} (1s, steric) & 0.654 & \textbf{0.728} & 0.727 & 0.798 {\tiny(n998)} & \textit{run} & 0.97\,\AA{} / 100\% & \textbf{$+0.114$} \\
+\texttt{2P15} (2s, steric) & 0.526 {\tiny$\pm$.031} & \textbf{0.705} {\tiny$\pm$.086} & 0.625 {\tiny$\pm$.157} & 0.651 {\tiny(2s)} & 0.660 {\tiny(s0)} & 0.53\,\AA{} / 100\% & \textbf{$+0.138$} \\
+\texttt{3ZME} (2s, steric) & 0.539 {\tiny$\pm$.015} & \textbf{0.648} {\tiny$\pm$.088} & 0.491 {\tiny$\pm$.026} & 0.565 {\tiny(2s)} & 0.696 {\tiny(s0)} & 0.87\,\AA{} / 100\% & \textbf{$+0.113$} \\
+\texttt{2IOK} (1s, 0-trunk) & \textbf{0.574} & \textit{N/A} & 0.557 & \textit{N/A} & \textit{queue} & 1.15\,\AA{} / 100\% & --- \\
+\texttt{9THT} (3s, bimodal) & 0.466 {\tiny$\pm$.103} & \textbf{0.551} {\tiny(2s)} & 0.429 {\tiny$\pm$.145} & 0.469 {\tiny(2s)} & 0.541 {\tiny(s0)} & 3.92\,\AA{} / 93\% & $+0.054$ \\
+\texttt{36EN} (3s, bimodal) & 0.414 {\tiny$\pm$.116} & 0.433 {\tiny(s0)} & 0.478 {\tiny$\pm$.026} & 0.451 {\tiny(2s)} & \textbf{0.523} {\tiny(2s)} & 11.2\,\AA{} / 93\% & $+0.056$ \\
+\midrule
+\textbf{Means (Matched*)} & \textbf{0.572}{\tiny(8p)}/0.592{\tiny*} & \textbf{0.620}{\tiny(7p*)} & 0.564{\tiny(8p)} & 0.613{\tiny(7p)} & 0.588{\tiny(6p)} & \multicolumn{2}{l}{\tiny *14 matched runs (7p): $\Delta=+0.028$, $p=0.48$.} \\
+\bottomrule
+\end{tabular}\par}\vspace{2.0pt}
+
+\textbf{Theorem 3 (Pullback Data Processing Inequality vs.\ Nonlinear Screening Goodhart Threshold).}
+Because Boltz-2's Pairformer computes a deterministic nonlinear map $U = \Psi_{\mathrm{PF}}(z)$, composing linear Hop~1 ($W_{Z\to U}$) and Hop~2 ($W_{U\to G}$) yields a single linear map $W_{2\mathrm{h}} = W_{U\to G} W_{Z\to U}$ that cannot create gradient information absent from $Z$ (DPI), adds nonlinear composition bias plus $D_U$-dimensional variance ($D_U \le 71{,}424$), and leaked $26.5\%\text{--}41.6\%$ cliff weight in $W_{Z\to U}$ (\texttt{B2}).
+Post-cliff-fix, \texttt{GS-1hZ} beats \texttt{raw2hZ} on CPU \texttt{B3} across all 3 objectives and beats 2-Hop live by $+0.064$ without screening (\texttt{3ZME direct}: $0.660$ at $13.7$ MMFF vs.\ $0.596$ at $20.4$).
+2-Hop's prior gains on deep pockets came \textit{solely from nonlinear candidate screening}: passing 40 candidates through frozen Pairformer $U_j = \Psi_{\mathrm{PF}}(c_j)$ lifts surrogate $\rho$ by $+0.054\text{--}0.138$ on 7/7 proteins.
+Under rank-normal selection of top $p = m/K$ candidates ($\iota(p) = \phi(\Phi^{-1}(1-p))/p$) with unseen Goodhart penalty $\beta$, screening improves unseen 3D quality iff $\rho > \rho_{\mathrm{crit}}(\beta) := \beta/\sqrt{1+\beta^2}$.
+Rather than tuning a hardcoded cutoff on 7 targets, we lock \texttt{GS-1hZ} and \texttt{GS-1hZScr} as paired modes and validate $\Delta\rho_{\mathrm{OOF}} = \rho_{\text{2hZ-trunk}} - \rho_{\text{1hZ}}$ as a \textbf{continuous mechanistic diagnostic} (Fig.~2B): CPU $\Delta\rho_{\mathrm{OOF}}$ correlates with live gain (\texttt{GS-1hZScr} $-$ \texttt{GS-1hZ}) at \textbf{Pearson $r = +0.666$, Spearman $\rho = +0.643$} (live full-$J$ $\Delta\rho_J$: $r = +0.670$, $\rho = +0.714$), whereas $\rho_{\text{1hZ}}$ alone fails ($r = -0.170$).
+On all 3 deep steric pockets (\texttt{2P15} $+0.138$, \texttt{4ZZN} $+0.114$, \texttt{3ZME} $+0.113$), \texttt{GS-1hZScr} wins \textbf{5/5 runs by $+0.074$ to $+0.179$} (beating 2-Hop on \texttt{2P15} $+0.054$ and \texttt{3ZME} $+0.083$), while pure trunk-free \texttt{GS-1hZ} leads open pockets (\texttt{21ER} $0.753$ vs.\ $0.667$; \texttt{9O0Z} $0.649$ vs.\ $0.611$) and runs unchanged on held-out zero-trunk \texttt{2IOK} ($0.574$, $100\%$ PB75).
+\textit{(Data correction: the invalid \texttt{2P15} $s=0$ $n_{\mathrm{pre}}=0$ typo run $0.746$ from Dec~30 is excised and replaced by valid $n_{\mathrm{pre}}=1{,}498$ runs above.)}
+
+\section{3. Parsimony Proofs: Dropping 24-Step Ascent, Learned Neural Bridges, and CCA/PF-BP}
+
+{\centering\includegraphics[width=0.96\textwidth]{figs_lockdown_3p/fig3_multistep_and_nnmlp.pdf}\par}\vspace{1.5pt}
+
+\textbf{Theorem 4 (Why Single-Step \texttt{1s} Replaces 24-Step \texttt{msSat}: Saturation Band-Aid vs.\ Trust-Region Breakdown).}
+Pre-fix gains of 24-step \texttt{msSat} were a disguised early-stopping artifact: unregularized cliff explosion ($\|W_5\|_F = 7.33$) spiked predicted affinity past \texttt{sat\_gate} $= 0.92$ (active fraction dropped to $57.9\%$, Fig.~3A), accidentally silencing the broken block.
+Post-cliff-fix ($\|W_5\|_F = 1.13$), \texttt{sat\_gate} \textbf{never fires} (\texttt{ms\_active\_end} $= 1.000$ on $100\%$ of live runs; $99.1\%$ offline), so trajectories march to $r_{\max} = 0.50\,z_{\mathrm{rms}}$ ($278\times$ larger quadratic curvature error $\frac{L_H}{2}\|\delta_t\|_2^2$ than exact-anchor $t=1$).
+On 7p CPU \texttt{B4}, \texttt{dir\_spearman} degrades significantly ($0.518 \to 0.489$, $t_6 = 2.87$, $p = 0.029$) and elite lift collapses ($1.142 \to 1.043$) on \textbf{6/7 proteins} -- with \texttt{4ZZN} the \textit{sole} offline exception ($1.323 \to 1.549$), explaining why \texttt{4ZZN} favored \texttt{msSat} live.
+\textit{Honest 8-Protein Live Accounting:} Across all 18 balanced runs (8 proteins), pure \texttt{GS-1hZ} (\texttt{1s}) wins \textbf{13/18 runs (72\%)} and \textbf{5/8 proteins} ($0.572$ vs.\ $0.564$, $p = 0.793$, not $p < 0.05$) with cleaner geometry on all 3 secondary metrics (\texttt{CentA} $3.85$ vs.\ $4.70$\,\AA, \texttt{MMFF} $25.3$ vs.\ $27.4$, \texttt{PB75} $94.1\%$ vs.\ $91.8\%$).
+Pooling all 23 cliff-fixed paired runs (adding \texttt{1hZScr}, \texttt{XProt} $+0.228$, and unseen \texttt{affinity} $+0.057$), \texttt{1s} wins \textbf{17/23 (73.9\%, $\Delta=+0.038$, exact Wilcoxon $p_W = 0.035$)}, and single-step \texttt{GS-1hZScr} beats \texttt{1hZ msSat} on \textbf{11/14 paired runs ($+0.058$, $p = 0.031$)} including both steric exceptions (\texttt{2P15} $0.705$ vs.\ $0.625$; \texttt{4ZZN} $0.728$ at $12.9$ MMFF vs.\ $0.727$ at $19.7$), while adding \texttt{msSat} to \texttt{1hZScr} collapses \texttt{9THT} by $-0.122$ and $-0.147$.
+Under Occam's razor, cutting 5 inner-loop hyperparameters with zero performance loss is decisive.
+
+\textbf{Theorem 5 (Sobolev $H^1$ Jacobian Roughness Defeats Learned MLPs, CCA, and Pairformer Backprop).}
+Training a nonlinear bridge by $L^2$ MSE allows high-frequency ripples of amplitude $\epsilon$ that add $\epsilon^2$ to MSE but inject $\omega^2\epsilon^2$ into pullback Jacobians ($H^1$ error).
+Learning local curvature $Q \in \mathbb{R}^{d_{\mathrm{active}} \times d_{\mathrm{active}}}$ incurs gradient variance $\Omega(d_{\mathrm{active}}^2 / (N \cdot \mathrm{SNR}_g))$, overtaking closed-form ridge only at $N \gg d_{\mathrm{active}}^2 / \mathrm{SNR}_g \approx 15{,}000\text{--}30{,}000$ folded anchors ($d_{\mathrm{active}}=62$, $\mathrm{SNR}_g=0.436$) -- $10\text{--}20\times$ above our $N=1{,}500$ budget.
+Even after removing both original MLP handicaps (isotropic RMS input scaling + split confidence/affinity heads + \texttt{Dropout(0.3)} + tuned $\mathrm{wd} \in \{0.05,0.3,1.0\}$), \texttt{RawDual\_fix} crushes de-handicapped \texttt{NNMLP\_fair} on 4/4 proteins by \textbf{$+0.208$ \texttt{dir\_spearman}} ($0.509$ vs.\ $0.301$, $p = 0.002$) and \textbf{$+0.234$ \texttt{shell\_spearman}} ($p < 0.001$) at $\sim 150\times$ faster primal fit ($0.34$\,s vs.\ $50.5$\,s, Fig.~3B), and sweeps live 3D on \textbf{4/4 proteins} ($0.643$ vs.\ $0.561$, $p = 0.048$; inverting the pre-fix \texttt{9O0Z} exception).
+Unwhitened Euclidean ridge also matches Boltz-2's raw head geometry and decisively beats whitened \texttt{FixedMRCCA 1s} ($0/4$, $p = 0.020$), \texttt{Links102 1s} ($0/5$, $p = 0.006$), \texttt{SplitMRCCA} (Boltz-2 overfit on \texttt{21ER}), and Pairformer backprop \texttt{bpL21/bpML3} ($0.579$ vs.\ $0.624$ across 5p; collapses to $0.316\text{--}0.365$ on \texttt{9THT}).
+
+\newpage
+
+% ==================== PAGE 3 ====================
+\section{4. Screening Sweet Spot ($K = 40$), Amortization, and Bimodal Failure Boundary}
+
+{\centering\includegraphics[width=0.96\textwidth]{figs_lockdown_3p/fig4_kscreen_and_generalization.pdf}\par}\vspace{1.5pt}
+
+\textbf{Theorem 6B (Voronoi Decoding Geometry and the Inverted-U $K_{\mathrm{screen}}$ Goodhart Curve).}
+A pretrained discrete decoder partitions latent space into Voronoi cells $V_m$.
+Evaluating a 1D deterministic ray (\texttt{--propose-mode direct}) repeatedly re-decodes parent SMILES or invalid neighbors, starving \texttt{9O0Z} $s=1$ to $69\text{--}90/170$ folded molecules ($45\text{--}71\%$ jitter fallback; $4\mathrm{M} = 0.381$ vs.\ $0.666$).
+Local covariance-matched neighborhood decoding guarantees full $170/170$ novel drug-like folds, introducing discretization variance $\sigma_{\mathrm{dec}}^2$ that $K \to 10$ surrogate ranking filters with net unseen gain $\sigma_{\mathrm{dec}}\,\iota(10/K)(\rho - \beta\sqrt{1-\rho^2})$.
+Crucially, \texttt{Base\_GP\_Full} \textit{also} decodes $K = 40$ candidates via COATI and evaluates Pairformer on all 40 (\texttt{grad\_stitch\_m2\_lab.py:3169}), so \texttt{GS-1hZ} ($<5$\,ms CPU, zero Pairformer) is strictly cheaper per round than the GP while keeping identical 170 online Boltz-2 folds.
+Across 3 full 4-point sweeps (\texttt{9O0Z} $s=0,1$, \texttt{9THT} $s=0$; Fig.~4A), $K_{\mathrm{screen}}$ follows a textbook inverted-U: unscreened $K=10$ loses $-0.132$ to Voronoi noise (\texttt{4M} $0.491$, \texttt{Unseen3} $0.478$); $K=20$ jumps to $0.619$ (\texttt{Unseen3} $0.607$); \textbf{$K=40$ peaks all independent metrics} (\texttt{4M} $0.624$, \texttt{Unseen3} \textbf{0.621}, \texttt{CentA} \textbf{2.87\,\AA}, \texttt{MMFF} \textbf{22.8}); and $K=80$ triggers \textbf{3/3-curve Goodhart rollover}: in-loop \texttt{BZ3s} inflates $+0.068$ ($0.631 \to 0.699$), while \texttt{Unseen3} drops $-0.042$ ($0.621 \to 0.579$), \texttt{CentA} doubles ($2.87 \to 5.88$\,\AA), and \texttt{MMFF} rises $+8.6$ ($22.8 \to 31.4$).
+Across all 8 paired $K=40$ vs.\ $K=20$ runs (4 proteins), $K=40$ wins \textbf{6/8 runs and 4/4 proteins} ($0.662$ vs.\ $0.625$, $+0.037$), locking $K = 40$.
+
+\textbf{Generalization and Honest 3-Regime Oracle-Budget Accounting (Fig.~4B).}
+Pre-folding $1{,}500$ anchors gives $1{,}700$ total Boltz-2 folds vs.\ $200$ for online \texttt{Base\_GP\_Full} ($8.5\times$ budget; on matched $s=0$ across 6 proteins, \texttt{GS-1hZ} $0.611$ and \texttt{GS-1hZScr} $0.613$ edge \texttt{Base\_GP\_Full} $0.598$, while equal-budget \texttt{Base\_GP\_Pre1500} beats \texttt{GS-1hZ} on bimodal \texttt{36EN} $0.572$ vs.\ $0.513$ and trails on \texttt{9THT} $0.556$ vs.\ $0.578$).
+Gradient stitching's value therefore lies in three distinct regimes:
+(1)~\textbf{Zero-refit multi-objective reuse:} one frozen bank optimizes unseen \texttt{21ER interface} (\texttt{GS-1hZ atR8} \textbf{0.700} vs.\ matched $R=8$ GP $0.598$; \texttt{GS-1hZScr} $R=17$ \textbf{0.737} at $0.88$\,\AA, $100\%$ PB75) and unseen \texttt{9THT affinity} (\texttt{GS-1hZ} \textbf{0.496} at $1.34$\,\AA, beating \texttt{msSat} $0.439$ and 2-Hop $0.456$);
+(2)~\textbf{Decoder-agnostic transfer:} same code transfers zero-shot on \texttt{21ER} to \texttt{CDDD} 512-D GRU (\textbf{0.856}, Protenix $0.939$, $0.35$\,\AA, $17.7$ MMFF) and \texttt{LOL-BO} 256-D SELFIES VAE (\textbf{0.626} $> \text{COATI GP } 0.619$), with \texttt{B1} verifying bit-identical invariance under $\kappa \le 101$;
+(3)~\textbf{Low-budget cross-protein prior (\texttt{XProt}):} reusing anchors from 6 other proteins cuts target folds $7.5\times$ to $N_T = 200$ ($400$ total folds), yet cliff-fixed \texttt{21ER XProt 1s} reaches \textbf{0.836} ($0.57$\,\AA, $100\%$ PB75) -- beating TargetOnly $N=200$ ($0.698$, $+0.138$), \texttt{XProt msSat} ($0.608$, $+0.228$), and \texttt{Base\_GP\_Full} ($0.619$, $+0.217$).
+
+\textbf{Theorem 6A (Bimodal Mixture-of-Modes Wall and Double Falsification of $3\times$ In-Pocket Mining).}
+When Boltz-2 places a fraction $1-\pi$ of random anchors at an off-pocket decoy site (\texttt{36EN}: $66.9\%$ off-pocket; \texttt{9THT}: $52.5\%$ vs.\ $0\text{--}3.4\%$ on unimodal targets), the Law of Total Covariance decomposes the global slope as
+\[
+W_{\mathrm{global}}^\top \;\approx\; \pi W_1^\top \;+\; (1-\pi) W_0^\top \;+\; \Sigma_Z^{-1}\operatorname{Cov}(Z, M)\,\Delta\mu_G^\top,
+\]
+diluting within-pocket slope $W_1$ with decoy slope $(1-\pi)W_0$.
+We tested whether $3\times$ anchor mining ($4{,}500$ folds filtered to $N=1{,}500$ at $80\%$ in-pocket) removes decoy bias without Kish $N_{\mathrm{eff}}$ variance loss.
+\textbf{Live A100 runs falsified this on BOTH bimodal proteins} (Fig.~4B): \texttt{36EN} 2-seed \texttt{1s} dropped to \textbf{0.448} (\texttt{pxOcc} $5\text{--}21\%$, \texttt{CentA} $16.1\text{--}18.5$\,\AA) vs.\ unfiltered \textbf{0.478}, and \texttt{9THT} $s=0$ dropped to \textbf{0.536} ($4.56$\,\AA) vs.\ unfiltered \textbf{0.578} ($1.02$\,\AA).
+Removing off-pocket negatives erodes the rank-1 pocket-entry contrast term $\operatorname{Cov}(Z,M)\Delta\mu_G^\top$ and creates covariate shift against online proposals.
+We drop all anchor filtering and record severely bimodal cavities (\texttt{36EN}) as a verified failure boundary where locally adaptive GPs (\texttt{Base\_GP\_Full} $0.523$) outperform global linear maps.
+
+\section{5. Honest Defense Boundaries and Aligned Thesis Benchmark Protocol}
+
+\begin{tcolorbox}[colback=tealbg, colframe=teal, boxrule=0.65pt, arc=2pt, left=5.5pt, right=5.5pt, top=3.2pt, bottom=3.2pt]
+\textbf{Four Honest Exam Defense Boundaries (Zero Overclaiming).}
+\begin{enumerate}\setlength{\itemsep}{1.0pt}\setlength{\topsep}{1.0pt}\setlength{\leftmargin}{14pt}
+\item \textbf{Readout-modular, not proven multi-AF3-trained:} We optimize Boltz-2 readout heads and audit across 3 unseen co-folders (Protenix, Chai-1, OpenFold-3); training directly on Protenix/Chai readout heads remains future work.
+\item \textbf{Global vs.\ pocket metric honesty:} \texttt{4M Mean} aggregates global \texttt{ipSAE}; on bimodal \texttt{36EN}, Chai global exceeds pocket-restricted \texttt{Chai pkt} by $+0.15\text{--}0.23$, so \texttt{CentA}, \texttt{pxOcc}, and \texttt{Chai pkt} are always co-reported.
+\item \textbf{Tight steric pockets require nonlinear screening:} On \texttt{2P15/3ZME/4ZZN}, linear $K=40$ screening suffers Goodhart exploitation ($-0.074$ to $-0.179$), explicitly motivating paired \texttt{GS-1hZScr} (giving up trunk-freeness in screening only).
+\item \textbf{Conservative hierarchical inference:} With $K=6\text{--}8$ independent proteins, several protein-level 4M deltas have wide CIs ($p > 0.05$); we pair exact hierarchical CIs with mechanistic CPU proofs ($p = 0.002\text{--}0.029$) and multi-seed win rates.
+\end{enumerate}
+\end{tcolorbox}
+
+\textbf{Aligned Apples-to-Apples Thesis Benchmark (\texttt{Batch 1 S0--S1} $\to$ \texttt{Batch 2 S0--S2}).}
+Byte-for-byte aligned with our parallel \texttt{GraphSearchV2 Clean-v5.3} team across \textbf{8 core targets}: 4 published DBMol resolved targets (\texttt{2P15, 3ZME, 4ZZN, 2IOK}) plus 4 post-cutoff targets (\texttt{21ER, 9O0Z, 9THT, 36EN}).
+Every arm (\texttt{GS-1hZ}, \texttt{GS-1hZScr}, \texttt{Base\_GP\_Full}, equal-budget \texttt{Base\_GP\_Pre1500}, local DBMol reconstruction, and \texttt{GraphSearchV2 Clean-v5.3}) is audited under identical 3-seed Boltz-2 + MSA (\texttt{--seeds 42 43 44}), Protenix/Chai-1/OpenFold-3 + MSA, Pose/\texttt{PB75}/\texttt{MMFF94}, GNINA, exact DBMol Sec~C.7 \texttt{BCov\_3.5A}, \texttt{Dist}, \texttt{AF3 Succ}, \texttt{Div}, \texttt{QED}, \texttt{SA} at both Top-3 and Top-5 diverse ($T < 0.65$), plus explicit total co-folds and GPU-hours side-by-side.
+\textbf{Current status:} Batch~1 (\texttt{S0--S1}, 16 target-seed blocks) is already $14/16$ complete (final 2 running/queued: \texttt{4ZZN} $s=1$, \texttt{2IOK} $s=1$) and Batch~2 (\texttt{S0--S2}, 24 blocks) is $18/24$ complete for \texttt{GS-1hZ}/\texttt{GS-1hZScr}, with unimodal \texttt{Base\_GP\_Pre1500} and multi-seed \texttt{Base\_GP\_Full} actively running across HPC and DSE.
+
+\vspace{1.5pt}
+{\fontsize{6.8}{7.8}\selectfont\color{ink!82}
+\textbf{Selected References.}
+Stein (1981), \textit{Ann.\ Stat.} 9(6);
+Hsu, Kakade \& Zhang (2012), \textit{COLT};
+Lenc \& Vedaldi (2015), \textit{CVPR};
+Winter et al.\ (2019, CDDD), \textit{Chem.\ Sci.} 10;
+Maus et al.\ (2022, LOL-BO), \textit{NeurIPS};
+Moschella et al.\ (2023, Relative Repr.), \textit{ICLR};
+Clark et al.\ (2024, DRaFT), \textit{ICLR};
+Prabhudesai et al.\ (2024, AlignProp), \textit{ICLR};
+L\"{a}hner \& Moeller (2024, Direct Alignment), \textit{PMLR 243};
+Kaufman et al.\ (2024, COATI), \textit{JCIM} 64;
+Passaro et al.\ (2025, Boltz-2), \textit{bioRxiv};
+Qin et al.\ (2026, DBMol), \textit{arXiv:2607.19237}.
+}
+
+\end{document}
