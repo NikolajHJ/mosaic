@@ -13,7 +13,7 @@ DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
 HPC_JSON = RES_DIR / "batch1_hpc_parity.json"
 HPC_JSONS = [RES_DIR / "batch1_hpc_parity.json", RES_DIR / "batch1_hpc_wave2_parity.json", RES_DIR / "batch1_hpc_wave4_parity.json"]
 MYPC_JSON = RES_DIR / "batch1_mypc_parity.json"
-MYPC_JSONS = [RES_DIR / "batch1_mypc_parity.json", RES_DIR / "batch1_mypc_wave2_parity.json", RES_DIR / "batch1_mypc_wave3_parity.json"]
+MYPC_JSONS = [RES_DIR / "batch1_mypc_parity.json", RES_DIR / "batch1_mypc_wave2_parity.json", RES_DIR / "batch1_mypc_wave3_parity.json", RES_DIR / "batch1_mypc_wave4_parity.json"]
 LOCAL_GP_JSON = RES_DIR / "batch1_mypc_gp_and_k20_parity.json"
 CRYSTAL_JSON = RES_DIR / "crystal_ref_8t_5oracle_parity.json"
 OUT_MD = DOCS_DIR / "BATCH1_PARITY_SUMMARY.md"
@@ -53,6 +53,7 @@ MANIFEST: list[tuple[str, int, str, str, str, str]] = [
     ("36en", 2, "GS-1hZ", "mypc", "results_dse_36en_s2_1hzfix_1s_ms", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("36en", 0, "GS-1hZScr", "mypc", "results_dse_36en_s0_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("36en", 1, "GS-1hZScr", "mypc", "results_dse_36en_s1_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
+    ("36en", 2, "GS-1hZScr", "mypc", "results_dse_36en_s2_1hzscr_fix", "M2_1hZScr_RawDual_1s_small_preOnly"),
     ("36en", 0, "Base_GP_Full", "local_gp", "results_m2_36en_s0_all9_r17", "Base_GP_Full"),
     ("36en", 1, "Base_GP_Full", "local_gp", "results_m2_36en_s1_all6_r17", "Base_GP_Full"),
     ("36en", 0, "Base_GP_Pre1500", "hpc", "results_m2lab_m2_36en_s0_gppre1500_r17", "Base_GP_Pre1500"),
