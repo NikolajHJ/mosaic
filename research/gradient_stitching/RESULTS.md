@@ -366,15 +366,19 @@ Folders: `results/m2_21er_nopca_1s_r17/`, `results/m2_21er_s0_bpl21_links102_10k
 | `M2_bpL21L_Links102_1s_small_preOnly_atR8` (`10.5k`, `R=8`) | 0.790 (0.588 / -1.11) | 0.538 | 0.766 | 0.616 | 0.677 | 2.11 A | 0.944 | 80% | 33.7 | -10.37 / 0.948 |
 | `M2_bpML3_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.805 (0.608 / -1.17) | 0.639 | 0.521 | 0.542 | 0.626 | 2.22 A | 0.966 | 100% | 25.0 | -10.75 / 0.853 |
 
-### 14. Hard Target `2P15` 4-Arm Head-to-Head (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors, zero-PCA `RawDual` vs `Base_GP_Full`)
-Folders: `results/m2_2p15_s0_gp_r17/`, `results/m2_2p15_s0_raw1s_r17/`, `results/m2_2p15_s0_bpl21raw1s_r17/`, `results/m2_2p15_s0_bpl21rawms_r17/`
+### 14. Hard Target `2P15` 4-Arm Head-to-Head (`balanced`, `R=17` vs `atR8`, `s=0`, `1,500` pre-anchors, cliff-fixed raw-`Z` vs `Base_GP_Full`)
+Folders: `results/m2_2p15_s0_1hzfix_raw2hz_v100/` (**CLIFF-FIXED valid `n=1,498`**, HPC `gpuv100`), `results/m2_2p15_s0_gp_r17/`, `results/m2_2p15_s0_raw1s_r17/`, `results/m2_2p15_s0_bpl21raw1s_r17/`, `results/m2_2p15_s0_bpl21rawms_r17/`
 
 | Arm (`2P15 s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF | Min Vina / CNN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` pure 1-hop `1s`**, zero Pairformer; **`n_pre = 0` online-only due to `anchors_2p15_300` path typo!**, `atR8 = 0.676`, beats GP `0.660` by `+0.086`!) | 0.848 (0.729 / **-1.73**) | 0.693 | 0.784 (`pkt 0.749`) | **0.662** | **0.746** | **0.32 A** | 0.867 | **100%** | 36.9 | -11.03 / **0.967** |
-| `Base_GP_Full` (`R=17`) | 0.764 (**0.790** / -1.48) | 0.738 | 0.721 | 0.416 | 0.660 | 0.51 A | 0.795 | **100%** | 28.4 | **-12.62** / 0.960 |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **NOTE: `n_pre = 0` online-only due to `anchors_2p15_300` path typo — excluded from `preOnly` comparisons!** `atR8 = 0.676`) | 0.848 (0.729 / **-1.73**) | 0.693 | 0.784 (`pkt 0.749`) | **0.662** | **0.746** | **0.32 A** | 0.867 | **100%** | 36.9 | -11.03 / **0.967** |
+| `Base_GP_Full` (`R=17`) | 0.764 (0.790 / -1.48) | **0.738** | 0.721 | 0.416 | **0.660** | 0.51 A | 0.795 | **100%** | 28.4 | **-12.62** / 0.960 |
+| `M2_1hZScr_RawDual_1s_small_preOnly` (`R=17`, `n=1,498`, **CLIFF-FIXED `1hZ` grad + Pairformer `40->10` screen**, `scr_oof_rho = 0.692 vs 0.518 (+0.174!)`, `atR8 = 0.607`, `pxOcc 96.8%`, `QED 0.79` -> **BEATS 2-Hop `raw2hZ 1s` `0.583` by `+0.061`, `1hZ 1s` `0.548` by `+0.096`, & `msSat` `0.514` by `+0.130`!!**) | 0.726 (**0.805** / -1.21) | 0.670 | 0.754 (`pkt 0.634`) | 0.427 | **0.644** | **0.41 A** | 0.775 | **100%** | **13.3** | — |
 | `M2_raw2h_RawDual_1s_small_preOnly` (`R=17`) | 0.713 (0.595 / -1.06) | 0.592 | **0.787** | 0.421 | 0.628 | 0.44 A | 0.822 | **100%** | 19.4 | -10.82 / 0.954 |
 | `M2_bpL21_RawDual_1s_small_preOnly` (`R=17`) | **0.861** (0.754 / -1.68) | 0.642 | 0.379 | 0.587 | 0.618 | 0.59 A | **0.883** | **100%** | 31.0 | -10.87 / 0.961 |
+| `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, `n=1,498`, **CLIFF-FIXED valid paired 2-hop `1s`**, `atR8 = 0.470`, `pxOcc 90.2%`) | 0.753 (0.780 / -1.34) | 0.557 | 0.635 (`pkt 0.553`) | 0.387 | 0.583 | 1.30 A | 0.762 | **100%** | 31.3 | — |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, `n=1,498`, **CLIFF-FIXED valid pure 1-hop `1s`**, `atR8 = 0.548`, `pxOcc 93.6%` — beats `msSat 0.514`!) | 0.660 (0.531 / -1.04) | 0.550 | 0.617 (`pkt 0.522`) | 0.365 | 0.548 | 0.71 A | 0.831 | **100%** | 23.9 | — |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, `n=1,498`, **CLIFF-FIXED valid pure 1-hop `msSat`**, `atR8 = 0.429`, `pxOcc 85.1%`) | 0.682 (0.419 / -1.01) | 0.500 | 0.595 (`pkt 0.551`) | 0.278 | 0.514 | 2.69 A | 0.786 | **100%** | 34.4 | — |
 | `M2_raw2hZ_RawDual_1s_small_preOnly` (`R=17`, **raw-`Z` direct 2-hop `1s`**; **`n_pre = 0` online-only due to `anchors_2p15_300` path typo!**, `atR8 = 0.599`) | 0.746 (0.708 / -1.32) | **0.749** | 0.537 (`pkt 0.516`) | 0.357 | 0.597 | **0.30 A** | 0.786 | 80% | 16.3 | -9.40 / 0.887 |
 | `M2_raw2hZ_RawDual_msBS_small_preOnly` (`R=17`, **raw-`Z` Clean Alg B `msBS`**; **`n_pre = 0` online-only due to `anchors_2p15_300` path typo!**, `atR8 = 0.595`) | 0.698 (0.559 / -1.56) | 0.675 | 0.561 (`pkt 0.513`) | 0.437 | 0.593 | 0.63 A | 0.818 | 60% | 37.5 | -11.06 / 0.938 |
 | `M2_bpL21L_Links102_1s_small_preOnly` (`R=17`, Gen 4 `Links102`, `1,500` anchors) | 0.748 (0.758 / -1.33) | 0.550 | 0.658 | 0.363 | 0.580 | **0.42 A** | 0.810 | **100%** | **13.8** | -9.26 / 0.849 |
