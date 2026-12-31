@@ -255,7 +255,7 @@ def trace_multistep_curve(
         zc_pl, zc_lp, sc_lig, g1, g2 = split_g_blocks(G_var, g_dims, P)
         L_cur, info = heads.eval_heads(zc_pl, zc_lp, sc_lig, g1, g2, mw=mw_s, n_lig_tokens=nl_s, obj_name="balanced", c_aff=c_aff)
         (gG,) = torch.autograd.grad(L_cur.sum(), G_var)
-        sat_mask = (info["pkt_ip"].detach() >= 0.92) | (info["aff_prob"].detach() >= 0.92)
+        sat_mask = (info["pkt_ip"].detach() >= 0.92) | (info["aff_p"].detach() >= 0.92)
         active = active & (~sat_mask)
 
         dZ_step = torch.zeros_like(Z_cur)
