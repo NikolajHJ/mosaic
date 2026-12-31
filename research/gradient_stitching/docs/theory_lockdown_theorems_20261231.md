@@ -1,1 +1,0 @@
-Delivered the complete 6-theorem post-cliff-fix theoretical defense document (with unified LaTeX-ready notation, exact empirical citations across all 7 proteins, honest failure boundaries, and the mandatory errata/inversions table against the Dec-30 10:50 `.tex`) to the caller via `send_message`.
