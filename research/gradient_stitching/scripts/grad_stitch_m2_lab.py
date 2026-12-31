@@ -1885,6 +1885,8 @@ def decode_candidates_coati(
     torch.manual_seed(seed_val)
     seen_d, cands, fps_d = set(), [], []
     dec_passes = [(1.8, [(0.0, 1), (0.08, 2), (0.18, 2), (0.30, 3)]), (1.4, [(0.22, 2), (0.38, 3)])]
+    if n_cands_screen > 40:
+        dec_passes.append((1.2, [(0.30, 3), (0.45, 4)]))
     for inv_t, sched in dec_passes:
         for sig_n, reps in sched:
             if len(cands) >= n_cands_screen:
@@ -2098,7 +2100,8 @@ def main() -> None:
     ap.add_argument("--anchor-weight-off", type=float, default=1.0, help="Importance weight for off-pocket (pkt_occ < 0.25) anchors in RawDual (1.0=unweighted, 0.10=soft downweight keeping 100%% anchors)")
     ap.add_argument("--anchor-subsample-n", type=int, default=0, help="Optional matched-N random subsample of pre-anchors after dropping cold seeds (0=all)")
     ap.add_argument("--xprot-anchor-dirs", default="", help="Comma-separated post-diffusion anchor dirs from OTHER proteins for XProt / XProtShared transfer")
-    ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = 40 noisy decodes + 40->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
+    ap.add_argument("--propose-mode", default="screen", choices=["screen", "direct", "chain"], help="screen = K noisy decodes + K->10 screening; direct = batch direct gradient decode (no noise/screening); chain = pure 1-molecule-at-a-time sequential gradient ascent with ray backtracking")
+    ap.add_argument("--n-cands-screen", type=int, default=40, help="Candidate pool size K decoded per round in screen mode (<=per_round disables surrogate ranking while keeping full novel batch)")
     ap.add_argument("--legacy-rawdual-scale", action="store_true", help="Disable low-D latent spectral floor (reproduces pre-fix a=0.01 COATI-cliff behavior)")
     ap.add_argument("--allow-anchor-drop", action="store_true", help="Allow trunks file to silently drop >10%% of loaded post-diffusion pre-anchors")
     ap.add_argument("--out-dir", required=True)
@@ -3365,7 +3368,9 @@ def main() -> None:
                             chain_fails = 5
                         continue
                 else:
-                    cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, decode_fn=gen_decode)
+                    n_scr = int(args.n_cands_screen)
+                    cands_raw = decode_candidates_coati(Z_props, excl_arm, enc, tok, pcat, bcat, mfg, cov_noise_L, n_lo, n_hi, shared_decode_seed, n_cands_screen=n_scr, decode_fn=gen_decode)
+                    extra_rd["n_cands_dec"] = len(cands_raw)
                     if topo not in ("1hMR", "1hZ"):
                         engine.extract_trunks_batch([c["smiles"] for c in cands_raw], layers=[21, 42, 63])
                         cands = [c for c in cands_raw if c["smiles"] in engine.trunk_cache]
@@ -3373,28 +3378,32 @@ def main() -> None:
                         cands = cands_raw
                     if not cands:
                         continue
-                    if topo == "1hZScr":
-                        # Deconfounded ablation: 1-hop raw Z pullback + Pairformer trunk screening!
-                        scr_map, scr_rho, _ = build_hop2_for_round(folded, topo="raw2hZ", hop2_kind=hop2_kind, pre_only=pre_only)
-                        extra_rd["scr_oof_rho"] = scr_rho
-                        ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo="raw2hZ", hop2_kind=hop2_kind)
-                        c_ok = [cands[i] for i in ok_c]
-                        h2_screen_map = scr_map
+                    if n_scr <= int(args.per_round):
+                        # Pure unscreened pool (ZERO surrogate ranking, full novel batch!)
+                        chosen = [c["smiles"] for c in cands[: int(args.per_round)]]
                     else:
-                        ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo, hop2_kind=hop2_kind)
-                        c_ok = [cands[i] for i in ok_c]
-                        h2_screen_map = h2_map
-                    with torch.no_grad():
-                        zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_screen_map.predict_blocks(X_c)
-                        L_hat_c, _ = engine.eval_frozen_readout_heads(
-                            zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c,
-                            mw=[float(c["mw"]) for c in c_ok],
-                            n_lig_tokens=[int(c["ha"]) for c in c_ok],
-                            obj_name=args.objective,
-                            c_aff=c_aff,
-                        )
-                    acq = L_hat_c.detach().cpu().numpy() + medchem_bonus_np(c_ok, args.objective)
-                    chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
+                        if topo == "1hZScr":
+                            # Deconfounded ablation: 1-hop raw Z pullback + Pairformer trunk screening!
+                            scr_map, scr_rho, _ = build_hop2_for_round(folded, topo="raw2hZ", hop2_kind=hop2_kind, pre_only=pre_only)
+                            extra_rd["scr_oof_rho"] = scr_rho
+                            ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo="raw2hZ", hop2_kind=hop2_kind)
+                            c_ok = [cands[i] for i in ok_c]
+                            h2_screen_map = scr_map
+                        else:
+                            ok_c, X_c = x_features_for_smis([c["smiles"] for c in cands], topo=topo, hop2_kind=hop2_kind)
+                            c_ok = [cands[i] for i in ok_c]
+                            h2_screen_map = h2_map
+                        with torch.no_grad():
+                            zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c = h2_screen_map.predict_blocks(X_c)
+                            L_hat_c, _ = engine.eval_frozen_readout_heads(
+                                zc_pl_c, zc_lp_c, sc_lig_c, g1_c, g2_c,
+                                mw=[float(c["mw"]) for c in c_ok],
+                                n_lig_tokens=[int(c["ha"]) for c in c_ok],
+                                obj_name=args.objective,
+                                c_aff=c_aff,
+                            )
+                        acq = L_hat_c.detach().cpu().numpy() + medchem_bonus_np(c_ok, args.objective)
+                        chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
             if cfg["kind"] in ("gp_full", "gp_pre"):
                 chosen = pick_diverse_top(c_ok, acq, mfg, per_round=args.per_round)
             new_rows = engine.fold_and_capture_batch(chosen, seed=17 + 100 * args.seed + rd, obj_name=args.objective, c_aff=c_aff)
