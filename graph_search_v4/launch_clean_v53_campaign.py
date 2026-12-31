@@ -190,6 +190,7 @@ def summarize_campaign(campaign_dir: Path, *, checkpoint_tag: str | None = None)
             "cf_cnn": round(statistics.mean(cf_vs), 4) if cf_vs else None,
             "qed": _m("qed"),
             "sa": _m("ertl_sa"),
+            "bcov": _m("bz_bcov_35A"),
             "chai_pb75": _m("chai_pb75"),
             "chai_strain": _m("chai_strain"),
             "rmsd_bz_px": round(statistics.mean(rms["bz_vs_px"]), 3) if rms["bz_vs_px"] else None,
@@ -214,11 +215,16 @@ def summarize_campaign(campaign_dir: Path, *, checkpoint_tag: str | None = None)
         cryst = [e for e in evs if e.get("target") == t and e.get("arm") == "crystal"]
         if cryst and t not in crystal_by_target:
             crystal_by_target[t] = _agg_rows(cryst)
-        mols = [e for e in evs if e.get("target") == t and e.get("arm") == arm]
+        mols = sorted(
+            [e for e in evs if e.get("target") == t and e.get("arm") == arm],
+            key=lambda e: int(e.get("rank", 999)),
+        )
         if not mols:
             missing_runs.append(r["run_id"])
             continue
-        agg = _agg_rows(mols)
+        mols_top3 = [e for e in mols if int(e.get("rank", 999)) <= 3] or mols[:3]
+        agg = _agg_rows(mols_top3)
+        agg_all = _agg_rows(mols) if len(mols) > len(mols_top3) else None
         per_run.append({
             "run_id": r["run_id"],
             "target": t,
@@ -226,44 +232,57 @@ def summarize_campaign(campaign_dir: Path, *, checkpoint_tag: str | None = None)
             "seed": int(r["seed"]),
             "final_json": str(fin_p),
             "metrics": {k: v for k, v in agg.items() if not k.startswith("_")},
+            "metrics_topk": ({k: v for k, v in agg_all.items() if not k.startswith("_")} if agg_all else None),
             "_raw_bz_of3": agg["_raw_bz_of3"],
             "_raw_bz_ch": agg["_raw_bz_ch"],
+            "_raw_bz_of3_all": (agg_all["_raw_bz_of3"] if agg_all else agg["_raw_bz_of3"]),
+            "_raw_bz_ch_all": (agg_all["_raw_bz_ch"] if agg_all else agg["_raw_bz_ch"]),
         })
 
-    # Aggregate by arm across all completed runs
+    # Aggregate by arm across all completed runs (always Top-3; plus Top-K if eval_top_k > 3)
     metric_keys = [
         "bz", "affp", "px", "of3", "chai", "pb75", "strain",
-        "vina", "cnn", "cf_cnn", "qed", "sa", "rmsd_bz_px", "rmsd_bz_of3", "rmsd_bz_ch",
+        "vina", "cnn", "cf_cnn", "qed", "sa", "bcov", "rmsd_bz_px", "rmsd_bz_of3", "rmsd_bz_ch",
     ]
-    by_arm: dict[str, dict] = {}
-    for arm in sorted({x["arm"] for x in per_run}):
-        sub = [x for x in per_run if x["arm"] == arm]
-        means = {}
-        for k in metric_keys:
-            vs = [x["metrics"][k] for x in sub if x["metrics"].get(k) is not None]
-            means[k] = round(statistics.mean(vs), 4) if vs else None
-        raw_bo = [v for x in sub for v in x["_raw_bz_of3"]]
-        raw_bc = [v for x in sub for v in x["_raw_bz_ch"]]
-        cal_ch = [x["metrics"]["chai"] for x in sub if x["target"] != "36en" and x["metrics"].get("chai") is not None]
-        cal_bc = [v for x in sub if x["target"] != "36en" for v in x["_raw_bz_ch"]]
-        by_arm[arm] = {
-            "n_runs": len(sub),
-            "means": means,
-            "cal_chai": round(statistics.mean(cal_ch), 4) if cal_ch else None,
-            "rmsd_bz_of3_med": round(statistics.median(raw_bo), 3) if raw_bo else None,
-            "rmsd_bz_ch_med": round(statistics.median(raw_bc), 3) if raw_bc else None,
-            "cal_rmsd_bz_ch_mean": round(statistics.mean(cal_bc), 3) if cal_bc else None,
-            "cal_rmsd_bz_ch_med": round(statistics.median(cal_bc), 3) if cal_bc else None,
-        }
+    def _build_arm_block(m_field: str, bo_field: str, bc_field: str) -> dict[str, dict]:
+        out: dict[str, dict] = {}
+        for arm in sorted({x["arm"] for x in per_run}):
+            sub = [x for x in per_run if x["arm"] == arm and x.get(m_field)]
+            if not sub:
+                continue
+            means = {}
+            for k in metric_keys:
+                vs = [x[m_field][k] for x in sub if x[m_field].get(k) is not None]
+                means[k] = round(statistics.mean(vs), 4) if vs else None
+            raw_bo = [v for x in sub for v in x[bo_field]]
+            raw_bc = [v for x in sub for v in x[bc_field]]
+            cal_ch = [x[m_field]["chai"] for x in sub if x["target"] != "36en" and x[m_field].get("chai") is not None]
+            cal_bc = [v for x in sub if x["target"] != "36en" for v in x[bc_field]]
+            out[arm] = {
+                "n_runs": len(sub),
+                "means": means,
+                "cal_chai": round(statistics.mean(cal_ch), 4) if cal_ch else None,
+                "rmsd_bz_of3_med": round(statistics.median(raw_bo), 3) if raw_bo else None,
+                "rmsd_bz_ch_med": round(statistics.median(raw_bc), 3) if raw_bc else None,
+                "cal_rmsd_bz_ch_mean": round(statistics.mean(cal_bc), 3) if cal_bc else None,
+                "cal_rmsd_bz_ch_med": round(statistics.median(cal_bc), 3) if cal_bc else None,
+            }
+        return out
+
+    by_arm = _build_arm_block("metrics", "_raw_bz_of3", "_raw_bz_ch")
+    by_arm_topk = _build_arm_block("metrics_topk", "_raw_bz_of3_all", "_raw_bz_ch_all")
 
     out_json_data = {
         "campaign_name": spec["campaign_name"],
         "checkpoint_tag": ck_tag,
         "n_waves": n_waves,
+        "eval_top_k": int(spec.get("eval_top_k", 3)),
+        "bz_eval_seeds": spec.get("bz_eval_seeds", [42, 101]),
         "n_completed": len(per_run),
         "n_expected": len(spec["runs"]),
         "missing_runs": missing_runs,
         "by_arm": by_arm,
+        "by_arm_topk": by_arm_topk,
         "crystal_by_target": {t: {k: v for k, v in d.items() if not k.startswith("_")} for t, d in crystal_by_target.items()},
         "per_run": [{k: v for k, v in x.items() if not k.startswith("_")} for x in per_run],
     }
@@ -275,10 +294,10 @@ def summarize_campaign(campaign_dir: Path, *, checkpoint_tag: str | None = None)
         return format(v, fmt) if v is not None else "–"
 
     md_lines = [
-        f"# Campaign Summary: `{spec['campaign_name']}` (`{ck_tag}`, `{len(per_run)}/{len(spec['runs'])}` runs)\n",
-        "## Arm-Level Means\n",
-        "| Arm | Runs | `BZ` | `AffP` | `PX` | `OF3` | `Chai` (`cal`) | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BZ↔OF3` (med) | `calBZ↔Ch` (med) |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"# Campaign Summary: `{spec['campaign_name']}` (`{ck_tag}`, `{len(per_run)}/{len(spec['runs'])}` runs, `Top-{spec.get('eval_top_k', 3)}`, BZ seeds `{spec.get('bz_eval_seeds', [42, 101])}`)\n",
+        "## Arm-Level Means (Top-3 Diverse, `T < 0.65`)\n",
+        "| Arm | Runs | `BZ` | `AffP` | `PX` | `OF3` | `Chai` (`cal`) | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` | `BZ↔OF3` (med) | `calBZ↔Ch` (med) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for arm, info in by_arm.items():
         m = info["means"]
@@ -286,9 +305,26 @@ def summarize_campaign(campaign_dir: Path, *, checkpoint_tag: str | None = None)
             f"| `{arm}` | {info['n_runs']} | {_f(m['bz'])} | {_f(m['affp'])} | {_f(m['px'])} | {_f(m['of3'])} "
             f"| {_f(m['chai'])} ({_f(info['cal_chai'])}) | {_f(m['pb75'], '.2f')} | {_f(m['strain'], '.1f')} "
             f"| {_f(m['vina'], '+.2f')} | {_f(m['cnn'])} | {_f(m['cf_cnn'])} | {_f(m['qed'], '.2f')} | {_f(m['sa'], '.2f')} "
+            f"| {_f(m.get('bcov'), '.2f')} "
             f"| {_f(m['rmsd_bz_of3'], '.2f')} Å ({_f(info['rmsd_bz_of3_med'], '.2f')} Å) "
             f"| {_f(info['cal_rmsd_bz_ch_mean'], '.2f')} Å ({_f(info['cal_rmsd_bz_ch_med'], '.2f')} Å) |"
         )
+    if by_arm_topk:
+        md_lines.extend([
+            f"\n## Arm-Level Means (Top-{spec.get('eval_top_k', 5)} Diverse, `T < 0.65` — Stitching Parity)\n",
+            "| Arm | Runs | `BZ` | `AffP` | `PX` | `OF3` | `Chai` (`cal`) | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` | `BZ↔OF3` (med) | `calBZ↔Ch` (med) |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for arm, info in by_arm_topk.items():
+            m = info["means"]
+            md_lines.append(
+                f"| `{arm}` | {info['n_runs']} | {_f(m['bz'])} | {_f(m['affp'])} | {_f(m['px'])} | {_f(m['of3'])} "
+                f"| {_f(m['chai'])} ({_f(info['cal_chai'])}) | {_f(m['pb75'], '.2f')} | {_f(m['strain'], '.1f')} "
+                f"| {_f(m['vina'], '+.2f')} | {_f(m['cnn'])} | {_f(m['cf_cnn'])} | {_f(m['qed'], '.2f')} | {_f(m['sa'], '.2f')} "
+                f"| {_f(m.get('bcov'), '.2f')} "
+                f"| {_f(m['rmsd_bz_of3'], '.2f')} Å ({_f(info['rmsd_bz_of3_med'], '.2f')} Å) "
+                f"| {_f(info['cal_rmsd_bz_ch_mean'], '.2f')} Å ({_f(info['cal_rmsd_bz_ch_med'], '.2f')} Å) |"
+            )
 
     md_lines.extend([
         "\n## Per-Run & Crystal Reference Results\n",
@@ -374,14 +410,17 @@ def launch_campaign(args: argparse.Namespace) -> None:
     need_of3 = any(o == "3af3" for o in oracles)
     max_v100_used = 1 if (not need_px and not need_of3) else min(int(args.max_v100), 2)
 
+    eval_top_k = int(args.eval_top_k)
+    bz_eval_seeds = [int(s) for s in dict.fromkeys(args.bz_eval_seeds)]
+
     # Dynamic safe walltime scaling (minutes) from co-batched run count K
     bz_search_m = max(45, int(math.ceil(15 + 12 * k_runs * 0.45)))
     px_search_m = max(45, int(math.ceil(15 + 12 * k_runs * 0.30)))
     of3_search_m = max(60, int(math.ceil(20 + 12 * k_runs * 0.45)))
     cpu_parse_m = max(30, int(math.ceil(15 + 3 * k_runs)))
 
-    n_eval_mols = 3 * k_runs + len(targets)
-    eval_bz_m = max(60, int(math.ceil(20 + 2 * n_eval_mols * 0.55)))
+    n_eval_mols = eval_top_k * k_runs + len(targets)
+    eval_bz_m = max(60, int(math.ceil(20 + len(bz_eval_seeds) * n_eval_mols * 0.55)))
     eval_px_m = max(45, int(math.ceil(15 + n_eval_mols * 0.35)))
     eval_of3_m = max(60, int(math.ceil(20 + n_eval_mols * 0.45)))
     eval_cprep_m = max(45, int(math.ceil(15 + n_eval_mols * 0.8 + len(targets) * 3)))
@@ -407,7 +446,7 @@ def launch_campaign(args: argparse.Namespace) -> None:
     print(f"  seeds   ({len(seeds):2d}) : {', '.join(map(str, seeds))}")
     print(f"  oracles ({len(oracles):2d}) : {', '.join(oracles)} -> {', '.join(arms)}")
     print(f"  runs / waves: K={k_runs} runs x {n_waves} waves (N={12 * n_waves} mols/run, {cofolds_total} total search co-folds)")
-    print(f"  eval ckpts  : {', '.join(f'W{w:02d}(N{(w+1)*12})' for w in eval_waves)} -> 4-way HF (BZ 2s, PX, OF3, Chai-1) + GNINA + Summary")
+    print(f"  eval ckpts  : {', '.join(f'W{w:02d}(N{(w+1)*12})' for w in eval_waves)} -> 4-way HF (Top-{eval_top_k}, BZ {len(bz_eval_seeds)}s {bz_eval_seeds}, PX, OF3, Chai-1) + GNINA + BCov3.5A + Summary")
     print(f"  HPC cap     : <= {max_v100_used} concurrent {args.gpu_queue} GPU(s) + 1 brief {args.chai_queue} Chai-1 eval job")
     print(
         f"  walltimes   : search BZ={_fmt_walltime(bz_search_m)} PX={_fmt_walltime(px_search_m)} "
@@ -418,6 +457,8 @@ def launch_campaign(args: argparse.Namespace) -> None:
     spec = {
         "campaign_name": args.campaign_name,
         "n_waves": n_waves,
+        "eval_top_k": eval_top_k,
+        "bz_eval_seeds": bz_eval_seeds,
         "shared_cache": str(root_dir / "shared_cache"),
         "zinc": str(zinc_path),
         "fix_dirs": args.fix_dirs,
@@ -749,6 +790,8 @@ def main() -> None:
     ap.add_argument("--oracles", nargs="+", choices=["1af3", "2af3", "3af3"], default=["3af3"], help="Oracle counts to run.")
     ap.add_argument("--n-waves", type=int, default=9, help="Total waves (9 -> N=108, 18 -> N=216, 27 -> N=324).")
     ap.add_argument("--eval-waves", nargs="+", type=int, default=None, help="Wave indices (0-based) to run 4-way HF eval on.")
+    ap.add_argument("--eval-top-k", type=int, default=3, help="Diverse (T<0.65) Top-K molecules audited in 4-way HF eval (default: 3; use 5 for Stitching parity).")
+    ap.add_argument("--bz-eval-seeds", nargs="+", type=int, default=[42, 101], help="Boltz-2 HF eval diffusion seeds (default: 42 101; e.g. 42 43 44 for 3-seed parity).")
 
     ap.add_argument("--gpu-queue", type=str, default="gpuv100")
     ap.add_argument("--chai-queue", type=str, default="gpul40s")

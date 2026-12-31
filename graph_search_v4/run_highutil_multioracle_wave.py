@@ -1343,7 +1343,10 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
     eval_dir = _eval_dir(args)
     eval_dir.mkdir(parents=True, exist_ok=True)
 
-    bz_todo_by_seed: dict[int, dict[str, dict]] = {42: {}, 101: {}}
+    eval_top_k = int(camp.get("eval_top_k", 3))
+    bz_eval_seeds = [int(s) for s in camp.get("bz_eval_seeds", [42, 101])]
+
+    bz_todo_by_seed: dict[int, dict[str, dict]] = {sd: {} for sd in bz_eval_seeds}
     px_todo: dict[str, dict] = {}
     of3_todo: dict[str, dict] = {}
     chai_todo: dict[str, dict] = {}
@@ -1353,7 +1356,7 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
         rd = Path(r["run_dir"])
         r_mw = r.get("max_wave", max_wave)
         r_tag = r.get("out_checkpoint_tag", ck_tag)
-        its = p22.build_eval_items(rd, assets, [r["target"]], [r["arm"]], max_wave=r_mw)
+        its = p22.build_eval_items(rd, assets, [r["target"]], [r["arm"]], max_wave=r_mw, top_k=eval_top_k)
         per_run_items.append({
             "run_id": r["run_id"], "run_dir": r["run_dir"], "target": r["target"], "arm": r["arm"],
             "max_wave": r_mw, "out_checkpoint_tag": r_tag, "items": its,
@@ -1365,7 +1368,7 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
             ch_msa_d = chai_msa_root / t
             has_ch_msa = bool(ch_msa_d.exists() and any(ch_msa_d.glob("*.aligned.pqt")))
 
-            for sd in (42, 101):
+            for sd in bz_eval_seeds:
                 cid = bz_cache_id(t, smi, False, False, has_msa, 3, 50, sd)
                 rp = ho_bz / cid / "result.json"
                 ok_cached = False
@@ -1402,8 +1405,8 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
                     "msa_dir": str(ch_msa_d.resolve()) if has_ch_msa else None,
                 }
 
-    # Pre-stage Boltz-2 seeds 42 and 101 on CPU
-    for sd in (42, 101):
+    # Pre-stage Boltz-2 HF seeds on CPU
+    for sd in bz_eval_seeds:
         todo = bz_todo_by_seed[sd]
         if todo:
             bz_dir = eval_dir / f"bz_s{sd}"
@@ -1458,22 +1461,24 @@ def stage_eval_cpu_prep(args: argparse.Namespace) -> None:
             }
         (of3_dir / "queries.json").write_text(json.dumps({"seeds": [42], "queries": queries}, indent=2))
 
-    eval_man = {
+    eval_man: dict = {
         "per_run": per_run_items,
-        "bz_cfg_42": {"recycles": 3, "steps": 50, "seed": 42, "cache_dir": str(ho_bz), "boltz_cache": str(boltz_cache)},
-        "bz_cfg_101": {"recycles": 3, "steps": 50, "seed": 101, "cache_dir": str(ho_bz), "boltz_cache": str(boltz_cache)},
+        "eval_top_k": eval_top_k,
+        "bz_eval_seeds": bz_eval_seeds,
         "px_cfg": {"model_name": "protenix_base_default_v1.0.0", "cycles": 4, "steps": 25, "seed": 17, "cache_dir": str(ho_px)},
         "of3_cfg": {"recycles": 3, "steps": 50, "seed": 42, "cache_dir": str(ho_of3)},
         "chai_cfg": {"recycles": 3, "steps": 100, "seed": 42, "cache_dir": str(ho_ch)},
-        "bz_tasks_42": list(bz_todo_by_seed[42].values()),
-        "bz_tasks_101": list(bz_todo_by_seed[101].values()),
         "px_tasks": list(px_todo.values()),
         "of3_tasks": list(of3_todo.values()),
         "chai_tasks": list(chai_todo.values()),
     }
+    for sd in bz_eval_seeds:
+        eval_man[f"bz_cfg_{sd}"] = {"recycles": 3, "steps": 50, "seed": sd, "cache_dir": str(ho_bz), "boltz_cache": str(boltz_cache)}
+        eval_man[f"bz_tasks_{sd}"] = list(bz_todo_by_seed[sd].values())
     (eval_dir / "eval_manifest.json").write_text(json.dumps(eval_man, indent=2))
+    bz_summary = ", ".join(f"BZ{sd}={len(eval_man[f'bz_tasks_{sd}'])}" for sd in bz_eval_seeds)
     print(
-        f"[EVAL CPU PREP DONE] BZ42={len(eval_man['bz_tasks_42'])}, BZ101={len(eval_man['bz_tasks_101'])}, "
+        f"[EVAL CPU PREP DONE] top_k={eval_top_k}, {bz_summary}, "
         f"PX={len(px_todo)}, OF3={len(of3_todo)}, CHAI={len(chai_todo)}",
         flush=True,
     )
@@ -1492,9 +1497,12 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
     all_targets = sorted({e["target"] for e in man["per_run"]})
     assets = p4.load_assets(camp["fix_dirs"], all_targets)
 
+    eval_top_k = int(man.get("eval_top_k", camp.get("eval_top_k", 3)))
+    bz_eval_seeds = [int(s) for s in man.get("bz_eval_seeds", camp.get("bz_eval_seeds", [42, 101]))]
+
     # Parse all newly folded HF complexes in parallel on CPU
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
-        for sd in (42, 101):
+        for sd in bz_eval_seeds:
             tlist = man.get(f"bz_tasks_{sd}", [])
             if tlist:
                 cfg = man[f"bz_cfg_{sd}"]
@@ -1554,7 +1562,11 @@ def stage_eval_cpu_finalize(args: argparse.Namespace) -> None:
             msa_dir=msa_dir,
             workers=args.workers,
         )
-        p22.run_eval_cpu_and_finalize(fin_args, [entry["target"]], [entry["arm"]], checkpoint_tag=r_tag, max_wave=r_mw)
+        p22.run_eval_cpu_and_finalize(
+            fin_args, [entry["target"]], [entry["arm"]],
+            checkpoint_tag=r_tag, max_wave=r_mw,
+            top_k=eval_top_k, bz_seeds=tuple(bz_eval_seeds),
+        )
 
 
 def main() -> None:
@@ -1608,8 +1620,8 @@ def main() -> None:
     elif args.stage == "eval_gpu_boltz2":
         edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())
-        _run_gpu_boltz2_dir(edir / "bz_s42", man["bz_cfg_42"], len(man["bz_tasks_42"]), num_workers=args.dl_workers)
-        _run_gpu_boltz2_dir(edir / "bz_s101", man["bz_cfg_101"], len(man["bz_tasks_101"]), num_workers=args.dl_workers)
+        for sd in man.get("bz_eval_seeds", [42, 101]):
+            _run_gpu_boltz2_dir(edir / f"bz_s{sd}", man[f"bz_cfg_{sd}"], len(man[f"bz_tasks_{sd}"]), num_workers=args.dl_workers)
     elif args.stage == "eval_gpu_protenix":
         edir = _eval_dir(args)
         man = json.loads((edir / "eval_manifest.json").read_text())

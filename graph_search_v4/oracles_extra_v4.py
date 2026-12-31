@@ -433,6 +433,70 @@ def compute_complex_ligand_rmsd(
     }
 
 
+def compute_pocket_bcov_dist(
+    struct_path: Path,
+    pocket_positions: list[int],
+    *,
+    cutoff: float = 3.5,
+) -> dict:
+    """Compute DBMol Binding Coverage (`BCov <= cutoff A`) and mean pocket-residue minimum distance (`Dist`).
+
+    Definition (Qin et al., DBMol, arXiv:2607.19237):
+      - `bcov_35A`: fraction of pocket residues with >=1 heavy atom within `cutoff` (3.5 A) of any ligand heavy atom.
+      - `pkt_dist_A`: mean across pocket residues of min heavy-atom distance to the ligand (in Angstroms).
+    """
+    try:
+        st = _read_structure_robust(struct_path)
+        model = st[0]
+        prot_chains = [c for c in model if len(c.get_polymer()) >= 20]
+        prot_names = {c.name for c in prot_chains} if prot_chains else {model[0].name}
+        pkt_set = set(int(p) for p in pocket_positions)
+
+        pkt_coords: dict[int, list[list[float]]] = {}
+        lig_coords: list[list[float]] = []
+        seq_idx = 0
+        for ch in model:
+            if ch.name in prot_names:
+                for res in ch.get_polymer():
+                    seq_idx += 1
+                    if seq_idx in pkt_set:
+                        pts = [[a.pos.x, a.pos.y, a.pos.z] for a in res if not a.is_hydrogen()]
+                        if pts:
+                            pkt_coords[seq_idx] = pts
+                for res in ch.get_ligands():
+                    if res.name.upper() not in {"HOH", "WAT"}:
+                        for a in res:
+                            if not a.is_hydrogen():
+                                lig_coords.append([a.pos.x, a.pos.y, a.pos.z])
+            else:
+                for res in ch:
+                    if res.name.upper() not in {"HOH", "WAT"}:
+                        for a in res:
+                            if not a.is_hydrogen():
+                                lig_coords.append([a.pos.x, a.pos.y, a.pos.z])
+        if not pkt_coords or not lig_coords:
+            return {"ok": False, "bcov_35A": None, "pkt_dist_A": None}
+        lig_arr = np.asarray(lig_coords, dtype=np.float64)  # (L, 3)
+        min_dists: list[float] = []
+        for idx in pocket_positions:
+            pts = pkt_coords.get(int(idx))
+            if not pts:
+                continue
+            p_arr = np.asarray(pts, dtype=np.float64)  # (R, 3)
+            d2 = np.sum((p_arr[:, None, :] - lig_arr[None, :, :]) ** 2, axis=2)
+            min_dists.append(float(np.sqrt(np.min(d2))))
+        if not min_dists:
+            return {"ok": False, "bcov_35A": None, "pkt_dist_A": None}
+        bcov = sum(1 for d in min_dists if d <= cutoff) / len(min_dists)
+        return {
+            "ok": True,
+            "bcov_35A": round(bcov, 4),
+            "pkt_dist_A": round(float(np.mean(min_dists)), 3),
+        }
+    except Exception:
+        return {"ok": False, "bcov_35A": None, "pkt_dist_A": None}
+
+
 # ---------------------------------------------------------------------------
 # OpenFold3 Adapter (openfold3==0.5.1, OpenBind-0 Checkpoint)
 # ---------------------------------------------------------------------------

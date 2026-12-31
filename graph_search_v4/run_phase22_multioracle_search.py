@@ -574,6 +574,7 @@ def build_eval_items(
     arms: list[str],
     *,
     max_wave: int | None = None,
+    top_k: int = 3,
 ) -> list[dict]:
     prog = json.loads((run_dir / "search_progress_v415.json").read_text())
     items = []
@@ -607,9 +608,9 @@ def build_eval_items(
                     ec = dict(e)
                     ec["total_score"] = (1.0 + sg) if sg > 0.0 else float(e.get("total_score", 0.0))
                     ranked.append(ec)
-                top3_ent = p2.select_top_k_diverse(ranked, k=3, max_tan=0.65)
+                top3_ent = p2.select_top_k_diverse(ranked, k=int(top_k), max_tan=0.65)
             else:
-                top3_ent = p2.select_top_k_diverse(pool, k=3, max_tan=0.65)
+                top3_ent = p2.select_top_k_diverse(pool, k=int(top_k), max_tan=0.65)
             for rk, ent in enumerate(top3_ent, 1):
                 items.append({"key": f"{t}_{arm}_top{rk}", "target": t, "arm": arm, "rank": rk, "smi": ent["smi"]})
     return items
@@ -663,10 +664,12 @@ def run_eval_cpu_and_finalize(
     *,
     checkpoint_tag: str = "",
     max_wave: int | None = None,
+    top_k: int = 3,
+    bz_seeds: tuple[int, ...] = (42, 101),
 ) -> None:
     sfx = f"_{checkpoint_tag}" if checkpoint_tag else ""
     assets = p4.load_assets(args.fix_dirs, t_list)
-    items = build_eval_items(args.run_dir, assets, t_list, arms, max_wave=max_wave)
+    items = build_eval_items(args.run_dir, assets, t_list, arms, max_wave=max_wave, top_k=top_k)
     ho_bz = args.shared_cache / "heldout_blind_hf_cache_v410"
     ho_gn = args.shared_cache / "heldout_gnina_2s_cache"
     zinc_set = set(args.zinc.read_text().splitlines())
@@ -692,7 +695,7 @@ def run_eval_cpu_and_finalize(
     def _read_bz(t: str, smi: str) -> tuple[dict, str | None]:
         vals = []
         sp = None
-        for sd in (42, 101):
+        for sd in bz_seeds:
             mt = f"msa_blind_r3_s50_sd{sd}"
             cid = f"{t}_mb_{hashlib.sha256(f'{mt}:{t}:{smi}'.encode()).hexdigest()[:16]}"
             rp = ho_bz / cid / "result.json"
@@ -766,6 +769,13 @@ def run_eval_cpu_and_finalize(
                 if r_info.get("rmsd_ok"):
                     rmsds[f"{m1}_vs_{m2}"] = r_info["lig_rmsd_A"]
 
+        # DBMol Binding Coverage (BCov 3.5 A) & mean pocket-residue min distance on HF structures
+        bcov_map = {}
+        for mk, sp_m in structs.items():
+            bi = oex.compute_pocket_bcov_dist(sp_m, a["pocket_positions"], cutoff=3.5)
+            if bi.get("ok"):
+                bcov_map[mk] = bi
+
         rec = {
             **it,
             "active_oracles": ARM_SPECS[it["arm"]]["oracles"] if it["arm"] in ARM_SPECS else [],
@@ -775,6 +785,11 @@ def run_eval_cpu_and_finalize(
             "msa_bz_ipsae": b_d.get("ipsae"), "msa_bz_aff_prob": b_d.get("aff_prob"),
             "msa_bz_aff_val": b_d.get("aff_val"), "msa_bz_in_pkt": b_d.get("in_pkt"),
             "msa_bz_pb": b_d.get("pb"), "msa_bz_mmff_strain": b_d.get("strain"),
+            "bz_bcov_35A": bcov_map.get("bz", {}).get("bcov_35A"),
+            "bz_pkt_dist_A": bcov_map.get("bz", {}).get("pkt_dist_A"),
+            "px_bcov_35A": bcov_map.get("px", {}).get("bcov_35A"),
+            "of3_bcov_35A": bcov_map.get("of3", {}).get("bcov_35A"),
+            "ch_bcov_35A": bcov_map.get("ch", {}).get("bcov_35A"),
             "px_msa_pkt_ipsae": px.get("px_pocket_ipsae"), "px_msa_contact_prob": px.get("px_contact_prob"),
             "px_msa_in_pkt": px.get("px_in_pocket_frac"),
             "of3_pkt_ipsae": of3.get("of3_pocket_ipsae"), "of3_iptm": of3.get("of3_iptm"),
