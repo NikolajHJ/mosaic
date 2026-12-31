@@ -467,6 +467,16 @@ Folder: `results/m2_4zzn_s1_1hz_raw2hz_r17/` (`Boltz3s+PX` on HPC + `Chai/OF3/Po
 
 *2-seed `4ZZN` (`s=0,1`, pre-cliff-fix) summary:* Split `1–1`: 2-Hop `raw2hZ 1s` won `s=0` (`0.798 vs 0.701`), while pure 1-Hop (`1hZ msSat 0.707`, `1hZ 1s 0.703`, both `100%` PB75) swept both 2-Hop arms (`0.679 / 0.615`) on `s=1`. 2-seed means: `raw2hZ 1s = 0.739`, `1hZ 1s = 0.702`, `raw2hZ msBS = 0.700`.
 
+### 16d. Strictly Held-Out 8th Protein: DBMol Target `2IOK` (`balanced`, `R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, ZERO Pairformer Trunks!)
+Folder: `results/m2_2iok_s0_1hzfix_v100/` (HPC `gpuv100`, strictly out-of-sample cliff-fix validation — `2IOK` was never used to diagnose/tune `lam_floor`, and ran with **zero Pairformer trunk files**!)
+
+| Arm (`2IOK s=0`) | BZ3s (AP / AV) | PX | Chai | OF3 | 4M Mean | CentA | bzPxPJ | PB75 | MMFF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `M2_1hZ_RawDual_1s_small_preOnly` (`R=17`, **CLIFF-FIXED `a>=1` pure 1-hop `1s`**, zero Pairformer; `atR8 = 0.442`, **`+0.132` R8->R17**, `pxOcc 88.8%` -> **extends `1s > msSat` to 6/6 independent proteins (`p = 0.031`)!!**) | 0.622 (0.562 / -0.79) | **0.714** | 0.437 (`pkt 0.392`) | **0.525** | **0.574** | 1.15 A | **0.883** | **100%** | 36.1 |
+| `M2_1hZ_RawDual_msSat_small_preOnly` (`R=17`, **CLIFF-FIXED `a>=1` pure 1-hop `msSat`**, zero Pairformer; `atR8 = 0.508`, `pxOcc 95.1%`) | **0.703** (**0.612** / **-1.25**) | 0.627 | **0.551** (`pkt 0.491`) | 0.347 | 0.557 | **0.97 A** | 0.869 | **100%** | **19.2** |
+| `M2_1hZ_RawDual_msSat_small_preOnly_atR8` (`R=8`) | 0.640 (0.502 / -0.94) | 0.576 | 0.370 (`pkt 0.296`) | 0.448 | 0.508 | 1.90 A | 0.798 | **100%** | 28.1 |
+| `M2_1hZ_RawDual_1s_small_preOnly_atR8` (`R=8`) | 0.498 (0.488 / -1.04) | 0.525 | 0.438 (`pkt 0.389`) | 0.305 | 0.442 | 2.89 A | 0.761 | 80% | 37.3 |
+
 ### 17. Hard Target `9THT` Held-Out Unseen Objective = `affinity` (`R=17` vs `atR8`, `s=0`, `1,498` pre-anchors, frozen `preOnly`)
 Folders (`mypc`): `results_m2_9tht_s0_aff_raw2h_1s_msmp_r17/`, `results_m2_9tht_s0_aff_rawz_r17/`
 
