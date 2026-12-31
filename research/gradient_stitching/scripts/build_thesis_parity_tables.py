@@ -11,7 +11,7 @@ import numpy as np
 RES_DIR = Path(__file__).resolve().parent.parent / "results"
 DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
 HPC_JSON = RES_DIR / "batch1_hpc_parity.json"
-HPC_JSONS = [RES_DIR / "batch1_hpc_parity.json", RES_DIR / "batch1_hpc_wave2_parity.json", RES_DIR / "batch1_hpc_wave4_parity.json"]
+HPC_JSONS = [RES_DIR / "batch1_hpc_parity.json", RES_DIR / "batch1_hpc_wave2_parity.json", RES_DIR / "batch1_hpc_wave4_parity.json", RES_DIR / "batch1_hpc_wave5_parity.json"]
 MYPC_JSON = RES_DIR / "batch1_mypc_parity.json"
 MYPC_JSONS = [RES_DIR / "batch1_mypc_parity.json", RES_DIR / "batch1_mypc_wave2_parity.json", RES_DIR / "batch1_mypc_wave3_parity.json", RES_DIR / "batch1_mypc_wave4_parity.json"]
 LOCAL_GP_JSON = RES_DIR / "batch1_mypc_gp_and_k20_parity.json"
@@ -71,7 +71,9 @@ MANIFEST: list[tuple[str, int, str, str, str, str]] = [
     ("3zme", 0, "Base_GP_Full", "hpc", "results_m2lab_m2_3zme_s0_gp_full_v100", "Base_GP_Full"),
 
     ("4zzn", 0, "GS-1hZ", "hpc", "results_m2lab_m2_4zzn_s0_1hzfix_all3_v100", "M2_1hZ_RawDual_1s_small_preOnly"),
+    ("4zzn", 1, "GS-1hZ", "hpc", "results_m2lab_m2_4zzn_s1_1hzfix_all3_a100", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("4zzn", 0, "GS-1hZScr", "hpc", "results_m2lab_m2_4zzn_s0_1hzfix_all3_v100", "M2_1hZScr_RawDual_1s_small_preOnly"),
+    ("4zzn", 1, "GS-1hZScr", "hpc", "results_m2lab_m2_4zzn_s1_1hzfix_all3_a100", "M2_1hZScr_RawDual_1s_small_preOnly"),
 
     ("2iok", 0, "GS-1hZ", "hpc", "results_m2lab_m2_2iok_s0_1hzfix_v100", "M2_1hZ_RawDual_1s_small_preOnly"),
     ("2iok", 1, "GS-1hZ", "hpc", "results_m2lab_m2_2iok_s1_locked_v100", "M2_1hZ_RawDual_1s_small_preOnly"),
