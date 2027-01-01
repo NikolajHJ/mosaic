@@ -31,7 +31,9 @@ TARGETS_POST = ["21er", "9o0z", "9tht", "36en"]
 def load_all_sources() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
     hpc = json.loads((DD / "hpc_ul63_parity_dump.json").read_text())
     mypc = json.loads((DD / "mypc_parity_dump.json").read_text())
-    mypc_gn_p = DD / "mypc10_gnina_bundle.json"
+    mypc_gn_p = DD / "mypc16_gnina_bundle.json"
+    if not mypc_gn_p.exists():
+        mypc_gn_p = DD / "mypc10_gnina_bundle.json"
     mypc_gn = json.loads(mypc_gn_p.read_text()) if mypc_gn_p.exists() else {}
     return hpc, mypc, mypc_gn
 
@@ -112,33 +114,50 @@ def main() -> None:
     ARM_XP = "M2_1hZUL63_XProt_1s_small_preOnly"
     ARM_1HZ = "M2_1hZ_RawDual_1s_small_preOnly"
 
-    # 1. COMPLETE 24/24 GS-1hZUL63 (8 targets x 3 seeds S0-S2)
+    # 1. COMPLETE 40/40 GS-1hZUL63 (8 targets x 5 seeds S0-S4)
     UL63_MAP = {
         ("21er", 0): ("hpc", "results_m2lab_m2_ul63_ab_21er_s0_pkt_v100"),
         ("21er", 1): ("hpc", "results_m2lab_m2_ul63_21er_s1_v100"),
         ("21er", 2): ("hpc", "results_m2lab_m2_ul63_21er_s2_pkt_v100"),
+        ("21er", 3): ("hpc", "results_m2lab_m2_ul63_21er_s3_a100"),
+        ("21er", 4): ("hpc", "results_m2lab_m2_ul63_21er_s4_a100"),
         ("9o0z", 0): ("mypc", "results_dse_9o0z_s0_ul63"),
         ("9o0z", 1): ("mypc", "results_dse_9o0z_s1_ul63"),
         ("9o0z", 2): ("mypc", "results_dse_9o0z_s2_ul63"),
+        ("9o0z", 3): ("mypc", "results_dse_9o0z_s3_ul63"),
+        ("9o0z", 4): ("mypc", "results_dse_9o0z_s4_ul63"),
         ("9tht", 0): ("mypc", "results_dse_9tht_s0_ul63"),
         ("9tht", 1): ("mypc", "results_dse_9tht_s1_ul63"),
         ("9tht", 2): ("mypc", "results_dse_9tht_s2_ul63"),
+        ("9tht", 3): ("mypc", "results_dse_9tht_s3_ul63"),
+        ("9tht", 4): ("mypc", "results_dse_9tht_s4_ul63"),
         ("36en", 0): ("mypc", "results_dse_36en_s0_ul63"),
         ("36en", 1): ("mypc", "results_dse_36en_s1_ul63"),
         ("36en", 2): ("mypc", "results_dse_36en_s2_ul63"),
+        ("36en", 3): ("mypc", "results_dse_36en_s3_ul63"),
+        ("36en", 4): ("mypc", "results_dse_36en_s4_ul63"),
         ("2p15", 0): ("hpc", "results_m2lab_m2_ul63_ab_2p15_s0_a100"),
         ("2p15", 1): ("hpc", "results_m2lab_m2_ul63krr_2p15_s1_a100"),
         ("2p15", 2): ("hpc", "results_m2lab_m2_ul63_2p15_s2_v100"),
+        ("2p15", 3): ("hpc", "results_m2lab_m2_ul63_2p15_s3_a100"),
+        ("2p15", 4): ("hpc", "results_m2lab_m2_ul63_2p15_s4_a100"),
         ("3zme", 0): ("hpc", "results_m2lab_m2_ul63_ab_3zme_s0_l40s"),
         ("3zme", 1): ("hpc", "results_m2lab_m2_ul63krr_3zme_s1_a100"),
         ("3zme", 2): ("hpc", "results_m2lab_m2_ul63_3zme_s2_v100"),
+        ("3zme", 3): ("hpc", "results_m2lab_m2_ul63_3zme_s3_a100"),
+        ("3zme", 4): ("hpc", "results_m2lab_m2_ul63_3zme_s4_a100"),
         ("4zzn", 0): ("mypc", "results_hpc_4zzn_s0_ul63krr"),
         ("4zzn", 1): ("hpc", "results_m2lab_m2_ul63_4zzn_s1_v100"),
         ("4zzn", 2): ("hpc", "results_m2lab_m2_ul63_4zzn_s2_v100"),
+        ("4zzn", 3): ("hpc", "results_m2lab_m2_ul63_4zzn_s3_v100"),
+        ("4zzn", 4): ("hpc", "results_m2lab_m2_ul63_4zzn_s4_a100"),
         ("2iok", 0): ("hpc", "results_m2lab_m2_ul63_ab_2iok_s0_pkt_v100"),
         ("2iok", 1): ("hpc", "results_m2lab_m2_ul63krr_2iok_s1_v100"),
         ("2iok", 2): ("hpc", "results_m2lab_m2_ul63_2iok_s2_v100"),
+        ("2iok", 3): ("hpc", "results_m2lab_m2_ul63_2iok_s3_v100"),
+        ("2iok", 4): ("hpc", "results_m2lab_m2_ul63_2iok_s4_v100"),
     }
+    SEEDS_5 = (0, 1, 2, 3, 4)
 
     ul63_blocks: dict[str, dict[int, dict[str, Any]]] = {t: {} for t in TARGETS_ALL}
     for (t, s), (src, key) in UL63_MAP.items():
@@ -177,6 +196,14 @@ def main() -> None:
         if all_mmff:
             out["mmff_mol_med"] = float(np.median(all_mmff))
             out["mmff_mol_mean"] = float(np.mean(all_mmff))
+        # Bootstrap 95% CIs (block-level and hierarchical target-level)
+        blk_m4p = np.array([float(r["m4_pkt"]) for r in rows], dtype=float)
+        rng = np.random.default_rng(42)
+        b_blk = blk_m4p[rng.integers(0, len(blk_m4p), size=(20000, len(blk_m4p)))].mean(axis=1)
+        out["m4_pkt_ci95_blk"] = [float(np.percentile(b_blk, 2.5)), float(np.percentile(b_blk, 97.5))]
+        t_arr = np.array(t_m4p, dtype=float)
+        b_t = t_arr[rng.integers(0, len(t_arr), size=(20000, len(t_arr)))].mean(axis=1)
+        out["m4_pkt_ci95_tgt"] = [float(np.percentile(b_t, 2.5)), float(np.percentile(b_t, 97.5))]
         return out
 
     # 2. PAIRED HEAD-TO-HEAD: 1hZUL63 vs 1hZKRR (ALL 14 PAIRED BLOCKS across all 8 targets!)
@@ -289,35 +316,55 @@ def main() -> None:
     c53_2s = json.loads((DD / "batch1_all8_clean_v53_summary.json").read_text())
     c53_3s_path = DD / "clean_v53_all8_3seed_s012_summary.json"
     c53_3s = json.loads(c53_3s_path.read_text()) if c53_3s_path.exists() else None
+    c53_4s_path = DD / "clean_v53_all8_4seed_s0123_summary.json"
+    c53_4s = json.loads(c53_4s_path.read_text()) if c53_4s_path.exists() else None
+    c53_5s_path = DD / "clean_v53_all8_5seed_s01234_summary.json"
+    c53_5s = json.loads(c53_5s_path.read_text()) if c53_5s_path.exists() else None
     dsb = json.loads((DD / "diffsbdd_5oracle_summary.json").read_text())
     dfg = json.loads((DD / "defog_synformer_5oracle_summary.json").read_text())
     dbmol_p4_path = DD / "fixed_dbmol_post4_5oracle_summary.json"
     dbmol_p4 = json.loads(dbmol_p4_path.read_text()) if dbmol_p4_path.exists() else None
+    dbmol_d4_path = DD / "fixed_dbmol_dbm4_5oracle_summary.json"
+    dbmol_d4 = json.loads(dbmol_d4_path.read_text()) if dbmol_d4_path.exists() else None
 
-    # Exact 8-target paired stats (GS-1hZUL63 3-seed mean m4_pkt vs external baselines!)
-    ul63_t_m4p = [float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in (0, 1, 2)])) for t in TARGETS_ALL]
+    # Exact 8-target paired stats (GS-1hZUL63 5-seed S0-S4 mean m4_pkt vs external baselines!)
+    ul63_t_m4p_5s = [float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in SEEDS_5])) for t in TARGETS_ALL]
+    ul63_t_m4p_4s = [float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in (0, 1, 2, 3)])) for t in TARGETS_ALL]
+    ul63_t_m4p_3s = [float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in (0, 1, 2)])) for t in TARGETS_ALL]
     ext_paired: dict[str, Any] = {
-        "vs_crystal_8t_m4p": paired_stats(ul63_t_m4p, [crys["targets"][t]["m4_pkt"] for t in TARGETS_ALL]),
-        "vs_synformer_8t_m4p": paired_stats(ul63_t_m4p, [dfg["arms"]["SynFormer"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
-        "vs_diffsbdd_8t_m4p": paired_stats(ul63_t_m4p, [dsb["arms"]["DiffSBDD"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
-        "vs_defog_8t_m4p": paired_stats(ul63_t_m4p, [dfg["arms"]["DeFoG_Uncond"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
+        "vs_crystal_8t_m4p": paired_stats(ul63_t_m4p_5s, [crys["targets"][t]["m4_pkt"] for t in TARGETS_ALL]),
+        "vs_synformer_8t_m4p": paired_stats(ul63_t_m4p_5s, [dfg["arms"]["SynFormer"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
+        "vs_diffsbdd_8t_m4p": paired_stats(ul63_t_m4p_5s, [dsb["arms"]["DiffSBDD"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
+        "vs_defog_8t_m4p": paired_stats(ul63_t_m4p_5s, [dfg["arms"]["DeFoG_Uncond"]["per_target"][t]["m4_pkt"] for t in TARGETS_ALL]),
     }
-    if c53_3s is not None:
-        ext_paired["vs_clean_v53_3s_8t_m4p"] = paired_stats(
-            ul63_t_m4p, [c53_3s["top5_stitching_parity"]["by_target"][t]["m4_pkt"] for t in TARGETS_ALL]
+
+    def _add_c53_paired(tag: str, c53_obj: dict[str, Any] | None, seeds_tup: tuple[int, ...]) -> None:
+        if c53_obj is None:
+            return
+        u_t = [float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in seeds_tup])) for t in TARGETS_ALL]
+        ext_paired[f"vs_clean_v53_{tag}_8t_m4p"] = paired_stats(
+            u_t, [c53_obj["top5_stitching_parity"]["by_target"][t]["m4_pkt"] for t in TARGETS_ALL]
         )
-        # Also paired across all 24 (target, seed) blocks!
         c53_by_ts = {}
-        for r in c53_3s["per_run"]:
+        for r in c53_obj["per_run"]:
             mt = r["metrics_topk"]
             c53_by_ts[(r["target"].lower(), int(r["seed"]))] = float(np.mean([mt["bz"], mt["px"], mt["of3"], mt["chai"]]))
-        u24 = [ul63_blocks[t][s]["top5"]["m4_pkt"] for t in TARGETS_ALL for s in (0, 1, 2)]
-        c24 = [c53_by_ts[(t, s)] for t in TARGETS_ALL for s in (0, 1, 2)]
-        ext_paired["vs_clean_v53_3s_24blk_m4p"] = paired_stats(u24, c24)
-        # Mutually unseen Chai_pkt paired across 8 targets
-        u_ch = [float(np.mean([ul63_blocks[t][s]["top5"]["ch_pkt_ipsae"] for s in (0, 1, 2)])) for t in TARGETS_ALL]
-        c_ch = [c53_3s["top5_stitching_parity"]["by_target"][t]["chai"] for t in TARGETS_ALL]
-        ext_paired["vs_clean_v53_3s_8t_chai_pkt"] = paired_stats(u_ch, c_ch)
+        u_blk = [ul63_blocks[t][s]["top5"]["m4_pkt"] for t in TARGETS_ALL for s in seeds_tup]
+        c_blk = [c53_by_ts[(t, s)] for t in TARGETS_ALL for s in seeds_tup]
+        ext_paired[f"vs_clean_v53_{tag}_{len(u_blk)}blk_m4p"] = paired_stats(u_blk, c_blk)
+        u_ch = [float(np.mean([ul63_blocks[t][s]["top5"]["ch_pkt_ipsae"] for s in seeds_tup])) for t in TARGETS_ALL]
+        c_ch = [c53_obj["top5_stitching_parity"]["by_target"][t]["chai"] for t in TARGETS_ALL]
+        ext_paired[f"vs_clean_v53_{tag}_8t_chai_pkt"] = paired_stats(u_ch, c_ch)
+
+    _add_c53_paired("3s", c53_3s, (0, 1, 2))
+    _add_c53_paired("4s", c53_4s, (0, 1, 2, 3))
+    _add_c53_paired("5s", c53_5s, SEEDS_5)
+    # Also 5-seed UL63 vs latest available Clean-v5.3 on 8 targets
+    c53_latest = c53_5s or c53_4s or c53_3s
+    if c53_latest is not None:
+        ext_paired["vs_clean_v53_latest_8t_m4p"] = paired_stats(
+            ul63_t_m4p_5s, [c53_latest["top5_stitching_parity"]["by_target"][t]["m4_pkt"] for t in TARGETS_ALL]
+        )
 
     # 6. LIVE DOWNSTREAM ANCHOR SCALING (GS-1hZ & GS-1hZUL63, up to N=3000/4500!)
     def _opt_get(src: str, key: str, arm: str, field: str = "m4_pkt") -> float | None:
@@ -433,6 +480,15 @@ def main() -> None:
     dbm4_krr = [r for r in krr_pairs if r["target"] in TARGETS_DBMOL]
 
     summary = {
+        "ul63_40blocks_top5_all8": agg_blocks(TARGETS_ALL, SEEDS_5, "top5"),
+        "ul63_40blocks_top5_dbmol4": agg_blocks(TARGETS_DBMOL, SEEDS_5, "top5"),
+        "ul63_40blocks_top5_post4": agg_blocks(TARGETS_POST, SEEDS_5, "top5"),
+        "ul63_40blocks_top3_all8": agg_blocks(TARGETS_ALL, SEEDS_5, "top3"),
+        "ul63_40blocks_top3_dbmol4": agg_blocks(TARGETS_DBMOL, SEEDS_5, "top3"),
+        "ul63_40blocks_top3_post4": agg_blocks(TARGETS_POST, SEEDS_5, "top3"),
+        "ul63_32blocks_s0123_top5_all8": agg_blocks(TARGETS_ALL, (0, 1, 2, 3), "top5"),
+        "ul63_32blocks_s0123_top5_dbmol4": agg_blocks(TARGETS_DBMOL, (0, 1, 2, 3), "top5"),
+        "ul63_32blocks_s0123_top5_post4": agg_blocks(TARGETS_POST, (0, 1, 2, 3), "top5"),
         "ul63_24blocks_top5_all8": agg_blocks(TARGETS_ALL, (0, 1, 2), "top5"),
         "ul63_24blocks_top5_dbmol4": agg_blocks(TARGETS_DBMOL, (0, 1, 2), "top5"),
         "ul63_24blocks_top5_post4": agg_blocks(TARGETS_POST, (0, 1, 2), "top5"),
@@ -444,26 +500,28 @@ def main() -> None:
             t: {
                 "seeds": {
                     str(s): {"top5": ul63_blocks[t][s]["top5"], "top3": ul63_blocks[t][s]["top3"]}
-                    for s in (0, 1, 2)
+                    for s in SEEDS_5
                 },
-                "mean_top5_m4g": float(np.mean([ul63_blocks[t][s]["top5"]["m4_global"] for s in (0, 1, 2)])),
-                "sd_top5_m4g": float(np.std([ul63_blocks[t][s]["top5"]["m4_global"] for s in (0, 1, 2)], ddof=1)),
-                "mean_top5_m4p": float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in (0, 1, 2)])),
-                "sd_top5_m4p": float(np.std([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in (0, 1, 2)], ddof=1)),
-                "mean_top3_m4g": float(np.mean([ul63_blocks[t][s]["top3"]["m4_global"] for s in (0, 1, 2)])),
-                "mean_top3_m4p": float(np.mean([ul63_blocks[t][s]["top3"]["m4_pkt"] for s in (0, 1, 2)])),
-                "mean_bz": float(np.mean([ul63_blocks[t][s]["top5"]["bz3s_ipsae"] for s in (0, 1, 2)])),
-                "mean_px_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["px_pkt_ipsae"] for s in (0, 1, 2)])),
-                "mean_ch_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["ch_pkt_ipsae"] for s in (0, 1, 2)])),
-                "mean_of3_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["of3_pkt_ipsae"] for s in (0, 1, 2)])),
-                "mean_pb75": float(np.mean([ul63_blocks[t][s]["top5"]["pb75_pct"] for s in (0, 1, 2)])),
-                "mean_mmff_med": float(np.mean([ul63_blocks[t][s]["top5"]["mmff_med"] for s in (0, 1, 2)])),
-                "mean_mmff_mean": float(np.mean([ul63_blocks[t][s]["top5"]["mmff_mean"] for s in (0, 1, 2)])),
-                "mean_cent_A": float(np.mean([ul63_blocks[t][s]["top5"]["cent_A"] for s in (0, 1, 2)])),
-                "mean_qed": float(np.mean([ul63_blocks[t][s]["top5"]["qed"] for s in (0, 1, 2)])),
-                "mean_sa": float(np.mean([ul63_blocks[t][s]["top5"]["sa"] for s in (0, 1, 2)])),
-                "mean_div": float(np.mean([ul63_blocks[t][s]["top5"]["div"] for s in (0, 1, 2)])),
-                "mean_bcov35": float(np.mean([ul63_blocks[t][s]["top5"]["bcov_35"] for s in (0, 1, 2)])),
+                "mean_top5_m4g": float(np.mean([ul63_blocks[t][s]["top5"]["m4_global"] for s in SEEDS_5])),
+                "sd_top5_m4g": float(np.std([ul63_blocks[t][s]["top5"]["m4_global"] for s in SEEDS_5], ddof=1)),
+                "mean_top5_m4p": float(np.mean([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in SEEDS_5])),
+                "sd_top5_m4p": float(np.std([ul63_blocks[t][s]["top5"]["m4_pkt"] for s in SEEDS_5], ddof=1)),
+                "mean_top3_m4g": float(np.mean([ul63_blocks[t][s]["top3"]["m4_global"] for s in SEEDS_5])),
+                "mean_top3_m4p": float(np.mean([ul63_blocks[t][s]["top3"]["m4_pkt"] for s in SEEDS_5])),
+                "mean_bz": float(np.mean([ul63_blocks[t][s]["top5"]["bz3s_ipsae"] for s in SEEDS_5])),
+                "mean_px_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["px_pkt_ipsae"] for s in SEEDS_5])),
+                "mean_ch_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["ch_pkt_ipsae"] for s in SEEDS_5])),
+                "mean_of3_pkt": float(np.mean([ul63_blocks[t][s]["top5"]["of3_pkt_ipsae"] for s in SEEDS_5])),
+                "mean_pb75": float(np.mean([ul63_blocks[t][s]["top5"]["pb75_pct"] for s in SEEDS_5])),
+                "mean_mmff_med": float(np.mean([ul63_blocks[t][s]["top5"]["mmff_med"] for s in SEEDS_5])),
+                "mean_mmff_mean": float(np.mean([ul63_blocks[t][s]["top5"]["mmff_mean"] for s in SEEDS_5])),
+                "mean_cent_A": float(np.mean([ul63_blocks[t][s]["top5"]["cent_A"] for s in SEEDS_5])),
+                "mean_qed": float(np.mean([ul63_blocks[t][s]["top5"]["qed"] for s in SEEDS_5])),
+                "mean_sa": float(np.mean([ul63_blocks[t][s]["top5"]["sa"] for s in SEEDS_5])),
+                "mean_div": float(np.mean([ul63_blocks[t][s]["top5"]["div"] for s in SEEDS_5])),
+                "mean_bcov35": float(np.mean([ul63_blocks[t][s]["top5"]["bcov_35"] for s in SEEDS_5])),
+                "mean_gnina_cnn": float(np.mean([ul63_blocks[t][s]["top5"]["gnina_cnn"] for s in SEEDS_5])),
+                "mean_gnina_vina": float(np.mean([ul63_blocks[t][s]["top5"]["gnina_vina"] for s in SEEDS_5])),
             }
             for t in TARGETS_ALL
         },
@@ -496,10 +554,15 @@ def main() -> None:
             "clean_v53_2s_top5": c53_2s["top5_stitching_parity"],
             "clean_v53_3s_top5": c53_3s["top5_stitching_parity"] if c53_3s else None,
             "clean_v53_3s_top3": c53_3s["top3"] if c53_3s else None,
+            "clean_v53_4s_top5": c53_4s["top5_stitching_parity"] if c53_4s else None,
+            "clean_v53_4s_top3": c53_4s["top3"] if c53_4s else None,
+            "clean_v53_5s_top5": c53_5s["top5_stitching_parity"] if c53_5s else None,
+            "clean_v53_5s_top3": c53_5s["top3"] if c53_5s else None,
             "diffsbdd": dsb["arms"]["DiffSBDD"],
             "defog_uncond": dfg["arms"]["DeFoG_Uncond"],
             "synformer": dfg["arms"]["SynFormer"],
             "fixed_dbmol_post4": dbmol_p4,
+            "fixed_dbmol_dbm4": dbmol_d4,
         },
     }
 
@@ -507,48 +570,52 @@ def main() -> None:
     out_json.write_text(json.dumps(summary, indent=2))
 
     # Print crisp zero-spin summary
-    print("=" * 95)
-    print("24/24 GS-1hZUL63 (LOCKED UNIFIED METHOD) — EXACT CORRECTED 3-SEED m4_pkt & POCKET ORACLES")
-    print("=" * 95)
+    print("=" * 105)
+    print("40/40 GS-1hZUL63 (5 SEEDS S0-S4, LOCKED UNIFIED METHOD) — EXACT CORRECTED 3-SEED m4_pkt & 40/40 GNINA")
+    print("=" * 105)
     for grp, key in [
-        ("ALL-8 Top-5 (24)", "ul63_24blocks_top5_all8"),
-        ("DBMol-4 Top-5 (12)", "ul63_24blocks_top5_dbmol4"),
-        ("Post-4 Top-5 (12)", "ul63_24blocks_top5_post4"),
-        ("ALL-8 Top-3 (24)", "ul63_24blocks_top3_all8"),
+        ("ALL-8 Top-5 (40)", "ul63_40blocks_top5_all8"),
+        ("DBMol-4 Top-5 (20)", "ul63_40blocks_top5_dbmol4"),
+        ("Post-4 Top-5 (20)", "ul63_40blocks_top5_post4"),
+        ("ALL-8 Top-3 (40)", "ul63_40blocks_top3_all8"),
+        ("ALL-8 Top-5 (32, S0-S3)", "ul63_32blocks_s0123_top5_all8"),
+        ("ALL-8 Top-5 (24, S0-S2)", "ul63_24blocks_top5_all8"),
     ]:
         g = summary[key]
         print(
-            f"  {grp:18s}: m4_pkt={g['m4_pkt']:.4f} (glob={g['m4_global']:.4f}) | "
-            f"BZ={g['bz3s_ipsae']:.3f} PX_pkt={g['px_pkt_ipsae']:.3f} Ch_pkt={g['ch_pkt_ipsae']:.3f} OF3_pkt={g['of3_pkt_ipsae']:.3f} | "
-            f"PB75={g['pb75_pct']:.1f}% MMFF={g['mmff_med']:.1f}med/{g['mmff_mean']:.1f}mean BCov={g['bcov_35']:.3f} "
-            f"Cent={g['cent_A']:.2f}A Vina={g['gnina_vina']:.2f}/CNN={g['gnina_cnn']:.3f}({g['gnina_cnn_n']}/{g['n_blocks']}) Div={g['div']:.3f} QED={g['qed']:.2f} SA={g['sa']:.2f}"
+            f"  {grp:23s}: m4_pkt={g['m4_pkt']:.4f} (CI_blk=[{g['m4_pkt_ci95_blk'][0]:.3f},{g['m4_pkt_ci95_blk'][1]:.3f}], glob={g['m4_global']:.4f}) | "
+            f"BZ={g['bz3s_ipsae']:.3f} PX={g['px_pkt_ipsae']:.3f} Ch={g['ch_pkt_ipsae']:.3f} OF3={g['of3_pkt_ipsae']:.3f} | "
+            f"PB75={g['pb75_pct']:.1f}% MMFF={g['mmff_med']:.1f}/{g['mmff_mean']:.1f} BCov={g['bcov_35']:.3f} "
+            f"Cent={g['cent_A']:.2f}A Vina={g['gnina_vina']:.2f}/CNN={g['gnina_cnn']:.3f}({g['gnina_cnn_n']}/{g['n_blocks']}) Div={g['div']:.3f} QED={g['qed']:.2f} SA={g['sa']:.2f} sdW={g['seed_sd_mean_m4p']:.3f}"
         )
 
-    print("\nPER-TARGET 3-SEED (S0-S2) BREAKDOWN (m4_pkt vs Clean-v5.3 3s vs Co-Crystal):")
+    c53_show = c53_5s or c53_4s or c53_3s
+    c53_tag = "5s" if c53_5s else ("4s" if c53_4s else "3s")
+    print(f"\nPER-TARGET 5-SEED (S0-S4) BREAKDOWN (m4_pkt vs Clean-v5.3 {c53_tag} vs Co-Crystal):")
     for t in TARGETS_ALL:
         pt = summary["ul63_per_target"][t]
-        sp = [pt["seeds"][str(s)]["top5"]["m4_pkt"] for s in (0, 1, 2)]
+        sp = [pt["seeds"][str(s)]["top5"]["m4_pkt"] for s in SEEDS_5]
         cr = crys["targets"][t]
-        c53t = c53_3s["top5_stitching_parity"]["by_target"][t]["m4_pkt"] if c53_3s else float("nan")
+        c53t = c53_show["top5_stitching_parity"]["by_target"][t]["m4_pkt"] if c53_show else float("nan")
         print(
             f"  {t.upper():4s}: UL63 m4_pkt={pt['mean_top5_m4p']:.3f}±{pt['sd_top5_m4p']:.3f} "
-            f"({sp[0]:.3f},{sp[1]:.3f},{sp[2]:.3f}) | Clean-v5.3={c53t:.3f} | Crys={cr['m4_pkt']:.3f} | "
-            f"PB75={pt['mean_pb75']:.0f}% Cent={pt['mean_cent_A']:.2f}A MMFF={pt['mean_mmff_med']:.1f}/{pt['mean_mmff_mean']:.1f}"
+            f"({','.join(f'{x:.3f}' for x in sp)}) | Clean-v5.3({c53_tag})={c53t:.3f} | Crys={cr['m4_pkt']:.3f} | "
+            f"PB75={pt['mean_pb75']:.0f}% Cent={pt['mean_cent_A']:.2f}A CNN={pt['mean_gnina_cnn']:.3f}"
         )
 
     print("\nPAIRED STATISTICAL TESTS (EXACT TWO-SIDED PERMUTATION p + 95% BOOTSTRAP CI):")
     for label, st in [
-        ("GS-1hZUL63 vs Clean-v5.3 (3s, 8t macro m4_pkt)", ext_paired.get("vs_clean_v53_3s_8t_m4p")),
-        ("GS-1hZUL63 vs Clean-v5.3 (3s, 24blk m4_pkt)", ext_paired.get("vs_clean_v53_3s_24blk_m4p")),
-        ("GS-1hZUL63 vs Clean-v5.3 (3s, 8t Chai_pkt)", ext_paired.get("vs_clean_v53_3s_8t_chai_pkt")),
-        ("GS-1hZUL63 vs SynFormer (8t m4_pkt)", ext_paired["vs_synformer_8t_m4p"]),
-        ("GS-1hZUL63 vs DiffSBDD (8t m4_pkt)", ext_paired["vs_diffsbdd_8t_m4p"]),
-        ("GS-1hZUL63 vs DeFoG_Uncond (8t m4_pkt)", ext_paired["vs_defog_8t_m4p"]),
+        ("GS-1hZUL63 vs Clean-v5.3 (5s, 8t macro m4_pkt)", ext_paired.get("vs_clean_v53_5s_8t_m4p")),
+        ("GS-1hZUL63 vs Clean-v5.3 (5s, 40blk m4_pkt)", ext_paired.get("vs_clean_v53_5s_40blk_m4p")),
+        ("GS-1hZUL63 vs Clean-v5.3 (4s, 8t macro m4_pkt)", ext_paired.get("vs_clean_v53_4s_8t_m4p")),
+        ("GS-1hZUL63 vs Clean-v5.3 (4s, 32blk m4_pkt)", ext_paired.get("vs_clean_v53_4s_32blk_m4p")),
+        ("GS-1hZUL63 vs Clean-v5.3 (4s, 8t Chai_pkt)", ext_paired.get("vs_clean_v53_4s_8t_chai_pkt")),
+        ("GS-1hZUL63(5s) vs Clean-v5.3(latest) 8t m4_pkt", ext_paired.get("vs_clean_v53_latest_8t_m4p")),
+        ("GS-1hZUL63(5s) vs SynFormer (8t m4_pkt)", ext_paired["vs_synformer_8t_m4p"]),
+        ("GS-1hZUL63(5s) vs DiffSBDD (8t m4_pkt)", ext_paired["vs_diffsbdd_8t_m4p"]),
+        ("GS-1hZUL63(5s) vs DeFoG_Uncond (8t m4_pkt)", ext_paired["vs_defog_8t_m4p"]),
         ("1hZUL63 vs 1hZKRR (DBMol-4 6blk m4_pkt)", summary["paired_ul63_vs_krr_dbmol4_6blk_m4p"]),
-        ("1hZUL63 vs 1hZKRR (8t macro m4_pkt)", summary["paired_ul63_vs_krr_8tgt_m4p"]),
-        ("1hZUL63 vs 1hZKRR (14blk m4_pkt)", summary["paired_ul63_vs_krr_all14_m4p"]),
         ("1hZUL63 vs 1hZUL63Pre (11blk m4_glob)", summary["paired_ul63_vs_pre_all11_m4g"]),
-        ("1hZUL63 vs 1hZUL63Pre (11blk m4_pkt)", summary["paired_ul63_vs_pre_all11_m4p"]),
     ]:
         if st:
             print(

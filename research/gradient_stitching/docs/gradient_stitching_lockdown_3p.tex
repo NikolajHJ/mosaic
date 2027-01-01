@@ -39,7 +39,7 @@
 \vspace{1.2pt}
 
 \begin{tcolorbox}[colback=navybg, colframe=navy, boxrule=0.7pt, arc=2pt, left=5pt, right=5pt, top=2.8pt, bottom=2.8pt]
-\textbf{Final Locked Verdict (One Single Unified Method Across All 8 Aligned Targets, 24/24 Runs Complete).}
+\textbf{Final Locked Verdict (One Single Unified Method Across All 8 Aligned Targets, 40/40 Five-Seed Runs Complete).}
 We replace the prior two-method split with one hook-free, PCA-free pipeline -- \textbf{\texttt{GS-1hZUL63}} (\texttt{M2\_1hZUL63\_RawDual\_1s\_small\_preOnly}):
 \textbf{Stage~1 (Transport)} maps raw molecular latents $z \in \mathbb{R}^{d_z}$ directly to Boltz-2's 5 post-diffusion readout blocks $G_{\mathrm{post}}$ via frozen blockwise dual ridge with spectral floor $\lambda_b \ge \max(1.0\,\mathrm{tr}_m,\, 0.01\,\mu_{\max}(K))$ ($\kappa \le 101$), exact \textbf{single-step} pullback (\texttt{1s}) from frozen readout heads $\nabla_G L(G_{\mathrm{true}})$, and covariance-matched Voronoi decoding ($K=40$);
 \textbf{Stage~2 (Evaluation)} ranks $40 \to 10$ using an \textbf{online 4-component Dual Ridge} on Boltz-2's native final Pairformer layer (\texttt{L63}, \texttt{rec=0}, zero diffusion, zero hooks, zero $W_{U\to G}$, $<20$\,ms CPU).
@@ -85,7 +85,7 @@ Enforcing the $N$-invariant spectral floor $\lambda_b \ge \max(1.0\,\mathrm{tr}_
 \newpage
 
 % ==================== PAGE 2 ====================
-\section{2. Complete 24/24 Thesis Benchmark and Unified Candidate-Evaluator Proof}
+\section{2. Complete 40/40 (5-Seed) Thesis Benchmark and Unified Candidate-Evaluator Proof}
 
 {\centering\includegraphics[width=0.99\textwidth]{figs_lockdown_3p/fig2_8p_benchmark_and_diagnostic.pdf}\par}\vspace{1.2pt}
 
@@ -94,14 +94,14 @@ Enforcing the $N$-invariant spectral floor $\lambda_b \ge \max(1.0\,\mathrm{tr}_
 \toprule
 \textbf{Method (8 Aligned Targets)} & \textbf{ALL-8 \texttt{m4\_pkt}} & \textbf{DBM-4 / Post-4} & \textbf{BZ3s} & \textbf{PX$_{\mathrm{pkt}}$} & \textbf{Ch$_{\mathrm{pkt}}^*$} & \textbf{OF3$_{\mathrm{pkt}}$} & \textbf{PB75} & \textbf{MMFF} & \textbf{cfCNN / Vina} & \textbf{BCov$_{3.5}$} & \textbf{$p$ vs UL63} \\
 \midrule
-Co-Crystal Ref (8t) & 0.662 & 0.657 / 0.666 & 0.720 & 0.608 & 0.660 & 0.658 & 87.5\% & 12.1{\tiny md} & --- & 0.318 & --- \\
-\textbf{GS-1hZUL63 (24/24, 1-OF)} & \textbf{0.555}{\tiny(.613g)} & \textbf{0.611 / 0.499} & \textbf{0.698} & 0.502 & \textbf{0.572} & 0.446 & \textbf{98.3\%} & 21.2{\tiny md}/22.8{\tiny mn} & \textbf{0.878 / $-$9.17} & \textbf{0.297} & (ref) \\
-Clean-v5.3 (24/24, 3-OF, 0 anc) & 0.532 & 0.593 / 0.471 & 0.584 & \textbf{0.543} & 0.538 & \textbf{0.463} & 92.8\% & 40.8{\tiny mn$^\dagger$} & 0.825 / $-$7.65 & 0.262 & 0.523 {\tiny(4/4)} \\
-SynFormer (8t, ref lig, $n{=}16$) & 0.406 & 0.415 / 0.397 & 0.473 & 0.415 & 0.396 & 0.341 & 93.8\% & 51.3{\tiny mn} & 0.517 / $-$9.54 & 0.299 & \textbf{0.039} {\tiny(6/2)} \\
-DiffSBDD (8t, holo 3D, $n{=}16$) & 0.316 & 0.344 / 0.288 & 0.322 & 0.360 & 0.343 & 0.238 & 49.2\% & 80.2{\tiny mn} & 0.377 / $-$8.27 & 0.245 & \textbf{0.008} {\tiny(8/0)} \\
-DeFoG\_Uncond (8t, $n{=}16$) & 0.279 & 0.279 / 0.279 & 0.315 & 0.304 & 0.285 & 0.213 & 85.2\% & 50.1{\tiny mn} & 0.344 / $-$8.67 & 0.250 & \textbf{0.016} {\tiny(7/1)} \\
+Co-Crystal Ref (8t) & 0.662 & 0.657 / 0.666 & 0.738 & 0.613 & 0.722 & 0.573 & 87.5\% & 18.1{\tiny md} & --- & 0.318 & --- \\
+\textbf{GS-1hZUL63 (40/40, 5s, 1-OF)} & \textbf{0.557}{\tiny(.616g)} & \textbf{0.608 / 0.506} & \textbf{0.692} & 0.517 & \textbf{0.566} & 0.452 & \textbf{99.0\%} & 21.9{\tiny md}/23.4{\tiny mn} & \textbf{0.880 / $-$9.14} & \textbf{0.296} & (ref) \\
+Clean-v5.3 (32/32, 4s, 3-OF, 0 anc) & 0.540 & 0.600 / 0.480 & 0.587 & \textbf{0.553} & 0.548 & \textbf{0.472} & 93.2\% & 35.4{\tiny mn$^\dagger$} & 0.819 / $-$7.62 & 0.267 & 0.445 {\tiny(5/3)} \\
+SynFormer (8t, ref lig, $n{=}16$) & 0.406 & 0.413 / 0.399 & 0.473 & 0.415 & 0.396 & 0.341 & 65.4\% & 51.3{\tiny mn} & 0.329 / $-$9.34 & 0.299 & \textbf{0.023} {\tiny(7/1)} \\
+DiffSBDD (8t, holo 3D, $n{=}16$) & 0.316 & 0.343 / 0.288 & 0.322 & 0.360 & 0.343 & 0.238 & 62.5\% & 80.2{\tiny mn} & 0.377 / $-$8.27 & 0.245 & \textbf{0.008} {\tiny(8/0)} \\
+DeFoG\_Uncond (8t, $n{=}16$) & 0.279 & 0.272 / 0.286 & 0.316 & 0.304 & 0.285 & 0.213 & 74.0\% & 50.1{\tiny mn} & 0.337 / $-$8.67 & 0.250 & \textbf{0.008} {\tiny(8/0)} \\
 \midrule
-\multicolumn{12}{@{}p{1.00\textwidth}@{}}{\fontsize{6.25}{7.1}\selectfont\textit{Note:} Exact pocket-filtered 3-seed parity (\texttt{m4\_pkt}; \texttt{GS-1hZUL63} Top-3 \texttt{m4\_pkt=0.557}, \texttt{AF3 Succ=99.2\%}, \texttt{QED=0.64}, \texttt{SA=2.96}, \texttt{Div=0.616}). $^*$Chai-1 is mutually unseen by both \texttt{GS-1hZUL63} and \texttt{Clean-v5.3} (which optimizes BZ+PX+OF3 online; \texttt{QED=0.76}). $^\dagger$Clean-v5.3 MMFF mean $40.8$ reflects one \texttt{9THT s1} outlier ($17.2$ on DBMol-4). On Post-4, fixed MSA-ON \texttt{DBMol\_Guided} ($n{=}16$, Sec~C.1) scores \texttt{m4\_pkt=0.270} (\texttt{Zero=0.294}, \texttt{PB75=87\%}, \texttt{CNN=0.317}) vs.\ \texttt{GS-1hZUL63} $0.499$ (4/4 sweep). Two-sided exact permutation $p$ over 8 target means (W/L shown).} \\
+\multicolumn{12}{@{}p{1.00\textwidth}@{}}{\fontsize{6.25}{7.1}\selectfont\textit{Note:} Exact pocket-filtered 5-seed parity (\texttt{m4\_pkt}; \texttt{GS-1hZUL63} 40-block CI $[0.513,0.599]$, Top-3 \texttt{m4\_pkt=0.560}, \texttt{AF3 Succ=99.0\%}, \texttt{QED=0.66}, \texttt{SA=2.92}, \texttt{Div=0.621}, 40/40 GNINA). $^*$Chai-1 is mutually unseen by both \texttt{GS-1hZUL63} and \texttt{Clean-v5.3} (latest 4-seed \texttt{S0--S3}, \texttt{QED=0.77}; exact 32/32 \texttt{S0--S3} paired \texttt{0.560 vs.\ 0.540}, $p=0.445$, 18/32 blocks; \texttt{S4} final Chai step queued during HPC maintenance). $^\dagger$Clean-v5.3 MMFF mean $35.4$ reflects one \texttt{9THT s1} outlier ($17.1$ on DBM-4). On Post-4, fixed MSA-ON \texttt{DBMol\_Guided} ($n{=}16$, Sec~C.1) scores \texttt{m4\_pkt=0.270} (\texttt{Zero=0.294}, \texttt{PB75=87\%}, \texttt{CNN=0.317}) vs.\ \texttt{GS-1hZUL63} $0.506$ (4/4 sweep). Two-sided exact permutation $p$ over 8 target means (W/L shown).} \\
 \bottomrule
 \end{tabular}}\par}\vspace{1.6pt}
 
@@ -111,7 +111,7 @@ Our prior two-method split (\texttt{GS-1hZ} vs.\ \texttt{GS-1hZScr}) stemmed fro
 Three paired ablations prove every design choice:
 (1)~\textbf{Why \texttt{L63} beats ligand-only \texttt{1hZKRR}} (identical Stage~1, online pool, and 4-component solver on RBF-$z$ + Tanimoto-FP kernel): on deep steric DBMol-4 pockets (6 paired blocks across 4 targets; Fig.~2B), \texttt{1hZUL63} wins 5/6 by \textbf{$+0.136$ \texttt{m4\_pkt}} ($0.634$ vs.\ $0.498$, 95\% CI $[+0.032,+0.236]$, $p = 0.125$; global $+0.139$, $p = 0.0625$). Crucially, the gap on unseen \texttt{PX\_pkt} ($+0.145$) and \texttt{OF3\_pkt} ($+0.187$) is $1.8\text{--}2.3\times$ larger than on in-loop Boltz-2 ($+0.081$), with co-folded GNINA \texttt{min\_cnn} $+0.128$ -- confirming ligand-only screening Goodharts Boltz-2 while missing 3D pocket steric cliffs. \textit{(Honest disclosure: pooled over all 14 blocks, $0.563$ vs.\ $0.523$, $p = 0.378$, because \texttt{1hZKRR} matches/edges on open/bimodal Post-4, notably \texttt{36EN s1}; \texttt{1hZKRR} remains our clean zero-trunk fallback.)}
 (2)~\textbf{Why Stage~2 refits online while Stage~1 stays frozen (\texttt{preOnly}):} Stage~1 estimates a $D_G \times 256$ Jacobian operator requiring full-rank isotropic conditioning ($\kappa \le 101$), whereas Stage~2 fits only 4 scalars and suffers local basin covariate shift as search leaves random anchors. Appending online \texttt{L63} rows (11 paired blocks, 7 targets, no \texttt{4ZZN}) provides asymmetric OOD tail-risk protection (\texttt{m4\_global} $+0.049$, 95\% CI $[+0.002,+0.099]$, $p = 0.087$; \texttt{m4\_pkt} $+0.042$, $p = 0.194$; \texttt{PB75} $+7.3\%$): tiny $-0.01\text{--}0.03$ variance on well-covered runs versus $+0.08\text{--}0.21$ rescues on \texttt{9THT/9O0Z/2IOK/3ZME} (Fig.~2B).
-(3)~\textbf{Complete 24/24 parity:} Across 8 targets $\times$ 3 seeds, \texttt{GS-1hZUL63} significantly beats \texttt{SynFormer} ($p = 0.039$, 6/8), \texttt{DiffSBDD} ($p = 0.008$, 8/8), and \texttt{DeFoG} ($p = 0.016$, 7/8), recovers $83.8\%$ of experimental co-crystal \texttt{m4\_pkt} ($92.9\%$ on DBMol-4; beating crystal on \texttt{4ZZN/3ZME/9O0Z}), and matches/edges 3-oracle \texttt{Clean-v5.3} ($0.555$ vs.\ $0.532$, $p = 0.523$, leading mutually unseen \texttt{Chai\_pkt} $0.572$ vs.\ $0.538$, \texttt{PB75} $98.3\%$ vs.\ $92.8\%$, and \texttt{cfCNN} $0.878$ vs.\ $0.825$) while optimizing only one co-folder.
+(3)~\textbf{Complete 40/40 parity:} Across 8 targets $\times$ 5 seeds, \texttt{GS-1hZUL63} significantly beats \texttt{SynFormer} ($p = 0.023$, 7/8), \texttt{DiffSBDD} ($p = 0.008$, 8/8), and \texttt{DeFoG} ($p = 0.008$, 8/8), recovers $84.2\%$ of experimental co-crystal \texttt{m4\_pkt} ($92.5\%$ on DBMol-4; beating crystal on \texttt{3ZME/9O0Z}), and matches/edges 3-oracle \texttt{Clean-v5.3} ($0.557$ vs.\ $0.540$ 4-seed, exact 32/32 $p = 0.445$, leading mutually unseen \texttt{Chai\_pkt} $0.566$ vs.\ $0.548$, \texttt{PB75} $99.0\%$ [198/200] vs.\ $93.2\%$, and \texttt{cfCNN} $0.880$ vs.\ $0.819$) while optimizing only one co-folder.
 
 \section{3. Parsimony Proofs: Dropping 24-Step Ascent, Neural Bridges, CCA/PF-BP, and Locking $K = 40$}
 
@@ -157,11 +157,11 @@ Swapping COATI to another latent generator requires only black-box $(\mathrm{Enc
 {\centering\setlength{\tabcolsep}{2.5pt}\fontsize{6.75}{7.6}\selectfont
 \resizebox{\textwidth}{!}{\begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Method} & \textbf{One-Time Target Bank} & \textbf{Online Folds / Run} & \textbf{Fast Trunks / Run} & \textbf{3-Seed Total} & \textbf{Required Input Prior} \\
+\textbf{Method} & \textbf{One-Time Target Bank} & \textbf{Online Folds / Run} & \textbf{Fast Trunks / Run} & \textbf{5-Seed Total} & \textbf{Required Input Prior} \\
 \midrule
-\textbf{GS-1hZUL63 (Std)} & 1,500 BZ + 1,500 \texttt{L63} & 200 BZ (1 oracle) & 710 \texttt{L63} (\texttt{rec=0}) & 2,100 BZ + 3,630 \texttt{L63} & Seq + MSA + pocket \\
-\textbf{GS-1hZUL63 + XProt} & 200 BZ + 200 \texttt{L63} & 200 BZ (1 oracle) & 710 \texttt{L63} (\texttt{rec=0}) & 800 BZ (400 1st run) & Seq + MSA + pocket + donors \\
-Clean-v5.3 (GraphSearchV2) & \textbf{0} (no amortization) & 324 (108$\times$3: BZ/PX/OF3) & 0 & 972 multi-oracle & Seq + MSA + pocket \\
+\textbf{GS-1hZUL63 (Std)} & 1,500 BZ + 1,500 \texttt{L63} & 200 BZ (1 oracle) & 710 \texttt{L63} (\texttt{rec=0}) & 2,500 BZ + 5,050 \texttt{L63} & Seq + MSA + pocket \\
+\textbf{GS-1hZUL63 + XProt} & 200 BZ + 200 \texttt{L63} & 200 BZ (1 oracle) & 710 \texttt{L63} (\texttt{rec=0}) & 1,200 BZ (400 1st run) & Seq + MSA + pocket + donors \\
+Clean-v5.3 (GraphSearchV2) & \textbf{0} (no amortization) & 324 (108$\times$3: BZ/PX/OF3) & 0 & 1,620 multi-oracle & Seq + MSA + pocket \\
 SynFormer / DiffSBDD / DeFoG & 0 & 0 (one-shot $n{=}16$) & 0 & 0 online folds & Crystal lig / Holo 3D / None \\
 \bottomrule
 \end{tabular}}\par}\vspace{1.8pt}
@@ -169,12 +169,12 @@ SynFormer / DiffSBDD / DeFoG & 0 & 0 (one-shot $n{=}16$) & 0 & 0 online folds & 
 \begin{tcolorbox}[colback=tealbg, colframe=teal, boxrule=0.65pt, arc=2pt, left=5pt, right=5pt, top=2.6pt, bottom=2.6pt]
 \textbf{Honest Oral-Exam Defense Boundaries \& Diagnosed Failure Modes (Zero Overclaiming).}
 \begin{enumerate}\setlength{\itemsep}{1.0pt}\setlength{\topsep}{0.8pt}\setlength{\leftmargin}{13pt}
-\item \textbf{Three Diagnosed Failure Modes Across 24/24 Runs (Within-Target 3-Seed SD $= 0.088$):}
-  (i)~\textit{Intrinsic multimodal decoy pockets:} \texttt{36EN} ($0.321 \pm 0.079$, \texttt{CentA} $12.7$\,\AA; even the experimental co-crystal drifts $15.1$\,\AA{} between Boltz-2 and Protenix, and \texttt{Clean-v5.3} scores $0.335$) and \texttt{9THT} ($0.412 \pm 0.110$, lowest Boltz-2 co-crystal ceiling $0.545$).
-  (ii)~\textit{Single-oracle strain capture:} \texttt{2P15 s2} ($0.426$) sits squarely in-pocket ($0.91$\,\AA, 100\% PB75, \texttt{BZ} $0.701$) but carries high MMFF94 strain ($34.7$ kcal/mol) penalized by unseen co-folders (\texttt{PX} $0.39$, \texttt{Chai} $0.27$, \texttt{OF3} $0.34$).
-  (iii)~\textit{Cold-seed basin capture:} \texttt{3ZME s1} ($0.479$, lowest diversity $0.428$) and \texttt{2IOK s2} ($0.475$) stall in mediocre cold-start basins.
+\item \textbf{Three Diagnosed Failure Modes Across 40/40 Runs (Within-Target 5-Seed SD $= 0.094$):}
+  (i)~\textit{Intrinsic multimodal decoy pockets:} \texttt{36EN} ($0.353 \pm 0.083$, \texttt{CentA} $10.7$\,\AA; even the experimental co-crystal drifts $15.1$\,\AA{} between Boltz-2 and Protenix, and \texttt{Clean-v5.3} scores $0.336$) and \texttt{9THT} ($0.396 \pm 0.099$, lowest Boltz-2 co-crystal ceiling $0.545$).
+  (ii)~\textit{Single-oracle strain/overfit capture:} \texttt{2P15 s2} ($0.426$, \texttt{MMFF} $34.7$ kcal/mol) and \texttt{4ZZN s3} ($0.448$, \texttt{OF3} $0.17$) sit squarely in-pocket ($<1.0$\,\AA, 100\% PB75) yet suffer unseen co-folder penalties.
+  (iii)~\textit{Cold-seed basin capture:} \texttt{3ZME s1} ($0.479$, diversity $0.428$) and \texttt{2IOK s2} ($0.475$) stall in mediocre cold-start basins.
 \item \textbf{Transparent Compute Trade-Off vs.\ \texttt{Clean-v5.3}:} We explicitly concede the upfront cold-start bank ($1{,}700$ Boltz-2 folds vs.\ $324$ multi-oracle folds on a single run). Gradient stitching's practical advantage is \textbf{amortization} ($200$ single-oracle folds/run across unlimited seeds, unseen objectives, and decoders with zero Protenix/OF3 compute) and \textbf{\texttt{XProt}} ($400$ total target folds at $N_T = 200$).
-\item \textbf{Conservative Statistical Boundaries:} We claim $p < 0.05$ strictly where supported over 8 independent targets (\texttt{DiffSBDD} $0.008$, \texttt{DeFoG} $0.016$, \texttt{SynFormer} $0.039$) and mechanistic proofs (\texttt{B4} $p = 0.029$, \texttt{B5} $p = 0.002/0.048$, \texttt{1s} $17/23$ $p_W = 0.035$). Comparisons against \texttt{Clean-v5.3} ($p = 0.523$), \texttt{1hZKRR} (DBMol-4 $+0.136$, CI $[+0.032,+0.236]$, pooled $p = 0.378$), and frozen \texttt{1hZUL63Pre} ($+0.049$ global, $p = 0.087$) are framed honestly as parity, pocket-geometry subgroup mechanism, and OOD tail-risk insurance.
+\item \textbf{Conservative Statistical Boundaries:} We claim $p < 0.05$ strictly where supported over 8 independent targets (\texttt{DiffSBDD} $0.008$, \texttt{DeFoG} $0.008$, \texttt{SynFormer} $0.023$) and mechanistic proofs (\texttt{B4} $p = 0.029$, \texttt{B5} $p = 0.002/0.048$, \texttt{1s} $17/23$ $p_W = 0.035$). Comparisons against \texttt{Clean-v5.3} (exact 4-seed $p = 0.445$), \texttt{1hZKRR} (DBMol-4 $+0.136$, CI $[+0.032,+0.236]$, pooled $p = 0.378$), and frozen \texttt{1hZUL63Pre} ($+0.049$ global, $p = 0.087$) are framed honestly as parity, pocket-geometry subgroup mechanism, and OOD tail-risk insurance.
 \item \textbf{Explicit Scope Disclosures:} Search optimizes Boltz-2 readout heads and \texttt{L63} trunks only (training directly on Protenix/Chai heads is future work); \texttt{CDDD}/\texttt{LOL-BO} and unseen-objective (\texttt{interface}/\texttt{affinity}) validations were run on \texttt{GS-1hZ}/\texttt{GS-1hZScr} prior to \texttt{L63} unification; \texttt{1hZUL63Pre} covers 7/8 targets (excluding \texttt{4ZZN}); \texttt{XProt} $N_T \in \{200,500\}$ covers Post-4 \texttt{s=0}.
 \end{enumerate}
 \end{tcolorbox}

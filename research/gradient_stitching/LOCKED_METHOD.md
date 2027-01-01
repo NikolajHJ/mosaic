@@ -1,6 +1,6 @@
 # Gradient Stitching — Final Unified Method Lock-Down Specification (2027-01-01)
 
-**Status:** **LOCKED — SINGLE UNIFIED METHOD (`GS-1hZUL63`)** across all 8 aligned thesis targets (`24/24` 3-seed runs complete, audited independently by `Unification & XProt Mechanism Theorist` and `Adversarial Oral Exam Examiner & Statistical Auditor`).  
+**Status:** **LOCKED — SINGLE UNIFIED METHOD (`GS-1hZUL63`)** across all 8 aligned thesis targets (**`40/40` 5-seed runs `S0–S4` complete + `40/40` co-folded GNINA**, audited independently by `Unification & XProt Mechanism Theorist` and `Adversarial Oral Exam Examiner & Statistical Auditor`).  
 **Codebase:** Branch `gradient-stitching`, primary runner [`grad_stitch_m2_lab.py`](scripts/grad_stitch_m2_lab.py), DBMol/GraphSearch parity evaluator [`eval_dbmol_parity.py`](scripts/eval_dbmol_parity.py), zero-hand-copy aggregator [`compile_master_results.py`](scripts/compile_master_results.py).
 
 ---
@@ -40,7 +40,7 @@ python grad_stitch_m2_lab.py \
   --max-pre-anchors 1500 \
   --objective balanced \
   --rounds 17 --per-round 10 --n-cold 30 \
-  --seed <0|1|2> \
+  --seed <0|1|2|3|4> \
   --propose-mode screen --n-cands-screen 40 \
   --arms M2_1hZUL63_RawDual_1s_small_preOnly
 
@@ -51,17 +51,17 @@ python grad_stitch_m2_lab.py \
 
 ---
 
-## 3. Verified 24/24 Benchmark & Paired Unification Evidence (`results_master_20270101.json`)
+## 3. Verified 40/40 Five-Seed Benchmark & Paired Unification Evidence (`results_master_20270101.json`)
 
-All parity scores use **corrected 3-seed Boltz-2+MSA** (`bz3s_ipsae`) averaged with pocket-filtered **Protenix (`PX_pkt`)**, **Chai-1 (`Chai_pkt`)**, and **OpenFold-3 (`OF3_pkt`)** (`m4_pkt`; global `m4_global` co-reported) on **Top-5 diverse (`T < 0.65`)** molecules across all 8 aligned targets (`2P15, 3ZME, 4ZZN, 2IOK` DBMol resolved + `21ER, 9O0Z, 9THT, 36EN` post-cutoff) $\times$ 3 seeds (`S0–S2`):
+All parity scores use **corrected 3-seed Boltz-2+MSA** (`bz3s_ipsae`) averaged with pocket-filtered **Protenix (`PX_pkt`)**, **Chai-1 (`Chai_pkt`)**, and **OpenFold-3 (`OF3_pkt`)** (`m4_pkt`; global `m4_global` co-reported) on **Top-5 diverse (`T < 0.65`)** molecules across all 8 aligned targets (`2P15, 3ZME, 4ZZN, 2IOK` DBMol resolved + `21ER, 9O0Z, 9THT, 36EN` post-cutoff) $\times$ 5 seeds (`S0–S4`, `200` molecules):
 
-- **24/24 `GS-1hZUL63`:** **`m4_pkt = 0.555`** (`m4_global = 0.613`; DBMol-4 `0.611`, Post-4 `0.499`), `BZ3s = 0.698`, `PX_pkt = 0.502`, `Chai_pkt = 0.572`, `OF3_pkt = 0.446`, **`PB75 = 98.3%`** (`118/120`), `MMFF94 = 21.2` median (`22.8` mean), `CentA = 3.17 Å` (`0.99 Å` DBMol-4), `BCov_3.5A = 0.297`, `AF3 Succ = 99.2%`, `QED = 0.64`, `SA = 2.96`, `Div = 0.616`.
+- **40/40 `GS-1hZUL63`:** **`m4_pkt = 0.557`** (40-block CI `[0.513, 0.599]`, `m4_global = 0.616`; DBMol-4 `0.608`, Post-4 `0.506`; Top-3 `0.560`), `BZ3s = 0.692`, `PX_pkt = 0.517`, `Chai_pkt = 0.566`, `OF3_pkt = 0.452`, **`PB75 = 99.0%`** (`198/200`), `MMFF94 = 21.9` median (`23.4` mean), `cfCNN = 0.880`, `Vina = -9.14` (`40/40` GNINA), `CentA = 2.81 Å` (`0.87 Å` DBMol-4), `BCov_3.5A = 0.296`, `AF3 Succ = 99.0%`, `QED = 0.66`, `SA = 2.92`, `Div = 0.621`.
 - **vs. External Baselines (8 targets, exact `m4_pkt` parity, two-sided sign-flip permutation $p$):**
-  - **Co-Crystal Ref (`0.662`):** `GS-1hZUL63` recovers `83.8%` overall (`92.9%` on DBMol-4) and exceeds co-crystal on `9O0Z` (`0.602 vs 0.533`), `3ZME` (`0.620 vs 0.514`), and `4ZZN` (`0.650 vs 0.648`).
-  - **`Clean-v5.3` (`GraphSearchV2`, 24/24 3-seed, `0` pre-anchors, 3 co-folders online `BZ+PX+OF3`):** `0.555 vs 0.532` ($\Delta = +0.023$, 95% CI `[-0.041, +0.087]`, `14/24` blocks, `4/8` targets, $p = 0.523$ — **honest parity**, with `GS-1hZUL63` leading mutually unseen `Chai_pkt` `0.572 vs 0.538`, `PB75` `98.3% vs 92.8%`, `BCov_3.5A` `0.297 vs 0.262`, while `Clean-v5.3` requires `0` pre-anchors and leads `QED` `0.76 vs 0.64`).
-  - **`SynFormer` (`0.406`, #1 DBMol Table 1 baseline, given crystal ligand `ref_sim = 0.474`):** `GS-1hZUL63` wins `6/8` (`+0.148`, **`p = 0.0391`**).
-  - **`DiffSBDD` (`0.316`, 3D holo-pocket diffusion):** `GS-1hZUL63` wins **`8/8`** (`+0.239`, **`p = 0.0078`**).
-  - **`DeFoG_Uncond` (`0.279`, unconditional 2D graph diffusion):** `GS-1hZUL63` wins `7/8` (`+0.275`, **`p = 0.0156`**; trails `36EN` `0.321 vs 0.326`).
+  - **Co-Crystal Ref (`0.662`):** `GS-1hZUL63` recovers `84.2%` overall (`92.5%` on DBMol-4) and exceeds co-crystal on `9O0Z` (`0.584 vs 0.533`) and `3ZME` (`0.620 vs 0.514`).
+  - **`Clean-v5.3` (`GraphSearchV2`, 32/32 4-seed `S0–S3`, `0` pre-anchors, 3 co-folders online `BZ+PX+OF3`):** `0.557` (5s) vs `0.540` (4s); exact `S0–S3` 32/32 paired parity `0.560 vs 0.540` ($\Delta = +0.020$, 95% CI `[-0.026, +0.068]`, `18/32` blocks, `5/8` targets, $p = 0.445$ — **honest parity**, with `GS-1hZUL63` leading mutually unseen `Chai_pkt` `0.566 vs 0.548`, `PB75` `99.0% vs 93.2%`, `cfCNN` `0.880 vs 0.819`, `BCov_3.5A` `0.296 vs 0.267`, while `Clean-v5.3` requires `0` pre-anchors and leads `QED` `0.77 vs 0.66`).
+  - **`SynFormer` (`0.406`, #1 DBMol Table 1 baseline, given crystal ligand `ref_sim = 0.474`):** `GS-1hZUL63` wins **`7/8`** (`+0.151`, **`p = 0.0234`**).
+  - **`DiffSBDD` (`0.316`, 3D holo-pocket diffusion):** `GS-1hZUL63` wins **`8/8`** (`+0.241`, **`p = 0.0078`**).
+  - **`DeFoG_Uncond` (`0.279`, unconditional 2D graph diffusion):** `GS-1hZUL63` wins **`8/8`** (`+0.278`, **`p = 0.0078`**).
 - **Paired Candidate-Evaluator Unification Ablations:**
   - **`1hZUL63` vs. `1hZKRR` (ligand-only nonlinear KRR):** On deep steric DBMol-4 pockets (`6` paired blocks across `4` targets), `1hZUL63` wins `5/6` by **`+0.136` `m4_pkt`** (`0.634 vs 0.498`, 95% CI `[+0.032, +0.236]`, `p = 0.125`; `m4_global +0.139`, `p = 0.0625`), with unseen `PX_pkt` (`+0.145`) and `OF3_pkt` (`+0.187`) gaps $1.8\times$–$2.3\times$ larger than Boltz-2 (`+0.081`) — textbook ligand-only Goodharting. Pooled across all 14 blocks (`8` targets), `0.563 vs 0.523` (`+0.040`, `p = 0.378`; `8`-target macro `0.581 vs 0.520`, `p = 0.219`) because `1hZKRR` matches/edges on open/bimodal Post-4 (`36EN s=1`).
   - **`1hZUL63` (online) vs. `1hZUL63Pre` (frozen `L63`, 11 blocks, 7 targets, no `4ZZN`):** Asymmetric OOD tail-risk protection (`m4_global 0.608 vs 0.559`, `+0.049`, 95% CI `[+0.002, +0.099]`, `p = 0.0869`; `m4_pkt 0.548 vs 0.506`, `+0.042`, `p = 0.194`, `PB75 +7.3%`): tiny `-0.01` to `-0.03` losses on well-covered runs versus `+0.08` to `+0.21` rescues on `9THT/9O0Z/2IOK/3ZME`.
@@ -86,9 +86,9 @@ All parity scores use **corrected 3-seed Boltz-2+MSA** (`bz3s_ipsae`) averaged w
 
 ## 5. Honest Failure Boundaries & Transparent Compute Accounting
 
-- **Three Diagnosed Failure Modes Across 24/24 Runs:**
-  1. *Intrinsic multimodal decoy cavities (`36EN` `0.321 ± 0.079`, `CentA 12.7 Å`; `9THT` `0.412 ± 0.110`):* `66.9%` / `52.5%` off-pocket anchors dilute global linear slopes (Theorem 6A); even the `36EN` experimental co-crystal shows `15.07 Å` Boltz-to-Protenix drift (`Clean-v5.3` also scores `0.335`). Shrinking toward unimodal source priors (`XProt N_T=200`) offers a promising mitigation (`0.477` at `4.66 Å`).
-  2. *Single-oracle strain capture (`2P15 s=2` `0.426`):* All 5 ligands sit in-pocket (`0.91 Å`, `100% PB75`, `BZ = 0.701`) but carry `34.7 kcal/mol` median MMFF94 strain rejected by unseen co-folders (`PX 0.39, Chai 0.27, OF3 0.34`).
+- **Three Diagnosed Failure Modes Across 40/40 Runs (Within-Target 5-Seed SD = 0.094):**
+  1. *Intrinsic multimodal decoy cavities (`36EN` `0.353 ± 0.083`, `CentA 10.7 Å`; `9THT` `0.396 ± 0.099`):* `66.9%` / `52.5%` off-pocket anchors dilute global linear slopes (Theorem 6A); even the `36EN` experimental co-crystal shows `15.07 Å` Boltz-to-Protenix drift (`Clean-v5.3` also scores `0.336`). Shrinking toward unimodal source priors (`XProt N_T=200`) offers a promising mitigation (`0.477` at `4.66 Å`).
+  2. *Single-oracle strain/overfit capture (`2P15 s=2` `0.426`, `4ZZN s=3` `0.448`):* All 5 ligands sit squarely in-pocket (`<1.0 Å`, `100% PB75`) yet carry either high MMFF94 strain (`34.7 kcal/mol` on `2P15 s=2`) or an unseen OpenFold-3 drop (`0.17` on `4ZZN s=3`).
   3. *Cold-seed local-basin variance (`3ZME s=1` `0.479`, `2IOK s=2` `0.475`):* Premature convergence to low-diversity or mediocre cold-start scaffolds (`Div = 0.428` on `3ZME s=1`).
 - **Transparent Compute Comparison:**
   - *Single cold-start run (unamortized):* Standard `GS-1hZUL63` requires `1,500` one-time Boltz-2 pre-anchors + `200` online folds (`1,700` Boltz-2 + `2,210` fast `rec=0` `L63` trunks) vs. `Clean-v5.3`'s `324` multi-oracle folds (`0` pre-anchors). `GS-1hZUL63 + XProt (N_T=200)` reduces cold-start cost to **`400` target Boltz-2 folds** (`+ 910` `L63`).

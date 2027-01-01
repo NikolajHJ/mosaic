@@ -4,7 +4,7 @@ for the Final Unified 3-Page Gradient-Stitching Thesis Defense PDF
 (`gradient_stitching_lockdown_3p.pdf`).
 
 100% data-driven (ZERO hand-copied numbers, ZERO GP references):
-  - `data_dumps/results_master_20270101.json` (24/24 corrected 3-seed + 24/24 GNINA)
+  - `data_dumps/results_master_20270101.json` (40/40 corrected 5-seed + 40/40 GNINA)
   - `results/post_cliff_audit_7p/post_cliff_*.json`
   - `results/signal_anatomy_7p/cross_protein_7x7_and_3d.json`
 """
@@ -214,7 +214,7 @@ def make_fig1(post: dict, cp: dict) -> None:
 
 def make_fig2(master: dict) -> None:
     """Fig 2 (Page 2, 2 panels):
-      A. Complete 24/24 (8 Targets x 3 Seeds) Strict m4_pkt Benchmark vs ALL External Baselines
+      A. Complete 40/40 (8 Targets x 5 Seeds) Strict m4_pkt Benchmark vs ALL External Baselines
       B. Candidate-Evaluator Unification: 1hZUL63 vs 1hZKRR (DBMol-4 Goodhart) & Online vs Frozen L63
     """
     fig, (ax1, ax2) = plt.subplots(
@@ -222,22 +222,32 @@ def make_fig2(master: dict) -> None:
     )
 
     ext = master["external_baselines"]
-    c53 = ext["clean_v53_3s_top5"] or ext["clean_v53_2s_top5"]
-    c53_lbl = "Clean-v5.3 (24/24, 3-OF, 0 anc)" if ext["clean_v53_3s_top5"] else "Clean-v5.3 (16/16, 3-OF, 0 anc)"
+    if ext.get("clean_v53_5s_top5"):
+        c53 = ext["clean_v53_5s_top5"]
+        c53_lbl = "Clean-v5.3 (40/40, 3-OF, 0 anc)"
+    elif ext.get("clean_v53_4s_top5"):
+        c53 = ext["clean_v53_4s_top5"]
+        c53_lbl = "Clean-v5.3 (32/32, 3-OF, 0 anc)"
+    else:
+        c53 = ext["clean_v53_3s_top5"] or ext["clean_v53_2s_top5"]
+        c53_lbl = "Clean-v5.3 (24/24, 3-OF, 0 anc)"
     crys = ext["crystal_per_target"]
     synf = ext["synformer"]["per_target"]
     dsb = ext["diffsbdd"]["per_target"]
     dfg = ext["defog_uncond"]["per_target"]
     ul63 = master["ul63_per_target"]
+    u40 = master["ul63_40blocks_top5_all8"]
+    u40_d = master["ul63_40blocks_top5_dbmol4"]
+    u40_p = master["ul63_40blocks_top5_post4"]
 
     x = np.arange(len(TARGETS_8_ORDER)) * 1.18
     w = 0.19
 
     ax1.axvspan(-0.55, 3 * 1.18 + 0.55, color="#F0FDFA", alpha=0.55, zorder=0)
     ax1.axvline(3.5 * 1.18, color="#94A3B8", linestyle=":", lw=1.0, zorder=1)
-    ax1.text(1.5 * 1.18, 0.955, "DBMol-4 Deep Steric Pockets (UL63 0.611)", ha="center", va="top",
+    ax1.text(1.5 * 1.18, 0.955, f"DBMol-4 Deep Steric Pockets (UL63 {u40_d['m4_pkt']:.3f})", ha="center", va="top",
              fontsize=6.0, fontweight="bold", color=C_TEAL)
-    ax1.text(5.5 * 1.18, 0.955, "Post-Cutoff-4 Pockets (UL63 0.499)", ha="center", va="top",
+    ax1.text(5.5 * 1.18, 0.955, f"Post-Cutoff-4 Pockets (UL63 {u40_p['m4_pkt']:.3f})", ha="center", va="top",
              fontsize=6.0, fontweight="bold", color=C_SLATE)
 
     v_u = [ul63[t]["mean_top5_m4p"] for t in TARGETS_8_ORDER]
@@ -250,7 +260,7 @@ def make_fig2(master: dict) -> None:
     v_cr = [crys[t]["m4_pkt"] for t in TARGETS_8_ORDER]
 
     ax1.bar(x - 2 * w, v_u, w, yerr=sd_u, capsize=1.8, error_kw={"lw": 0.75, "ecolor": "#064E3B"},
-            color=C_TEAL, label=f"GS-1hZUL63 (24/24, 1-OF: {master['ul63_24blocks_top5_all8']['m4_pkt']:.3f})", zorder=3)
+            color=C_TEAL, label=f"GS-1hZUL63 (40/40, 1-OF: {u40['m4_pkt']:.3f})", zorder=3)
     ax1.bar(x - 1 * w, v_c, w, yerr=sd_c, capsize=1.8, error_kw={"lw": 0.75, "ecolor": "#1E3A8A"},
             color=C_NAVY, alpha=0.88, label=f"{c53_lbl}: {c53['all8']['m4_pkt']:.3f}", zorder=3)
     ax1.bar(x + 0 * w, v_sy, w, color=C_AMBER, alpha=0.88, label=f"SynFormer (ref lig: {ext['synformer']['macro_all']['m4_pkt']:.3f})", zorder=3)
@@ -270,7 +280,7 @@ def make_fig2(master: dict) -> None:
     ax1.yaxis.grid(True, linestyle="--", zorder=0)
     ax1.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.19),
                fontsize=5.45, handlelength=1.0, columnspacing=0.6)
-    ax1.set_title("A. Complete 24/24 Thesis Benchmark (Exact 3-Seed Pocket Parity; ±SD)", pad=22)
+    ax1.set_title("A. Complete 40/40 Thesis Benchmark (Exact 5-Seed Pocket Parity; ±SD)", pad=22)
 
     po = master["paired_ul63_vs_krr_dbmol4_per_oracle"]
     krr_dbm = master["paired_ul63_vs_krr_dbmol4_6blk_m4p"]
