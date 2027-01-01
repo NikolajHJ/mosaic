@@ -395,15 +395,21 @@ def summarize_audit(args: argparse.Namespace) -> None:
                 key_id = hashlib.sha256(gk.encode("utf-8")).hexdigest()[:16]
                 gnina_todo.append((key_id, e["target"], e["smiles"]))
         if gnina_todo:
-            print(f"  [GNINA 2-SEED] scoring {len(gnina_todo)} unique (target, smiles) pairs with {args.workers} CPUs...", flush=True)
-            id_to_gk = {kid: f"{t}:{smi}" for kid, t, smi in gnina_todo}
-            try:
-                g_out = orc.score_gnina_2seed_heldout(gnina_todo, assets, args.audit_dir / "gnina_tmp", cpus=args.workers)
-                for kid, gd in g_out.items():
-                    gnina_map[id_to_gk[kid]] = gd
-                gnina_cache.write_text(json.dumps(gnina_map, indent=2))
-            except Exception as exc:
-                print(f"  [GNINA WARN] batch failed: {exc}", flush=True)
+            print(f"  [GNINA 2-SEED] scoring {len(gnina_todo)} unique (target, smiles) pairs with {args.workers} CPUs (per-target checkpointed)...", flush=True)
+            by_t: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
+            for item in gnina_todo:
+                by_t[item[1]].append(item)
+            for tgt in sorted(by_t):
+                sub = by_t[tgt]
+                id_to_gk = {kid: f"{t}:{smi}" for kid, t, smi in sub}
+                try:
+                    g_out = orc.score_gnina_2seed_heldout(sub, assets, args.audit_dir / "gnina_tmp", cpus=args.workers)
+                    for kid, gd in g_out.items():
+                        gnina_map[id_to_gk[kid]] = gd
+                    gnina_cache.write_text(json.dumps(gnina_map, indent=2))
+                    print(f"    [GNINA {tgt}] {len(g_out)}/{len(sub)} saved to gnina_cache.json", flush=True)
+                except Exception as exc:
+                    print(f"    [GNINA WARN {tgt}] failed: {exc}", flush=True)
 
     per_item_rows = []
     by_arm_target: dict[tuple[str, str], list[dict]] = defaultdict(list)
