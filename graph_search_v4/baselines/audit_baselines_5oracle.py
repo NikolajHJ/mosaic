@@ -399,7 +399,7 @@ def summarize_audit(args: argparse.Namespace) -> None:
             by_t: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
             for item in gnina_todo:
                 by_t[item[1]].append(item)
-            chunk_sz = 12
+            chunk_sz = max(1, int(getattr(args, "gnina_chunk_size", 4)))
             for tgt in sorted(by_t):
                 sub_all = by_t[tgt]
                 for ci in range(0, len(sub_all), chunk_sz):
@@ -605,6 +605,7 @@ def main() -> None:
     ap.add_argument("--bz-seeds", type=int, nargs="+", default=[42, 43, 44])
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--skip-gnina", action="store_true")
+    ap.add_argument("--gnina-chunk-size", type=int, default=4)
     ap.add_argument("--code-dir", type=Path, default=CODE_DIR)
     ap.add_argument("--root-dir", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--scoring-dir", type=Path, default=DEFAULT_SCORING)
