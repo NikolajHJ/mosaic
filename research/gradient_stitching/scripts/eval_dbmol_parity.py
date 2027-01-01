@@ -223,7 +223,7 @@ def evaluate_folder(folder: Path, pdb_dir: Path | None = None, fixtures_dir: Pat
             of_ip = o.get("of3_ipsae")
             m4_g = _mean_valid([bz_ip, px_ip, ch_ip, of_ip]) if all(v is not None for v in [bz_ip, px_ip, ch_ip, of_ip]) else None
 
-            bz_pkt = r.get("pkt_ipsae", bz_ip)
+            bz_pkt = bz_ip  # True 3-seed Boltz-2+MSA audit (never leak 1-seed search-time pkt_ipsae)
             px_pkt = x.get("px3d_pkt_ipsae", px_ip)
             ch_pkt = c.get("chai1_pkt_ipsae", ch_ip)
             of_pkt = o.get("of3_pkt_ipsae", of_ip)
@@ -255,8 +255,8 @@ def evaluate_folder(folder: Path, pdb_dir: Path | None = None, fixtures_dir: Pat
                 "bcov_35": dbm["bcov_35"],
                 "dist_A": dbm["dist_A"],
                 "af3_succ": succ,
-                "gnina_vina": g.get("min_vina"),
-                "gnina_cnn": g.get("min_cnn"),
+                "gnina_vina": (g.get("bz_cofold_gnina") or g).get("min_vina"),
+                "gnina_cnn": (g.get("bz_cofold_gnina") or g).get("min_cnn_score", (g.get("bz_cofold_gnina") or g).get("min_cnn")),
                 "qed": r.get("qed"),
                 "sa": r.get("sa"),
             })
@@ -271,13 +271,16 @@ def evaluate_folder(folder: Path, pdb_dir: Path | None = None, fixtures_dir: Pat
                 "bz3s_ap": _mean_valid([x["bz3s_ap"] for x in sub]),
                 "bz3s_av": _mean_valid([x["bz3s_av"] for x in sub]),
                 "px_ipsae": _mean_valid([x["px_ipsae"] for x in sub]),
+                "px_pkt_ipsae": _mean_valid([x["px_pkt_ipsae"] for x in sub]),
                 "ch_ipsae": _mean_valid([x["ch_ipsae"] for x in sub]),
                 "ch_pkt_ipsae": _mean_valid([x["ch_pkt_ipsae"] for x in sub]),
                 "of3_ipsae": _mean_valid([x["of3_ipsae"] for x in sub]),
+                "of3_pkt_ipsae": _mean_valid([x["of3_pkt_ipsae"] for x in sub]),
                 "cent_A": _mean_valid([x["cent_A"] for x in sub]),
                 "bz_px_pj": _mean_valid([x["bz_px_pj"] for x in sub]),
                 "pb75_pct": (100.0 * _mean_valid([x["pb75"] for x in sub])) if _mean_valid([x["pb75"] for x in sub]) is not None else None,
                 "mmff_med": _med_valid([x["mmff"] for x in sub]),
+                "mmff_mean": _mean_valid([x["mmff"] for x in sub]),
                 "px_occ_pct": (100.0 * _mean_valid([x["px_occ"] for x in sub])) if _mean_valid([x["px_occ"] for x in sub]) is not None else None,
                 "bcov_35": _mean_valid([x["bcov_35"] for x in sub]),
                 "dist_A": _mean_valid([x["dist_A"] for x in sub]),
