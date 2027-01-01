@@ -395,21 +395,24 @@ def summarize_audit(args: argparse.Namespace) -> None:
                 key_id = hashlib.sha256(gk.encode("utf-8")).hexdigest()[:16]
                 gnina_todo.append((key_id, e["target"], e["smiles"]))
         if gnina_todo:
-            print(f"  [GNINA 2-SEED] scoring {len(gnina_todo)} unique (target, smiles) pairs with {args.workers} CPUs (per-target checkpointed)...", flush=True)
+            print(f"  [GNINA 2-SEED] scoring {len(gnina_todo)} unique (target, smiles) pairs with {args.workers} CPUs (chunked<=12, per-chunk checkpointed)...", flush=True)
             by_t: dict[str, list[tuple[str, str, str]]] = defaultdict(list)
             for item in gnina_todo:
                 by_t[item[1]].append(item)
+            chunk_sz = 12
             for tgt in sorted(by_t):
-                sub = by_t[tgt]
-                id_to_gk = {kid: f"{t}:{smi}" for kid, t, smi in sub}
-                try:
-                    g_out = orc.score_gnina_2seed_heldout(sub, assets, args.audit_dir / "gnina_tmp", cpus=args.workers)
-                    for kid, gd in g_out.items():
-                        gnina_map[id_to_gk[kid]] = gd
-                    gnina_cache.write_text(json.dumps(gnina_map, indent=2))
-                    print(f"    [GNINA {tgt}] {len(g_out)}/{len(sub)} saved to gnina_cache.json", flush=True)
-                except Exception as exc:
-                    print(f"    [GNINA WARN {tgt}] failed: {exc}", flush=True)
+                sub_all = by_t[tgt]
+                for ci in range(0, len(sub_all), chunk_sz):
+                    sub = sub_all[ci : ci + chunk_sz]
+                    id_to_gk = {kid: f"{t}:{smi}" for kid, t, smi in sub}
+                    try:
+                        g_out = orc.score_gnina_2seed_heldout(sub, assets, args.audit_dir / "gnina_tmp" / f"c{ci:03d}", cpus=args.workers)
+                        for kid, gd in g_out.items():
+                            gnina_map[id_to_gk[kid]] = gd
+                        gnina_cache.write_text(json.dumps(gnina_map, indent=2))
+                        print(f"    [GNINA {tgt} c{ci:03d}] {len(g_out)}/{len(sub)} saved to gnina_cache.json", flush=True)
+                    except Exception as exc:
+                        print(f"    [GNINA WARN {tgt} c{ci:03d}] failed: {exc}", flush=True)
 
     per_item_rows = []
     by_arm_target: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -442,25 +445,25 @@ def summarize_audit(args: argparse.Namespace) -> None:
         if bz_recs:
             sp0 = Path(bz_recs[0].get("struct_path", ""))
             if sp0.is_file():
-                g_sh = oex.compute_dbmol_pocket_metrics(sp0, assets[t]["pocket_positions"])
-                g_35 = oex.compute_dbmol_pocket_metrics(sp0, ref_35_pockets[t])
-                bcov_sh_bz = g_sh.get("bcov_3_5a")
-                dist_sh_bz = g_sh.get("pocket_dist_mean")
-                bcov_35ref_bz = g_35.get("bcov_3_5a")
+                g_sh = oex.compute_pocket_bcov_dist(sp0, assets[t]["pocket_positions"], cutoff=3.5)
+                g_35 = oex.compute_pocket_bcov_dist(sp0, ref_35_pockets[t], cutoff=3.5)
+                bcov_sh_bz = g_sh.get("bcov_35A")
+                dist_sh_bz = g_sh.get("pkt_dist_A")
+                bcov_35ref_bz = g_35.get("bcov_35A")
                 iptm_bz = _mean_safe([r.get("iptm") for r in bz_recs])
-                succ_bz = 1.0 if (iptm_bz is not None and iptm_bz >= 0.6 and (g_sh.get("n_pocket_le_3_5a") or 0) >= 1) else 0.0
+                succ_bz = 1.0 if (iptm_bz is not None and iptm_bz >= 0.6 and (bcov_sh_bz or 0.0) > 0.0) else 0.0
 
         bcov_sh_ch, dist_sh_ch, succ_ch, bcov_35ref_ch = None, None, None, None
         if ch_d.get("chai_status") == "ok" and ch_d.get("struct_path"):
             spc = Path(ch_d["struct_path"])
             if spc.is_file():
-                g_sh = oex.compute_dbmol_pocket_metrics(spc, assets[t]["pocket_positions"])
-                g_35 = oex.compute_dbmol_pocket_metrics(spc, ref_35_pockets[t])
-                bcov_sh_ch = g_sh.get("bcov_3_5a")
-                dist_sh_ch = g_sh.get("pocket_dist_mean")
-                bcov_35ref_ch = g_35.get("bcov_3_5a")
+                g_sh = oex.compute_pocket_bcov_dist(spc, assets[t]["pocket_positions"], cutoff=3.5)
+                g_35 = oex.compute_pocket_bcov_dist(spc, ref_35_pockets[t], cutoff=3.5)
+                bcov_sh_ch = g_sh.get("bcov_35A")
+                dist_sh_ch = g_sh.get("pkt_dist_A")
+                bcov_35ref_ch = g_35.get("bcov_35A")
                 iptm_ch = ch_d.get("chai_iptm")
-                succ_ch = 1.0 if (iptm_ch is not None and float(iptm_ch) >= 0.6 and (g_sh.get("n_pocket_le_3_5a") or 0) >= 1) else 0.0
+                succ_ch = 1.0 if (iptm_ch is not None and float(iptm_ch) >= 0.6 and (bcov_sh_ch or 0.0) > 0.0) else 0.0
 
         # Rigid GNINA (from batched 2-seed cache)
         gk = f"{t}:{smi}"
