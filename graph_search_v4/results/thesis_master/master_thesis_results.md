@@ -1,4 +1,4 @@
-# Master Thesis Benchmark Summary (`Clean-v5.3` 4-Seed `32` Runs vs `GS-1hZUL63` `24` Runs & External Comparators)
+# Master Thesis Benchmark Summary (`Clean-v5.3` 4-Seed `32` Runs vs `GS-1hZUL63` `40` Runs & External Comparators)
 
 All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 9o0z, 9tht, 36en` strict post-cutoff; `2p15, 3zme, 4zzn, 2iok` DBMol/LIT-PCBA resolved sequences), identical pocket definitions, identical `.a3m` / `.aligned.pqt` MSAs, 3-seed Boltz-2 `[42, 43, 44]`, Protenix-Base, OpenFold3, mutually unseen Chai-1, 2-seed GNINA, PoseBusters PB75, MMFF94 strain, and DBMol-C.7 `BCov_3.5A`.
 
@@ -7,7 +7,7 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.738 | 0.613 | 0.573 | 0.722 | **0.662** | 0.88 | 18.1 | – | – | – | 0.60 | 2.87 | 0.32 |
-| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.698 | 0.502 | 0.446 | 0.572 | **0.555** | 0.98 | 22.8 | -9.17 | – | 0.878 | 0.64 | 2.96 | 0.30 |
+| **GradStitching GS-1hZUL63 (Top-5, 5s)** | 40 runs, 1500 pre-anchors | 0.692 | 0.517 | 0.452 | 0.566 | **0.557** | 0.99 | 23.4 | -9.14 | – | 0.880 | 0.66 | 2.92 | 0.30 |
 | **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.587 | 0.553 | 0.472 | 0.548 | **0.540** | 0.93 | 35.4 | -7.62 | 0.737 | 0.819 | 0.77 | 2.95 | 0.27 |
 | **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.598 | 0.566 | 0.507 | 0.556 | **0.557** | 0.93 | 19.5 | -7.56 | 0.731 | 0.824 | 0.76 | 2.98 | 0.27 |
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.473 | 0.415 | 0.341 | 0.396 | **0.406** | 0.65 | 51.3 | -9.19 | 0.303 | – | 0.38 | 3.31 | 0.30 |
@@ -19,7 +19,7 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.717 | 0.615 | 0.614 | 0.718 | **0.666** | 1.00 | 24.0 | – | – | – | 0.58 | 2.87 | 0.31 |
-| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.664 | 0.387 | 0.370 | 0.574 | **0.498** | 0.98 | 24.4 | -8.68 | – | 0.849 | 0.61 | 2.92 | 0.32 |
+| **GradStitching GS-1hZUL63 (Top-5, 5s)** | 40 runs, 1500 pre-anchors | 0.656 | 0.414 | 0.386 | 0.569 | **0.506** | 0.99 | 25.3 | -8.83 | – | 0.850 | 0.63 | 2.90 | 0.32 |
 | **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.523 | 0.470 | 0.377 | 0.552 | **0.480** | 0.90 | 53.7 | -7.96 | 0.707 | 0.725 | 0.75 | 2.92 | 0.29 |
 | **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.536 | 0.480 | 0.413 | 0.560 | **0.497** | 0.90 | 21.5 | -7.90 | 0.712 | 0.741 | 0.74 | 2.99 | 0.29 |
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.427 | 0.393 | 0.348 | 0.429 | **0.399** | 0.68 | 41.4 | -9.14 | 0.334 | – | 0.42 | 3.14 | 0.27 |
@@ -33,7 +33,7 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.760 | 0.610 | 0.533 | 0.726 | **0.657** | 0.75 | 12.1 | – | – | – | 0.61 | 2.87 | 0.33 |
-| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.732 | 0.617 | 0.523 | 0.571 | **0.611** | 0.98 | 21.3 | -9.65 | – | 0.907 | 0.68 | 3.00 | 0.27 |
+| **GradStitching GS-1hZUL63 (Top-5, 5s)** | 40 runs, 1500 pre-anchors | 0.728 | 0.620 | 0.518 | 0.564 | **0.608** | 0.99 | 21.5 | -9.45 | – | 0.909 | 0.69 | 2.93 | 0.27 |
 | **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.650 | 0.637 | 0.567 | 0.545 | **0.600** | 0.96 | 17.1 | -7.28 | 0.766 | 0.913 | 0.78 | 2.97 | 0.25 |
 | **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.659 | 0.652 | 0.601 | 0.551 | **0.616** | 0.97 | 17.5 | -7.23 | 0.750 | 0.907 | 0.77 | 2.97 | 0.25 |
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.519 | 0.436 | 0.335 | 0.364 | **0.413** | 0.62 | 61.2 | -9.24 | 0.273 | – | 0.34 | 3.49 | 0.33 |
@@ -47,25 +47,25 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | `clean_t5_vs_synformer_8t` | 8 | 0.540 | 0.406 | +0.134 | [+0.047, +0.213] | 6–0–2 | 0.0469 |
 | `clean_t5_vs_diffsbdd_8t` | 8 | 0.540 | 0.316 | +0.224 | [+0.148, +0.305] | 8–0–0 | 0.0078 |
 | `clean_t5_vs_defog_8t` | 8 | 0.540 | 0.279 | +0.261 | [+0.170, +0.342] | 8–0–0 | 0.0078 |
-| `clean_t5_vs_gs_ul63_8t` | 8 | 0.540 | 0.555 | -0.015 | [-0.071, +0.040] | 4–0–4 | 0.6406 |
-| `clean_t3_vs_gs_ul63_8t` | 8 | 0.556 | 0.555 | +0.002 | [-0.053, +0.055] | 4–0–4 | 0.9531 |
+| `clean_t5_vs_gs_ul63_8t` | 8 | 0.540 | 0.557 | -0.017 | [-0.055, +0.019] | 3–0–5 | 0.4453 |
+| `clean_t3_vs_gs_ul63_8t` | 8 | 0.556 | 0.557 | -0.000 | [-0.037, +0.034] | 4–0–4 | 1.0000 |
 | `clean_t5_vs_crystal_8t` | 8 | 0.540 | 0.661 | -0.121 | [-0.206, -0.025] | 1–0–7 | 0.0547 |
 | `clean_t5_vs_dbmol_fixed_guided_4t` | 4 | 0.480 | 0.270 | +0.211 | [+0.096, +0.351] | 4–0–0 | 0.1250 |
 | `dbmol_fixed_guided_vs_zero_4t` | 4 | 0.270 | 0.294 | -0.024 | [-0.056, +0.009] | 1–0–3 | 0.2500 |
-| `clean_t5_vs_gs_ul63_24blocks` | 24 | 0.532 | 0.555 | -0.023 | [-0.075, +0.032] | 10–0–14 | 0.4251 |
+| `clean_t5_vs_gs_ul63_32blocks` | 32 | 0.540 | 0.560 | -0.020 | [-0.066, +0.026] | 14–0–18 | 0.3962 |
 
 ## Per-Target `m4_pkt` Head-to-Head Matrix (All 8 Aligned Targets)
 
 | Target | Split | Crystal | `GS-1hZUL63` (T5) | **`Clean-v5.3` (T5)** | **`Clean-v5.3` (T3)** | `SynFormer` | `DiffSBDD` | `DeFoG` | `DBMol-MSA (G)` | `DBMol-MSA (Z)` |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `21er` | Post-4 | 0.837 | 0.659 | **0.722** | **0.733** | 0.468 | 0.339 | 0.309 | 0.314 | 0.293 |
-| `9o0z` | Post-4 | 0.533 | 0.602 | **0.474** | **0.503** | 0.496 | 0.392 | 0.288 | 0.293 | 0.360 |
-| `9tht` | Post-4 | 0.669 | 0.412 | **0.389** | **0.412** | 0.222 | 0.189 | 0.223 | 0.200 | 0.224 |
-| `36en` | Post-4 | 0.624 | 0.321 | **0.336** | **0.341** | 0.411 | 0.233 | 0.326 | 0.271 | 0.298 |
-| `2p15` | DBMol-4 | 0.832 | 0.546 | **0.643** | **0.660** | 0.585 | 0.440 | 0.360 | – | – |
+| `21er` | Post-4 | 0.837 | 0.692 | **0.722** | **0.733** | 0.468 | 0.339 | 0.309 | 0.314 | 0.293 |
+| `9o0z` | Post-4 | 0.533 | 0.584 | **0.474** | **0.503** | 0.496 | 0.392 | 0.288 | 0.293 | 0.360 |
+| `9tht` | Post-4 | 0.669 | 0.396 | **0.389** | **0.412** | 0.222 | 0.189 | 0.223 | 0.200 | 0.224 |
+| `36en` | Post-4 | 0.624 | 0.352 | **0.336** | **0.341** | 0.411 | 0.233 | 0.326 | 0.271 | 0.298 |
+| `2p15` | DBMol-4 | 0.832 | 0.603 | **0.643** | **0.660** | 0.585 | 0.440 | 0.360 | – | – |
 | `3zme` | DBMol-4 | 0.514 | 0.620 | **0.673** | **0.690** | 0.470 | 0.289 | 0.294 | – | – |
-| `4zzn` | DBMol-4 | 0.648 | 0.649 | **0.528** | **0.541** | 0.244 | 0.203 | 0.167 | – | – |
-| `2iok` | DBMol-4 | 0.634 | 0.628 | **0.555** | **0.573** | 0.354 | 0.441 | 0.266 | – | – |
+| `4zzn` | DBMol-4 | 0.648 | 0.594 | **0.528** | **0.541** | 0.244 | 0.203 | 0.167 | – | – |
+| `2iok` | DBMol-4 | 0.634 | 0.614 | **0.555** | **0.573** | 0.354 | 0.441 | 0.266 | – | – |
 
 ## Verbatim Published DBMol Paper Table 1 Reference (`arXiv:2607.19237v1`, 7 LIT-PCBA Targets, 100 Valid Mols, Zero Post-Selection)
 
