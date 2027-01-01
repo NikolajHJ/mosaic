@@ -1,0 +1,82 @@
+# Master Thesis Benchmark Summary (`Clean-v5.3` 4-Seed `32` Runs vs `GS-1hZUL63` `24` Runs & External Comparators)
+
+All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 9o0z, 9tht, 36en` strict post-cutoff; `2p15, 3zme, 4zzn, 2iok` DBMol/LIT-PCBA resolved sequences), identical pocket definitions, identical `.a3m` / `.aligned.pqt` MSAs, 3-seed Boltz-2 `[42, 43, 44]`, Protenix-Base, OpenFold3, mutually unseen Chai-1, 2-seed GNINA, PoseBusters PB75, MMFF94 strain, and DBMol-C.7 `BCov_3.5A`.
+
+## All 8 Aligned Targets
+
+| Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.738 | 0.613 | 0.573 | 0.722 | **0.662** | 0.88 | 18.1 | – | – | – | 0.60 | 2.87 | 0.32 |
+| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.698 | 0.502 | 0.446 | 0.572 | **0.555** | 0.98 | 22.8 | -9.17 | – | 0.878 | 0.64 | 2.96 | 0.30 |
+| **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.587 | 0.553 | 0.472 | 0.548 | **0.540** | 0.93 | 35.4 | -7.62 | 0.737 | 0.819 | 0.77 | 2.95 | 0.27 |
+| **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.598 | 0.566 | 0.507 | 0.556 | **0.557** | 0.93 | 19.5 | -7.56 | 0.731 | 0.824 | 0.76 | 2.98 | 0.27 |
+| **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.473 | 0.415 | 0.341 | 0.396 | **0.406** | 0.65 | 51.3 | -9.19 | 0.303 | – | 0.38 | 3.31 | 0.30 |
+| **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.322 | 0.360 | 0.238 | 0.343 | **0.316** | 0.62 | 80.2 | -8.27 | 0.377 | – | 0.51 | 4.69 | 0.24 |
+| **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.316 | 0.304 | 0.213 | 0.285 | **0.279** | 0.74 | 50.1 | -8.68 | 0.344 | – | 0.64 | 2.64 | 0.25 |
+
+## Strict Post-Cutoff 4 Targets (`21er, 9o0z, 9tht, 36en`)
+
+| Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.717 | 0.615 | 0.614 | 0.718 | **0.666** | 1.00 | 24.0 | – | – | – | 0.58 | 2.87 | 0.31 |
+| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.664 | 0.387 | 0.370 | 0.574 | **0.498** | 0.98 | 24.4 | -8.68 | – | 0.849 | 0.61 | 2.92 | 0.32 |
+| **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.523 | 0.470 | 0.377 | 0.552 | **0.480** | 0.90 | 53.7 | -7.96 | 0.707 | 0.725 | 0.75 | 2.92 | 0.29 |
+| **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.536 | 0.480 | 0.413 | 0.560 | **0.497** | 0.90 | 21.5 | -7.90 | 0.712 | 0.741 | 0.74 | 2.99 | 0.29 |
+| **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.427 | 0.393 | 0.348 | 0.429 | **0.399** | 0.68 | 41.4 | -9.14 | 0.334 | – | 0.42 | 3.14 | 0.27 |
+| **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.280 | 0.306 | 0.208 | 0.358 | **0.288** | 0.69 | 68.1 | -8.73 | 0.392 | – | 0.49 | 4.74 | 0.21 |
+| **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.297 | 0.295 | 0.240 | 0.312 | **0.286** | 0.80 | 59.8 | -9.22 | 0.378 | – | 0.60 | 2.71 | 0.20 |
+| **DBMol Fixed-MSA Guided (4/8t)** | MSA=ON, rec=1, 50 steps, Eq.8 | 0.298 | 0.267 | 0.218 | 0.309 | **0.270** | 0.87 | 38.5 | -9.23 | 0.317 | – | 0.61 | 2.67 | 0.18 |
+| **DBMol Fixed-MSA Zero (4/8t)** | Step-0 unoptimized DeFoG proj | 0.310 | 0.274 | 0.236 | 0.354 | **0.294** | 0.82 | 39.5 | -9.30 | 0.356 | – | 0.62 | 2.74 | 0.17 |
+
+## DBMol / LIT-PCBA 4 Targets (`2p15, 3zme, 4zzn, 2iok`)
+
+| Method | Setup | `BZ` | `PX` | `OF3` | `Chai` | **`m4_pkt`** | `PB75` | `ΔE` | `Vina` | `CNN` | `cfCNN` | `QED` | `SA` | `BCov` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Co-Crystal Ref** | Experimental ligand (upper bound) | 0.760 | 0.610 | 0.533 | 0.726 | **0.657** | 0.75 | 12.1 | – | – | – | 0.61 | 2.87 | 0.33 |
+| **GradStitching GS-1hZUL63 (Top-5, 3s)** | 24 runs, 1500 pre-anchors | 0.732 | 0.617 | 0.523 | 0.571 | **0.611** | 0.98 | 21.3 | -9.65 | – | 0.907 | 0.68 | 3.00 | 0.27 |
+| **Clean-v5.3 3-AF3 (Top-5 parity, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.650 | 0.637 | 0.567 | 0.545 | **0.600** | 0.96 | 17.1 | -7.28 | 0.766 | 0.913 | 0.78 | 2.97 | 0.25 |
+| **Clean-v5.3 3-AF3 (Top-3, 4s)** | 32 runs, 0 pre-anchors, N=108 | 0.659 | 0.652 | 0.601 | 0.551 | **0.616** | 0.97 | 17.5 | -7.23 | 0.750 | 0.907 | 0.77 | 2.97 | 0.25 |
+| **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.519 | 0.436 | 0.335 | 0.364 | **0.413** | 0.62 | 61.2 | -9.24 | 0.273 | – | 0.34 | 3.49 | 0.33 |
+| **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.363 | 0.413 | 0.267 | 0.329 | **0.343** | 0.56 | 92.3 | -7.82 | 0.363 | – | 0.52 | 4.64 | 0.28 |
+| **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.333 | 0.312 | 0.185 | 0.257 | **0.272** | 0.68 | 40.5 | -8.13 | 0.310 | – | 0.68 | 2.58 | 0.30 |
+
+## Paired Statistical Comparisons (Exact Sign-Flip Permutation + 95% Paired Bootstrap CI)
+
+| Comparison | `n` | Mean A | Mean B | `Δ (A − B)` | 95% Bootstrap CI | W–T–L | 2-sided `p` |
+|---|---:|---:|---:|---:|---|---:|---:|
+| `clean_t5_vs_synformer_8t` | 8 | 0.540 | 0.406 | +0.134 | [+0.047, +0.213] | 6–0–2 | 0.0469 |
+| `clean_t5_vs_diffsbdd_8t` | 8 | 0.540 | 0.316 | +0.224 | [+0.148, +0.305] | 8–0–0 | 0.0078 |
+| `clean_t5_vs_defog_8t` | 8 | 0.540 | 0.279 | +0.261 | [+0.170, +0.342] | 8–0–0 | 0.0078 |
+| `clean_t5_vs_gs_ul63_8t` | 8 | 0.540 | 0.555 | -0.015 | [-0.071, +0.040] | 4–0–4 | 0.6406 |
+| `clean_t3_vs_gs_ul63_8t` | 8 | 0.556 | 0.555 | +0.002 | [-0.053, +0.055] | 4–0–4 | 0.9531 |
+| `clean_t5_vs_crystal_8t` | 8 | 0.540 | 0.661 | -0.121 | [-0.206, -0.025] | 1–0–7 | 0.0547 |
+| `clean_t5_vs_dbmol_fixed_guided_4t` | 4 | 0.480 | 0.270 | +0.211 | [+0.096, +0.351] | 4–0–0 | 0.1250 |
+| `dbmol_fixed_guided_vs_zero_4t` | 4 | 0.270 | 0.294 | -0.024 | [-0.056, +0.009] | 1–0–3 | 0.2500 |
+| `clean_t5_vs_gs_ul63_24blocks` | 24 | 0.532 | 0.555 | -0.023 | [-0.075, +0.032] | 10–0–14 | 0.4251 |
+
+## Per-Target `m4_pkt` Head-to-Head Matrix (All 8 Aligned Targets)
+
+| Target | Split | Crystal | `GS-1hZUL63` (T5) | **`Clean-v5.3` (T5)** | **`Clean-v5.3` (T3)** | `SynFormer` | `DiffSBDD` | `DeFoG` | `DBMol-MSA (G)` | `DBMol-MSA (Z)` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `21er` | Post-4 | 0.837 | 0.659 | **0.722** | **0.733** | 0.468 | 0.339 | 0.309 | 0.314 | 0.293 |
+| `9o0z` | Post-4 | 0.533 | 0.602 | **0.474** | **0.503** | 0.496 | 0.392 | 0.288 | 0.293 | 0.360 |
+| `9tht` | Post-4 | 0.669 | 0.412 | **0.389** | **0.412** | 0.222 | 0.189 | 0.223 | 0.200 | 0.224 |
+| `36en` | Post-4 | 0.624 | 0.321 | **0.336** | **0.341** | 0.411 | 0.233 | 0.326 | 0.271 | 0.298 |
+| `2p15` | DBMol-4 | 0.832 | 0.546 | **0.643** | **0.660** | 0.585 | 0.440 | 0.360 | – | – |
+| `3zme` | DBMol-4 | 0.514 | 0.620 | **0.673** | **0.690** | 0.470 | 0.289 | 0.294 | – | – |
+| `4zzn` | DBMol-4 | 0.648 | 0.649 | **0.528** | **0.541** | 0.244 | 0.203 | 0.167 | – | – |
+| `2iok` | DBMol-4 | 0.634 | 0.628 | **0.555** | **0.573** | 0.354 | 0.441 | 0.266 | – | – |
+
+## Verbatim Published DBMol Paper Table 1 Reference (`arXiv:2607.19237v1`, 7 LIT-PCBA Targets, 100 Valid Mols, Zero Post-Selection)
+
+| Method (Published Table 1) | Conditioning | `BCov` | `AF3 Succ` | `iPAE` | `Dist (Å)` | `Div` | `Vina` | `Boltz Succ` |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| DeFoG | Unconditional graph flow | 0.37 | 0.75 | 16.5 | 6.2 | 0.89 | -8.0 | 0.14 |
+| DiffSBDD | 3D pocket diffusion | 0.50 | 0.94 | 13.3 | 4.4 | 0.85 | -8.3 | 0.26 |
+| CGFlow-ZS | 3D pocket synth flow (ICML '25) | 0.35 | 0.80 | 15.3 | 5.5 | 0.92 | -8.2 | 0.22 |
+| ShEPhERD | 3D pharmacophore/shape | 0.37 | 0.88 | 13.4 | 5.2 | 0.90 | -8.5 | 0.27 |
+| SynCoGen | 3D synth co-generation | 0.41 | 0.84 | 15.2 | 5.0 | 0.90 | -8.4 | 0.20 |
+| SynFormer | Reference-ligand analog (#1) | 0.55 | 0.93 | 11.5 | 4.3 | 0.53 | -9.0 | 0.57 |
+| DBMol | Boltz-2 grad + DeFoG proj | 0.51 | 0.92 | 11.8 | 4.6 | 0.89 | -8.7 | 0.47 |
+
+*Calibration note:* Our re-evaluation on the 4 DBMol/LIT-PCBA overlap targets closely reproduces published Table 1 metrics for both `DiffSBDD` (`BCov_35 = 0.477, Succ = 0.95` vs published `0.50 / 0.94`) and `SynFormer` (`BCov_35 = 0.523, Succ = 0.98, RefSim = 0.44` vs published `0.55 / 0.93` & Table 5 `0.447`). `CGFlow-ZS` public weights (`3dsynthflow_tacogfn.ckpt`) hard-code `n_type = 430` from the authors' unreleased `stock-2504-druglike` Enamine catalog index without storing the key map, so we report its verbatim published Table 1 row rather than misaligning weights.
