@@ -482,7 +482,11 @@ def summarize_audit(args: argparse.Namespace) -> None:
             "bz_iptm": _mean_safe([r.get("iptm") for r in bz_recs]),
             "bz_aff_p": _mean_safe([r.get("aff_prob") for r in bz_recs]),
             "bz_aff_v": _mean_safe([r.get("aff_val") for r in bz_recs]),
-            "bz_pb75": _mean_safe([1.0 if r.get("pb75_pass") else 0.0 for r in bz_recs if r.get("pb75_pass") is not None]),
+            "bz_pb75": _mean_safe([
+                1.0 if (r.get("pb75_pass") if r.get("pb75_pass") is not None else r.get("geom_pb_pass")) else 0.0
+                for r in bz_recs
+                if (r.get("pb75_pass") is not None or r.get("geom_pb_pass") is not None)
+            ]),
             "bz_strain": _mean_safe([r.get("mmff_strain_kcal") for r in bz_recs]),
             "px_pkt_ipsae": px_ip,
             "of3_pkt_ipsae": of3_ip,
