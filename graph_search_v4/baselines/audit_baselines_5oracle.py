@@ -316,6 +316,7 @@ def stage_audit(args: argparse.Namespace) -> None:
 
 
 def summarize_audit(args: argparse.Namespace) -> None:
+    os.environ.setdefault("V4_GNINA", str(args.scoring_dir / "dock_binary.sh"))
     _ensure_code_path(args.code_dir)
     import chem_v4 as cv4
     import oracles_extra_v4 as oex
@@ -337,25 +338,37 @@ def summarize_audit(args: argparse.Namespace) -> None:
     ho_of3 = Path(man["of3_cfg"]["cache_dir"])
     ho_ch = Path(man["chai_cfg"]["cache_dir"])
 
-    # Parse any freshly completed GPU outputs into shared caches
+    def _is_cached(cache_root: Path, cid: str, key: str) -> bool:
+        rp = cache_root / cid / "result.json"
+        if not rp.exists():
+            return False
+        try:
+            return json.loads(rp.read_text()).get(key) == "ok"
+        except Exception:
+            return False
+
+    # Parse any freshly completed GPU outputs into shared caches (skipping already-cached entries)
     with ProcessPoolExecutor(max_workers=args.workers) as ex:
         for sd in bz_seeds:
-            tlist = man.get(f"bz_tasks_{sd}", [])
+            tlist = [it for it in man.get(f"bz_tasks_{sd}", []) if not _is_cached(ho_bz, it["cid"], "status")]
             if tlist and (eval_dir / f"bz_s{sd}" / "boltz_out").exists():
                 jobs = [(it, str(eval_dir / f"bz_s{sd}" / "boltz_out"), str(ho_bz), assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"], True) for it in tlist]
                 res = list(ex.map(hu._parse_one_bz, jobs))
                 print(f"  [PARSE BZ s{sd}] {sum(1 for _, d in res if d.get('status') == 'ok')}/{len(res)} ok", flush=True)
-        if man.get("px_tasks") and (eval_dir / "px" / "px_out").exists():
-            jobs = [(it, str(eval_dir / "px" / "px_out"), str(ho_px), 17, assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"]) for it in man["px_tasks"]]
+        px_todo = [it for it in man.get("px_tasks", []) if not _is_cached(ho_px, it["cid"], "px_status")]
+        if px_todo and (eval_dir / "px" / "px_out").exists():
+            jobs = [(it, str(eval_dir / "px" / "px_out"), str(ho_px), 17, assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"]) for it in px_todo]
             res = list(ex.map(hu._parse_one_px, jobs))
             print(f"  [PARSE PX] {sum(1 for _, d in res if d.get('px_status') == 'ok')}/{len(res)} ok", flush=True)
-        if man.get("of3_tasks") and (eval_dir / "of3" / "of3_out").exists():
-            jobs = [(it, str(eval_dir / "of3" / "of3_out"), str(ho_of3), assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"], True) for it in man["of3_tasks"]]
+        of3_todo = [it for it in man.get("of3_tasks", []) if not _is_cached(ho_of3, it["cid"], "of3_status")]
+        if of3_todo and (eval_dir / "of3" / "of3_out").exists():
+            jobs = [(it, str(eval_dir / "of3" / "of3_out"), str(ho_of3), assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"], True) for it in of3_todo]
             res = list(ex.map(hu._parse_one_of3, jobs))
             print(f"  [PARSE OF3] {sum(1 for _, d in res if d.get('of3_status') == 'ok')}/{len(res)} ok", flush=True)
-        if man.get("chai_tasks") and (eval_dir / "chai" / "gpu_results.json").exists():
+        ch_todo = [it for it in man.get("chai_tasks", []) if not _is_cached(ho_ch, it["cid"], "chai_status")]
+        if ch_todo and (eval_dir / "chai" / "gpu_results.json").exists():
             ch_gpu = json.loads((eval_dir / "chai" / "gpu_results.json").read_text())
-            jobs = [(it, ch_gpu.get(it["cid"], {}), str(ho_ch), assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"], True) for it in man["chai_tasks"]]
+            jobs = [(it, ch_gpu.get(it["cid"], {}), str(ho_ch), assets[it["target"]]["sequence"], assets[it["target"]]["pocket_positions"], True) for it in ch_todo]
             res = list(ex.map(hu._parse_one_chai, jobs))
             print(f"  [PARSE CHAI] {sum(1 for _, d in res if d.get('chai_status') == 'ok')}/{len(res)} ok", flush=True)
 
@@ -363,13 +376,32 @@ def summarize_audit(args: argparse.Namespace) -> None:
     ref_fps = {}
     ref_35_pockets = {}
     for t in targets:
-        fdir = Path(assets[t]["fixture_dir"])
-        rmol = Chem.SDMolSupplier(str(fdir / "reference.sdf"), removeHs=True)[0]
+        fdir = Path(assets[t]["sdf"]).parent
+        rmol = Chem.SDMolSupplier(str(assets[t]["sdf"]), removeHs=True)[0]
         ref_fps[t] = AllChem.GetMorganFingerprintAsBitVect(rmol, 2, nBits=2048) if rmol else None
         ref_35_pockets[t] = _compute_ref_35a_pocket(fdir)
 
     gnina_cache = args.audit_dir / "gnina_cache.json"
     gnina_map = json.loads(gnina_cache.read_text()) if gnina_cache.exists() else {}
+    if not args.skip_gnina:
+        gnina_todo: list[tuple[str, str, str]] = []
+        seen_gk: set[str] = set()
+        for e in entries:
+            gk = f"{e['target']}:{e['smiles']}"
+            if gk not in gnina_map and gk not in seen_gk:
+                seen_gk.add(gk)
+                key_id = hashlib.sha256(gk.encode("utf-8")).hexdigest()[:16]
+                gnina_todo.append((key_id, e["target"], e["smiles"]))
+        if gnina_todo:
+            print(f"  [GNINA 2-SEED] scoring {len(gnina_todo)} unique (target, smiles) pairs with {args.workers} CPUs...", flush=True)
+            id_to_gk = {kid: f"{t}:{smi}" for kid, t, smi in gnina_todo}
+            try:
+                g_out = orc.score_gnina_2seed_heldout(gnina_todo, assets, args.audit_dir / "gnina_tmp", cpus=args.workers)
+                for kid, gd in g_out.items():
+                    gnina_map[id_to_gk[kid]] = gd
+                gnina_cache.write_text(json.dumps(gnina_map, indent=2))
+            except Exception as exc:
+                print(f"  [GNINA WARN] batch failed: {exc}", flush=True)
 
     per_item_rows = []
     by_arm_target: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -422,31 +454,29 @@ def summarize_audit(args: argparse.Namespace) -> None:
                 iptm_ch = ch_d.get("chai_iptm")
                 succ_ch = 1.0 if (iptm_ch is not None and float(iptm_ch) >= 0.6 and (g_sh.get("n_pocket_le_3_5a") or 0) >= 1) else 0.0
 
-        # Rigid GNINA (cached)
+        # Rigid GNINA (from batched 2-seed cache)
         gk = f"{t}:{smi}"
-        if gk not in gnina_map and not args.skip_gnina:
-            try:
-                gnina_map[gk] = orc.score_gnina_rigid(
-                    smi, Path(assets[t]["pdb_path"]), Path(assets[t]["ref_sdf_path"]),
-                    work_dir=args.audit_dir / "gnina_tmp" / f"{t}_{abs(hash(smi)) % 100000}",
-                )
-            except Exception as exc:
-                gnina_map[gk] = {"error": str(exc)}
         gd = gnina_map.get(gk, {})
 
         prof = cv4.medchem_profile(smi)
+        bz_ip = _mean_safe([r.get("pocket_ipsae") for r in bz_recs])
+        px_ip = px_d.get("px_pocket_ipsae")
+        of3_ip = of3_d.get("of3_pocket_ipsae")
+        ch_ip = ch_d.get("chai_pocket_ipsae")
+        m4_ip = _mean_safe([bz_ip, px_ip, of3_ip, ch_ip])
         row = {
             **e,
             "bz_n_seeds": len(bz_recs),
-            "bz_pkt_ipsae": _mean_safe([r.get("pocket_ipsae") for r in bz_recs]),
+            "bz_pkt_ipsae": bz_ip,
             "bz_iptm": _mean_safe([r.get("iptm") for r in bz_recs]),
             "bz_aff_p": _mean_safe([r.get("aff_prob") for r in bz_recs]),
             "bz_aff_v": _mean_safe([r.get("aff_val") for r in bz_recs]),
             "bz_pb75": _mean_safe([1.0 if r.get("pb75_pass") else 0.0 for r in bz_recs if r.get("pb75_pass") is not None]),
             "bz_strain": _mean_safe([r.get("mmff_strain_kcal") for r in bz_recs]),
-            "px_pkt_ipsae": px_d.get("px_pocket_ipsae"),
-            "of3_pkt_ipsae": of3_d.get("of3_pocket_ipsae"),
-            "ch_pkt_ipsae": ch_d.get("chai_pocket_ipsae"),
+            "px_pkt_ipsae": px_ip,
+            "of3_pkt_ipsae": of3_ip,
+            "ch_pkt_ipsae": ch_ip,
+            "m4_pkt": m4_ip,
             "ch_iptm": ch_d.get("chai_iptm"),
             "bcov35_shared_bz": bcov_sh_bz,
             "bcov35_ref35_bz": bcov_35ref_bz,
@@ -456,8 +486,8 @@ def summarize_audit(args: argparse.Namespace) -> None:
             "bcov35_ref35_ch": bcov_35ref_ch,
             "dist_shared_ch": dist_sh_ch,
             "succ_ch": succ_ch,
-            "vina": gd.get("vina_affinity"),
-            "cnn": gd.get("cnn_score"),
+            "vina": gd.get("vina_2s_mean"),
+            "cnn": gd.get("cnn_score_2s"),
             "qed": prof.get("qed"),
             "sa": prof.get("ertl_sa"),
             "alerts": int(bool(prof.get("pains_alert")) or bool(prof.get("brenk_alert"))),
@@ -485,11 +515,14 @@ def summarize_audit(args: argparse.Namespace) -> None:
                 "px_pkt_ipsae": _mean_safe([r["px_pkt_ipsae"] for r in rs]),
                 "of3_pkt_ipsae": _mean_safe([r["of3_pkt_ipsae"] for r in rs]),
                 "ch_pkt_ipsae": _mean_safe([r["ch_pkt_ipsae"] for r in rs]),
+                "m4_pkt": _mean_safe([r["m4_pkt"] for r in rs]),
                 "bcov35_sh_ch": _mean_safe([r["bcov35_shared_ch"] for r in rs]),
                 "bcov35_ref35_ch": _mean_safe([r["bcov35_ref35_ch"] for r in rs]),
                 "dist_ch": _mean_safe([r["dist_shared_ch"] for r in rs]),
                 "succ_ch": _mean_safe([r["succ_ch"] for r in rs]),
                 "bcov35_sh_bz": _mean_safe([r["bcov35_shared_bz"] for r in rs]),
+                "bcov35_ref35_bz": _mean_safe([r["bcov35_ref35_bz"] for r in rs]),
+                "dist_bz": _mean_safe([r["dist_shared_bz"] for r in rs]),
                 "succ_bz": _mean_safe([r["succ_bz"] for r in rs]),
                 "vina": _mean_safe([r["vina"] for r in rs]),
                 "cnn": _mean_safe([r["cnn"] for r in rs]),
@@ -503,7 +536,8 @@ def summarize_audit(args: argparse.Namespace) -> None:
             }
         # Macro-average across targets (matching DBMol Table 1 target-level mean!)
         metrics = [
-            "bz_pkt_ipsae", "px_pkt_ipsae", "of3_pkt_ipsae", "ch_pkt_ipsae",
+            "bz_pkt_ipsae", "px_pkt_ipsae", "of3_pkt_ipsae", "ch_pkt_ipsae", "m4_pkt",
+            "bcov35_sh_bz", "bcov35_ref35_bz", "dist_bz", "succ_bz",
             "bcov35_sh_ch", "bcov35_ref35_ch", "dist_ch", "succ_ch",
             "vina", "cnn", "pb75", "strain", "qed", "sa", "alerts_rate", "ref_sim", "div",
         ]
@@ -518,6 +552,34 @@ def summarize_audit(args: argparse.Namespace) -> None:
     out_json = args.audit_dir / "baselines_5oracle_summary.json"
     out_json.write_text(json.dumps({"arms": arm_summaries, "items": per_item_rows}, indent=2))
     print(f"Wrote {out_json}", flush=True)
+
+    # Also write readable Markdown summary
+    def _f(v: float | None, fmt: str = ".3f") -> str:
+        return format(v, fmt) if v is not None else "–"
+
+    md_lines = [f"# Baseline 5-Oracle + DBMol-C.7 Summary (`{args.audit_dir.name}`)\n"]
+    for split_key, split_label in (
+        ("macro_all", "All 8 Targets (Macro Mean)"),
+        ("macro_postcutoff4", "Strict Post-Cutoff 4 Targets (`21er, 9o0z, 9tht, 36en`)"),
+        ("macro_dbmol4", "LIT-PCBA / DBMol 4 Targets (`2p15, 3zme, 4zzn, 2iok`)"),
+    ):
+        md_lines.extend([
+            f"## {split_label}\n",
+            "| Arm | `BZ` | `PX` | `OF3` | `Chai` | `m4` | `BCov_sh(BZ)` | `BCov_35(BZ)` | `Dist(BZ)` | `Succ(BZ)` | `Vina` | `CNN` | `PB75` | `ΔE` | `QED` | `SA` | `RefSim` | `Div` |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        for arm, info in arm_summaries.items():
+            m = info[split_key]
+            md_lines.append(
+                f"| `{arm}` | {_f(m['bz_pkt_ipsae'])} | {_f(m['px_pkt_ipsae'])} | {_f(m['of3_pkt_ipsae'])} | {_f(m['ch_pkt_ipsae'])} | {_f(m['m4_pkt'])} "
+                f"| {_f(m['bcov35_sh_bz'])} | {_f(m['bcov35_ref35_bz'])} | {_f(m['dist_bz'], '.2f')} | {_f(m['succ_bz'], '.2f')} "
+                f"| {_f(m['vina'], '+.2f')} | {_f(m['cnn'])} | {_f(m['pb75'], '.2f')} | {_f(m['strain'], '.1f')} "
+                f"| {_f(m['qed'], '.2f')} | {_f(m['sa'], '.2f')} | {_f(m['ref_sim'], '.2f')} | {_f(m['div'], '.2f')} |"
+            )
+        md_lines.append("")
+    out_md = args.audit_dir / "baselines_5oracle_summary.md"
+    out_md.write_text("\n".join(md_lines) + "\n")
+    print(f"Wrote {out_md}", flush=True)
 
 
 def main() -> None:
