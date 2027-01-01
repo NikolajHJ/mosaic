@@ -28,6 +28,7 @@ import hashlib
 import json
 import os
 import random
+import shutil
 import subprocess
 import sys
 import zlib
@@ -601,15 +602,19 @@ def main() -> None:
         ref_mol = Chem.SDMolSupplier(str(fdir / "reference.sdf"), removeHs=True)[0]
         n_ref = int(ref_mol.GetNumHeavyAtoms())
         msa_a3m = args.msa_dir / f"{target}.a3m"
-        founders = pick_founders(args.zinc, n_ref, args.n_founders, seed=args.seed + t_hash)
+        candidate_pool = pick_founders(args.zinc, n_ref, max(args.n_founders * 4, 16), seed=args.seed + t_hash)
+        founders = list(candidate_pool[: args.n_founders])
+        backup_founders = list(candidate_pool[args.n_founders :])
         print(f"\n=== TARGET {target} (aa={len(pj['protein_sequence'])}, P={len(pj['residues'])}, n_ref={n_ref}) ===", flush=True)
 
         trajs: dict[str, dict] = {}
-        for f_idx, f_smi in enumerate(founders):
+        for f_idx in range(args.n_founders):
+            f_smi = founders[f_idx]
             f_dir = args.work_dir / target / f"founder_{f_idx}"
             done_marker = f_dir / f"traj_rec{args.recycling_steps}_s{args.steps}.json"
             if done_marker.is_file():
                 rec = json.loads(done_marker.read_text())
+                founders[f_idx] = rec.get("founder_smiles", f_smi)
                 trajs[str(f_idx)] = rec
                 print(
                     f"  [cache] {target} f{f_idx}: status={rec['status']} completed={rec['completed_steps']}/{args.steps}",
@@ -619,19 +624,30 @@ def main() -> None:
             if args.proj_only:
                 raise FileNotFoundError(f"Missing saved trajectory {done_marker} in --proj-only mode")
 
-            ctx = prepare_msa_context(
-                target=target,
-                founder_idx=f_idx,
-                founder_smiles=f_smi,
-                n_ref=n_ref,
-                pocket_json=pj,
-                msa_a3m=msa_a3m,
-                boltz_cache=args.boltz_cache,
-                work_dir=f_dir,
-                device=args.device,
-                cm=cm,
-                inject_fn=inject,
-            )
+            ctx = None
+            while True:
+                try:
+                    ctx = prepare_msa_context(
+                        target=target,
+                        founder_idx=f_idx,
+                        founder_smiles=f_smi,
+                        n_ref=n_ref,
+                        pocket_json=pj,
+                        msa_a3m=msa_a3m,
+                        boltz_cache=args.boltz_cache,
+                        work_dir=f_dir,
+                        device=args.device,
+                        cm=cm,
+                        inject_fn=inject,
+                    )
+                    founders[f_idx] = f_smi
+                    break
+                except ValueError as exc:
+                    if not backup_founders:
+                        raise
+                    print(f"  [warn] {target} f{f_idx} prep rejected ({exc}); retrying with next ZINC founder", flush=True)
+                    shutil.rmtree(f_dir, ignore_errors=True)
+                    f_smi = backup_founders.pop(0)
 
             t_start = monotonic()
             step_logs: list[dict] = []
