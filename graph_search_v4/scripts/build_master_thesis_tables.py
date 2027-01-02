@@ -295,16 +295,107 @@ def main() -> None:
         g_m4s = [gs_blk[k]["m4_pkt"] for k in shared_keys]
         paired[f"clean_t5_vs_gs_ul63_{len(shared_keys)}blocks"] = exact_paired_stats(c_m4s, g_m4s)
 
-    # Check if Batch 2B Goodhart Frontier summaries exist yet
-    frontier = {}
-    for lbl, p in (
-        ("1af3_N108", ROOT / "thesis_batch2/frontier_1af3/campaign_summary_N108.json"),
-        ("1af3_N324", ROOT / "thesis_batch2/frontier_1af3/campaign_summary_N324.json"),
-        ("2af3_N108", ROOT / "thesis_batch2/frontier_2af3/campaign_summary_N108.json"),
-        ("2af3_N168", ROOT / "thesis_batch2/frontier_2af3/campaign_summary_N168.json"),
-    ):
+    # Build Unconfounded Frozen Clean-v5.3 1/2/3-AF3 Goodhart Frontier (POST4 x S0-S2, n=12/arm)
+    frontier_specs = [
+        ("1af3_N108", "Clean-v5.3 1-AF3 (`N=108`, 108 folds)", ROOT / "thesis_batch2/frontier_1af3/campaign_summary_N108.json"),
+        ("1af3_N324", "Clean-v5.3 1-AF3 (`N=324`, 324 folds = eq-compute)", ROOT / "thesis_batch2/frontier_1af3/campaign_summary_N324.json"),
+        ("2af3_N108", "Clean-v5.3 2-AF3 (`N=108`, 216 folds)", ROOT / "thesis_batch2/frontier_2af3/campaign_summary_N108.json"),
+        ("2af3_N168", "Clean-v5.3 2-AF3 (`N=168`, 336 folds ≈ eq-compute)", ROOT / "thesis_batch2/frontier_2af3/campaign_summary_N168.json"),
+    ]
+    frontier_runs: dict[str, dict[tuple[str, int], dict]] = {}
+    frontier_labels: dict[str, str] = {
+        "3af3_N108": "Clean-v5.3 3-AF3 (`N=108`, 324 folds = eq-compute)",
+    }
+    # Extract exact matched 3-AF3 N108 runs on POST4 x {0, 1, 2} from clean_d
+    frontier_runs["3af3_N108"] = {
+        (r["target"], int(r["seed"])): r
+        for r in clean_d["per_run"]
+        if r["target"] in POST4 and int(r["seed"]) in (0, 1, 2)
+    }
+    for key, label, p in frontier_specs:
+        frontier_labels[key] = label
         if p.is_file():
-            frontier[lbl] = json.loads(p.read_text())
+            fd = json.loads(p.read_text())
+            frontier_runs[key] = {
+                (r["target"], int(r["seed"])): r
+                for r in fd.get("per_run", [])
+                if r.get("target") in POST4 and int(r.get("seed", -1)) in (0, 1, 2)
+            }
+
+    def _agg_frontier(runs_map: dict[tuple[str, int], dict], mk: str) -> dict:
+        ms = [r[mk] for r in runs_map.values() if r.get(mk)]
+        bz = _mean([m.get("bz") for m in ms])
+        px = _mean([m.get("px") for m in ms])
+        of3 = _mean([m.get("of3") for m in ms])
+        ch = _mean([m.get("chai") for m in ms])
+        m4_list = [
+            sum(m[k] for k in ("bz", "px", "of3", "chai")) / 4.0
+            for m in ms
+            if all(m.get(k) is not None for k in ("bz", "px", "of3", "chai"))
+        ]
+        gap_list = [
+            m["bz"] - m["chai"]
+            for m in ms
+            if m.get("bz") is not None and m.get("chai") is not None
+        ]
+        return {
+            "n_runs": len(ms),
+            "bz": bz,
+            "px": px,
+            "of3": of3,
+            "chai": ch,
+            "m4_pkt": _mean(m4_list),
+            "goodhart_gap_bz_minus_ch": _mean(gap_list),
+            "pb75": _mean([m.get("pb75") for m in ms]),
+            "strain": _mean([m.get("strain") for m in ms]),
+            "vina": _mean([m.get("vina") for m in ms]),
+            "cf_cnn": _mean([m.get("cf_cnn") for m in ms]),
+            "qed": _mean([m.get("qed") for m in ms]),
+            "sa": _mean([m.get("sa") for m in ms]),
+            "rmsd_bz_ch": _mean([m.get("rmsd_bz_ch") for m in ms]),
+        }
+
+    frontier_summary: dict[str, dict] = {}
+    for arm_key in ("1af3_N108", "2af3_N108", "3af3_N108", "1af3_N324", "2af3_N168"):
+        if arm_key in frontier_runs and frontier_runs[arm_key]:
+            frontier_summary[arm_key] = {
+                "label": frontier_labels[arm_key],
+                "top5": _agg_frontier(frontier_runs[arm_key], "metrics_topk"),
+                "top3": _agg_frontier(frontier_runs[arm_key], "metrics"),
+            }
+
+    frontier_paired: dict[str, dict] = {}
+    for pair_name, a_k, b_k in (
+        ("3af3_N108_vs_1af3_N108_same_N", "3af3_N108", "1af3_N108"),
+        ("3af3_N108_vs_1af3_N324_eq_compute", "3af3_N108", "1af3_N324"),
+        ("3af3_N108_vs_2af3_N108_same_N", "3af3_N108", "2af3_N108"),
+        ("3af3_N108_vs_2af3_N168_eq_compute", "3af3_N108", "2af3_N168"),
+        ("2af3_N168_vs_1af3_N324_eq_compute", "2af3_N168", "1af3_N324"),
+        ("2af3_N108_vs_1af3_N108_same_N", "2af3_N108", "1af3_N108"),
+    ):
+        if a_k in frontier_runs and b_k in frontier_runs:
+            sk_pair = sorted(set(frontier_runs[a_k]) & set(frontier_runs[b_k]))
+            if sk_pair:
+                pair_out = {}
+                for view, mk in (("top5", "metrics_topk"), ("top3", "metrics")):
+                    def _metric_vec(arm_d: dict, m_name: str) -> list[float]:
+                        out_v = []
+                        for k in sk_pair:
+                            mm = arm_d[k][mk]
+                            if m_name == "m4_pkt":
+                                out_v.append(sum(mm[x] for x in ("bz", "px", "of3", "chai")) / 4.0)
+                            elif m_name == "gap":
+                                out_v.append(mm["bz"] - mm["chai"])
+                            else:
+                                out_v.append(float(mm[m_name]))
+                        return out_v
+                    pair_out[view] = {
+                        "chai": exact_paired_stats(_metric_vec(frontier_runs[a_k], "chai"), _metric_vec(frontier_runs[b_k], "chai")),
+                        "m4_pkt": exact_paired_stats(_metric_vec(frontier_runs[a_k], "m4_pkt"), _metric_vec(frontier_runs[b_k], "m4_pkt")),
+                        "bz_minus_chai_gap": exact_paired_stats(_metric_vec(frontier_runs[a_k], "gap"), _metric_vec(frontier_runs[b_k], "gap")),
+                        "pb75": exact_paired_stats(_metric_vec(frontier_runs[a_k], "pb75"), _metric_vec(frontier_runs[b_k], "pb75")),
+                    }
+                frontier_paired[pair_name] = pair_out
 
     out_dir = ROOT / "thesis_master"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -332,7 +423,9 @@ def main() -> None:
             }
             for t in ALL8
         },
-        "frontier_present": list(frontier.keys()),
+        "frontier_present": list(frontier_summary.keys()),
+        "frontier_summary": frontier_summary,
+        "frontier_paired": frontier_paired,
     }
     out_json.write_text(json.dumps(payload, indent=2))
 
@@ -388,6 +481,37 @@ def main() -> None:
     ]:
         md.append(f"| {row[0]} | {row[1]} | {row[2]} | {row[3]} | {row[4]} | {row[5]} | {row[6]} | {row[7]} | {row[8]} |")
     md.append("\n*Calibration note:* Our re-evaluation on the 4 DBMol/LIT-PCBA overlap targets closely reproduces published Table 1 metrics for both `DiffSBDD` (`BCov_35 = 0.477, Succ = 0.95` vs published `0.50 / 0.94`) and `SynFormer` (`BCov_35 = 0.523, Succ = 0.98, RefSim = 0.44` vs published `0.55 / 0.93` & Table 5 `0.447`). `CGFlow-ZS` public weights (`3dsynthflow_tacogfn.ckpt`) hard-code `n_type = 430` from the authors' unreleased `stock-2504-druglike` Enamine catalog index without storing the key map, so we report its verbatim published Table 1 row rather than misaligning weights.\n")
+
+    if len(frontier_summary) > 1:
+        md.append("## Unconfounded Frozen `Clean-v5.3` `1/2/3-AF3` Goodhart Frontier (`21er, 9o0z, 9tht, 36en × S0–S2`, `n = 12`/arm)\n")
+        for view_lbl, vk in (("Top-5 Diverse (Parity)", "top5"), ("Top-3 Diverse", "top3")):
+            md.append(f"### {view_lbl}\n")
+            md.append("| Arm | `n` | `BZ` | `PX` | `OF3` | **Unseen `Chai`** | **`m4_pkt`** | `BZ−Chai` Gap | `PB75` | `Vina` | `cfCNN` | `QED` | `SA` | `BZ↔Chai (Å)` |")
+            md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+            for ak in ("1af3_N108", "2af3_N108", "3af3_N108", "1af3_N324", "2af3_N168"):
+                if ak not in frontier_summary:
+                    continue
+                fs = frontier_summary[ak]
+                r = fs[vk]
+                md.append(
+                    f"| **{fs['label']}** | {r['n_runs']} | {_f(r['bz'])} | {_f(r['px'])} | {_f(r['of3'])} "
+                    f"| **{_f(r['chai'])}** | **{_f(r['m4_pkt'])}** | {_f(r['goodhart_gap_bz_minus_ch'], '+.3f')} "
+                    f"| {_f(r['pb75'], '.2f')} | {_f(r['vina'], '+.2f')} | {_f(r['cf_cnn'])} "
+                    f"| {_f(r['qed'], '.2f')} | {_f(r['sa'], '.2f')} | {_f(r['rmsd_bz_ch'], '.2f')} |"
+                )
+            md.append("")
+        if frontier_paired:
+            md.append("### Frontier Paired Block Tests (`n = 12` Target × Seed Blocks, Top-5 Parity)\n")
+            md.append("| Pair | Metric | Mean A | Mean B | `Δ (A − B)` | 95% CI | W–T–L | 2-sided `p` |")
+            md.append("|---|---|---:|---:|---:|---|---:|---:|")
+            for pk, pdata in frontier_paired.items():
+                for m_lbl, mk_s in (("Unseen `Chai`", "chai"), ("`m4_pkt`", "m4_pkt"), ("`BZ−Chai` Gap", "bz_minus_chai_gap"), ("`PB75`", "pb75")):
+                    st = pdata["top5"][mk_s]
+                    md.append(
+                        f"| `{pk}` | {m_lbl} | {st['mean_a']:.3f} | {st['mean_b']:.3f} | {st['delta']:+.3f} "
+                        f"| [{st['ci95'][0]:+.3f}, {st['ci95'][1]:+.3f}] | {st['wins']}–{st['ties']}–{st['losses']} | {st['p_perm_2s']:.4f} |"
+                    )
+            md.append("")
 
     out_md = out_dir / "master_thesis_results.md"
     out_md.write_text("\n".join(md))

@@ -13,6 +13,8 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.473 | 0.415 | 0.341 | 0.396 | **0.406** | 0.65 | 51.3 | -9.19 | 0.303 | – | 0.38 | 3.31 | 0.30 |
 | **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.322 | 0.360 | 0.238 | 0.343 | **0.316** | 0.62 | 80.2 | -8.27 | 0.377 | – | 0.51 | 4.69 | 0.24 |
 | **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.316 | 0.304 | 0.213 | 0.285 | **0.279** | 0.74 | 50.1 | -8.68 | 0.344 | – | 0.64 | 2.64 | 0.25 |
+| **DBMol Fixed-MSA Guided (8/8t)** | MSA=ON, rec=1, 50 steps, Eq.8 | 0.305 | 0.277 | 0.194 | 0.276 | **0.261** | 0.79 | 38.1 | -8.74 | 0.293 | – | 0.64 | 2.54 | 0.25 |
+| **DBMol Fixed-MSA Zero (8/8t)** | Step-0 unoptimized DeFoG proj | 0.323 | 0.288 | 0.201 | 0.288 | **0.275** | 0.78 | 38.8 | -8.73 | 0.335 | – | 0.65 | 2.66 | 0.23 |
 
 ## Strict Post-Cutoff 4 Targets (`21er, 9o0z, 9tht, 36en`)
 
@@ -25,8 +27,8 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.427 | 0.393 | 0.348 | 0.429 | **0.399** | 0.68 | 41.4 | -9.14 | 0.334 | – | 0.42 | 3.14 | 0.27 |
 | **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.280 | 0.306 | 0.208 | 0.358 | **0.288** | 0.69 | 68.1 | -8.73 | 0.392 | – | 0.49 | 4.74 | 0.21 |
 | **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.297 | 0.295 | 0.240 | 0.312 | **0.286** | 0.80 | 59.8 | -9.22 | 0.378 | – | 0.60 | 2.71 | 0.20 |
-| **DBMol Fixed-MSA Guided (4/8t)** | MSA=ON, rec=1, 50 steps, Eq.8 | 0.298 | 0.267 | 0.218 | 0.309 | **0.270** | 0.87 | 38.5 | -9.23 | 0.317 | – | 0.61 | 2.67 | 0.18 |
-| **DBMol Fixed-MSA Zero (4/8t)** | Step-0 unoptimized DeFoG proj | 0.310 | 0.274 | 0.236 | 0.354 | **0.294** | 0.82 | 39.5 | -9.30 | 0.356 | – | 0.62 | 2.74 | 0.17 |
+| **DBMol Fixed-MSA Guided (8/8t)** | MSA=ON, rec=1, 50 steps, Eq.8 | 0.298 | 0.267 | 0.218 | 0.309 | **0.270** | 0.87 | 38.5 | -9.23 | 0.317 | – | 0.61 | 2.67 | 0.18 |
+| **DBMol Fixed-MSA Zero (8/8t)** | Step-0 unoptimized DeFoG proj | 0.310 | 0.274 | 0.236 | 0.354 | **0.294** | 0.82 | 39.5 | -9.30 | 0.356 | – | 0.62 | 2.74 | 0.17 |
 
 ## DBMol / LIT-PCBA 4 Targets (`2p15, 3zme, 4zzn, 2iok`)
 
@@ -39,6 +41,8 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | **SynFormer (Ref-Ligand #1)** | DBMol Table 1 upper bound (16/tgt) | 0.519 | 0.436 | 0.335 | 0.364 | **0.413** | 0.62 | 61.2 | -9.24 | 0.273 | – | 0.34 | 3.49 | 0.33 |
 | **DiffSBDD (3D Pocket)** | 3D pocket diffusion (16/tgt) | 0.363 | 0.413 | 0.267 | 0.329 | **0.343** | 0.56 | 92.3 | -7.82 | 0.363 | – | 0.52 | 4.64 | 0.28 |
 | **DeFoG (Uncond)** | Unconditional graph flow (16/tgt) | 0.333 | 0.312 | 0.185 | 0.257 | **0.272** | 0.68 | 40.5 | -8.13 | 0.310 | – | 0.68 | 2.58 | 0.30 |
+| **DBMol Fixed-MSA Guided (8/8t)** | MSA=ON, rec=1, 50 steps, Eq.8 | 0.311 | 0.287 | 0.170 | 0.243 | **0.253** | 0.70 | 37.6 | -8.25 | 0.270 | – | 0.66 | 2.41 | 0.32 |
+| **DBMol Fixed-MSA Zero (8/8t)** | Step-0 unoptimized DeFoG proj | 0.335 | 0.302 | 0.166 | 0.223 | **0.256** | 0.74 | 38.2 | -8.16 | 0.314 | – | 0.68 | 2.58 | 0.29 |
 
 ## Paired Statistical Comparisons (Exact Sign-Flip Permutation + 95% Paired Bootstrap CI)
 
@@ -50,8 +54,8 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | `clean_t5_vs_gs_ul63_8t` | 8 | 0.544 | 0.557 | -0.013 | [-0.050, +0.021] | 4–0–4 | 0.5547 |
 | `clean_t3_vs_gs_ul63_8t` | 8 | 0.558 | 0.557 | +0.002 | [-0.036, +0.036] | 5–0–3 | 0.9141 |
 | `clean_t5_vs_crystal_8t` | 8 | 0.544 | 0.661 | -0.117 | [-0.198, -0.024] | 1–0–7 | 0.0625 |
-| `clean_t5_vs_dbmol_fixed_guided_4t` | 4 | 0.494 | 0.270 | +0.225 | [+0.114, +0.355] | 4–0–0 | 0.1250 |
-| `dbmol_fixed_guided_vs_zero_4t` | 4 | 0.270 | 0.294 | -0.024 | [-0.056, +0.009] | 1–0–3 | 0.2500 |
+| `clean_t5_vs_dbmol_fixed_guided_8t` | 8 | 0.544 | 0.261 | +0.283 | [+0.206, +0.355] | 8–0–0 | 0.0078 |
+| `dbmol_fixed_guided_vs_zero_8t` | 8 | 0.261 | 0.275 | -0.014 | [-0.034, +0.006] | 2–0–6 | 0.2422 |
 | `clean_t5_vs_gs_ul63_40blocks` | 40 | 0.544 | 0.557 | -0.013 | [-0.052, +0.027] | 18–0–22 | 0.5435 |
 
 ## Per-Target `m4_pkt` Head-to-Head Matrix (All 8 Aligned Targets)
@@ -62,10 +66,10 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | `9o0z` | Post-4 | 0.533 | 0.584 | **0.490** | **0.506** | 0.496 | 0.392 | 0.288 | 0.293 | 0.360 |
 | `9tht` | Post-4 | 0.669 | 0.396 | **0.414** | **0.437** | 0.222 | 0.189 | 0.223 | 0.200 | 0.224 |
 | `36en` | Post-4 | 0.624 | 0.352 | **0.352** | **0.357** | 0.411 | 0.233 | 0.326 | 0.271 | 0.298 |
-| `2p15` | DBMol-4 | 0.832 | 0.603 | **0.634** | **0.651** | 0.585 | 0.440 | 0.360 | – | – |
-| `3zme` | DBMol-4 | 0.514 | 0.620 | **0.669** | **0.685** | 0.470 | 0.289 | 0.294 | – | – |
-| `4zzn` | DBMol-4 | 0.648 | 0.594 | **0.551** | **0.561** | 0.244 | 0.203 | 0.167 | – | – |
-| `2iok` | DBMol-4 | 0.634 | 0.614 | **0.523** | **0.539** | 0.354 | 0.441 | 0.266 | – | – |
+| `2p15` | DBMol-4 | 0.832 | 0.603 | **0.634** | **0.651** | 0.585 | 0.440 | 0.360 | 0.319 | 0.322 |
+| `3zme` | DBMol-4 | 0.514 | 0.620 | **0.669** | **0.685** | 0.470 | 0.289 | 0.294 | 0.272 | 0.283 |
+| `4zzn` | DBMol-4 | 0.648 | 0.594 | **0.551** | **0.561** | 0.244 | 0.203 | 0.167 | 0.155 | 0.186 |
+| `2iok` | DBMol-4 | 0.634 | 0.614 | **0.523** | **0.539** | 0.354 | 0.441 | 0.266 | 0.266 | 0.234 |
 
 ## Verbatim Published DBMol Paper Table 1 Reference (`arXiv:2607.19237v1`, 7 LIT-PCBA Targets, 100 Valid Mols, Zero Post-Selection)
 
@@ -80,3 +84,28 @@ All methods evaluated on the exact same 8 byte-for-byte aligned targets (`21er, 
 | DBMol | Boltz-2 grad + DeFoG proj | 0.51 | 0.92 | 11.8 | 4.6 | 0.89 | -8.7 | 0.47 |
 
 *Calibration note:* Our re-evaluation on the 4 DBMol/LIT-PCBA overlap targets closely reproduces published Table 1 metrics for both `DiffSBDD` (`BCov_35 = 0.477, Succ = 0.95` vs published `0.50 / 0.94`) and `SynFormer` (`BCov_35 = 0.523, Succ = 0.98, RefSim = 0.44` vs published `0.55 / 0.93` & Table 5 `0.447`). `CGFlow-ZS` public weights (`3dsynthflow_tacogfn.ckpt`) hard-code `n_type = 430` from the authors' unreleased `stock-2504-druglike` Enamine catalog index without storing the key map, so we report its verbatim published Table 1 row rather than misaligning weights.
+
+## Unconfounded Frozen `Clean-v5.3` `1/2/3-AF3` Goodhart Frontier (`21er, 9o0z, 9tht, 36en × S0–S2`, `n = 12`/arm)
+
+### Top-5 Diverse (Parity)
+
+| Arm | `n` | `BZ` | `PX` | `OF3` | **Unseen `Chai`** | **`m4_pkt`** | `BZ−Chai` Gap | `PB75` | `Vina` | `cfCNN` | `QED` | `SA` | `BZ↔Chai (Å)` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Clean-v5.3 1-AF3 (`N=108`, 108 folds)** | 12 | 0.617 | 0.307 | 0.315 | **0.467** | **0.427** | +0.150 | 0.91 | -7.66 | 0.742 | 0.75 | 2.97 | 5.85 |
+| **Clean-v5.3 3-AF3 (`N=108`, 324 folds = eq-compute)** | 12 | 0.524 | 0.457 | 0.362 | **0.542** | **0.471** | -0.018 | 0.91 | -8.10 | 0.732 | 0.75 | 2.95 | 4.81 |
+
+### Top-3 Diverse
+
+| Arm | `n` | `BZ` | `PX` | `OF3` | **Unseen `Chai`** | **`m4_pkt`** | `BZ−Chai` Gap | `PB75` | `Vina` | `cfCNN` | `QED` | `SA` | `BZ↔Chai (Å)` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Clean-v5.3 1-AF3 (`N=108`, 108 folds)** | 12 | 0.632 | 0.317 | 0.332 | **0.452** | **0.433** | +0.180 | 0.93 | -7.89 | 0.760 | 0.74 | 2.96 | 5.91 |
+| **Clean-v5.3 3-AF3 (`N=108`, 324 folds = eq-compute)** | 12 | 0.541 | 0.461 | 0.395 | **0.559** | **0.489** | -0.017 | 0.90 | -8.03 | 0.752 | 0.74 | 3.02 | 5.09 |
+
+### Frontier Paired Block Tests (`n = 12` Target × Seed Blocks, Top-5 Parity)
+
+| Pair | Metric | Mean A | Mean B | `Δ (A − B)` | 95% CI | W–T–L | 2-sided `p` |
+|---|---|---:|---:|---:|---|---:|---:|
+| `3af3_N108_vs_1af3_N108_same_N` | Unseen `Chai` | 0.542 | 0.467 | +0.075 | [-0.014, +0.161] | 10–0–2 | 0.1328 |
+| `3af3_N108_vs_1af3_N108_same_N` | `m4_pkt` | 0.471 | 0.427 | +0.045 | [-0.023, +0.104] | 9–0–3 | 0.2070 |
+| `3af3_N108_vs_1af3_N108_same_N` | `BZ−Chai` Gap | -0.018 | 0.150 | -0.168 | [-0.281, -0.057] | 1–0–11 | 0.0190 |
+| `3af3_N108_vs_1af3_N108_same_N` | `PB75` | 0.906 | 0.911 | -0.006 | [-0.067, +0.055] | 3–6–3 | 0.9062 |
